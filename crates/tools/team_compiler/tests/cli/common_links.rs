@@ -2153,9 +2153,11 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
     // one path reported once, a `dummy_` stem holding a token in its own folder, which
     // the upgrader respells there, `team_common_folder/u0714p1.dds`, refused, and two
     // game-supplied textures in a `Common/` subfolder so named, which it leaves. Its
-    // `face.xml`, which PES 17 alone reads, names `team_common_folder/u0714p1.model`:
-    // the token in it is refused there, and `Common/` holding no such model makes it
-    // `xml_model_not_found` beside it. Slot 07's face names `./kitN.dds`, the Studio
+    // `face.xml` names `team_common_folder/u0714p1.model`:
+    // the token in it is refused, and `Common/` holding no such model makes it
+    // `xml_model_not_found` beside it. That Error drops the folder before its `.mtl`'s paths
+    // are looked up, so slot 10 holds the same `.model` and `.mtl` with no xml, for the
+    // paths' own findings. Slot 07's face names `./kitN.dds`, the Studio
     // token, with its `kit1` and `kit2` variants beside it, which no finding names.
     sandbox.write(
         &format!("{export}/Players/05 - A/face_high.fmdl"),
@@ -2181,10 +2183,6 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
             "/Assets/pes16/model/character/face/real/00000/sourceimages/",
         ),
     );
-    sandbox.write(
-        &format!("{export}/Players/06 - B/face_high.model"),
-        &card_model(),
-    );
     let mtl = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl"))
         .unwrap()
         .replace(
@@ -2198,10 +2196,11 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
         );
     assert_eq!(mtl.matches("./u0714g1.dds").count(), 2);
     assert!(mtl.contains("team_common_folder/u0714p1/dummy_nrm.dds"));
-    sandbox.write(
-        &format!("{export}/Players/06 - B/face_high.mtl"),
-        mtl.as_bytes(),
-    );
+    for player in ["06 - B", "10 - F"] {
+        let player = format!("{export}/Players/{player}");
+        sandbox.write(&format!("{player}/face_high.model"), &card_model());
+        sandbox.write(&format!("{player}/face_high.mtl"), mtl.as_bytes());
+    }
     sandbox.write(
         &format!("{export}/Players/06 - B/face.xml"),
         br#"<?xml version="1.0" encoding="UTF-8"?>
@@ -2256,52 +2255,45 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
     );
     sandbox.complete(export);
 
-    let refused = [
+    let slot_05 = [
         "Error kit_token_old [DropFolder] at Players/05 - A \
          (file=face_high.fmdl, reference=team_common_folder/u0XXXp1.dds)",
         "Error kit_token_old [DropFolder] at Players/05 - A \
          (file=face_high.fmdl, reference=/Assets/pes16/model/character/face/real/00000/sourceimages/u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=./u0714g1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=./dummy_u0714p1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=team_common_folder/u0714p1.dds)",
-        "Error kit_token_old [DropFolder] at Players/09 - E \
-         (file=face_high.fmdl, reference=./u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/09 - E \
-         (file=face_high.fmdl, reference=/Assets/pes16/model/character/common/Team_Folder/sourceimages/u0714p1.dds)",
-        "Info export_identified [Keep] (team=/co/, id=714)",
     ];
-    // On PES 17 the `face.xml`'s Error drops the folder, so nothing looks the `.mtl`'s
-    // paths up, `kit_token_old`'s included: the xml's own findings stand for the folder.
-    let prefox = [
-        "Error kit_token_old [DropFolder] at Players/05 - A \
-         (file=face_high.fmdl, reference=team_common_folder/u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/05 - A \
-         (file=face_high.fmdl, reference=/Assets/pes16/model/character/face/real/00000/sourceimages/u0XXXp1.dds)",
+    let slot_06 = [
         "Error xml_model_not_found [DropFolder] at Players/06 - B \
          (attribute=path, value=team_common_folder/u0714p1.model)",
         "Error kit_token_old [DropFolder] at Players/06 - B \
          (file=face.xml, reference=team_common_folder/u0714p1.model)",
+    ];
+    let others = [
         "Error kit_token_old [DropFolder] at Players/09 - E \
          (file=face_high.fmdl, reference=./u0XXXp1.dds)",
         "Error kit_token_old [DropFolder] at Players/09 - E \
          (file=face_high.fmdl, reference=/Assets/pes16/model/character/common/Team_Folder/sourceimages/u0714p1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=./u0714g1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=./dummy_u0714p1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=team_common_folder/u0714p1.dds)",
         "Info export_identified [Keep] (team=/co/, id=714)",
     ];
-    // PES 21 reads no shared folder's `face.xml`, and builds its `.model` as a hair part.
-    let fox_face = [
-        "Info xml_ignored_fox [Keep] at Faces/Round (file=face.xml)",
-        "Info fmdl_fcl_hair_fallback [Keep] at Faces/Round (file=u0XXXp1.model)",
-    ];
+    // PES 21 reads the xmls before any other file, and builds the shared folder's `.model` as
+    // a hair part.
+    let fox_face = ["Info fmdl_fcl_hair_fallback [Keep] at Faces/Round (file=u0XXXp1.model)"];
     for (settings, version, expected) in [
         (
             pes21_settings(&sandbox),
             21,
-            [&refused[..], &fox_face[..]].concat(),
+            [&slot_06[..], &slot_05[..], &others[..], &fox_face[..]].concat(),
         ),
-        (pes17(&sandbox), 17, prefox.to_vec()),
+        (
+            pes17(&sandbox),
+            17,
+            [&slot_05[..], &slot_06[..], &others[..]].concat(),
+        ),
     ] {
         let run = sandbox.run(&settings, &["check"]);
 

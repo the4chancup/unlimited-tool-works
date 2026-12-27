@@ -343,7 +343,8 @@ adapted throughout to the new export format.
    - a model another representation of its stem beats and the other engine's companions (step
      3 "Format conversion");
    - a left-out kit variant (`kit_variant_model_left_out`);
-   - a Fox `face.xml` (`xml_ignored_fox`);
+   - a Fox `face.xml`, whether it is followed or `xml_ignored_fox`;
+   - on Fox, the distant hair (`hair_d_win32.model`, `messages.md` "User-supplied `face.xml`");
    - a file the structure pass already named (`file_type_disallowed`).
 
    A `Common/` file of a kind no task reads (`.fclo`, `.xml`, `.bin`, `materials.toml`) is

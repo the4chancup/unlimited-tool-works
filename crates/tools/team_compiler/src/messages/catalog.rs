@@ -355,7 +355,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_face_neck_added",
         CatalogSeverity::Info,
-        r#"A face's `face.xml` has no `face_neck` entry (a generated one or a member's own, but not a blank face's)."#,
+        r#"In PES 2015 to 2017, a face's `face.xml` has no `face_neck` entry (a generated one or a member's own, but not a blank face's)."#,
         r#"The invisible stand-in model and its `.mtl` are added."#,
     ),
     (
@@ -367,13 +367,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "face_diff_invalid",
         CatalogSeverity::Error,
-        r#"A `face_diff.bin`, a `face_diff.xml` or the `<dif>` of a member's own `face.xml` holds no face diff the game can read. The last two hold it as base64 text."#,
+        r#"A `face_diff.bin`, a `face_diff.xml` or, in PES 2015 to 2017, the `<dif>` of a member's own `face.xml` holds no face diff the game can read. The last two hold it as base64 text."#,
         r#"The folder is left out. The line's `reason` says what is wrong."#,
     ),
     (
         "xml_dif_conflict",
         CatalogSeverity::Error,
-        r#"The folder gives its face diff twice. Its `face.xml` holds a `<dif>` beside a `face_diff.xml`, or it holds both `face_diff.bin` and `face_diff.xml` (a `<dif>` beside a `face_diff.bin` is no conflict, since each game reads its own)."#,
+        r#"The folder gives its face diff twice. It holds both `face_diff.bin` and `face_diff.xml`, or, in PES 2015 to 2017, its `face.xml` holds a `<dif>` beside a `face_diff.xml` (a `<dif>` beside a `face_diff.bin` is no conflict, since each game reads its own)."#,
         r#"The folder is left out. Keep one source of the face diff."#,
     ),
     (
@@ -439,55 +439,55 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_element_unknown",
         CatalogSeverity::Warning,
-        r#"A member's `face.xml` holds a child of `<config>` other than `<model>` or `<dif>`."#,
+        r#"In PES 2015 to 2017, a member's `face.xml` holds a child of `<config>` other than `<model>` or `<dif>`."#,
         r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_attribute_unknown",
         CatalogSeverity::Warning,
-        r#"A `<model>` of a member's `face.xml` carries an attribute other than `level`, `type`, `path`, `material` or `ratio`."#,
+        r#"In PES 2015 to 2017, a `<model>` of a member's `face.xml` carries an attribute other than `level`, `type`, `path`, `material` or `ratio`."#,
         r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_type_unknown",
         CatalogSeverity::Warning,
-        r#"A `type` of a member's `face.xml` is one the compiler never generates, so it has not been tested in the game."#,
+        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates, so it has not been tested in the game."#,
         r#"Kept as written."#,
     ),
     (
         "xml_level_lod",
         CatalogSeverity::Info,
-        r#"A member's `face.xml` gives a `level` (the model's level of detail) other than 0. Higher levels are uncommon but known to work."#,
+        r#"In PES 2015 to 2017, a member's `face.xml` gives a `level` (the model's level of detail) other than 0. Higher levels are uncommon but known to work."#,
         r#"Kept as written."#,
     ),
     (
         "xml_ratio_invalid",
         CatalogSeverity::Warning,
-        r#"A `ratio` of a member's `face.xml` is not a number."#,
+        r#"In PES 2015 to 2017, a `ratio` of a member's `face.xml` is not a number."#,
         r#"Kept as written."#,
     ),
     (
         "xml_path_unchecked",
         CatalogSeverity::Warning,
-        r#"A `path` or `material` of a member's `face.xml` is in a form the compiler cannot resolve (a game path such as `model/character/face/common/`), so the compiler does not check that it exists."#,
+        r#"In PES 2015 to 2017, a `path` or `material` of a member's `face.xml` is in a form the compiler cannot resolve (a game path such as `model/character/face/common/`), so the compiler does not check that it exists."#,
         r#"Kept as written, but a `common_folder/` path is written out in full (`model/character/uniform/common/`)."#,
     ),
     (
         "xml_face_neck_multiple",
         CatalogSeverity::Warning,
-        r#"A member's `face.xml` has more than one `face_neck` entry."#,
+        r#"In PES 2015 to 2017, a member's `face.xml` has more than one `face_neck` entry."#,
         r#"Kept as written."#,
     ),
     (
         "xml_model_unlisted",
         CatalogSeverity::Warning,
         r#"A `.model` sits in a folder whose own `face.xml` does not list it (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside."#,
-        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are packed whether or not the xml lists them, the game loading them by name."#,
+        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are packed whether or not the xml lists them, the game loading them by name. PES 2018 to 2021 have no use for `hair_d_win32.model`, so it is left out there."#,
     ),
     (
         "xml_ignored_fox",
         CatalogSeverity::Info,
-        r#"In PES 2018 to 2021, a player or shared folder holds its own `face.xml`, which these versions do not read."#,
+        r#"In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears a face of the game's own (`ingame_face.toml` or a `.copy` file)."#,
         r#"The xml is ignored, and the folder's models compile as they would without it."#,
     ),
     (

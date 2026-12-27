@@ -30,7 +30,7 @@ use crate::bins::shared_ids::SharedIds;
 use crate::kit_variants::{self, model_variant_sets};
 use crate::messages::{Code, tool_message};
 use crate::mip_levels;
-use crate::mtl_search::mtl_for;
+use crate::mtl_search::{XmlMaterials, mtl_for};
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
 use ids::{PlannedModelIds, assigned_shared_ids, folder_ids};
 use item_rows::{RowPlayer, export_rows};
@@ -246,7 +246,8 @@ pub(crate) struct ModelFolder {
     ///
     /// On Fox: the `.mtl` files directly in `Common/` and those below a subfolder a player's
     /// link reaches (`linked_common_files`). A `.mtl.common` link of the folder stands for one
-    /// of them in its `.model`'s search (`mtl_search::mtl_for`). Also the textures below a
+    /// of them in its `.model`'s search (`mtl_search::mtl_for`), and an entry of its `face.xml`
+    /// may name one (`xml_materials`). Also the textures below a
     /// subfolder a link reaches: the one a texture link stands for and the ones a linked model
     /// or `.mtl` brings, each spelled as `Common/` spells it (`roles::common_texture_below`).
     /// Not the textures directly in `Common/`: a Fox model has a texture's folder written and
@@ -263,6 +264,10 @@ pub(crate) struct ModelFolder {
     /// player's boots and gloves resolve a `.mtl.common` link there too (`ModelFolder::roles`),
     /// and point a copied Common `.mtl` at the textures among them.
     pub(crate) common_files: Vec<FileDescriptor>,
+    /// The `.mtl` that the `face.xml` files of the export name for their folders' `.model` files
+    /// on PES 18-21, which the Models tasks convert each with (`mtl_search::fox_mtl_for`). Empty
+    /// for a shared boots or gloves folder, whose xml nothing follows, and on PES 15-17.
+    pub(crate) xml_materials: XmlMaterials,
     /// The export paths of the player folder's **hand-split parts** (`hand_split_parts`): its
     /// face models whose vertices carry hand weights and, on Fox, its `.model` files named as
     /// gloves that hold more than hands. On Fox each one is a part of the face, a glove too
@@ -569,6 +574,13 @@ impl ModelFolder {
             .and_then(|common| common.material.as_ref())
     }
 
+    /// The `Common/` `.mtl` that a `face.xml` names for the folder's `.model` at `model`
+    /// (`xml_materials`); `None` when it names one of the folder's own, or none.
+    fn xml_common_material(&self, model: &ScopePath) -> Option<&FileDescriptor> {
+        let named = self.xml_materials.get(model)?;
+        self.common_files.iter().find(|file| &file.path == named)
+    }
+
     /// The package the folder's own files feed, which its pre-Fox models
     /// (`PlayerFile::PreFoxModel`) go into: a player folder's stand for its face, a shared
     /// folder's for its one package. A player holding `ingame_face` has no face on either
@@ -839,8 +851,9 @@ impl TaskKind {
     /// gloves' also the folder's hand-split face parts, whose hands they take, with each part's
     /// `.skl`, its bind pose (`ModelFolder::hand_split_skeleton`), a Fox package
     /// converting a `.model` also the `.mtl` files of the model's source (for a Common
-    /// `.model`, the player's and the Common `.mtl` its search found) and the Common `.mtl`
-    /// each `.mtl.common` link of the folder stands for, a pre-Fox package
+    /// `.model`, the player's and the Common `.mtl` its search found), the Common `.mtl`
+    /// each `.mtl.common` link of the folder stands for and the one a `face.xml` names for a
+    /// model it converts, a pre-Fox package
     /// also the skeleton of each FMDL it may convert, and the pre-Fox face the Common `.mtl`
     /// each `.mtl.common` link of the folder stands for, which the conversion pre-check of a
     /// model using it reads; a folder's
@@ -933,11 +946,21 @@ impl TaskKind {
                     Engine::Fox => !model_sources.is_empty(),
                     Engine::PreFox => *package == ModelPackage::Face,
                 };
-                if reads_links {
-                    for material in linked_common_materials(folder) {
-                        if !read.iter().any(|file| file.path == material.path) {
-                            read.push(material);
-                        }
+                let linked = if reads_links {
+                    linked_common_materials(folder)
+                } else {
+                    Vec::new()
+                };
+                // The Common `.mtl` a `face.xml` names for a model of this package: no link of
+                // the folder need lead to it.
+                let named = folder_files(folder, |source, _, file, role| {
+                    reads_model(source, file, role)
+                })
+                .into_iter()
+                .filter_map(|model| folder.xml_common_material(&model.path));
+                for material in linked.into_iter().chain(named) {
+                    if !read.iter().any(|file| file.path == material.path) {
+                        read.push(material);
                     }
                 }
                 read
@@ -1105,6 +1128,9 @@ pub(crate) struct ExportToPlan {
     /// (`deep::ContentPass::metal_models`): a model folder one of whose pre-Fox packages
     /// converts one of them gets the template environment map (`ModelFolder::environment_map`).
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The `.mtl` that its members' `face.xml` files name for their folders' `.model` files on
+    /// PES 18-21 (`deep::FollowedXmls::materials`, `ModelFolder::xml_materials`).
+    pub(crate) xml_materials: XmlMaterials,
     /// The export paths of its model folders showing the team's kit, as the deep pass found
     /// them (`deep::ContentPass::shows_kit`), which the star rating of a player with `fpc_on`
     /// depends on (`patch::loses_star_rating`).
@@ -1162,6 +1188,7 @@ pub(crate) fn plan_run(
         shared_ids: installed_ids,
         hand_weighted,
         metal_models,
+        xml_materials,
         shows_kit,
         settings: mut player_settings,
         settings_refused,
@@ -1247,7 +1274,9 @@ pub(crate) fn plan_run(
         // converted, are one more task of the export's per directory, and a player's face
         // names them and its textures, a member's `face.xml` a subfolder's too, which its task
         // finds among the model, `.mtl` and texture files. Fox reads Common through a model
-        // folder's links alone: a model link's Common model is resolved per folder (`common_models`),
+        // folder's links, and a `.mtl` directly in it through a `face.xml` too
+        // (`ModelFolder::xml_materials`): a model link's Common model is resolved per folder
+        // (`common_models`),
         // and a `.mtl.common` link's Common `.mtl` is among the `.mtl` files a player's
         // `.model` search resolves the link against (`mtl_search::mtl_for`), the ones directly
         // in `Common/` and the subfolder ones a link reaches (`linked_common_files`): a player
@@ -1354,6 +1383,7 @@ pub(crate) fn plan_run(
                         Engine::Fox => player_common_files.clone(),
                         Engine::PreFox => Vec::new(),
                     },
+                    xml_materials: XmlMaterials::new(),
                     hand_split: BTreeSet::new(),
                     environment_map: false,
                     refkit_body: false,
@@ -1460,6 +1490,7 @@ pub(crate) fn plan_run(
                 ),
                 common_texture_stems: common_texture_stems.clone(),
                 common_files: player_common_files.clone(),
+                xml_materials: xml_materials.clone(),
                 hand_split: BTreeSet::new(),
                 environment_map: false,
                 refkit_body,
@@ -2100,8 +2131,8 @@ fn drop_common_gltfs(
 }
 
 /// `kit_variant_model_left_out` for each set of per-kit model files (`pants_kit1.fmdl`,
-/// `pants_kit2.model`) where no `face.xml` names the set, in a folder of `export` that is
-/// compiled, on that folder: a mapped player folder, or a shared folder a mapped player links
+/// `pants_kit2.model`) where the game reads no `face.xml` naming the set, in a folder of `export`
+/// that is compiled, on that folder: a mapped player folder, or a shared folder a mapped player links
 /// (validation drops one no mapped player links, and `drop_gltf_folders` one only the players
 /// it dropped linked). Which folders those are is `roles::leaves_out_kit_variants`: on Fox
 /// every one, Fox having no model-path indirection; on pre-Fox a mapped player folder holding

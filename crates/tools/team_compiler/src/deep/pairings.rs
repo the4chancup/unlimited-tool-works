@@ -1,10 +1,10 @@
 //! The deep pass's pairing of each model of a model folder with the `.mtl` it binds its
 //! materials from (`spec/team_compiler/messages.md` "XML/MTL content checks"): the `.mtl` the
-//! folder's own `face.xml` entry names, else the one its search finds (`mtl_search`), and the
+//! folder's own `face.xml` entry names, or the one its search finds (`mtl_search`), and the
 //! `model_material_undefined` finding that comparing the two gives. `mod.rs`'s
 //! `folder_findings` drives it, once per model folder, its texture lookup reading which
 //! materials a pairing makes mesh-used; `content_findings` asks it, once per export, which
-//! `Common/` `.mtl` files a model folder's search may read.
+//! `Common/` `.mtl` files a model folder's pairings may read.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,7 +17,7 @@ use vtree::ScopePath;
 
 use super::model::MaterialRead;
 use super::{KeptCommon, MODEL_MATERIAL_UNDEFINED, named_on_folder, relative};
-use crate::mtl_search::mtl_for;
+use crate::mtl_search::{XmlMaterials, fox_mtl_for, mtl_for};
 use crate::plan::roles::{
     FolderModels, PlayerFile, is_common_file, player_file, selected_common_model, shared_folders,
 };
@@ -33,8 +33,9 @@ pub(super) struct Pairing<'a> {
     /// The model whose materials count: the file itself, or a link's kept `Common/` model;
     /// `None` when the pass dropped that model.
     pub(super) model: Option<&'a ScopePath>,
-    /// The `.mtl`: the one the folder's `face.xml` entry names, or the search's (`mtl_for`);
-    /// `None` when the search finds none.
+    /// The `.mtl`: the one the folder's `face.xml` entry names, or the search's (`mtl_for`,
+    /// `fox_mtl_for`); `None` when the search finds none, or the pass dropped the `Common/` one
+    /// that an entry names.
     pub(super) mtl: Option<&'a FileDescriptor>,
     /// Whether `model_material_undefined` compares the two. The hair the game loads by name
     /// is not compared: the game's own names a material its `hair.mtl` does not define.
@@ -42,16 +43,17 @@ pub(super) struct Pairing<'a> {
 }
 
 /// The pairings of the models among `files`, those of the model folder at `folder` whose
-/// models are `models`, read for a target of `engine`: with the folder's own `face.xml`, the
-/// models it lists with the `.mtl` each entry names (`listed`, empty when an xml drops the
-/// folder); without, on pre-Fox, each `.model` the face or the boots and gloves read
+/// models are `models`, read for a target of `engine`: on pre-Fox with the folder's own
+/// `face.xml`, the models it lists with the `.mtl` each entry names (`listed`, empty when an xml
+/// drops the folder); without, each `.model` the face or the boots and gloves read
 /// (`PlayerFile::PreFoxModel`, `PlayerFile::PreFoxPart`) and each `.common` link the face types
 /// or, under `ingame_face`, his boots or gloves take, loading a Common `.model`
 /// (`selected_common_model`; one loading a Common FMDL pairs none, the FMDL's
 /// conversion writing its material set) with the `.mtl` its search finds among `files` and
 /// `common`'s; on Fox each `.model` with a role (`PlayerFile::Model`: no FMDL of its stem
 /// beats it) and each `.common` link with a role loading a Common `.model` (one loading a
-/// Common FMDL pairs none, the FMDL carrying its materials) the same way. On Fox a shared
+/// Common FMDL pairs none, the FMDL carrying its materials) the same way, but a `.model` for
+/// which its folder's `face.xml` names a `.mtl` takes that one (`xml_materials`). On Fox a shared
 /// folder's search resolves its `.common` links against `Common/` as a player folder's
 /// does; on pre-Fox it sees no `Common/` file, its links staying unread
 /// (`FolderModels::shared`), as its tasks' search finds none, so a `.model` whose only `.mtl`
@@ -63,6 +65,7 @@ pub(super) fn pairings<'a>(
     engine: Engine,
     listed: Option<Vec<Pairing<'a>>>,
     common: &'a KeptCommon,
+    xml_materials: &XmlMaterials,
 ) -> Vec<Pairing<'a>> {
     if let Some(listed) = listed {
         return listed;
@@ -83,7 +86,10 @@ pub(super) fn pairings<'a>(
                 }
                 None => Some(&file.path),
             };
-            let mtl = mtl_for(&file.path, folder, files, link_targets);
+            let mtl = match engine {
+                Engine::Fox => fox_mtl_for(&file.path, folder, files, link_targets, xml_materials),
+                Engine::PreFox => mtl_for(&file.path, folder, files, link_targets),
+            };
             // The hair the game loads by name is paired for its textures only, as
             // `listed_materials` pairs it when the folder has an xml: never compared. With
             // no `.mtl` found it is compared all the same, so the folder is still dropped
@@ -162,10 +168,11 @@ fn links_common_fmdl(
     kind == FileKind::Model(ModelFormat::Fmdl)
 }
 
-/// The export paths of the `.mtl` files of `export`'s `Common/` that a search of a model
-/// folder may read on PES 2018 to 2021, `player_models` being each player folder's models
-/// (`part_source_models`): every one of them when the search of a selected `.model` or of a
-/// Common `.model` link (`pairs_with_mtl`, `mtl_for`) finds a `Common/` file, none otherwise.
+/// The export paths of the `.mtl` files of `export`'s `Common/` that a model folder's pairings
+/// may read on PES 2018 to 2021, `player_models` being each player folder's models
+/// (`part_source_models`): every one of them when a selected `.model` or a Common `.model` link
+/// (`pairs_with_mtl`) takes a `Common/` file, by the entry of its folder's `face.xml`
+/// (`xml_materials`) or by its search (`fox_mtl_for`), none otherwise.
 /// A subfolder's `.mtl` is in the set too, which the caller reads only for a file it reads
 /// (`is_read_common_file`: on Fox a subfolder's a link reaches).
 /// Fox has no Common models task, so no other reads one. A shared folder's search resolves
@@ -174,11 +181,12 @@ fn links_common_fmdl(
 pub(super) fn searched_common_mtls<'a>(
     export: &'a ValidatedAestheticsExport,
     player_models: &[&FolderModels],
+    xml_materials: &XmlMaterials,
 ) -> BTreeSet<&'a ScopePath> {
     let finds_common = |folder: &ScopePath, files: &[FileDescriptor], models: &FolderModels| {
         files.iter().any(|file| {
             pairs_with_mtl(folder, file, models, &export.common)
-                && mtl_for(&file.path, folder, files, &export.common)
+                && fox_mtl_for(&file.path, folder, files, &export.common, xml_materials)
                     .is_some_and(|mtl| is_common_file(&mtl.path))
         })
     };
@@ -230,9 +238,10 @@ pub(super) fn used_names<'a>(
 ///
 /// Each file is named below the folder, or by its export path in `Common/`
 /// (`named_on_folder`): an entry of the folder's `face.xml` may pair a `Common/` model with
-/// the folder's `.mtl`. When its search (`mtl_search::mtl_for`) finds no `.mtl`, the finding
+/// the folder's `.mtl`. When it has no `.mtl` (`Pairing::mtl`), the finding
 /// names the model and is not pass-through-eligible: the face's `face.xml` must name a
-/// material set for the model, and there is none to name. When it has one, the material
+/// material set for the model, or the conversion read one, and there is none. When it has one,
+/// the material
 /// names the model binds (a link's: the linked `Common/` model's) that the `.mtl` does not
 /// define are the finding's, in the model's order, naming the model, the `.mtl` and those
 /// names; it is pass-through-eligible: the file packs as it is, and the game renders those

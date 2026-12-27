@@ -13,6 +13,8 @@
 //!
 //! - a model another of its stem beats (a `Common/` one is dropped with its winner);
 //! - a model with no role, and a per-kit variant left out;
+//! - for PES 2018 to 2021, a model its folder's own `face.xml` does not name, which is out of the
+//!   export by then (`followed_xml`);
 //! - a model or `.mtl` a pre-Fox source's own `face.xml` does not name;
 //! - for PES 2018 to 2021, a file below a `Common/` subfolder no model folder's link reaches,
 //!   and a `.mtl` no `.model` is converted with, a model folder's or a `Common/` one;
@@ -46,6 +48,9 @@
 //! itself (`collar`); a collar model is then checked as any model, its Errors dropping the
 //! file.
 //!
+//! For PES 2018 to 2021 a face folder's own `face.xml` is read first, on its own
+//! (`followed_xml`), and the `.mtl` it names for a model is the one that model pairs with.
+//!
 //! For PES 2015 to 2017 it also reads a face folder's own `face.xml` (`user_face_xml`), a
 //! player's or a shared face folder's, and reports its content checks. The xml then decides
 //! which `.mtl` a model's `model_material_undefined` compares with: the one its entry names,
@@ -67,6 +72,7 @@
 
 pub(crate) mod collar;
 mod documents;
+mod followed_xml;
 mod materials;
 mod model;
 mod pairings;
@@ -92,6 +98,7 @@ use crate::bins::KIT_COLORS;
 use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
 use crate::mip_levels;
+use crate::mtl_search::XmlMaterials;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::common_texture_directories;
 use crate::plan::roles::{
@@ -122,6 +129,7 @@ use shown_kit::shows_kit;
 use texture::{SizeRule, signature_extension, texture_finding};
 
 pub(crate) use documents::version_clamped;
+pub(crate) use followed_xml::{FollowedXmls, follow_xmls};
 pub(crate) use model::{FAR_VERTEX_CODES, Fired, summed};
 
 /// What the deep pass found in one export (`content_findings`).
@@ -287,13 +295,14 @@ impl KeptCommon {
 /// report keeps, with `pass_through` as set, and whose models' materials are compared with
 /// the kept ones' names (`KeptCommon`). A refs export's `face.xml` Common reference may also
 /// name a file of the referee template tree's `common/999/`, which the refs CPK carries
-/// (`templates::referee_common_paths`).
+/// (`templates::referee_common_paths`). `xml_materials` is what the `face.xml` files followed for
+/// PES 2018 to 2021 name (`follow_xmls`), `export` being without the models they leave out.
 ///
 /// It checks only what `compile` reads: not for PES 2018 to 2021 a file below a `Common/`
 /// subfolder that no model folder's link reaches (`is_read_common_file`, `linked_common_files`), nor a
 /// `Common/` model another of its stem beats (`is_selected_common_model`), which is dropped
 /// with that winner instead (`drop_beaten_common_models`), nor for PES 2018 to 2021 a
-/// `Common/` `.mtl` no model folder's search may read (`searched_common_mtls`), nor a kit
+/// `Common/` `.mtl` no model folder's pairing may read (`searched_common_mtls`), nor a kit
 /// texture the target does not emit (`emits_kit_texture`), nor a folder's file
 /// `folder_findings` leaves unread, each player folder's roles read as planning reads them
 /// (`part_source_models`).
@@ -321,6 +330,7 @@ pub(crate) fn content_findings(
     export: &ValidatedAestheticsExport,
     content: &ContentSource,
     version: PesVersion,
+    xml_materials: &XmlMaterials,
     installed: Option<BTreeSet<String>>,
     pass_through: bool,
 ) -> ContentPass {
@@ -352,12 +362,12 @@ pub(crate) fn content_findings(
     // What PES 18-21 reads of a `Common/` subfolder: the files a model folder's link
     // reaches.
     let linked_common = linked_common_files(export);
-    // On Fox a `Common/` `.mtl` is read only by the search of a model converted with it.
+    // On Fox a `Common/` `.mtl` is read only for a model converted with it.
     let searched_mtls = match engine {
         Engine::Fox => {
             let models: Vec<&FolderModels> =
                 player_sources.iter().map(|(_, models)| models).collect();
-            Some(searched_common_mtls(export, &models))
+            Some(searched_common_mtls(export, &models, xml_materials))
         }
         Engine::PreFox => None,
     };
@@ -423,7 +433,7 @@ pub(crate) fn content_findings(
             // The Common tasks and the linking players read only the files the target reads
             // (`is_read_common_file`: on Fox `Common/` itself and the subfolder files a link
             // reaches), and a model there only when the target selects it for its stem, and on
-            // Fox a `.mtl` only when a search finds it: nothing reads the others.
+            // Fox a `.mtl` only when a model may take it: nothing reads the others.
             let unread = !is_read_common_file(&file.path, engine, &linked_common)
                 || (matches!(file.kind, FileKind::Model(_))
                     && !is_selected_common_model(&export.common, file, engine))
@@ -592,6 +602,7 @@ pub(crate) fn content_findings(
                 combined,
                 hidden_common: &hidden_common,
                 linked_by: &[],
+                xml_materials,
             };
             let (mut pass, xml_dif) = folder_findings(content, &read, &kept_common, version, face);
             let findings = &mut pass.findings;
@@ -696,6 +707,7 @@ pub(crate) fn content_findings(
                 combined: &[],
                 hidden_common: &[],
                 linked_by: &linked_by,
+                xml_materials,
             };
             let (mut pass, xml_dif) = folder_findings(
                 content,
@@ -732,6 +744,7 @@ pub(crate) fn content_findings(
                 combined: &[],
                 hidden_common: &[],
                 linked_by: &[],
+                xml_materials,
             };
             // A boots or gloves folder has no face, so no xml.
             let (pass, _) = folder_findings(content, &read, &kept_common, version, FaceUse::Unused);
@@ -881,7 +894,7 @@ pub(crate) fn content_findings(
 const LOGO_FILE_INVALID: &str = "logo_file_invalid";
 
 /// `pes_model`'s code for a model material with no entry in the `.mtl` the model uses, which
-/// the deep pass reports for a `.model` whose `.mtl` (`mtl_search::mtl_for`) lacks a material
+/// the deep pass reports for a `.model` whose `.mtl` (`pairings`) lacks a material
 /// it binds, and for one no `.mtl` is found for: every one of its materials is undefined
 /// (`material_finding`).
 const MODEL_MATERIAL_UNDEFINED: &str = "model_material_undefined";
@@ -1216,8 +1229,8 @@ impl MtlTextures {
 /// folder (`face`), whether or not that folder holds one: the face's xml is the shared
 /// folder's, or the one generated, and two xmls leave no rule for which one speaks. It names
 /// his xml below his folder and the shared folder by its export path, and drops his folder,
-/// never passing through: no choice of xml builds the face the member meant. Fox ignores
-/// every `face.xml` (`xml_ignored_fox`).
+/// never passing through: no choice of xml builds the face the member meant. On Fox no face has
+/// an xml, and each one speaks for the models of its own folder (`followed_xml`).
 fn shared_face_conflict(
     folder: &ScopePath,
     files: &[FileDescriptor],
@@ -1341,6 +1354,9 @@ struct ReadFolder<'a> {
     /// `.mtl` files; empty for any other folder, and for one no player links, whose own
     /// textures are then looked in.
     linked_by: &'a [MtlTextures],
+    /// The `.mtl` the export's `face.xml` files name for their folders' models on PES 18-21
+    /// (`follow_xmls`).
+    xml_materials: &'a XmlMaterials,
 }
 
 /// The findings of the files of the model folder `read`: first `kit_token_old` for each name
@@ -1354,10 +1370,10 @@ struct ReadFolder<'a> {
 /// each model `pairings` pairs (on
 /// pre-Fox each `.model` with a role and each typed `.common` link to one, on Fox each
 /// `.model` no FMDL beats and each `.common` link loading a Common `.model`),
-/// `model_material_undefined` (`material_finding`, its `.mtl` searched among the folder's files
-/// and `common`'s), right after the model's own findings; each read `.mtl`'s texture lookup
+/// `model_material_undefined` (`material_finding`, its `.mtl` among the folder's files or
+/// `common`'s), right after the model's own findings; each read `.mtl`'s texture lookup
 /// (`materials::texture_findings`), right after the `.mtl`'s own findings, and on Fox that of
-/// a `Common/` `.mtl` a link pairs with, against `Common/`'s textures, right after the link's
+/// a `Common/` `.mtl` a model pairs with, against `Common/`'s textures, right after the model's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
 /// hidden, its `model_hidden_dropped` at its place (`hidden_link_finding`); with the models
 /// among them that the hand auto-split may take apart, the materials of the pre-Fox ones and
@@ -1365,9 +1381,9 @@ struct ReadFolder<'a> {
 /// read and checked in parallel, each worker holding one file, and
 /// the models' materials compared after, from what each read kept.
 ///
-/// When `face` says the folder's face files are used (`FaceUse::Used`), each member's own
-/// `face.xml` among its files (`PlayerFile::FaceXml`) is read and checked (`user_xml_findings`),
-/// its findings at its place in file order, and the xml overrides the search:
+/// On pre-Fox, when `face` says the folder's face files are used (`FaceUse::Used`), each member's
+/// own `face.xml` among its files (`PlayerFile::FaceXml`) is read and checked
+/// (`user_xml_findings`), its findings at its place in file order, and the xml overrides the search:
 /// `model_material_undefined` compares only the models it lists with the `.mtl` each entry
 /// names (`listed_materials`), a `Common/` model an entry names included, its finding after
 /// every file's, naming it by its export path, and none at all when an xml has an Error,
@@ -1395,6 +1411,7 @@ fn folder_findings(
         combined,
         hidden_common,
         linked_by,
+        xml_materials,
     } = *read;
     let engine = version.engine();
     let size_rule = SizeRule::of(version);
@@ -1438,7 +1455,7 @@ fn folder_findings(
     // The face of a folder holding its own `face.xml` packs only what its entries name, and the
     // hair the game loads by name.
     let xml_controls = !xmls.is_empty() && !xml_drops_folder;
-    let pairings = pairings(folder, files, models, engine, listed, common);
+    let pairings = pairings(folder, files, models, engine, listed, common, xml_materials);
     // Nothing reads a file with no role (a model the target's own format beats,
     // `FolderModels::beaten`; a file the allowlist does not admit, which the structure pass
     // names) or a per-kit model variant left out. On Fox a `.mtl` is read only by the
@@ -1699,8 +1716,9 @@ struct XmlOutcome {
 /// `version`, each on `scope` and never pass-through-eligible (a malformed xml can crash the
 /// game): when it cannot be read, `source_read_failed`; when it does not parse, one finding
 /// dropping the folder, `xml_broken` (not UTF-8, not well-formed XML), `xml_root_tag_invalid`
-/// (its root is not `<config>`) or `face_diff_invalid` (its `<dif>` is no face diff the game
-/// reads), naming the file and the reason; else `user_face_xml::check`'s, then, in a player
+/// (its root is not `<config>`) or, on PES 15 to 17, `face_diff_invalid` (its `<dif>` is no face
+/// diff the game reads), naming the file and the reason; else `user_face_xml::check`'s, then, in
+/// a player
 /// folder's `face.xml` (`kit_token_checked`), `kit_token_old` for each path holding a legacy
 /// kit token (`xml_legacy_kit_paths`), with the xml.
 fn user_xml_findings(
@@ -1726,7 +1744,7 @@ fn user_xml_findings(
         Err(unread) => return unparsed(vec![unread]),
     };
     let name = relative(&file.path, files.folder);
-    let xml = match user_face_xml::parse(&bytes) {
+    let xml = match user_face_xml::parse(&bytes, version.engine()) {
         Ok(xml) => xml,
         Err(error) => {
             let (code, context) = match &error {
@@ -2723,6 +2741,12 @@ mod tests {
         export: &ValidatedAestheticsExport,
         version: PesVersion,
     ) -> ContentPass {
+        let content = content_of(name, root);
+        content_findings(export, &content, version, &XmlMaterials::new(), None, false)
+    }
+
+    /// The files of the folder export `name` at `root`, for a pass to read.
+    fn content_of(name: &str, root: &Path) -> ContentSource {
         let source = ExportSource {
             export_id: ExportId(0),
             path: root.to_path_buf(),
@@ -2731,8 +2755,21 @@ mod tests {
             display_name: name.to_owned(),
             team_name: None,
         };
-        let content = ContentSource::new(&source, &MemoryBudget::new(1 << 30));
-        content_findings(export, &content, version, None, false)
+        ContentSource::new(&source, &MemoryBudget::new(1 << 30))
+    }
+
+    /// What `follow_xmls` finds for PES `version` in the folder export `name` at `root`, holding
+    /// `files`, the structure pass finding nothing in it.
+    pub(super) fn followed(
+        name: &str,
+        version: PesVersion,
+        root: &Path,
+        files: &[(&str, Vec<u8>)],
+    ) -> FollowedXmls {
+        let export = written(name, None, root, files, &[]);
+        let (resolved, codes) = resolved_export(&export, true);
+        assert_eq!(codes, Vec::<&str>::new(), "the structure pass's findings");
+        follow_xmls(&resolved.export, &content_of(name, root), version)
     }
 
     /// The bytes of `tests/fixtures/textures/<name>`, described in
@@ -3677,7 +3714,7 @@ mod tests {
                 pass_through_eligible: false,
             }]
         );
-        // Fox ignores every `face.xml` (`xml_ignored_fox`, a validation finding): no conflict.
+        // On Fox no face has an xml, and each speaks for its own folder: no conflict.
         assert_eq!(findings_on(PesVersion::Pes21), []);
     }
 
@@ -4603,16 +4640,15 @@ mod tests {
         );
         let (resolved, codes) = resolved_export(&export, true);
         assert_eq!(codes, Vec::<&str>::new(), "the structure pass's findings");
-        let source = ExportSource {
-            export_id: ExportId(0),
-            path: temp.path().to_path_buf(),
-            kind: SourceKind::Folder,
-            file_name: "co Midcup Deep".to_owned(),
-            display_name: "co Midcup Deep".to_owned(),
-            team_name: None,
-        };
-        let content = ContentSource::new(&source, &MemoryBudget::new(1 << 30));
-        let pass = content_findings(&resolved.export, &content, PesVersion::Pes21, None, true);
+        let content = content_of("co Midcup Deep", temp.path());
+        let pass = content_findings(
+            &resolved.export,
+            &content,
+            PesVersion::Pes21,
+            &XmlMaterials::new(),
+            None,
+            true,
+        );
         let textures: Vec<&ContentFinding> = pass
             .findings
             .iter()

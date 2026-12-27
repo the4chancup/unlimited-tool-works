@@ -26,6 +26,7 @@ use crate::face_xml;
 use crate::kit_variants::model_variant_sets;
 use crate::mip_levels;
 use crate::plan::mapped_players;
+use crate::user_face_xml::DISTANT_HAIR;
 
 /// The kit texture stems `compile` builds: first the five the kit config names, in the order
 /// of its texture-name fields, then the two maps the games read by name convention alone,
@@ -321,7 +322,7 @@ pub(crate) enum PlayerFile {
     SlotlessSkeleton,
     /// A per-kit model other than its set's fallback (`pants_kit2.fmdl` or
     /// `pants_kit2.model` beside `pants_kit1.fmdl`, or any variant beside `pants_kitF`)
-    /// where no `face.xml` names the set (on Fox;
+    /// where the game reads no `face.xml` naming the set (on Fox;
     /// on pre-Fox under `ingame_face` and in a shared boots or gloves folder,
     /// `leaves_out_kit_variants`): nothing can switch models with the kit, so planning reports
     /// `kit_variant_model_left_out` and the file is never read
@@ -387,7 +388,8 @@ pub(crate) enum PlayerFile {
     /// own name with its texture paths pointed at the player's common folder, and the
     /// `face.xml` names it for each model whose search finds it (`mtl_search::mtl_for`). On Fox
     /// it is packed nowhere: a Models task converting a `.model` reads the folder's `.mtl`
-    /// files (`TaskKind::files`) and gives the model the one its search finds, so one beside
+    /// files (`TaskKind::files`) and gives the model its own (`mtl_search::fox_mtl_for`), so one
+    /// beside
     /// only FMDLs, a `.model` an FMDL beats included, is read by nothing. Planning gives a
     /// `Common/` `.mtl` this role too when a Common `.model` a link brings in takes it, on Fox
     /// and on pre-Fox under `ingame_face` (`ModelFolder::roles`).
@@ -536,7 +538,7 @@ pub(crate) fn below_common(path: &ScopePath) -> &str {
 /// Whether a target of `engine` reads the `Common/` file at `path` at all. On PES 15-17 every
 /// directory of `Common/` is a Common folder of its own, packed at its own path, so any file
 /// is read. On PES 18-21 a file directly in `Common/` is, and below a subfolder only one of
-/// `linked` (`linked_common_files`), since Fox reaches Common through links alone.
+/// `linked` (`linked_common_files`), since Fox reaches a subfolder through links alone.
 pub(crate) fn is_read_common_file(
     path: &ScopePath,
     engine: Engine,
@@ -834,9 +836,10 @@ pub(crate) fn role_position(folder: &ScopePath, file: &FileDescriptor) -> bool {
 /// Whether `file` of the folder at `folder` is a member's own `face.xml`: named so in any case,
 /// where a face's files go (`role_position`). Pre-Fox reads a
 /// player folder's and a shared face folder's (`PlayerFile::FaceXml`), the latter the xml of
-/// each face linking it; Fox has no `face.xml` and ignores it (`xml_ignored_fox`). A shared
-/// boots or gloves folder's is ignored on pre-Fox too (`xml_ignored_shared`): its output is one
-/// model or a `glove.xml`, which no face xml drives.
+/// each face linking it. On Fox it packs nothing, so it has no role, and the deep pass follows it
+/// for the folder's `.model` files (`deep::followed_xml`) or it is ignored (`xml_ignored_fox`). A
+/// shared boots or gloves folder's is ignored on pre-Fox too (`xml_ignored_shared`): its output
+/// is one model or a `glove.xml`, which no face xml drives.
 pub(crate) fn is_user_face_xml(folder: &ScopePath, file: &FileDescriptor) -> bool {
     file.kind == FileKind::Xml
         && file.path.name().eq_ignore_ascii_case("face.xml")
@@ -929,7 +932,7 @@ pub(crate) struct FolderModels {
     /// either, and no `.skl` pairs with a glove.
     slotless_stems: Vec<String>,
     /// The export paths of its per-kit models other than their set's fallback (the `kitF`
-    /// file, else the lowest variant), where no `face.xml` names the set
+    /// file, else the lowest variant), where the game reads no `face.xml` naming the set
     /// (`leaves_out_kit_variants`: on Fox; on pre-Fox under `ingame_face` and in a shared boots
     /// or gloves folder): they are not models of the folder
     /// (`PlayerFile::LeftOutKitVariant`), no skeleton pairs with one and none makes a face.
@@ -1067,9 +1070,10 @@ impl FolderModels {
                 }
             }
             let file_name = file.path.name();
-            // A `.model` an FMDL or a glTF of its path stem beats is no model of the folder's.
-            let converted =
-                file.kind == FileKind::Model(ModelFormat::PesModel) && !models.beaten(file);
+            // A `.model` passed over (an FMDL or a glTF of its path stem beats it, or it is the
+            // distant hair) is no model of the folder's.
+            let converted = file.kind == FileKind::Model(ModelFormat::PesModel)
+                && !models.passed_over(folder, file);
             let (model_name, local) =
                 if file.kind == FileKind::Model(ModelFormat::Fmdl) || converted {
                     (file_name.to_owned(), true)
@@ -1149,6 +1153,22 @@ impl FolderModels {
                 native_beside || self.gltf_stems.contains(&stem)
             }
         }
+    }
+
+    /// Whether the model `file` of the folder at `folder` is compiled into nothing, with no
+    /// finding: one another representation of its stem beats (`beaten`), or on PES 18-21 the
+    /// distant hair (`DISTANT_HAIR`) directly in a player or a shared face folder. In a
+    /// subfolder that name says nothing, and the model is an ordinary one, as on PES 15-17
+    /// (`loaded_by_name`).
+    pub(crate) fn passed_over(&self, folder: &ScopePath, file: &FileDescriptor) -> bool {
+        let distant_hair = match self.engine {
+            Engine::Fox => {
+                !self.is_shared_boots_or_gloves()
+                    && relative(&file.path, folder).eq_ignore_ascii_case(DISTANT_HAIR)
+            }
+            Engine::PreFox => false,
+        };
+        distant_hair || self.beaten(file)
     }
 
     /// The models of a player folder linking a shared face that gives a face (its own models
@@ -1349,8 +1369,8 @@ fn model_stems(folder: &ScopePath, files: &[FileDescriptor], format: ModelFormat
 
 /// Whether the per-kit model sets of a folder (`kit_variants::model_variant_sets`) are left out
 /// but for their fallback — the `kitF` file, else the lowest variant — on a target of `engine`
-/// (`kit_variant_model_left_out`): where
-/// no `face.xml` names the set. That is every folder on Fox, which has no model-path
+/// (`kit_variant_model_left_out`): where the game
+/// reads no `face.xml` naming the set. That is every folder on Fox, which has no model-path
 /// indirection; on pre-Fox a player folder holding `ingame_face` (his boots and gloves hold
 /// parts, every one worn at once) and a shared boots or gloves folder of kind `shared` (one
 /// `boots.model` merging every model, one `glove.xml` listing every glove), never a face, a
@@ -1388,10 +1408,11 @@ pub(crate) fn other_format(engine: Engine) -> ModelFormat {
 
 /// `player_file` on Fox, for `file`: a `.model` with no `.fmdl` or glTF of its path stem beside
 /// it takes the role an FMDL of its name would, the Models task converting it with the `.mtl`
-/// its search finds, every `.mtl` is a material set such a conversion may read
+/// its folder's `face.xml` names or its search finds (`mtl_search::fox_mtl_for`), every `.mtl` is
+/// a material set such a conversion may read
 /// (`PlayerFile::Material`), and so is the Common `.mtl` a `.mtl.common` link stands for
 /// (`PlayerFile::CommonMaterial`), and a glTF with no `.fmdl` of its path stem beside it is
-/// `PlayerFile::UnsupportedGltf`. A model `FolderModels::beaten` names has no role. A shared
+/// `PlayerFile::UnsupportedGltf`. A model `FolderModels::passed_over` names has no role. A shared
 /// folder's `.common` links take the roles a player folder's take (`FolderModels::shared`).
 fn fox_file(
     folder: &ScopePath,
@@ -1405,7 +1426,7 @@ fn fox_file(
         // A left-out kit variant is one only where it would be a model: a file planning gives no
         // role keeps none.
         FileKind::Model(ModelFormat::Fmdl | ModelFormat::PesModel) => {
-            if models.beaten(file) {
+            if models.passed_over(folder, file) {
                 return None;
             }
             let (package, name) = model_role(stem, models.ingame_face);

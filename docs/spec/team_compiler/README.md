@@ -1511,14 +1511,14 @@ TC-MOD-106 GIVEN slot 05's face_high.fmdl naming dummy_kit in team_common_folder
                 team_common_folder/dummy_kit.dds and the file is dropped
 TC-MOD-107 GIVEN slot 05's face_high.fmdl naming u0XXXp1.dds in team_common_folder/ and the
            game-supplied ./dummy_u0XXXp1.dds and team_common_folder/u0XXXp1/team_kit_srm.dds,
-           slot 06's face_high.model whose face_high.mtl names ./u0714g1.dds twice,
+           slot 10's face_high.model whose face_high.mtl names ./u0714g1.dds twice,
            ./dummy_u0714p1.dds and the game-supplied team_common_folder/u0714p1/team_kit.dds
            and team_common_folder/u0714p1/dummy_nrm.dds, slot 07's face_high.fmdl naming
            ./kitN.dds, with its kit1 and kit2 variants, slot 08 linking the shared face folder
            Faces/Round (u0XXXp1.dds, u0XXXp1.model, u0XXXp1.mtl, a face.xml naming
            ./u0XXXp1.model), and Collars/collar_12.fmdl naming ./u0XXXp1.dds
            WHEN the export is checked for PES 21, then for PES 17
-           THEN both times kit_token_old names slot 05's u0XXXp1.dds reference and slot 06's
+           THEN both times kit_token_old names slot 05's u0XXXp1.dds reference and slot 10's
                 ./u0714g1.dds (once) and ./dummy_u0714p1.dds, each text naming
                 export-upgrader, and drops both folders; no kit_token_old names a
                 game-supplied path in an FMDL or into the team's Common in a .mtl, slot 07's
@@ -1836,9 +1836,13 @@ TC-XML-05  GIVEN a face.xml not listing hat.model, which sits in the folder
            WHEN the export is compiled for PES 17
            THEN xml_model_unlisted is reported and no model emitted from hat.model is in the face
                 CPK
-TC-XML-06  GIVEN a user face.xml in a folder compiled for PES 21
-           WHEN it is compiled
-           THEN xml_ignored_fox is reported and the models compile by the normal route
+TC-XML-06  GIVEN slot 05 holding body.model, skin.mtl, hat.model, a body.mtl defining none of
+           body.model's materials, and a face.xml whose one entry names ./body.model with
+           ./skin.mtl
+           WHEN the export is compiled for PES 21, then again with these files as Faces/Round,
+                which slot 05 links
+           THEN both times the face is body.model with skin.mtl's materials, xml_model_unlisted
+                names hat.model, which no package holds, and no xml_ignored_fox is reported
 TC-XML-07  GIVEN a .mtl whose mesh-used material names a missing texture, and another whose
            missing texture is on a material no mesh uses
            WHEN each export is checked for PES 17 (the first, a .model's, also compiled for
@@ -1859,12 +1863,12 @@ TC-XML-09  GIVEN slot 05 holding body_uniform.model and its own face.xml naming
            WHEN the export is compiled for PES 16
            THEN xml_oral_prefix_missing is reported and the folder is dropped
 TC-XML-10  withdrawn: a shared face folder's face.xml is no longer ignored (TC-XML-14)
-TC-XML-11  GIVEN slot 05 holding face_high.model, face_high.mtl, a face.xml carrying a <dif> and
-           a face_diff.bin
+TC-XML-11  GIVEN slot 05 holding face_high.model, face_high.mtl, a face.xml naming both and
+           carrying a <dif>, and a face_diff.bin
            WHEN the export is compiled for PES 17, then for PES 21
            THEN neither run reports xml_dif_conflict; the PES 17 face CPK's face.xml carries the
                 xml's <dif> and no finding names face_diff.bin; the PES 21 face.fpk holds the
-                folder's face_diff.bin byte for byte and xml_ignored_fox is reported
+                folder's face_diff.bin byte for byte
 TC-XML-12  GIVEN slot 05 holding face_high.model, face_high.mtl, a legs.mtl defining none of
            Common/legs.model's materials, and a face.xml listing face_high and
            team_common_folder/legs.model with material ./legs.mtl
@@ -1927,10 +1931,9 @@ TC-XML-19  GIVEN slot 05's face.xml naming model/character/uniform/common/XXX/le
            model/character/uniform/common/o/env.dds, with Common/legs.model, Common/hair.dds and
            Common/env.dds, and slot 08 linking Common/legs.model, whose Common/legs.mtl names
            common_folder/797/skin.dds
-           WHEN the export is checked for PES 17, and slot 06's, slot 07's and slot 08's folders
-           (each a .model's) for PES 21
-           THEN xml_common_path_invalid names slot 05's path on PES 17 and mtl_common_path_invalid
-                slot 06's and slot 07's on both versions, each folder named dropped; on PES 21
+           WHEN the export is checked for PES 17, then for PES 21, each slot holding a .model
+           THEN xml_common_path_invalid names slot 05's path and mtl_common_path_invalid slot 06's
+                and slot 07's on both versions, each folder named dropped; on PES 21
                 mtl_common_path_invalid names Common/legs.mtl's path on slot 08's folder, which is
                 dropped (on PES 17 Common/legs.mtl alone is, TC-XML-08)
 TC-XML-20  withdrawn: restated as TC-XML-21 (`spec/team_compiler/README.md`), the short form
@@ -1947,11 +1950,12 @@ TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml namin
            common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds,
            slot 08's naming common_folder/team_folder/hair.dds, and slot 09's face.xml and
            slot 10's face_high.mtl each naming the path Common/hair.dds, its C a capital
-           WHEN the export is checked for PES 17, and slot 06's and slot 10's folders (a .model's) for PES 21
+           WHEN the export is checked for PES 17, and the folders of slots 05, 06, 09 and 10 (each a
+           .model's) for PES 21
            THEN xml_common_path_invalid names slot 05's and slot 09's paths and mtl_common_path_invalid
                 slot 06's, 07's, 08's and 10's, each text naming team_common_folder/, and the
-                six folders are dropped; on PES 21 mtl_common_path_invalid names slot 06's and slot
-                10's paths and drops their folders
+                six folders are dropped; on PES 21 the paths of those four are named as on PES 17, and
+                their folders dropped
 TC-XML-23  GIVEN a face.xml listing face_high.model alone, beside hair_high_win32.model,
            hair_d_win32.model and hair.mtl
            WHEN the export is compiled for PES 17
@@ -1968,6 +1972,42 @@ TC-XML-25  GIVEN slot 05's hair_high_win32.model and hair_high.mtl in a subfolde
            THEN the generated face.xml lists sub/oral_hair_high_*.model as parts; beside the
                 member's xml, xml_model_unlisted names sub/hair_high_win32.model and nothing
                 under sub/ is packed
+TC-XML-26  GIVEN slot 05 holding face_high.fmdl and a face.xml, slot 06 holding face_high.fmdl,
+           face_high.model, face_high.mtl and a face.xml naming the last two, and Boots/Crocs, which
+           both link, holding boots.model, boots.mtl and a face.xml naming neither
+           WHEN the export is compiled for PES 21
+           THEN xml_ignored_fox is reported on the three folders, each face is its FMDL, and the
+                boots are Crocs's
+TC-XML-27  GIVEN slot 05's face.xml naming a ./hat.model that his folder lacks, slot 06's that is
+           not well-formed XML, slot 07's with an empty <dif>, beside a face_diff.bin, and slot
+           08's with a <model> attribute "glow", a type "cape" and level="1", each folder holding
+           the face_high.model and face_high.mtl its xml names
+           WHEN the export is compiled for PES 21
+           THEN xml_model_not_found and xml_broken leave slots 05 and 06 out; slot 07's face.fpk
+                holds his face_diff.bin; no finding names slot 07's or slot 08's xml
+TC-XML-28  GIVEN slot 05 holding face_high.model, face_high.mtl, hair_high_win32.model, hair.mtl, a
+           hair_d_win32.model whose material hair.mtl does not define, and a face.xml listing
+           face_high.model alone, and slot 06 holding the same files but the xml
+           WHEN the export is compiled for PES 21
+           THEN both faces hold the meshes of face_high.model and of hair_high_win32.model, the
+                hair's with hair.mtl's materials, and none of hair_d_win32.model's, and no finding
+                names a hair file
+TC-XML-30  GIVEN slot 05 holding hat.model, a hat.mtl defining none of its materials, and a
+           face.xml naming ./hat.model with team_common_folder/cloth.mtl, a file of Common/ that
+           no link of his folder names
+           WHEN the export is compiled for PES 21
+           THEN the face is hat.model with cloth.mtl's materials, whose texture is in the team's
+                Common output; GIVEN instead a hat.mtl defining them all and a cloth.mtl that is no
+                material set THEN mtl_broken names Common/cloth.mtl, model_material_undefined names
+                hat.model, and his folder is dropped
+TC-XML-31  GIVEN slot 05 holding pants_kitF.model, pants_kit2.model, a .mtl of each one's name, and a
+           face.xml naming ./pants_kitN.model with ./pants_kitN.mtl
+           WHEN the export is compiled for PES 21
+           THEN the face is pants_kitF.model with pants_kitF.mtl's materials, and
+                kit_variant_model_left_out is reported; GIVEN instead a face.xml naming
+                ./boots/oral_boots_*.model with ./boots/boots.mtl, beside another boots.mtl
+                directly in the folder THEN his boots are that model with boots/boots.mtl's
+                materials
 ```
 
 **Kits**

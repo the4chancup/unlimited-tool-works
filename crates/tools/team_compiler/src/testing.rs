@@ -215,6 +215,7 @@ pub(crate) fn to_plan(
         shared_ids: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        xml_materials: BTreeMap::new(),
         shows_kit: BTreeSet::new(),
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),

@@ -17,6 +17,7 @@ mod dds_compression;
 mod deep;
 mod deploy;
 mod face_folders;
+mod fox_user_xml;
 mod kit_layout;
 mod logo;
 mod mip_levels;

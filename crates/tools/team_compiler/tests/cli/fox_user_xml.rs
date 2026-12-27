@@ -1,0 +1,531 @@
+//! A model folder's own `face.xml` on PES 2018 to 2021 (`spec/team_compiler/messages.md`
+//! "User-supplied `face.xml`"): it chooses the folder's `.model` files and the `.mtl` each is
+//! converted with, its Errors drop the folder, and one that chooses nothing is ignored. The
+//! materials of a converted model are read from the package `compile` writes.
+
+use std::collections::BTreeMap;
+
+use fmdl::ops::paths::texture_paths;
+use fmdl::{FmdlFile, Model};
+
+use crate::common::Sandbox;
+use crate::compile::{cpk_entries, pes21_settings};
+use crate::conversion::edited_card;
+use crate::models::{face_diff_fixture, package_names};
+use crate::prefox_faces::{
+    card_materials, card_model, materials_naming, pre_fox_fixture, small_dds,
+};
+use crate::prefox_user_xml::{FACE_HIGH, IDENTIFIED, face_xml, write_folder};
+use crate::{clean_model, findings_of};
+
+/// The export every test compiles.
+const EXPORT: &str = "co Midcup Xml";
+
+/// Planning's note on an export with no root `colors.txt`.
+const NO_COLORS: &str = "Info team_colors_missing [Keep] ()";
+
+/// The boots package of slot 05.
+const BOOTS_05: &str = "Asset/model/character/boots/k0625/#Win/boots.fpk";
+
+/// Writes `bytes` at `path` of the export.
+fn write(sandbox: &Sandbox, path: &str, bytes: &[u8]) {
+    sandbox.write(&format!("exports/{EXPORT}/{path}"), bytes);
+}
+
+/// The card head with its one material, `card`, renamed `material`.
+fn card_binding(material: &str) -> Vec<u8> {
+    edited_card(|model| model.materials = vec![material.to_owned()])
+}
+
+/// The card head's material set with its one material, `card`, renamed `material`, naming the
+/// texture `./<texture>.dds`.
+fn set_defining(material: &str, texture: &str) -> Vec<u8> {
+    let text = String::from_utf8(materials_naming(texture)).unwrap();
+    assert!(text.contains(r#"name="card""#), "{text}");
+    text.replace(r#"name="card""#, &format!(r#"name="{material}""#))
+        .into_bytes()
+}
+
+/// Completes the export and compiles it for PES 21: the exit code, the export's findings and
+/// the output CPK's entries, none when no CPK was written.
+fn compiled(sandbox: &Sandbox) -> (u8, Vec<String>, BTreeMap<String, Vec<u8>>) {
+    sandbox.complete(&format!("exports/{EXPORT}"));
+    let run = sandbox.run(&pes21_settings(sandbox), &["compile", "--no-deploy"]);
+    let findings = findings_of(&run.messages(), EXPORT)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    let cpk = sandbox.root.join("output/4cc_99_test.cpk");
+    let entries = if cpk.exists() {
+        cpk_entries(&cpk)
+    } else {
+        BTreeMap::new()
+    };
+    (run.exit_code(), findings, entries)
+}
+
+/// The face package of `slot`'s player among the CPK's `entries`.
+fn face_of(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> &[u8] {
+    &entries[&format!("Asset/model/character/face/real/714{slot:02}/#Win/face.fpk")]
+}
+
+/// The model `name` of the package `package`: the names of its materials, sorted, and the
+/// directory and name of each texture of `textures` its paths name, sorted, each once.
+fn converted(package: &[u8], name: &str, textures: &[&str]) -> (Vec<String>, Vec<String>) {
+    let package = fpk::FpkFile::read(package).unwrap();
+    let file = FmdlFile::read(package.get(name).unwrap()).unwrap();
+    let mut materials: Vec<String> = Model::from_file(&file)
+        .unwrap()
+        .materials
+        .into_iter()
+        .map(|material| material.name)
+        .collect();
+    materials.sort();
+    let mut named: Vec<String> = texture_paths(&file)
+        .unwrap()
+        .into_iter()
+        .filter(|path| textures.contains(&path.file_name.as_str()))
+        .map(|path| format!("{}{}", path.directory, path.file_name))
+        .collect();
+    named.sort();
+    named.dedup();
+    (materials, named)
+}
+
+/// Slot 05's texture home, and the team's Common output, as an FMDL names them.
+const HOME_05: &str = "/Assets/pes16/model/character/common/714/05 - A/sourceimages/";
+const COMMON: &str = "/Assets/pes16/model/character/common/714/sourceimages/";
+
+/// Writes the folder `folder` of TC-XML-06: `body.model`, which binds `card`, `skin.mtl`, which
+/// defines it, the `.mtl` the search by name would take, `body.mtl`, which defines only
+/// `hat.model`'s `hat`, and a `face.xml` naming `body.model` with `skin.mtl` alone.
+fn write_body_and_hat(sandbox: &Sandbox, folder: &str) {
+    write(sandbox, &format!("{folder}/body.model"), &card_model());
+    write(sandbox, &format!("{folder}/skin.mtl"), &card_materials());
+    write(
+        sandbox,
+        &format!("{folder}/hat.model"),
+        &card_binding("hat"),
+    );
+    write(
+        sandbox,
+        &format!("{folder}/body.mtl"),
+        &set_defining("hat", "skin"),
+    );
+    write(sandbox, &format!("{folder}/skin.dds"), &small_dds());
+    write(
+        sandbox,
+        &format!("{folder}/face.xml"),
+        face_xml(&[r#"type="parts" path="./body.model" material="./skin.mtl""#]).as_bytes(),
+    );
+}
+
+// TC-XML-06
+#[test]
+fn on_pes_21_the_xml_chooses_the_folder_s_models_and_their_mtl() {
+    for (name, folder, combined) in [
+        ("fox_xml_player", "Players/05 - A", &[][..]),
+        (
+            "fox_xml_shared_face",
+            "Faces/Round",
+            &["Info link_combined [Keep] at Players/05 - A (link=Round.face)"][..],
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        write_body_and_hat(&sandbox, folder);
+        if !combined.is_empty() {
+            write(&sandbox, "Players/05 - A/Round.face", b"");
+        }
+
+        let (code, findings, entries) = compiled(&sandbox);
+
+        let unlisted =
+            format!("Warning xml_model_unlisted [DropFile] at {folder}/hat.model (file=hat.model)");
+        let fallback = format!("Info fmdl_fcl_hair_fallback [Keep] at {folder} (file=body.model)");
+        assert_eq!(
+            findings,
+            [
+                &[unlisted.as_str(), IDENTIFIED, fallback.as_str(), NO_COLORS][..],
+                combined,
+            ]
+            .concat(),
+            "{folder}"
+        );
+        assert_eq!(code, 0, "{folder}");
+        assert_eq!(
+            converted(face_of(&entries, 5), "fcl_hair.fmdl", &["skin.dds"]),
+            (vec!["card".to_owned()], vec![format!("{HOME_05}skin.dds")]),
+            "{folder}"
+        );
+    }
+}
+
+// TC-XML-06
+#[test]
+fn a_model_the_xml_leaves_out_stays_out_when_the_deep_pass_has_a_finding_too() {
+    let sandbox = Sandbox::new("fox_xml_both_passes");
+    let folder = "Players/05 - A";
+    write_body_and_hat(&sandbox, folder);
+    // The listed model's set names a texture nobody supplies, which the deep pass reports.
+    write(
+        &sandbox,
+        &format!("{folder}/skin.mtl"),
+        &materials_naming("absent"),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(
+        findings,
+        [
+            "Warning xml_model_unlisted [DropFile] at Players/05 - A/hat.model (file=hat.model)",
+            "Warning mtl_texture_not_found [Keep] at Players/05 - A (file=skin.mtl, texture=./absent.dds, materials=card)",
+            IDENTIFIED,
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=body.model)",
+            NO_COLORS,
+        ]
+    );
+    assert_eq!(code, 0);
+    let (materials, _) = converted(face_of(&entries, 5), "fcl_hair.fmdl", &[]);
+    assert_eq!(materials, ["card"]);
+}
+
+// TC-XML-30
+#[test]
+fn an_entry_s_common_mtl_converts_its_model_and_its_texture_stays_in_common() {
+    let sandbox = Sandbox::new("fox_xml_common_mtl");
+    let player = "Players/05 - A";
+    // The search would take `hat.mtl`, and no link of the folder leads to `Common/`.
+    write(&sandbox, &format!("{player}/hat.model"), &card_model());
+    write(
+        &sandbox,
+        &format!("{player}/hat.mtl"),
+        &set_defining("other", "skin"),
+    );
+    write(
+        &sandbox,
+        &format!("{player}/face.xml"),
+        face_xml(&[r#"type="parts" path="./hat.model" material="team_common_folder/cloth.mtl""#])
+            .as_bytes(),
+    );
+    write(&sandbox, "Common/cloth.mtl", &card_materials());
+    write(&sandbox, "Common/skin.dds", &small_dds());
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(
+        findings,
+        [
+            IDENTIFIED,
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=hat.model)",
+            NO_COLORS,
+        ]
+    );
+    assert_eq!(code, 0);
+    assert_eq!(
+        converted(face_of(&entries, 5), "fcl_hair.fmdl", &["skin.dds"]),
+        (vec!["card".to_owned()], vec![format!("{COMMON}skin.dds")])
+    );
+    assert!(
+        entries.contains_key("Asset/model/character/common/714/sourceimages/#windx11/skin.ftex"),
+        "{:?}",
+        entries.keys()
+    );
+}
+
+// TC-XML-30
+#[test]
+fn an_entry_s_broken_common_mtl_leaves_the_folder_out_and_no_other_mtl_takes_its_place() {
+    let sandbox = Sandbox::new("fox_xml_common_mtl_broken");
+    let player = "Players/05 - A";
+    // The set the search would take defines every material of the model.
+    write(&sandbox, &format!("{player}/hat.model"), &card_model());
+    write(&sandbox, &format!("{player}/hat.mtl"), &card_materials());
+    write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+    write(
+        &sandbox,
+        &format!("{player}/face.xml"),
+        face_xml(&[r#"type="parts" path="./hat.model" material="team_common_folder/cloth.mtl""#])
+            .as_bytes(),
+    );
+    write(&sandbox, "Common/cloth.mtl", b"not a material set");
+    // Another player, so a CPK is written.
+    write(&sandbox, "Players/07 - B/face_high.fmdl", &clean_model());
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    let error = pes_model::format::mtl::MaterialSet::read(b"not a material set").unwrap_err();
+    assert_eq!(
+        findings,
+        [
+            "Error model_material_undefined [DropFolder] at Players/05 - A (file=hat.model)",
+            format!(
+                "Error mtl_broken [DropFile] at Common/cloth.mtl (file=cloth.mtl, error={error})"
+            )
+            .as_str(),
+            IDENTIFIED,
+            NO_COLORS,
+        ]
+    );
+    assert_eq!(code, 1);
+    face_of(&entries, 7);
+    assert!(
+        entries.keys().all(|path| !path.contains("71405")),
+        "{:?}",
+        entries.keys()
+    );
+}
+
+// TC-XML-31
+#[test]
+fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
+    let sandbox = Sandbox::new("fox_xml_kit_set");
+    let player = "Players/05 - A";
+    for (kit, texture) in [("kitF", "plain"), ("kit2", "away")] {
+        write(
+            &sandbox,
+            &format!("{player}/pants_{kit}.model"),
+            &card_model(),
+        );
+        write(
+            &sandbox,
+            &format!("{player}/pants_{kit}.mtl"),
+            &materials_naming(texture),
+        );
+        write(&sandbox, &format!("{player}/{texture}.dds"), &small_dds());
+    }
+    write(
+        &sandbox,
+        &format!("{player}/face.xml"),
+        face_xml(&[r#"type="parts" path="./pants_kitN.model" material="./pants_kitN.mtl""#])
+            .as_bytes(),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(
+        findings,
+        [
+            IDENTIFIED,
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=pants_kitF.model)",
+            NO_COLORS,
+            "Warning kit_variant_model_left_out [Keep] at Players/05 - A (model=pants_kitN.model, used=pants_kitF.model)",
+        ]
+    );
+    assert_eq!(code, 0);
+    assert_eq!(
+        converted(
+            face_of(&entries, 5),
+            "fcl_hair.fmdl",
+            &["plain.dds", "away.dds"]
+        ),
+        (vec!["card".to_owned()], vec![format!("{HOME_05}plain.dds")])
+    );
+}
+
+// TC-XML-31
+#[test]
+fn an_entry_into_a_subfolder_names_the_model_and_the_mtl_there() {
+    let sandbox = Sandbox::new("fox_xml_subfolder");
+    let player = "Players/05 - A";
+    write(
+        &sandbox,
+        &format!("{player}/boots/oral_boots_win32.model"),
+        &card_model(),
+    );
+    write(
+        &sandbox,
+        &format!("{player}/boots/boots.mtl"),
+        &card_materials(),
+    );
+    write(&sandbox, &format!("{player}/boots/skin.dds"), &small_dds());
+    // Of the same name, directly in the folder.
+    write(
+        &sandbox,
+        &format!("{player}/boots.mtl"),
+        &set_defining("other", "skin"),
+    );
+    write(
+        &sandbox,
+        &format!("{player}/face.xml"),
+        face_xml(&[
+            r#"type="parts" path="./boots/oral_boots_*.model" material="./boots/boots.mtl""#,
+        ])
+        .as_bytes(),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(findings, [IDENTIFIED, NO_COLORS]);
+    assert_eq!(code, 0);
+    assert_eq!(
+        converted(&entries[BOOTS_05], "boots.fmdl", &["skin.dds"]).0,
+        ["card"]
+    );
+}
+
+// TC-XML-26
+#[test]
+fn on_pes_21_an_xml_that_chooses_nothing_is_ignored_and_its_folder_compiles_as_without_it() {
+    let of = |name: &str, with_xml: bool| {
+        let sandbox = Sandbox::new(name);
+        for player in ["Players/05 - A", "Players/06 - B"] {
+            write(
+                &sandbox,
+                &format!("{player}/face_high.fmdl"),
+                &clean_model(),
+            );
+            write(&sandbox, &format!("{player}/Crocs.boots"), b"");
+        }
+        write(&sandbox, "Players/06 - B/face_high.model", &card_model());
+        write(&sandbox, "Players/06 - B/face_high.mtl", &card_materials());
+        write(&sandbox, "Boots/Crocs/boots.model", &card_model());
+        write(&sandbox, "Boots/Crocs/boots.mtl", &card_materials());
+        write(&sandbox, "Boots/Crocs/skin.dds", &small_dds());
+        if with_xml {
+            // Slot 05's and the boots folder's name an absent model: an Error, were either
+            // followed.
+            let absent = face_xml(&[r#"type="parts" path="./absent.model""#]);
+            write(&sandbox, "Players/05 - A/face.xml", absent.as_bytes());
+            write(&sandbox, "Boots/Crocs/face.xml", absent.as_bytes());
+            write(
+                &sandbox,
+                "Players/06 - B/face.xml",
+                face_xml(&[FACE_HIGH]).as_bytes(),
+            );
+        }
+        compiled(&sandbox)
+    };
+
+    let (with_code, with_findings, with_entries) = of("fox_xml_ignored", true);
+    let (without_code, without_findings, without_entries) = of("fox_xml_ignored_without", false);
+
+    assert_eq!((with_code, without_code), (0, 0));
+    let ids_unrecorded = "Warning shared_ids_unrecorded [Keep] (team=714)";
+    assert_eq!(
+        with_findings,
+        [
+            IDENTIFIED,
+            "Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)",
+            "Info xml_ignored_fox [Keep] at Players/06 - B (file=face.xml)",
+            "Info xml_ignored_fox [Keep] at Boots/Crocs (file=face.xml)",
+            ids_unrecorded,
+            NO_COLORS,
+        ]
+    );
+    assert_eq!(without_findings, [IDENTIFIED, ids_unrecorded, NO_COLORS]);
+    let boots: Vec<&String> = with_entries
+        .keys()
+        .filter(|path| path.ends_with("/boots.fpk"))
+        .collect();
+    let [boots] = boots.as_slice() else {
+        panic!("{:?}", with_entries.keys());
+    };
+    assert_eq!(
+        converted(&with_entries[*boots], "boots.fmdl", &[]).0,
+        ["card"]
+    );
+    for slot in [5, 6] {
+        let (materials, _) = converted(face_of(&with_entries, slot), "face_high.fmdl", &[]);
+        assert!(!materials.contains(&"card".to_owned()), "{materials:?}");
+    }
+    assert_eq!(with_entries, without_entries);
+}
+
+// TC-XML-27
+#[test]
+fn on_pes_21_an_xml_s_errors_drop_its_folder_and_its_dif_and_warnings_say_nothing() {
+    let sandbox = Sandbox::new("fox_xml_errors");
+    let empty_dif = format!("<config><model level=\"0\" {FACE_HIGH}/><dif></dif></config>");
+    let odd = r#"<config><model level="1" glow="1" type="cape" path="./face_high.model" material="./face_high.mtl"/></config>"#;
+    let absent = face_xml(&[FACE_HIGH, r#"type="parts" path="./hat.model""#]);
+    for (folder, xml) in [
+        ("05 - A", absent.as_str()),
+        ("06 - B", "<config><model"),
+        ("07 - C", empty_dif.as_str()),
+        ("08 - D", odd),
+    ] {
+        write_folder(&sandbox, EXPORT, folder, "face_high", xml);
+    }
+    let bin = face_diff_fixture("plain.bin");
+    write(&sandbox, "Players/07 - C/face_diff.bin", &bin);
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    let [not_found, broken, rest @ ..] = findings.as_slice() else {
+        panic!("{findings:#?}");
+    };
+    assert_eq!(
+        not_found,
+        "Error xml_model_not_found [DropFolder] at Players/05 - A (attribute=path, value=./hat.model)"
+    );
+    assert!(
+        broken.starts_with("Error xml_broken [DropFolder] at Players/06 - B (file=face.xml, "),
+        "{broken}"
+    );
+    assert_eq!(rest, [IDENTIFIED, NO_COLORS]);
+    assert_eq!(code, 1);
+    for dropped in ["71405", "71406"] {
+        assert!(
+            entries.keys().all(|path| !path.contains(dropped)),
+            "{:?}",
+            entries.keys()
+        );
+    }
+    let face = fpk::FpkFile::read(face_of(&entries, 7)).unwrap();
+    assert_eq!(face.get("face_diff.bin").unwrap(), bin);
+    for slot in [7, 8] {
+        assert_eq!(
+            converted(face_of(&entries, slot), "face_high.fmdl", &[]).0,
+            ["card"],
+            "{slot}"
+        );
+    }
+}
+
+// TC-XML-28
+#[test]
+fn on_pes_21_the_near_hair_is_compiled_and_the_distant_one_is_not_with_an_xml_or_without() {
+    let sandbox = Sandbox::new("fox_xml_hair");
+    for folder in ["05 - A", "06 - B"] {
+        let player = format!("Players/{folder}");
+        for (name, bytes) in [
+            ("face_high.model", card_model()),
+            ("face_high.mtl", card_materials()),
+            ("hair_high_win32.model", card_binding("strand")),
+            ("hair.mtl", set_defining("strand", "skin")),
+            // The game's own, whose material `hair.mtl` does not define.
+            (
+                "hair_d_win32.model",
+                pre_fox_fixture("konami_hair_d_win32.model"),
+            ),
+            ("skin.dds", small_dds()),
+        ] {
+            write(&sandbox, &format!("{player}/{name}"), &bytes);
+        }
+    }
+    write(
+        &sandbox,
+        "Players/05 - A/face.xml",
+        face_xml(&[FACE_HIGH]).as_bytes(),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(findings, [IDENTIFIED, NO_COLORS]);
+    assert_eq!(code, 0);
+    for slot in [5, 6] {
+        let face = face_of(&entries, slot);
+        assert_eq!(
+            package_names(face),
+            ["face_diff.bin", "face_high.fmdl", "hair_high.fmdl"],
+            "{slot}"
+        );
+        assert_eq!(converted(face, "face_high.fmdl", &[]).0, ["card"], "{slot}");
+        assert_eq!(
+            converted(face, "hair_high.fmdl", &[]).0,
+            ["strand"],
+            "{slot}"
+        );
+    }
+}

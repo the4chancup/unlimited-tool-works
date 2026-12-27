@@ -26,7 +26,7 @@ use crate::deep::named_on_folder;
 use crate::face_diff;
 use crate::messages::Code;
 use crate::mip_levels;
-use crate::mtl_search::mtl_for;
+use crate::mtl_search::fox_mtl_for;
 use crate::paths::{self, TextureDirectory};
 use crate::plan::ModelFolder;
 use crate::plan::roles::{
@@ -49,7 +49,7 @@ struct Part {
     source: ScopePath,
     /// The file whose folder a texture path below it (`./textures/skin`) starts from: the
     /// model itself, or for a `.model` converted for Fox, the `.mtl` it took its materials from
-    /// (`mtl_for`'s result), since the path was written in that `.mtl`.
+    /// (`fox_mtl_for`'s result), since the path was written in that `.mtl`.
     references_from: ScopePath,
     /// The part's bytes, an FMDL: a `.model`'s converted, a member's FMDL as it is or moved
     /// onto the version's skeleton (`convert_part`).
@@ -68,8 +68,9 @@ enum PartTextures {
     /// its textures are the folder's textures task's.
     Folder,
     /// The team's Common output: the part is a Common model a `.common` link brings in, or a
-    /// folder's `.model` converted with a `Common/` `.mtl` (a `.mtl.common` link, or the search
-    /// reaching `Common/`), whose stems resolve in `Common/` (`spec/model_format.md` "Link files": a
+    /// folder's `.model` converted with a `Common/` `.mtl` (one a `.mtl.common` link of the folder
+    /// or an entry of its `face.xml` names), whose stems resolve in `Common/`
+    /// (`spec/model_format.md` "Link files": a
     /// stem resolves in the folder of the material file that set it). Its textures stay in
     /// `Common/` and are the export's Common textures task's, never relocated.
     Common,
@@ -83,8 +84,9 @@ enum PartTextures {
 /// The files of `folder`'s `package`, compiled from its files' bytes in `files` for team
 /// `team_id`, by their names in the package, a file the game needs beside the models that no
 /// source holds taken from the run's templates. Every model is first put through
-/// `convert_part`: a `.model` with no `.fmdl` of its stem is converted, with the `.mtl` its
-/// search finds among its source's files, and so is a Common `.model` a `.common` link brings
+/// `convert_part`: a `.model` with no `.fmdl` of its stem is converted, with the `.mtl` that its
+/// source's `face.xml` names or its search finds (`fox_mtl_for`), and so is a Common `.model` a
+/// `.common` link brings
 /// in, with the `.mtl` planning resolved for it (`ModelFolder::common_material`); an FMDL, a
 /// member's own, a shared folder's or a Common one, runs the conversion pre-check with the
 /// `.skl` of its stem as its bind pose, and is moved onto the version's skeleton when it is
@@ -179,11 +181,12 @@ pub(super) fn package(
                         // A combined source's search resolves its `.mtl.common` links in
                         // `Common/` as the folder's own does: `folder.common_files` holds
                         // every `Common/` file Fox reads (`deep::pairings` searches the same).
-                        let mtl = mtl_for(
+                        let mtl = fox_mtl_for(
                             &file.path,
                             source_path,
                             source_files,
                             &folder.common_files,
+                            &folder.xml_materials,
                         )
                         .expect(
                             "the deep pass drops a folder holding a selected `.model` no `.mtl` \
@@ -290,7 +293,7 @@ pub(super) fn package(
                 PlayerFile::Material => {}
                 // Read before the models, above.
                 PlayerFile::Skeleton { .. } => {}
-                // The search resolves a material link where it finds it (`mtl_for`), and
+                // The search resolves a material link where it finds it (`fox_mtl_for`), and
                 // the task reads the Common `.mtl` it names (`TaskKind::files`).
                 PlayerFile::CommonMaterial => {}
                 // Pre-Fox roles: a Fox target gives no file one.

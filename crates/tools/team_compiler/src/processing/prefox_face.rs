@@ -851,7 +851,7 @@ fn face_contents(
     // An xml that does not parse is an error: the deep pass dropped its folder.
     let xml = match xml {
         Some((_, file)) => Some(
-            parse(&take(files, file))
+            parse(&take(files, file), Engine::PreFox)
                 .map_err(|error| anyhow::anyhow!("cannot read {}: {error}", file.path.as_str()))?,
         ),
         None => None,
@@ -2863,6 +2863,7 @@ mod tests {
             common_models: Vec::new(),
             common_texture_stems: BTreeSet::new(),
             common_files: Vec::new(),
+            xml_materials: BTreeMap::new(),
             hand_split: BTreeSet::new(),
             environment_map: false,
             refkit_body: false,

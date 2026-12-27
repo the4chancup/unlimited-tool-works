@@ -1,5 +1,6 @@
-//! A member's own `face.xml` in a pre-Fox face folder, the authority on what the face loads in
-//! place of the one the compiler generates
+//! A member's own `face.xml` in a face folder, the authority on what a pre-Fox face loads in
+//! place of the one the compiler generates, and on PES 18 to 21 on which `.model` files of the
+//! folder are converted, and with which `.mtl` (`deep::followed_xml`)
 //! (`spec/team_compiler/messages.md` "User-supplied face.xml"). It is read (`parse`), each
 //! `path` and `material` resolved to the file it names (`reference`, `resolve`), and checked
 //! (`check`): errors for what is known not to work, warnings for what the compiler cannot vouch
@@ -12,7 +13,7 @@ use aesthetics_export::{
     Disposition, FileDescriptor, FileKind, KitToken, ModelFormat, SharedModelFolder, classify,
     common_link_target, kit_token,
 };
-use pes_version::PesVersion;
+use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
 use crate::deep::relative;
@@ -20,7 +21,7 @@ use crate::face_diff::{self, FaceDiffError};
 use crate::face_xml::is_generated_type;
 use crate::kit_variants::{kit_fallback_stem, member_kit, representative};
 use crate::messages::Code;
-use crate::plan::roles::{common_file, file_stem, is_common_file, role_position};
+use crate::plan::roles::{below_common, common_file, file_stem, is_common_file, role_position};
 use crate::texture_lookup::split;
 
 /// A finding `check` makes on the folder holding the xml: the code, what is done about it
@@ -239,8 +240,9 @@ impl fmt::Display for XmlError {
 
 /// The member's `face.xml` `bytes`: UTF-8 text (a byte order mark skipped), well-formed XML
 /// whose root is `<config>`, each child element read as a `Child`, a `<dif>`'s face diff
-/// decoded and checked (`face_diff::from_dif`).
-pub(crate) fn parse(bytes: &[u8]) -> Result<UserFaceXml, XmlError> {
+/// decoded and checked (`face_diff::from_dif`). For a target of the Fox `engine` a `<dif>` is
+/// skipped, whatever it holds: the face diff there is the folder's own file.
+pub(crate) fn parse(bytes: &[u8], engine: Engine) -> Result<UserFaceXml, XmlError> {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     let text = std::str::from_utf8(bytes).map_err(|_| XmlError::Utf8)?;
     let document = roxmltree::Document::parse(text).map_err(|error| XmlError::Xml {
@@ -252,9 +254,13 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<UserFaceXml, XmlError> {
     if name != "config" {
         return Err(XmlError::Root(name.to_owned()));
     }
+    let reads_dif = match engine {
+        Engine::PreFox => true,
+        Engine::Fox => false,
+    };
     let children = root
         .children()
-        .filter(|node| node.is_element())
+        .filter(|node| node.is_element() && (reads_dif || node.tag_name().name() != "dif"))
         .map(child)
         .collect::<Result<Vec<Child>, XmlError>>()?;
     Ok(UserFaceXml { children })
@@ -313,15 +319,16 @@ pub(crate) struct FaceFiles<'a> {
     /// (`role_position`), by their paths relative to the folder.
     pub(crate) own: &'a [FileDescriptor],
     /// The shared face folder the player links, whose files a `./` reference looks among
-    /// after his own, at their paths below it; `None` when he links none.
+    /// after his own, at their paths below it; `None` when he links none, and on PES 18-21,
+    /// where an xml speaks for its own folder alone.
     pub(crate) linked_face: Option<&'a SharedModelFolder>,
     /// The export's `Common/` files a target reads; a Common reference looks among them by
     /// their path relative to `Common/`.
     pub(crate) common: &'a [FileDescriptor],
-    /// In a refs export on PES 15-17, the referee template tree's files in the referees'
-    /// Common output (`templates::referee_common_paths`), by their paths relative to it,
+    /// In a refs export, the referee template tree's files in the referees' Common output on
+    /// PES 15-17 (`templates::referee_common_paths`), by their paths relative to it,
     /// case-folded: a Common reference `common` holds nothing for may name one of them, which
-    /// the refs CPK carries; empty for a team export and on PES 18-21.
+    /// the refs CPK of those games carries; empty for a team export.
     pub(crate) template_common: &'a [String],
     /// The face folder holding the xml.
     pub(crate) folder: &'a ScopePath,
@@ -352,6 +359,16 @@ impl<'a> FaceFiles<'a> {
             .map(|file| (relative(&file.path, &face.path), file))
             .collect()
     }
+
+    /// The `Common/` files of `kind` a Common reference may name, each by its path relative to
+    /// `Common/`, which for a direct file is its name.
+    pub(crate) fn in_common(&self, kind: FileKind) -> Vec<(String, &'a FileDescriptor)> {
+        self.common
+            .iter()
+            .filter(|file| file.kind == kind)
+            .map(|file| (below_common(&file.path).to_owned(), file))
+            .collect()
+    }
 }
 
 /// The file `reference` names among `files`, of `kind` (`FileKind::Model(PesModel)` for a
@@ -372,19 +389,7 @@ pub(crate) fn resolve<'a>(
         Reference::Local(path) => {
             named(&files.own_local(kind), path).or_else(|| named(&files.linked_local(kind), path))
         }
-        Reference::Common { file_name } => {
-            // Each by its path relative to `Common/`, which for a direct file is its name.
-            let common: Vec<(String, &FileDescriptor)> = files
-                .common
-                .iter()
-                .filter(|file| file.kind == kind)
-                .map(|file| {
-                    let relative: Vec<&str> = file.path.segments().skip(1).collect();
-                    (relative.join("/"), file)
-                })
-                .collect();
-            named(&common, file_name)
-        }
+        Reference::Common { file_name } => named(&files.in_common(kind), file_name),
         Reference::CommonInvalid | Reference::GameCommon(_) | Reference::Unchecked(_) => None,
     }
 }
@@ -691,7 +696,12 @@ pub(crate) fn names_file(path: &str, below: &str) -> bool {
 
 /// A face's hair models, which PES 15-17 load by these names with `HAIR_MATERIAL`: the
 /// game's own `face.xml` files never list them, and every one of its faces has them.
-pub(crate) const HAIR_MODELS: [&str; 2] = ["hair_high_win32.model", "hair_d_win32.model"];
+pub(crate) const HAIR_MODELS: [&str; 2] = ["hair_high_win32.model", DISTANT_HAIR];
+
+/// The hair of the low-detail player that PES 15-17 draw far from the camera, whose material
+/// is in the game's own `hair_d.mtl`. PES 18-21 have no such model, so nothing is made of it
+/// there (`FolderModels::passed_over`).
+pub(crate) const DISTANT_HAIR: &str = "hair_d_win32.model";
 
 /// The `.mtl` of `HAIR_MODELS`.
 pub(crate) const HAIR_MATERIAL: &str = "hair.mtl";
@@ -840,11 +850,16 @@ mod tests {
             folder: &folder,
         };
         lines(check(
-            &parse(text.as_bytes()).unwrap(),
+            &parsed(text.as_bytes()).unwrap(),
             "face.xml",
             &files,
             version,
         ))
+    }
+
+    /// `parse` for PES 15 to 17.
+    fn parsed(bytes: &[u8]) -> Result<UserFaceXml, XmlError> {
+        parse(bytes, pes_version::Engine::PreFox)
     }
 
     /// The face model's entry, which every hand-written document holds first, its files
@@ -871,7 +886,7 @@ mod tests {
 
     #[test]
     fn the_fumos_xml_reads_as_four_models_and_its_face_diff() {
-        let xml = parse(FUMOS_XML).unwrap();
+        let xml = parsed(FUMOS_XML).unwrap();
         let paths: Vec<Option<&str>> = xml
             .children
             .iter()
@@ -926,7 +941,7 @@ mod tests {
             template_common: &[],
             folder: &folder,
         };
-        let xml = parse(FUMOS_XML).unwrap();
+        let xml = parsed(FUMOS_XML).unwrap();
         for version in [PesVersion::Pes16, PesVersion::Pes17] {
             assert_eq!(
                 lines(check(&xml, "face.xml", &files, version)),
@@ -1315,7 +1330,7 @@ mod tests {
                 r#"<config><model level="0" type="parts" path="{path}" material="model/character/uniform/common/team_folder/refkit/refkit.mtl"/></config>"#
             );
             lines(check(
-                &parse(text.as_bytes()).unwrap(),
+                &parsed(text.as_bytes()).unwrap(),
                 "face.xml",
                 &files,
                 PesVersion::Pes17,
@@ -1538,7 +1553,7 @@ mod tests {
 
     #[test]
     fn an_unknown_element_is_kept_as_written() {
-        let xml = parse(br#"<config><extra a="1"> text <!-- c --></extra></config>"#).unwrap();
+        let xml = parsed(br#"<config><extra a="1"> text <!-- c --></extra></config>"#).unwrap();
         assert_eq!(
             xml.children,
             [Child::Other(Element {
@@ -1551,31 +1566,45 @@ mod tests {
     }
 
     #[test]
+    fn a_dif_is_skipped_on_fox_whatever_it_holds() {
+        for dif in ["", "RkFD", "not base64"] {
+            let text = format!("<config>{FACE}<dif>{dif}</dif><extra/></config>");
+            assert!(matches!(parsed(text.as_bytes()), Err(XmlError::Dif(_))));
+            let xml = parse(text.as_bytes(), pes_version::Engine::Fox).unwrap();
+            assert!(
+                matches!(xml.children.as_slice(), [Child::Model(_), Child::Other(_)]),
+                "{dif}: {:?}",
+                xml.children
+            );
+        }
+    }
+
+    #[test]
     fn a_file_that_is_no_config_document_is_refused_with_its_reason() {
-        let error = parse(b"<config><dif>RkFD</dif></config>").unwrap_err();
+        let error = parsed(b"<config><dif>RkFD</dif></config>").unwrap_err();
         assert!(matches!(error, XmlError::Dif(_)), "{error:?}");
         assert_eq!(
             error.to_string(),
             "its <dif>: the face diff is 3 bytes long, shorter than its 80-byte header"
         );
-        let error = parse(b"<cfg/>").unwrap_err();
+        let error = parsed(b"<cfg/>").unwrap_err();
         assert!(
             matches!(&error, XmlError::Root(root) if root == "cfg"),
             "{error:?}"
         );
-        let error = parse(b"<config><model").unwrap_err();
+        let error = parsed(b"<config><model").unwrap_err();
         assert!(matches!(error, XmlError::Xml { .. }), "{error:?}");
         assert_eq!(
             error.to_string(),
             "the file is not well-formed XML: the root node was opened but never closed at 1:15"
         );
-        let error = parse(b"<config><model></config>").unwrap_err();
+        let error = parsed(b"<config><model></config>").unwrap_err();
         assert_eq!(
             error.to_string(),
             "the file is not well-formed XML: expected 'model' tag, not 'config' at 1:16"
         );
-        assert!(matches!(parse(b"\xFF\xFE"), Err(XmlError::Utf8)));
+        assert!(matches!(parsed(b"\xFF\xFE"), Err(XmlError::Utf8)));
         // A byte order mark is skipped.
-        assert!(parse(b"\xEF\xBB\xBF<config/>").is_ok());
+        assert!(parsed(b"\xEF\xBB\xBF<config/>").is_ok());
     }
 }

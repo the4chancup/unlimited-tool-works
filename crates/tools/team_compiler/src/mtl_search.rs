@@ -2,7 +2,10 @@
 //! (`spec/model_format.md` "Pre-Fox: the .mtl a .model uses"): each model uses exactly one,
 //! the first a search finds, and the generated `face.xml` names it. The deep pass reports a
 //! model it finds none for, and the face task names the one it finds, so the two never
-//! disagree.
+//! disagree. On PES 18 to 21 a member's own `face.xml` may name the `.mtl` of a model instead
+//! (`fox_mtl_for`).
+
+use std::collections::BTreeMap;
 
 use aesthetics_export::{FileDescriptor, FileKind, classify, common_link_target};
 use vtree::ScopePath;
@@ -62,6 +65,30 @@ pub(crate) fn mtl_for<'a>(
         .or_else(|| first_of_kinds(&sorted(in_common), &model_stem))
         .or_else(|| first_of_kinds(&own, &model_stem))
         .or_else(|| first_of_kinds(&mtls_in(folder, folder, files, common), &model_stem))
+}
+
+/// The `.mtl` that a member's `face.xml` gives each `.model` of its folder on PES 18 to 21, both
+/// by their export paths (`deep::followed_xml`). A model is not in it when no xml names a `.mtl`
+/// for it, and the map is empty on PES 15 to 17.
+pub(crate) type XmlMaterials = BTreeMap<ScopePath, ScopePath>;
+
+/// The `.mtl` that `model` is converted with on PES 18 to 21: the one `named` gives it, else the
+/// one the search finds (`mtl_for`, whose parameters these are).
+///
+/// `None` when the file `named` gives is not among `files` or `common`, the deep pass having
+/// dropped a broken `Common/` one. The search is no way out of that: it would convert the model
+/// with other materials than the member's, and say nothing.
+pub(crate) fn fox_mtl_for<'a>(
+    model: &ScopePath,
+    folder: &ScopePath,
+    files: &'a [FileDescriptor],
+    common: &'a [FileDescriptor],
+    named: &XmlMaterials,
+) -> Option<&'a FileDescriptor> {
+    match named.get(model) {
+        Some(mtl) => files.iter().chain(common).find(|file| &file.path == mtl),
+        None => mtl_for(model, folder, files, common),
+    }
 }
 
 /// The stem the name match compares `.mtl` stems against for the model named `name`: its file

@@ -1,0 +1,459 @@
+//! A member's own `face.xml` on PES 18 to 21 (`spec/team_compiler/messages.md` "User-supplied
+//! `face.xml`"). Those games read no such file, but an export made for the older ones says in it
+//! which `.mtl` each model takes, so the compiler follows it for the `.model` files of its
+//! folder. It is read once, before the rest of the deep pass, which runs on the export without
+//! the models that no entry names.
+
+use std::collections::BTreeSet;
+
+use aesthetics_export::{
+    ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitToken, ModelFormat,
+    SharedKind, ValidatedAestheticsExport, kit_token,
+};
+use pes_version::{Engine, PesVersion};
+use vtree::ScopePath;
+
+use super::{relative, user_xml_findings};
+use crate::messages::Code;
+use crate::mtl_search::XmlMaterials;
+use crate::plan::roles::{FolderModels, file_stem, is_user_face_xml, role_files};
+use crate::reader::ContentSource;
+use crate::templates;
+use crate::texture_lookup::split;
+use crate::user_face_xml::{
+    Child, FaceFiles, HAIR_MATERIAL, ModelElement, Reference, UserFaceXml, hair_file,
+    loaded_by_name, names_file, reference, resolve, variant_of,
+};
+
+/// What the `face.xml` files of one export say on PES 18 to 21 (`follow_xmls`).
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct FollowedXmls {
+    /// The Errors of each xml, which drop its folder, and `xml_model_unlisted` on each `.model`
+    /// that no entry of its folder's xml names, which drops that file.
+    pub(crate) findings: Vec<ContentFinding>,
+    /// The `.mtl` that each `.model` is converted with, where the xml says one.
+    pub(crate) materials: XmlMaterials,
+    /// The export paths of the xmls that were followed. Any other is `xml_ignored_fox`.
+    pub(crate) followed: BTreeSet<ScopePath>,
+}
+
+/// Follows the members' own `face.xml` files of `export`, read from `content`, for a target of
+/// `version`. Nothing on PES 15 to 17, where the xml is the face's own and the deep pass checks
+/// it.
+///
+/// An xml is followed where a face reads the folder (a player folder that gets a face, or a
+/// shared `Faces/` one) and the folder holds a `.model` to compile (`FolderModels::passed_over`).
+/// Each speaks for its own folder alone, a player's beside the one of the face he links.
+///
+/// The findings are only those that choose what is compiled. The Warnings and the Infos of an
+/// xml are about the file that PES 15 to 17 get, and none is written here.
+pub(crate) fn follow_xmls(
+    export: &ValidatedAestheticsExport,
+    content: &ContentSource,
+    version: PesVersion,
+) -> FollowedXmls {
+    let engine = version.engine();
+    let mut found = FollowedXmls::default();
+    match engine {
+        Engine::PreFox => return found,
+        Engine::Fox => {}
+    }
+    // The referee template's files as PES 15-17 hold them, the games the xml was written for:
+    // the Fox template has none, and an entry naming one would be `xml_model_not_found`.
+    let template_common = if export.team_name.is_referees() {
+        templates::referee_common_paths(Engine::PreFox)
+    } else {
+        Vec::new()
+    };
+    let players = export
+        .players
+        .iter()
+        .filter(|player| !player.has_no_face_folder())
+        .map(|player| (&player.path, &player.files, None));
+    let faces = export
+        .faces
+        .iter()
+        .map(|face| (&face.path, &face.files, Some(SharedKind::Face)));
+    for (folder, files, kind) in players.chain(faces) {
+        let Some(xml_file) = files.iter().find(|file| is_user_face_xml(folder, file)) else {
+            continue;
+        };
+        let in_place = role_files(folder, files);
+        let folder_models = FolderModels::of_part_source(
+            folder,
+            files,
+            std::slice::from_ref(&in_place),
+            false,
+            kind,
+            engine,
+        );
+        let models: Vec<&FileDescriptor> = in_place
+            .into_iter()
+            .filter(|file| {
+                file.kind == FileKind::Model(ModelFormat::PesModel)
+                    && !folder_models.passed_over(folder, file)
+            })
+            .collect();
+        if models.is_empty() {
+            continue;
+        }
+        let face_files = FaceFiles {
+            own: files,
+            linked_face: None,
+            common: &export.common,
+            template_common: &template_common,
+            folder,
+        };
+        let scope = IssueScope::Folder(folder.clone());
+        let outcome = user_xml_findings(content, xml_file, &face_files, version, &scope);
+        found.followed.insert(xml_file.path.clone());
+        found.findings.extend(
+            outcome
+                .findings
+                .into_iter()
+                .filter(|finding| finding.disposition == Disposition::DropFolder),
+        );
+        if let Some(xml) = outcome.parsed {
+            follow_entries(&xml, &models, &face_files, &mut found);
+        }
+    }
+    found
+}
+
+/// Adds to `found` what the entries of `xml` say of `models`, the `.model` files to compile of
+/// the folder whose files are `files`: the `.mtl` of each model that an entry names, or
+/// `xml_model_unlisted` on a model that none names. The near hair needs no entry, as in the games
+/// that load it by name (`loaded_by_name`), and takes `hair.mtl` then. A model with no `.mtl` here
+/// is left to the search by name (`mtl_search::fox_mtl_for`).
+fn follow_entries(
+    xml: &UserFaceXml,
+    models: &[&FileDescriptor],
+    files: &FaceFiles,
+    found: &mut FollowedXmls,
+) {
+    let entries: Vec<&ModelElement> = xml
+        .children
+        .iter()
+        .filter_map(|child| match child {
+            Child::Model(entry) => Some(entry),
+            Child::Dif(_) | Child::Other(_) => None,
+        })
+        .collect();
+    for model in models {
+        let below = relative(&model.path, files.folder);
+        let entry = entries.iter().find(|entry| {
+            entry
+                .attribute("path")
+                .is_some_and(|path| names_file(path, &below))
+        });
+        let material = match entry {
+            Some(entry) => entry
+                .attribute("material")
+                .and_then(|material| material_of(&reference(material), &below, files)),
+            None if loaded_by_name(&below) => hair_file(HAIR_MATERIAL, FileKind::Mtl, files),
+            None => {
+                found.findings.push(ContentFinding {
+                    code: Code::XmlModelUnlisted.as_str(),
+                    scope: IssueScope::File(model.path.clone()),
+                    context: vec![("file", below)],
+                    disposition: Disposition::DropFile,
+                    pass_through_eligible: false,
+                });
+                continue;
+            }
+        };
+        if let Some(material) = material {
+            found
+                .materials
+                .insert(model.path.clone(), material.path.clone());
+        }
+    }
+}
+
+/// The `.mtl` that the `material` of an entry gives the model at `below`, its path below the
+/// folder: for a model of a kit set and a `material` that names a set too, the member of the
+/// model's own token (`pants_kitF.mtl` for `pants_kitF.model`), since only one model of the set
+/// is compiled and it stands for no other kit; else the file `resolve` finds. `None` for a
+/// `material` that names no file of the export.
+fn material_of<'a>(
+    material: &Reference,
+    below: &str,
+    files: &FaceFiles<'a>,
+) -> Option<&'a FileDescriptor> {
+    let named = match material {
+        Reference::Local(path) => Some((path, files.own_local(FileKind::Mtl))),
+        Reference::Common { file_name } => Some((file_name, files.in_common(FileKind::Mtl))),
+        Reference::CommonInvalid | Reference::GameCommon(_) | Reference::Unchecked(_) => None,
+    };
+    let own_token = match kit_token(file_stem(split(below).1)) {
+        Some((token @ (KitToken::Variant(_) | KitToken::Fallback), _)) => Some(token),
+        Some((KitToken::Reference, _)) | None => None,
+    };
+    if let (Some((referenced, candidates)), Some(token)) = (named, own_token)
+        && let Some((_, file)) = candidates
+            .into_iter()
+            .find(|(path, _)| variant_of(referenced, path) == Some(token))
+    {
+        return Some(file);
+    }
+    resolve(material, files, FileKind::Mtl)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::deep::tests::followed;
+    use crate::testing::scratch;
+
+    /// A `face.xml` of `entries`, each a (path, material) pair.
+    fn xml(entries: &[(&str, &str)]) -> Vec<u8> {
+        let models: String = entries
+            .iter()
+            .map(|(path, material)| {
+                format!(r#"<model level="0" type="parts" path="{path}" material="{material}"/>"#)
+            })
+            .collect();
+        format!("<config>{models}</config>").into_bytes()
+    }
+
+    /// Each finding of `found` as its code, its scope's path and its disposition.
+    fn lines(found: &FollowedXmls) -> Vec<String> {
+        found
+            .findings
+            .iter()
+            .map(|finding| {
+                let (IssueScope::File(path) | IssueScope::Folder(path)) = &finding.scope else {
+                    panic!("{:?}", finding.scope);
+                };
+                format!(
+                    "{} [{:?}] {}",
+                    finding.code,
+                    finding.disposition,
+                    path.as_str()
+                )
+            })
+            .collect()
+    }
+
+    /// The model and `.mtl` paths of `found`'s materials.
+    fn pairs(found: &FollowedXmls) -> Vec<(&str, &str)> {
+        found
+            .materials
+            .iter()
+            .map(|(model, mtl)| (model.as_str(), mtl.as_str()))
+            .collect()
+    }
+
+    /// The files at `paths`, each of four bytes no reader accepts: only an xml is read here.
+    fn junk<'a>(paths: &[&'a str]) -> Vec<(&'a str, Vec<u8>)> {
+        paths.iter().map(|path| (*path, b"junk".to_vec())).collect()
+    }
+
+    #[test]
+    fn an_xml_is_followed_where_a_face_reads_the_folder_and_it_holds_a_model_to_compile() {
+        let temp = scratch("follow_folders");
+        let mut files = junk(&[
+            // His own and his linked face's, each for its own folder.
+            "Players/03 - A/hat.model",
+            "Players/03 - A/z.mtl",
+            "Faces/Round/hat.model",
+            "Faces/Round/z.mtl",
+            // His face's alone: his own model is searched for as without an xml.
+            "Players/04 - B/hat.model",
+            "Players/04 - B/z.mtl",
+            // Nothing to compile: an FMDL beats the one model; the distant hair alone.
+            "Players/05 - C/hat.fmdl",
+            "Players/05 - C/hat.model",
+            "Players/06 - D/Hair_D_win32.model",
+            // No face folder.
+            "Players/07 - E/kit_boots.model",
+            "Players/07 - E/z.mtl",
+            // No face.
+            "Boots/Crocs/boots.model",
+            "Boots/Crocs/z.mtl",
+        ]);
+        files.extend([
+            ("Players/03 - A/Round.face", Vec::new()),
+            ("Players/04 - B/Round.face", Vec::new()),
+            ("Players/07 - E/ingame_face.toml", Vec::new()),
+            ("Players/07 - E/Crocs.boots", Vec::new()),
+            (
+                "Players/03 - A/face.xml",
+                xml(&[("./hat.model", "./z.mtl")]),
+            ),
+            ("Faces/Round/face.xml", xml(&[("./hat.model", "./z.mtl")])),
+        ]);
+        // Each of the others would be an Error, were it followed.
+        for ignored in [
+            "Players/05 - C/face.xml",
+            "Players/06 - D/face.xml",
+            "Players/07 - E/face.xml",
+            "Boots/Crocs/face.xml",
+        ] {
+            files.push((ignored, b"not an xml".to_vec()));
+        }
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(lines(&found), Vec::<String>::new());
+        assert_eq!(
+            found
+                .followed
+                .iter()
+                .map(ScopePath::as_str)
+                .collect::<Vec<_>>(),
+            ["Faces/Round/face.xml", "Players/03 - A/face.xml"]
+        );
+        assert_eq!(
+            pairs(&found),
+            [
+                ("Faces/Round/hat.model", "Faces/Round/z.mtl"),
+                ("Players/03 - A/hat.model", "Players/03 - A/z.mtl"),
+            ]
+        );
+        // PES 17 checks its xmls in the deep pass.
+        let found = followed("co Midcup Follow", PesVersion::Pes17, temp.path(), &files);
+        assert_eq!(found, FollowedXmls::default());
+    }
+
+    #[test]
+    fn each_model_takes_its_entry_s_mtl_the_hair_its_own_and_the_rest_are_left_out() {
+        let temp = scratch("follow_models");
+        let mut files = junk(&[
+            "Players/05 - A/hat.model",
+            "Players/05 - A/cap.model",
+            "Players/05 - A/scarf.model",
+            "Players/05 - A/spare.model",
+            "Players/05 - A/sub/hair_high_win32.model",
+            // Beaten, and named by no entry.
+            "Players/05 - A/mask.fmdl",
+            "Players/05 - A/mask.model",
+            // The search by name would take `h.mtl` for the hair.
+            "Players/05 - A/hair_high_win32.model",
+            "Players/05 - A/hair_d_win32.model",
+            "Players/05 - A/hair.mtl",
+            "Players/05 - A/h.mtl",
+            // The same hair, named by an entry.
+            "Players/06 - B/hair_high_win32.model",
+            "Players/06 - B/hair.mtl",
+            "Players/06 - B/wig.mtl",
+            "Common/cloth.mtl",
+        ]);
+        files.extend([
+            ("Players/05 - A/linked.mtl.common", Vec::new()),
+            ("Common/linked.mtl", b"junk".to_vec()),
+            (
+                "Players/05 - A/face.xml",
+                xml(&[
+                    ("./hat.model", "team_common_folder/cloth.mtl"),
+                    ("./scarf.model", "./linked.mtl"),
+                    // A game path, which names no file of the export: the search is left to it.
+                    ("./cap.model", "model/character/face/common/x.mtl"),
+                ]),
+            ),
+            (
+                "Players/06 - B/face.xml",
+                xml(&[("./hair_high_*.model", "./wig.mtl")]),
+            ),
+        ]);
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(
+            lines(&found),
+            [
+                "xml_model_unlisted [DropFile] Players/05 - A/spare.model",
+                "xml_model_unlisted [DropFile] Players/05 - A/sub/hair_high_win32.model",
+            ]
+        );
+        assert_eq!(
+            pairs(&found),
+            [
+                (
+                    "Players/05 - A/hair_high_win32.model",
+                    "Players/05 - A/hair.mtl"
+                ),
+                ("Players/05 - A/hat.model", "Common/cloth.mtl"),
+                ("Players/05 - A/scarf.model", "Common/linked.mtl"),
+                (
+                    "Players/06 - B/hair_high_win32.model",
+                    "Players/06 - B/wig.mtl"
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_kit_set_s_model_takes_the_mtl_of_its_own_token_else_the_one_the_reference_finds() {
+        let temp = scratch("follow_kit_sets");
+        let mut files = junk(&[
+            "Players/05 - A/pants_kitF.model",
+            "Players/05 - A/pants_kit2.model",
+            "Players/05 - A/pants_kitF.mtl",
+            "Players/05 - A/pants_kit2.mtl",
+            "Players/05 - A/socks_kit3.model",
+            "Players/05 - A/scarf_kit3.model",
+            "Common/cloth_kit1.mtl",
+            "Common/cloth_kit3.mtl",
+        ]);
+        files.push((
+            "Players/05 - A/face.xml",
+            xml(&[
+                ("./pants_kitN.model", "./pants_kitN.mtl"),
+                ("./socks_kitN.model", "team_common_folder/cloth_kitN.mtl"),
+                // The set has no kit 3.
+                ("./scarf_kitN.model", "./pants_kitN.mtl"),
+            ]),
+        ));
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(lines(&found), Vec::<String>::new());
+        assert_eq!(
+            pairs(&found),
+            [
+                (
+                    "Players/05 - A/pants_kit2.model",
+                    "Players/05 - A/pants_kit2.mtl"
+                ),
+                (
+                    "Players/05 - A/pants_kitF.model",
+                    "Players/05 - A/pants_kitF.mtl"
+                ),
+                (
+                    "Players/05 - A/scarf_kit3.model",
+                    "Players/05 - A/pants_kit2.mtl"
+                ),
+                ("Players/05 - A/socks_kit3.model", "Common/cloth_kit3.mtl"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_referee_s_xml_may_name_the_body_of_the_older_games_referee_template() {
+        let temp = scratch("follow_referee");
+        let mut files = junk(&["Players/Ref A/hat.model", "Players/Ref A/hat.mtl"]);
+        let body = "team_common_folder/refkit/oral_arm_*.model";
+        assert!(
+            templates::referee_common_paths(Engine::PreFox)
+                .contains(&"refkit/oral_arm_win32.model".to_owned())
+        );
+        files.push((
+            "Players/Ref A/face.xml",
+            xml(&[
+                ("./hat.model", "./hat.mtl"),
+                (body, "team_common_folder/refkit/refkit.mtl"),
+            ]),
+        ));
+
+        files.push(("players.txt", b"01 Ref A\n".to_vec()));
+
+        let found = followed("refs Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(lines(&found), Vec::<String>::new());
+        assert_eq!(
+            pairs(&found),
+            [("Players/Ref A/hat.model", "Players/Ref A/hat.mtl")]
+        );
+    }
+}
