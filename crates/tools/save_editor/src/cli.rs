@@ -92,11 +92,12 @@ struct DiffArgs {
     first: PathBuf,
     /// The save whose values are the new ones.
     second: PathBuf,
-    /// Only the look: appearance id, boots, gloves, base copy, physique, strip, face, motions,
+    /// Only the look: appearance id, boots, gloves, Copy from ID, physique, strip, face, motions,
     /// star rating, playing attitude, and the face, hair, physique and strip edit flags.
     #[arg(long)]
     aesthetics: bool,
-    /// Only the rest: names, basics, abilities, positions, skills, and the other edit flags.
+    /// Only the rest: names, basics, abilities, positions, playing styles, skills, and the other
+    /// edit flags.
     #[arg(long)]
     gameplay: bool,
     /// The report as one JSON document on stdout, for tooling.

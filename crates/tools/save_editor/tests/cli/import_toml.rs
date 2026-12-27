@@ -312,7 +312,8 @@ fn a_team_the_save_lacks_or_a_document_with_no_id_is_refused() {
 }
 
 // A manager ID the save cannot hold is refused before anything is
-// written: another team's, or one no manager of the save has.
+// written: another team's, or one no manager of the save has. The output
+// save already there and its backup stay as they were.
 // SE-TOML-08
 #[test]
 fn a_manager_the_save_cannot_take_is_refused_with_nothing_written() {
@@ -321,14 +322,22 @@ fn a_manager_the_save_cannot_take_is_refused_with_nothing_written() {
     let save = EditFile::load(&sandbox.path("EDIT")).unwrap();
     let taken = save.team(701).unwrap().manager_id.unwrap();
     assert_ne!(save.team(CO).unwrap().manager_id, Some(taken), "premise");
-    for (manager, names) in [(taken, ["701", "714"]), (9_999_999, ["714", "9999999"])] {
+    let there = [("OUT", "a save"), ("OUT.bak", "its backup")];
+    for (name, held) in there {
+        fs::write(sandbox.path(name), held).unwrap();
+    }
+    for (manager, names) in [
+        (taken, ["701 /3/", "714 /co/"]),
+        (9_999_999, ["714 /co/", "9999999"]),
+    ] {
         let text = format!("[team]\nid = {CO}\nmanager_id = {manager}\n");
         fs::write(sandbox.path("manager.toml"), text).unwrap();
         let run = sandbox.import("manager.toml", "EDIT", "OUT");
-        run.assert_refused(2, &[]);
-        let error = format!("{:#}", run.result.as_ref().unwrap_err().error);
-        assert!(names.iter().all(|name| error.contains(name)), "{error}");
-        assert!(!sandbox.path("OUT").exists(), "nothing is written");
+        run.assert_refused(2, &names);
+        for (name, held) in there {
+            let now = fs::read(sandbox.path(name)).unwrap();
+            assert_eq!(now, held.as_bytes(), "{name} is untouched");
+        }
     }
 }
 

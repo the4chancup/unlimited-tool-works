@@ -543,7 +543,8 @@ fn import(
     let mut notes = Vec::new();
     for (team_id, document) in documents {
         let team = session.file().team(*team_id).cloned()?;
-        let import = match stage(session.file(), &team, document, sections) {
+        let opened = session.baseline_team(*team_id)?;
+        let import = match stage(session.file(), &team, opened, document, sections) {
             Ok(import) => import,
             Err(error) => {
                 log::debug!("the paste onto team {team_id} was refused: {error}");

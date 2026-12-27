@@ -82,7 +82,7 @@ pub(super) fn close_on_outside_press(ui: &egui::Ui, view: &mut TacticsView) {
 /// is fixed" and Make GK disabled. Make GK exchanges the slot's
 /// `starting_eleven` entry with the keeper slot's — the formation slots
 /// stay — and closes the popover, as does Close; `pitch` also closes it
-/// when the preset, the formation or the team changes.
+/// when the preset, the formation, the team or the open save changes.
 pub(super) fn slot_popover(
     ui: &mut egui::Ui,
     canvas: egui::Rect,
@@ -838,7 +838,11 @@ mod tests {
                     Role::ComboBox => vec![],
                     _ => vec![egui::Event::Text("7".to_owned())],
                 };
+                let before = tactics.clone();
                 window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, typed);
+                if role == Role::SpinButton {
+                    assert_ne!(tactics, before, "{open_in_it}: written as it is typed");
+                }
                 let typed = tactics.clone();
                 assert!(
                     egui::Popup::is_any_open(&window.ctx)

@@ -641,9 +641,14 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 - **A preset copy or swap moves the whole preset**, man marking included (4ccEditor's preset
   holds no man marking, so its copy leaves the target's): the game's own copy preset is how
   members bring a match's man marking into a team (DECISIONS 2026-10-12), so the copy carries
-  it. A copied instruction that has no target leaves out its target byte, which means nothing: the
-  byte of the one it replaces stays, since another would be a change that no row can show. A formation copy or swap moves the eleven slots' position, X and Y within the shown
-  preset; the starting eleven is the team's and stays.
+  it. A formation copy or swap moves the eleven slots' position, X and Y within the shown preset;
+  the starting eleven is the team's and stays.
+- **An unread target byte never changes**: however a preset comes to stand in another's place (a
+  copy, a swap, a paste, an import), an instruction with no target takes the byte that the save held
+  there when opened or last saved, if the instruction it held then had no target either. The game
+  doesn't read that byte, and another preset's would leave a change that no row can show. An
+  import does this before it is compared with the team, so the panel never announces a change that
+  Apply doesn't make.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in
   his slot, as the game's drag does in Team Sheet/Edit Position (a save written after one
@@ -733,9 +738,10 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   him, so a drag meant only to move a player shows the swap before the release and can be
   steered off it onto the grass. The dragged marker's own spot is never the target: the drop
   hits the marker drawn on top among the others, so the mark and the release always agree.
-  With the pointer over no marker, the target is the outfield teammate he would stand on: one
+  With the pointer on the grass, the target is the outfield teammate he would stand on: one
   within 8 units across and 2 up or down of the spot the held marker shows (the illegal
-  formation check's distance), the top one of several. We do not ask the pointer alone, because
+  formation check's distance), the top one of several. With the pointer off the pitch there is
+  none, since a release there is no drop on the pitch. We do not ask the pointer alone, because
   a player held by the edge of his portrait then lands almost on a teammate, with no swap and no
   mark, in a formation the check warns about.
   A row of the starting eleven or the bench held over a pitch player marks him with the same

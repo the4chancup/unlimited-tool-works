@@ -387,9 +387,9 @@ fn lock_to_fielded(tactics: &TeamTactics, view: &mut TacticsView) -> bool {
 /// row exchanges the two in the starting eleven (every formation follows,
 /// the game's select-one-then-the-other), another `Marker` exchanges the
 /// two slots' position and spot in the shown formation alone (the game's
-/// drag) — and a release on the grass writes its slot's snapped
-/// coordinates and the position the game's drop rule gives there, where
-/// a row's release does nothing. A held marker moves a whole stored unit
+/// drag) — and a release on the grass, beside no teammate, writes its
+/// slot's snapped coordinates and the position the game's drop rule gives
+/// there, where a row's release does nothing. A held marker moves a whole stored unit
 /// at a time with the point first pressed under the pointer, his badge
 /// showing the position the rule gives him at each step from his stored
 /// one, and the pitch
@@ -398,9 +398,9 @@ fn lock_to_fielded(tactics: &TeamTactics, view: &mut TacticsView) -> bool {
 /// empty slot, or a host that reads none); nothing is written
 /// until the release. While a marker or a lineup row is held over a
 /// marker, the player its release would swap with carries the selected
-/// player's corner brackets, the swap mark; so does the teammate a held
-/// marker would land almost on, whom its release swaps with too
-/// (`swap_target`). The keeper's marker (position 0) is neither a drag
+/// player's corner brackets, the swap mark; so does the teammate that a
+/// marker held over the grass would land almost on, whom its release swaps
+/// with too (`swap_target`). The keeper's marker (position 0) is neither a drag
 /// source nor a marker's swap target; his spot is fixed. `version` is the
 /// open save's (`swap_in`'s instruction decode, and the pitch its
 /// formation screen draws).
@@ -595,11 +595,12 @@ pub fn pitch(
             // landing beside one, the two slots exchange position and spot
             // in the shown formation alone, each player staying in his
             // slot, as the game's drag does (the starting-eleven exchange,
-            // which reaches every formation, is the lineup rows');
-            // elsewhere on the grass, his own spot or the keeper he moves
-            // to the spot the held marker stood at, the release point less
-            // the press's offset, taking the position the rule gives there,
-            // as his badge showed it. Under illegal formations there is no swap
+            // which reaches every formation, is the lineup rows').
+            // Anywhere else on the pitch, over the keeper or his own
+            // marker too, he moves to the spot the held marker stood at,
+            // the release point less the press's offset, taking the
+            // position the rule gives there, as his badge showed it.
+            // Under illegal formations there is no swap
             // and no rule: the patched game keeps two starters on one
             // spot, so he lands at the snapped spot over a teammate as on
             // the grass, his position kept. A release egui also reports
@@ -680,11 +681,16 @@ pub fn pitch(
         // `swap_target`'s. The dragged marker sits on him, so it goes half
         // transparent over him and his corners are painted over both.
         // Under illegal formations a marker's release swaps nothing, so
-        // there is none.
+        // there is none; nor with the pointer off the canvas, where the
+        // release is no drop on the pitch, though the spot he would land
+        // on, kept inside it, may be beside a teammate.
         let swap = held
             .filter(|_| !illegal_formations)
             .and_then(|(index, slot)| {
-                let pos = ui.ctx().pointer_interact_pos()?;
+                let pos = ui
+                    .ctx()
+                    .pointer_interact_pos()
+                    .filter(|&pos| canvas.contains(pos))?;
                 swap_target(
                     &players,
                     &centres,
@@ -1000,7 +1006,7 @@ fn marker_at(
         .find(|&index| marker_rect(centres[index], canvas, portraits).contains(pos))
 }
 
-/// The starter a release at `pos` would swap with (the draft's
+/// The starter a release at `pos`, on the canvas, would swap with (the draft's
 /// `dropTarget`): the marker drawn on top among the others — `skip` is
 /// the dragged one's own spot, never a target — unless it is the
 /// keeper's (position 0), whose slot's position and spot are fixed, so

@@ -1,50 +1,55 @@
 //! The Tactics editor's copy and swap menu operations. A preset copy or
 //! swap moves the whole `TacticsPreset`, man marking included, since the
-//! game's own copy preset is how a match's man marking gets into a team; a
-//! copy leaves out only a target byte that means nothing (`copy_preset`). A
+//! game's own copy preset is how a match's man marking gets into a team. A
 //! formation copy or swap moves the whole `Formation` within the shown
 //! preset. The starting eleven is never touched. Each is one sealed undo entry: a
 //! clone of the team, edited and passed to `edit_entries`, as `team_ops`
-//! does for players. egui-free, so the operations are testable without a
-//! frame.
+//! does for players. A paste and an import go through
+//! `keep_unread_targets` too. egui-free, so the operations are testable
+//! without a frame.
 
+use pes_savefile::model::TeamEntry;
 use pes_savefile::model::tactics::{AdvancedInstruction, TacticsPreset};
+use pes_version::PesVersion;
 use team_widgets::tactics::has_target;
 
 use crate::session::Session;
 
+/// Gives each instruction of `team` that has no target the target byte
+/// that `opened`, the team as the file held it when opened or last saved,
+/// has there, matched by preset, side and index, where that one had none
+/// either. The game reads nothing from the byte then and leaves 0 or 255
+/// there, so the byte of another preset, team or file, brought by a copy,
+/// a swap, a paste or an import, would be a change no row can show.
+pub(crate) fn keep_unread_targets(version: PesVersion, opened: &TeamEntry, team: &mut TeamEntry) {
+    let opened = opened.tactics.presets.iter().flat_map(instructions);
+    let held = team.tactics.presets.iter_mut().flat_map(instructions_mut);
+    for (entry, opened) in held.zip(opened) {
+        if !has_target(version, entry.instruction) && !has_target(version, opened.instruction) {
+            entry.player = opened.player;
+        }
+    }
+}
+
 impl Session {
+    /// Writes `team`, a preset of its own copied or swapped, as one sealed
+    /// undo entry, the bytes no instruction reads left as the file has them
+    /// (`keep_unread_targets`).
+    fn edit_presets(&mut self, mut team: TeamEntry) {
+        if let Some(opened) = self.baseline_team(team.id) {
+            keep_unread_targets(self.version(), opened, &mut team);
+        }
+        self.edit_entries(Vec::new(), vec![team]);
+    }
+
     /// Copies preset `from` onto `to` of `team_id`'s tactics (the editor's
-    /// "Copy preset N to M" menu). An instruction that has no target keeps
-    /// the target byte of the one it replaces, matched by side and index,
-    /// where that one had none either, else of the one the file was opened
-    /// with on the same condition: the game leaves 0 or 255 there, and the
-    /// other's byte would be a change no row can show.
+    /// "Copy preset N to M" menu).
     pub(crate) fn copy_preset(&mut self, team_id: u32, from: usize, to: usize) {
         let Some(mut team) = self.file.team(team_id).cloned() else {
             return;
         };
-        let version = self.version();
-        let mut copy = team.tactics.presets[from].clone();
-        let opened = self
-            .baseline_team(team_id)
-            .map(|team| &team.tactics.presets[to]);
-        let replaced = [Some(&team.tactics.presets[to]), opened];
-        for (at, entry) in instructions_mut(&mut copy).enumerate() {
-            if has_target(version, entry.instruction) {
-                continue;
-            }
-            let kept = replaced
-                .into_iter()
-                .flatten()
-                .filter_map(|preset| instructions(preset).nth(at))
-                .find(|entry| !has_target(version, entry.instruction));
-            if let Some(kept) = kept {
-                entry.player = kept.player;
-            }
-        }
-        team.tactics.presets[to] = copy;
-        self.edit_entries(Vec::new(), vec![team]);
+        team.tactics.presets[to] = team.tactics.presets[from].clone();
+        self.edit_presets(team);
     }
 
     /// Swaps presets `a` and `b` of `team_id`'s tactics (the editor's
@@ -54,7 +59,7 @@ impl Session {
             return;
         };
         team.tactics.presets.swap(a, b);
-        self.edit_entries(Vec::new(), vec![team]);
+        self.edit_presets(team);
     }
 
     /// Copies formation `from` onto `to` inside `team_id`'s preset
@@ -210,36 +215,62 @@ mod tests {
     }
 
     // Two instructions that have no target can hold different bytes there,
-    // which the game leaves as they are and no row can show. A copy between
-    // them keeps each entry's own, matched by side and index, so nothing is
-    // left unsaved.
+    // which the game does not read and no row can show. A copy and a swap
+    // both leave each entry the byte the file has there, matched by side
+    // and index, so nothing is left unsaved.
     #[test]
-    fn a_copy_between_instructions_with_no_target_changes_no_byte() {
+    fn a_target_byte_that_the_game_does_not_read_is_no_change() {
         let off = |player| (Instruction::Off, player);
         let source = [[off(0), off(255)], [off(255), off(0)]];
         let target = [[off(255), off(0)], [off(0), off(255)]];
-        let mut session = open_with_instructions("tac_copy_no_target", source, target);
-        session.copy_preset(701, 0, 1);
-        assert!(!session.is_dirty(), "the copy changed nothing");
-        assert!(session.unsaved_changes().unwrap().teams.is_empty());
+        type Bring = fn(&mut Session, u32, usize, usize);
+        for (way, bring) in [
+            ("copy", Session::copy_preset as Bring),
+            ("swap", Session::swap_presets),
+        ] {
+            let test = format!("tac_no_target_{way}");
+            let mut session = open_with_instructions(&test, source, target);
+            bring(&mut session, 701, 0, 1);
+            assert!(!session.is_dirty(), "the {way} changed nothing");
+            assert!(session.unsaved_changes().unwrap().teams.is_empty());
+        }
     }
 
     // An instruction with a target brings it, and one without over one that
-    // had it is a change of both. One picked and copied over again leaves
-    // the byte as opened.
+    // had it is a change of both. Between two that have none, the
+    // instruction alone changes. One picked and copied over again leaves
+    // the byte as opened, whether that was 255 or 0, and whatever byte the
+    // picked one held.
     #[test]
     fn a_copy_lists_a_target_only_where_an_instruction_has_one() {
-        use Instruction::{CounterTarget, Off, TightMarking};
+        use Instruction::{CounterTarget, Gegenpress, Off, TightMarking};
         for (test, copied, opened, picked, expected, listed) in [
             ("tac_brings", (CounterTarget, 5), (Off, 0), None, 5, 2),
             ("tac_opponent", (TightMarking, 5), (Off, 0), None, 5, 2),
             ("tac_clears", (Off, 0), (CounterTarget, 5), None, 0, 2),
+            ("tac_neither", (Gegenpress, 255), (Off, 0), None, 0, 1),
             (
                 "tac_as_opened",
                 (Off, 0),
                 (Off, 255),
                 Some((CounterTarget, 5)),
                 255,
+                0,
+            ),
+            (
+                "tac_as_opened_0",
+                (Off, 255),
+                (Off, 0),
+                Some((CounterTarget, 5)),
+                0,
+                0,
+            ),
+            (
+                "tac_as_opened_not_picked",
+                (Off, 255),
+                (Off, 0),
+                Some((Gegenpress, 255)),
+                0,
                 0,
             ),
         ] {

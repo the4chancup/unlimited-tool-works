@@ -220,10 +220,14 @@
 - **Save editor**: on the Gameplan screen, a role you had clicked, such as Captain, stayed selected after you
   went to another team, so clicking one of its players there made him its captain. It is now
   dropped when you leave the team's pitch.
-- **Save editor**: on the Gameplan pitch, a player dropped right beside a teammate now swaps with him,
-  where the two ended up almost on top of each other, an illegal formation.
-- **Save editor**: a team's name now shows its color codes as text (`\x11c` and eight hex digits), as a
-  player's name does, so you can see and edit them.
+- **Save editor**: on the Gameplan pitch, a player dropped right beside a teammate now swaps with him.
+  The two no longer end up almost on top of each other, an illegal formation.
+- **Save editor**: after a preset was copied, swapped, pasted or imported, the unsaved changes could list a
+  change from **No target** to **No target**. They no longer do.
+- **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
+  hex digits), as a player's does, so you can see and edit them.
+- **Save editor**: on a PES 2015 save, the **Motion** edit flag is now greyed out, since the save doesn't
+  hold it.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 - **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
@@ -303,6 +307,7 @@
   edit flag (`Edited abilities`, say) as on or off, no longer as 1 or 0.
 - **Save editor**: the Comparator's refusal of a save of another version now says which
   version to pick.
+- **Save editor**: Escape now closes the small window that a click on a player of the Gameplan pitch opens.
 - **Save editor**: with your PES folder set, the Gameplan pitch and the formation pictures of a
   PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the

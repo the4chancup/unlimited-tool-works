@@ -146,9 +146,9 @@ two. The distance is the one the editor's pitch already swaps at (`team_widgets`
 `swap_target`: a release inside another marker's box, 50 points wide, 57 above its centre and 20
 below, a unit of x being 2.827 points and one of y 6.793). A pair could have been made in either
 order of dropping, so it is refused only when each starter's spot lies in the other's box: no
-more than 8 units apart across and no more than 2 up or down. A starter let go this close to a
-teammate, the pointer over nobody, swaps with him too. The keeper's marker takes no swap
-and is left out.
+more than 8 units apart across and no more than 2 up or down. (What the editor does with a
+starter let go this close to a teammate is in `plans/save_editor/tactics.md`.) The keeper's
+marker takes no swap and is left out.
 
 What the game ships passes all six, as it must, being no tool's work: PES 2017's own data
 holds 3,198 formations (the per-team tables `TacticsFormation.bin` and

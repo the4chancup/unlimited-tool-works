@@ -2147,8 +2147,8 @@ fn every_table_entry_keys_its_own_label() {
 
 /// The `PlayerId` row words its target byte under the instruction in
 /// force on that side, as the tab's target chip does: "An opponent"
-/// under Tight Marking, "No target" under a target-less one, a player
-/// under a player-taking one.
+/// under Tight Marking, "No target" under a target-less one and under a
+/// byte that the version does not know, a player under a player-taking one.
 #[test]
 fn the_target_terms_read_the_instruction_in_force_on_each_side() {
     let version = PesVersion::Pes21;
@@ -2177,6 +2177,12 @@ fn the_target_terms_read_the_instruction_in_force_on_each_side() {
             tactics.starting_eleven[5], 5,
             "premise: slot and index differ"
         );
+        defence[1].instruction = 0xAB;
+        assert!(
+            instruction::decode(version, 0xAB).ok().flatten().is_none(),
+            "premise: 0xAB decodes to nothing"
+        );
+        defence[1].player = 4;
     }
     // The tab's own text for the same tactics, drawn — each chip's
     // label under its combo.
@@ -2193,6 +2199,7 @@ fn the_target_terms_read_the_instruction_in_force_on_each_side() {
     };
     assert_eq!(chip_text(0, 0), "An opponent", "the tab's own text");
     assert_eq!(chip_text(0, 1), "No target", "the tab's own text");
+    assert_eq!(chip_text(1, 1), "No target", "the tab's own text");
     let starter_text = chip_text(1, 0);
     assert_eq!(
         starter_text,
@@ -2227,6 +2234,11 @@ fn the_target_terms_read_the_instruction_in_force_on_each_side() {
         term(InstructionSide::Attack, 1, 0, 9).1,
         "No target",
         "the row's target-less side"
+    );
+    assert_eq!(
+        term(InstructionSide::Defence, 1, 4, 9).1,
+        "No target",
+        "the row's unknown byte"
     );
     assert_eq!(
         term(

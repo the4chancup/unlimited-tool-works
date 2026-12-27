@@ -3112,7 +3112,8 @@ fn join_the_attack_stays_armed_through_an_undo_and_the_prompt() {
     click_marker(&mut window, &mut view, 701, 5);
     assert_ne!(joined(&view), before, "premise: the click changed the list");
     prompt::open(&mut view, Pending::Close);
-    view.prompt = None;
+    draw(&mut window, &mut view);
+    assert!(view.prompt.take().is_some(), "premise: the prompt was up");
     assert!(role_armed(&mut window, &mut view, "Join the attack"));
 
     ctrl_z(&mut window, &mut view);

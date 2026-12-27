@@ -301,8 +301,7 @@ fn two_versions_are_refused_naming_both() {
     sandbox.fixture(PesVersion::Pes19, "EDIT19");
     let run = sandbox.diff("EDIT21", "EDIT19", &[]);
     run.assert_refused(2, &["PES 2021", "PES 2019"]);
-    // The CLI keeps `version_mismatch_sentence`'s own wording, which the
-    // panel's shorter refusal no longer shares.
+    // The CLI's wording is its own: the panel's refusal is shorter.
     let text = run.result.expect_err("the diff was refused").to_string();
     assert!(
         text.contains("but both must be of the same version"),

@@ -50,8 +50,8 @@ pub struct TacticsView {
     /// writes the role instead of opening the slot popover.
     pub(crate) assign: Option<Assign>,
     /// The formation slot whose popover is open, `None` closed. `pitch`
-    /// closes it when the preset, the formation or the team it opened on
-    /// changed since.
+    /// closes it when the preset, the formation, the team or the save it
+    /// opened on changed since.
     pub(crate) popover: Option<OpenSlot>,
     /// The pitch last drawn: its widget's `ui.scope_id()`, which the
     /// host's pushed id keys to the team and the open, and the preset it
@@ -101,8 +101,9 @@ impl TacticsView {
 
     /// Records the pitch about to be drawn, `scope` its widget's
     /// `ui.scope_id()`, and ends the armed mode where it was armed on
-    /// another: any mode on another team's pitch (`leave_pitch`), and an
-    /// instruction's target, which is of one preset, on another preset's.
+    /// another: any mode on the pitch of another team or save
+    /// (`leave_pitch`), and an instruction's target, which is of one
+    /// preset, on another preset's.
     pub(crate) fn shows(&mut self, scope: egui::Id) {
         let last = self.drawn.replace((scope, self.preset));
         let Some((last_scope, last_preset)) = last else {
@@ -842,9 +843,8 @@ fn slider(ui: &mut egui::Ui, sliders: &mut TacticSliders, spec: &SliderSpec) {
 /// arm `view`'s target mode, never write the record — the answer is
 /// `true` only when `tactics` changed this frame. `opened` is the
 /// tactics as the file was opened or last saved (`None` where the host
-/// has none): a
-/// pick of an instruction that takes no player of ours puts back the
-/// target byte the same entry held there, 255 without it.
+/// has none): a pick of an instruction that has no target may put back
+/// the target byte the same entry held there (`has_target`).
 /// `illegal_formations` is the active ruleset's flag: its cup's Edit
 /// mode puts any instruction on any slot, so both sides' combos then
 /// list the whole table less Tight Marking.

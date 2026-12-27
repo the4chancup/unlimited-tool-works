@@ -1193,6 +1193,62 @@ fn the_teams_own_file_changes_nothing_so_apply_is_disabled_and_says_so() {
     assert!(!view.session.as_ref().unwrap().can_undo(), "no undo entry");
 }
 
+// The game reads no target byte of an instruction that has no target. So a
+// file whose other byte is all it differs by changes nothing, over what
+// the save was opened with, over an instruction picked since, and over one
+// that a Save has just written.
+#[test]
+fn a_file_that_differs_only_in_an_unread_target_byte_changes_nothing() {
+    use Instruction::{CounterTarget, Off};
+    let brought = open_with_defence_1("interchange_unread_brought", (Off, 255), (Off, 255));
+    let file = export(&brought, THREE);
+    let nothing: fn(&mut Headless, &mut SaveView) = |_, _| {};
+    let saved: fn(&mut Headless, &mut SaveView) = |window, view| {
+        window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+    };
+    for (test, opened, held, act) in [
+        ("interchange_unread_opened", (Off, 0), (Off, 0), nothing),
+        (
+            "interchange_unread_picked",
+            (Off, 0),
+            (CounterTarget, 5),
+            apply,
+        ),
+        (
+            "interchange_unread_saved",
+            (CounterTarget, 5),
+            (Off, 0),
+            saved,
+        ),
+    ] {
+        let mut view = open_with_defence_1(test, opened, held);
+        view.team = TeamChoice::Team(THREE);
+        view.selected = Some(Selection::Team(THREE));
+        let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+        picked(&mut window, &mut view, "701.toml", file.as_bytes());
+        let lines = panel_lines(&mut window, &mut view);
+        assert_eq!(
+            lines.contains(&ALREADY_HOLDS.to_owned()),
+            opened == held,
+            "{test}, premise: {lines:#?}"
+        );
+
+        act(&mut window, &mut view);
+        let lines = panel_lines(&mut window, &mut view);
+        assert_eq!(
+            lines.last().map(String::as_str),
+            Some(ALREADY_HOLDS),
+            "{test}: {lines:#?}"
+        );
+        assert!(
+            !view.session.as_ref().unwrap().is_dirty(),
+            "{test}: nothing is left unsaved"
+        );
+    }
+}
+
 // A file the save's version stores whole carries no notes, so the panel
 // draws no notes heading over an empty list.
 #[test]

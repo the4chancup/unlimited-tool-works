@@ -86,7 +86,7 @@ SE-TOML-07 withdrawn: no save is stripped, and Team TOML has no `stripped` key (
 SE-TOML-08 GIVEN a Team TOML whose [team] id the PES 21 fixture save lacks
            WHEN it is imported
            THEN it is refused naming the team, with exit code 2, and --out is not written;
-                GIVEN one whose manager_id is another team's in that save, or no manager's of it,
+                GIVEN one for a team of that save, whose manager_id is another team's there or belongs to no manager,
                 THEN it is refused the same way, naming both teams or the team and the ID
 SE-TOML-09 GIVEN a copy of the PES 21 fixture save
            WHEN export-toml --team 714 is run with --out naming that copy
