@@ -85,8 +85,8 @@ do not test, or test loosely:
 - no man marking;
 - every support setting off, and "switch preset tactic", the tactics menu's option offering all
   three presets, on;
-- injury resistance exactly 2 for medals and 1 for non-medals (VGL26's checker allows a medal
-  less);
+- injury resistance exactly 2 for medals and 1 for non-medals (VGL26's checker lets a
+  medal have less);
 - in VGL26, no formation of three defenders, four midfielders and three forwards (3-4-3 and its
   variants), fluid formations included.
 
@@ -671,8 +671,8 @@ Where the data reads differently from `aatf.cpp`, on purpose:
 - A player whose rating fits no tier's target is placed by expected rating rather than by
   `aatf.cpp`'s thresholds, so an illegal player can be reported against a different tier; both
   report the player. A registered goalkeeper under his target is still read as a goalkeeper:
-  every ruleset with a goalkeeper tier keeps him out of the regular tier, whose cards he would
-  otherwise be checked against.
+  every ruleset with a goalkeeper tier keeps him out of the regular tier, whose targets and limits
+  he would otherwise be checked against.
 
 Where the transcription's reading and the cup's written rules differ, the file follows the wiki's
 Appendix:Rules as edited on 2026-10-06 (`DECISIONS.md`, 2026-10-21):
