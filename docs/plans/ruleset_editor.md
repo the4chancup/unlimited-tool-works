@@ -56,6 +56,7 @@ template…** shows the same entries as a dialog, with Close, since there is a d
 back to.
 
 TTC7 (Tag Team Cup 7) and DBC7 (Divegrass Before Christmas 7) are the two invitationals among the templates.
+DBC7's cup is over, and its ruleset stays as an example of a complex one.
 
 **Blank** is a ruleset named "New ruleset", Autumn 26's rating and at-most stats, one tier
 (`regular`, "Regular", the rest of the squad, rate 75, form 4, injury resistance 1, weak foot 2
