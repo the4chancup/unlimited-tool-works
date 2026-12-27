@@ -29,8 +29,8 @@ pub(crate) enum Code {
     /// `import-toml`: a key of the team file dropped for the save's version (`path`; `CATALOG`
     /// says when).
     ImportKeyNotInVersion,
-    /// `import-toml`: a value of the team file written as off for the save's version (`path`,
-    /// `label`; `CATALOG` says which).
+    /// `import-toml`: a value of the team file that the save's version cannot store (`path`,
+    /// `label`; `CATALOG` says which, and what is written).
     ImportValueNotEncodable,
     /// `import-toml`: a shirt number above the save's version's highest, or, in a team file of
     /// another version, a face type above its cap, a motion above its last, or a skin colour

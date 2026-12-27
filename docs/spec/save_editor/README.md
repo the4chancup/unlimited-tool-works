@@ -126,7 +126,7 @@ Placement rules:
 The `diff` command is the merge of 4ccEditor's `comparator.cpp` with Midcupping's
 `compare-saves-*.py` (the panel is Phase 8's):
 
-- It takes a second save (the same version) and lists the per-player differences.
+- It takes a second save (the same version) and lists the differences of the cup teams' players.
 - The two scopes are `PlayerDiff::scope()`'s (`DiffScope`, "Save-to-save operations" in the
   [Savefile spec](../pes_savefile/operations.md)); the lists below are the two references' rows,
   each a subset of ours.

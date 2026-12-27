@@ -18,8 +18,8 @@ impl Session {
     /// "Copy preset N to M" menu). An instruction that has no target keeps
     /// the target byte of the one it replaces, matched by side and index,
     /// where that one had none either, else of the one the file was opened
-    /// with on the same condition: the game leaves 0 or 255 there, and the
-    /// other's byte would be a change no row can show.
+    /// or last saved with, on the same condition: the game leaves 0 or 255
+    /// there, and the other's byte would be a change no row can show.
     pub(crate) fn copy_preset(&mut self, team_id: u32, from: usize, to: usize) {
         let Some(mut team) = self.file.team(team_id).cloned() else {
             return;
