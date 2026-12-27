@@ -5,9 +5,10 @@
 ## Editing UI
 
 The tool view (the panel right of the suite sidebar) is a master-detail layout after
-4ccEditor's own window, without its dialog sprawl. The detail has three screens, chosen by a
-sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan` (the draft's
-`pageToggle`): Stats and Appearance are the selected player's, Gameplan his team's view.
+4ccEditor's own window, without its dialog sprawl. The detail has four screens, chosen by a
+sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan | Squad` (the
+draft's `pageToggle`): Stats and Appearance are the selected player's, Gameplan his team's view
+and Squad a table of his team's players ("The Squad screen" below).
 
 - **Stats holds everything a build depends on, together**: general info, positions, skills
   and abilities. 4ccEditor's tabs split those over pages a member flicked between, and every
@@ -20,8 +21,8 @@ sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan` (
   his team's row, so the list shows where the screen came from. Pressing Stats or
   Appearance with a team row selected selects the player last shown on that team since the
   save was opened, its first player when none was.
-- **The title's row is the same on all three screens**: the toggle, then the ID and the
-  name, starting at the pane's left edge, with a separator line under the row. A toggle
+- **The title's row is the same on Stats, Appearance and Gameplan**: the toggle, then the ID
+  and the name, starting at the pane's left edge, with a separator line under the row. A toggle
   that stood elsewhere on another screen would slip from under the pointer. The row has as
   much room over it, under the toolbar's line, as under it, over the separator (about 9.5
   points each); the separator stands 11 points over the screen's first frames, whose tops
@@ -190,8 +191,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   The list's **drag-and-drop reordering** replaces the up/down spinner, and moves what the
   spinner moves: the players' records trade places between the ids, each id staying in its
-  roster slot. `base_copy_id` is traded so each matches its new slot, and the in-game face
-  run's face structure and hairstyle stay too, since the spinner's record, the `.4ccs` one,
+  roster slot. `base_copy_id` stays with its slot, and so do the in-game face run's face
+  structure and hairstyle, since the spinner's record, the `.4ccs` one,
   holds of that run only the skin, iris and player gloves. The shirt numbers, held by the
   roster's slots, stay where they are, as does the captain mark.
 

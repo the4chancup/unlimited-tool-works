@@ -109,11 +109,14 @@ aesthetics** but through the switch:
 
   A team the save lacks is reported and skipped; the rest applies.
 
-  The panel (the Savefile menu's entry, and the ownership line's link) holds `Open patch…`,
-  then the file's name with the teams it writes and their players, and `Apply`. A refusal is
+  The panel (the Savefile menu's entry, and the ownership line's link) holds `Open patch…` and
+  `Apply` on its first row, then the file's name with what the patch writes: one team by its
+  players' places (`team 739 /o/, players 01, 09`), several by their counts (`52 teams, 1183
+  players`), since a whole cup's compile names every player of some fifty teams. A refusal is
   the CLI's sentence (`<path>: the patch is for PES 2021, the save is PES 2017`) in the error
   colour; each skipped team or player is a warning line (`Team 714 /co/ is not in this save:
-  its players are skipped.`).
+  its players are skipped.`). These lines scroll with the preview, in one area under the
+  summary, so that both buttons stay in view however long the patch is.
 
   The preview is the open save as it stands against the patch applied to a copy of it, laid
   out as the unsaved-changes table: the columns Item, Old value and New value, the item the

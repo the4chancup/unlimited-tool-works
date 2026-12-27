@@ -181,7 +181,10 @@ the editor exposes them as:
 
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
-  file's text as it will be written, and Write. A `settings.toml` already in the folder is
+  file's text as it will be written, and Write, disabled until the folder is one that exists,
+  its tooltip saying why (`Choose a folder first`, `This folder does not exist`). A write that
+  fails keeps the dialog open with the reason under the buttons, until another folder is
+  chosen. A `settings.toml` already in the folder is
   updated in place (`update_toml`: its comments and layout kept, the values the record's, a
   `star_rating` with a minus kept when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,

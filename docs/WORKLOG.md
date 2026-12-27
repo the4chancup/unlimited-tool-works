@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1pack`, `n1models`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1pack`,
+  `n1models`, `n1editor`).
 - The checkpoint with the first fixes that Neon's rounds asked for (`ckneon`).
 - What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -12062,7 +12063,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh2`, `sh4` and `sh5`, 16 accepted
       - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2` and `N1sh4`, in one brief
-    - [~] **compwindow** the Compiler's window and the grid. Ruled: `cw4`, four accepted
+    - [~] **compwindow** the Compiler's window and the grid. Ruled: `cw4` and `cw5`, nine accepted
+      - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw4` and `N1cw5`
     - [~] **compchecks** the Compiler's checks, messages and command line. Ruled: `cc1` to `cc4` and `cc6`
       - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4`
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
@@ -12097,8 +12099,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **n1models** the models, textures and messages of a compile: a texture of `Common/` named by its PNG name never found
       by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game drive answered with "run as
       administrator" (`N1cp6-4`), tests and texts. Beside `n1pack`, on other files. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`
-    - [ ] **n1editor** the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
-      colour hidden on a player never named before, on PES 19 (`N1se2-1`), a test (`N1se2-10`)
+    - [~] **n1editor** the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
+      colour hidden on a player never named before, on PES 19 (`N1se2-1`), a boots ID typed and not written (`N1se3-1`), a cup's patch whose
+      `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief `.tmp/lead/brief_n1editor.md`
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), tests
     - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
@@ -12109,7 +12112,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and texts
     - [ ] **n1compwindow** [after n1pack] the Compiler's window: an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
-      the Checking colours kept through a compile started during the check (`N1cw4-4`), and what the area's other rounds ask for
+      the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
+      corrected teams list that the open window never reads (`N1cw5-7`), and what the area's other rounds ask for
     - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
       Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
