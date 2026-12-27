@@ -766,9 +766,11 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first, the second still being read
            THEN the first one's label shows Upgraded while the run still goes, and the
-                second's keeps Ready, and the strip and the status bar count 1 of 2 exports; GIVEN another
-                tool's view active THEN the upgrade's elapsed time in the status bar and the window title still
-                moves every second
+                second's keeps Ready, and the strip and the status bar count 1 of 2 exports, the strip
+                showing nothing beside that line; WHEN a run has ended and every export is clean THEN one line,
+                `Upgrade finished in` with the time, stands alone in the strip; GIVEN another tool's view
+                active THEN the upgrade's elapsed time in the status bar and the window title still moves
+                every second
 EU-GUI-16  GIVEN the view open on old_exports holding one export, read
            WHEN an export is copied in and the folder has then been quiet for a second
            THEN every export is read again and the new one has its row, Upgrade disabled from the
@@ -803,7 +805,8 @@ EU-GUI-25  GIVEN a team export read with the save in the Save field
                 in the Save field first; WHEN Enter is pressed, or the field is left, THEN every export is read
                 with that path; GIVEN a team that the field's save does not hold WHEN that file is replaced by
                 a save that holds it THEN a second later the exports are read again and its row is no longer
-                refused; WHEN another file beside the save changes THEN nothing is read
+                refused; WHEN another file beside the save changes THEN nothing is read; WHEN the save changes
+                during a run THEN the exports are read again only once the run has ended
 EU-GUI-26  GIVEN a run of two exports that crashes once the first is written
            THEN the notice is `The upgrade crashed: check the log` in the error colour, with no action; the strip
                 reads `Stopped after` with the time and `1 written to exports`, the log ends with `Run stopped

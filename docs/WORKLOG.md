@@ -46,7 +46,6 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - The gates over the latest merges (`ckneon5`), and the mutants over what those rounds changed (`ckneon2`).
-- The second free round over what a compile writes (`S2n1pack`), and its fixes (`packfixes2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -12142,13 +12141,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **packfixes** 2026-12-27 (`5da053211`, merge `2dab0ccf1`), its fixes, an Opus sidekick's, brief `.tmp/lead/brief_packfixes.md`: with `fpc_on`, a player whose face failed while his boots or
         gloves were written still gets his look, his body hidden (`S1n1pack_a-swe21-4`); the rule on who leaves the patch told once; tests and texts. With them,
         the fixes of `S1n1models` and `noticecut`. The tests of its crates and clippy pass (`.tmp/lead/packfixes_verify.log`)
-      - [~] **S2n1pack** its second SWE-2 round, over `packfixes`, in three parts: a and b are ruled, c as far as its last runs have written
-        (`.tmp/lead/lowswe_rulings/S2n1pack_a_duck_rulings.md`, `_b_` and `_c_`)
-      - [~] **packfixes2** what it asked for, by the lead (`sk/packfixes2` in `4cc-studio-temp/sk_n1models`), merged once the round has ended: texts that
-        shortened the rule on who leaves the aesthetics patch, the scenario of a player whose face failed, what a comment said of a `.mtl` in `Common/`,
-        and a refused rename that blamed another program for a file that is gone. Its crates' tests and clippy pass, two wrong versions red
-        (`.tmp/lead/packfixes2_checks.log`)
-        - [ ] **S3n1pack** [after packfixes2's merge] the third free round, over it: `S2n1pack` accepted eleven defects, one of them on what a real click shows
+      - [x] **S2n1pack** 2026-12-27, its second SWE-2 round, over `packfixes`, in three parts: thirteen defects accepted, one of them on what a real click
+        shows (`.tmp/lead/lowswe_rulings/S2n1pack_a_duck_rulings.md`, `_b_` and `_c_`)
+      - [x] **packfixes2** 2026-12-27 (`aa1245639` to `da9dc006b`, merge `c743832da`), what it asked for, by the lead: texts that shortened the rule on who
+        leaves the aesthetics patch, the scenario of a player whose face failed, what a comment said of a `.mtl` in `Common/`, a refused rename that blamed
+        another program for a file that is gone, and a test of a relative exports folder that is not the default one. Its crates' tests and clippy pass
+        (`.tmp/lead/packfixes2_checks.log`; the last commit's, the command line's tests alone), three wrong versions red
+        - [ ] **S3n1pack** the third free round, over it, queued: brief `.tmp/S3n1pack.md` in `4cc-studio-temp/sk_n1models`, which is not to be moved
     - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
       its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
       drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
