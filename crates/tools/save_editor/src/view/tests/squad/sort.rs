@@ -231,7 +231,7 @@ fn the_number_and_name_headings_neither_brighten_nor_sort() {
     let unsorting = [("#", false), ("Name", false)];
     for (heading, sorts) in unsorting
         .into_iter()
-        .chain([(speed.as_str(), true)])
+        .chain([(speed.as_str(), true), ("Pos", true)])
         .chain(unsorting)
     {
         let nodes = draw(&mut window, &mut view);
