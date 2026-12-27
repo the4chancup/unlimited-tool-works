@@ -146,13 +146,14 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
         "Every team adds the other teams' stat-equals"
     );
 
-    // The three ticked again on /gd/: `Select 2 players`, and Select
-    // makes 10 and 19 the group.
+    // Back on /gd/, its own five again; the three boxes ticked: `Select 2
+    // players`, and Select makes 10 and 19 the group.
+    click(&mut window, similar_radio(&pairs, "/gd/"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    assert_eq!(select_button(&pairs).label(), Some("Select 5 players"));
     click(&mut window, similar_checkbox(&pairs, "Position"), &mut view);
     let pairs = draw_pairs(&mut window, &mut view);
     click(&mut window, similar_checkbox(&pairs, "Cards"), &mut view);
-    let pairs = draw_pairs(&mut window, &mut view);
-    click(&mut window, similar_radio(&pairs, "/gd/"), &mut view);
     let pairs = draw_pairs(&mut window, &mut view);
     assert_eq!(select_button(&pairs).label(), Some("Select 2 players"));
     click(&mut window, select_button(&pairs), &mut view);

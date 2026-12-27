@@ -79,7 +79,7 @@ fn copy_swap_on_row<'a>(
 }
 
 /// The preset bar's Copy/swap menu (the draft's `presetMenu`).
-fn preset_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+pub(super) fn preset_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
     copy_swap_on_row(
         nodes,
         node_labeled(nodes, Role::CheckBox, "Fluid formation"),
@@ -3833,7 +3833,7 @@ const PES17_PORTRAIT: &[u8] =
 
 /// `folder` made to hold the game's portrait files: `download/DpFileList.bin`
 /// listing `4cc_40_faces.cpk`, which holds `player_id`'s portrait.
-fn game_portraits(folder: &Path, player_id: u32) {
+pub(super) fn game_portraits(folder: &Path, player_id: u32) {
     let download = folder.join("download");
     std::fs::create_dir_all(&download).unwrap();
     std::fs::write(

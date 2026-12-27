@@ -1,6 +1,8 @@
 use super::*;
 
 use super::super::abilities::{badge_landed, cards_used_badges};
+use super::super::savefile::multi_checked;
+use super::super::tactics::{medal_colour, medal_outlines, medals_landed};
 use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
 /// The official file with its description `description`.
@@ -498,6 +500,97 @@ fn a_corrected_ruleset_of_the_same_name_reads_the_cards_used_again() {
         assert!(
             badges.len() == 1 && badges[0].starts_with(&format!("{tier}: ")),
             "under the rules that call the tier {tier}: {badges:?}"
+        );
+    }
+}
+
+// A corrected rules file imported over the first under the same name: Live
+// AATF's list, the medals round the pitch's badges and Multi-team AATF's list
+// are read again under it. It swaps the two best tiers, so 701's one player
+// at 99 is a gold under the first file and a silver under the second, and
+// both lists find the other of the two tiers empty.
+#[test]
+fn a_corrected_ruleset_of_the_same_name_checks_the_teams_again() {
+    use team_widgets::tactics::Medal::{Gold, Silver};
+    let (mut tool, ctx, _requests, dir) = tool_with("ruleset_corrected_checks", "autumn26");
+    let mut window = Headless::sized(1600.0, 1400.0);
+    // The starter whose medal is read: the best of his stats is a gold's.
+    let team = team_entry(&tool.view, 701);
+    let index = 10;
+    let slot = usize::from(team.tactics.starting_eleven[index]);
+    let mut starter = player_entry(&tool.view, team.roster[slot].player_id);
+    starter.stats.speed = 99;
+    tool.view
+        .session
+        .as_mut()
+        .expect("the save opened")
+        .edit_player(1, starter);
+    tool.view.selected = Some(Selection::Team(701));
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let toggle = centre(live_toggle(&nodes_of(&pairs)));
+    tool_frame(&mut window, &mut tool, &ctx, pointer_at(toggle, true));
+    tool_frame(&mut window, &mut tool, &ctx, pointer_at(toggle, false));
+    assert!(tool.view.live_aatf, "premise: Live AATF is on");
+
+    let (gold, silver) = (
+        "id: \"gold\", label: \"Gold\"",
+        "id: \"silver\", label: \"Silver\"",
+    );
+    let first = renamed("The cup's rules");
+    let second = first
+        .replacen(gold, "SWAPPED", 1)
+        .replacen(silver, gold, 1)
+        .replacen("SWAPPED", silver, 1);
+    assert_ne!(first, second, "premise: the second file swaps the tiers");
+    for (name, rules, medal, empty) in [
+        ("first", first, Gold, "Silver"),
+        ("second", second, Silver, "Gold"),
+    ] {
+        stub_picker(
+            &mut tool,
+            Some(picked(&dir.join(name), "cup.4ccrules", &rules)),
+        );
+        click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+        tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+        let line = format!("Tier count: 0 {empty} players, where the rules want 2");
+        let lists_it = |node: &accesskit::Node| node.value() == Some(line.as_str());
+        let view = &mut tool.view;
+
+        let nodes = live_checked(&mut window, view, &[701]);
+        assert!(
+            nodes.iter().any(lists_it),
+            "Live AATF under the {name} file"
+        );
+
+        medals_landed(&mut window, view);
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let players = team.tactics.presets[0].formations[0].players;
+        let badge = egui::Rect::from_center_size(
+            clamped_centre(canvas_of(&nodes), players[index]),
+            egui::vec2(50.0, 14.0),
+        );
+        let outlines: Vec<egui::Color32> = medal_outlines(&shapes, badge)
+            .iter()
+            .map(|outline| outline.stroke.color)
+            .collect();
+        assert_eq!(
+            outlines,
+            [medal_colour(medal)],
+            "the medal under the {name} file"
+        );
+
+        choose(&mut window, view, "Savefile", "Multi-team AATF\u{2026}");
+        let pairs = multi_checked(&mut window, view, &[701]);
+        let title = "Multi-team AATF (The cup's rules)";
+        assert!(
+            super::prompt::dialog_nodes(&pairs, title)
+                .into_iter()
+                .any(lists_it),
+            "Multi-team AATF under the {name} file"
+        );
+        window.frame(
+            vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+            |ui| show(ui, view, &|| Vec::new()),
         );
     }
 }

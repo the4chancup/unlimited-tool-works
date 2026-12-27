@@ -155,7 +155,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         let mut open_kit_slots = false;
         ui.allocate_ui_with_layout(
             row.size(),
-            egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(false),
+            egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 let row_gap = ui.spacing().item_spacing.x;
                 for (unit, width) in TEAM_ROW {
@@ -423,10 +423,8 @@ fn manager_unit(
     }
 }
 
-/// The stadium ID pair (`Option` on the entry, which every version
-/// fills): a changed stadium ID sets the stadium flag where the version
-/// has it (PES 20/21). A `None` draws the pair disabled with the
-/// `PES NN+` tooltip, in the same place, as the manager ID does.
+/// The stadium ID pair: a changed stadium ID sets the stadium flag where
+/// the version has it (PES 20/21).
 fn stadium_unit(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -435,29 +433,24 @@ fn stadium_unit(
     team: &TeamEntry,
 ) {
     ui.spacing_mut().interact_size.x = ID_BOX_WIDTH;
-    match team.stadium_id {
-        Some(stored) => {
-            number(
-                ui,
-                session,
-                team_id,
-                STADIUM_LABEL,
-                stored,
-                0..=u16::try_from(field_max(schema, TeamField::StadiumId))
-                    .expect("the stadium id's bound fits u16"),
-                |team, shown| {
-                    team.stadium_id = Some(shown);
-                    if team.edit_flags.stadium.is_some() {
-                        team.edit_flags.stadium = Some(true);
-                    }
-                },
-            );
-        }
-        None => {
-            ui.label(STADIUM_LABEL);
-            gated_number(ui, gating_tooltip(TeamField::StadiumId));
-        }
-    }
+    let stored = team
+        .stadium_id
+        .expect("every version stores the stadium ID");
+    number(
+        ui,
+        session,
+        team_id,
+        STADIUM_LABEL,
+        stored,
+        0..=u16::try_from(field_max(schema, TeamField::StadiumId))
+            .expect("the stadium id's bound fits u16"),
+        |team, shown| {
+            team.stadium_id = Some(shown);
+            if team.edit_flags.stadium.is_some() {
+                team.edit_flags.stadium = Some(true);
+            }
+        },
+    );
 }
 
 /// The ten kit slot rows (PES 17 only): each its Number (the stored `u8`)

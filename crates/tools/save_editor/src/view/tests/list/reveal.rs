@@ -584,3 +584,34 @@ fn another_save_opened_starts_the_list_at_its_top() {
     );
     assert_selected_row_in_clip(&mut window, &mut view);
 }
+
+// Another save opened starts with nothing of the last one's: its list is not
+// filtered, and its first player is selected alone, although he stands on the
+// place where the group on the last save began. A wheel notch over his Weight
+// edits him and nobody else.
+#[test]
+fn another_save_opened_starts_unfiltered_with_one_player_selected() {
+    let path = fixture(PesVersion::Pes21, "reopen_filter_group");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::new();
+    let all = row_labels(&draw(&mut window, &mut view));
+    view.filter = "/3/".to_owned();
+    view.group = vec![(701, 0), (701, 4)];
+    let nodes = draw(&mut window, &mut view);
+    assert_ne!(row_labels(&nodes), all, "premise: the filter is on");
+    assert!(label_value(&nodes, "2 players"), "premise: the group is on");
+
+    open_again(&mut view, &path);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(row_labels(&nodes), all, "every team's players again");
+    let weights = |view: &SaveView| [70101, 70105].map(|id| player_entry(view, id).basic.weight);
+    let [first, fifth] = weights(&view);
+    let weight = right_of_label(&nodes, "Weight", Role::SpinButton)[0];
+    notch(&mut window, &mut view, centre(weight), true);
+    assert_eq!(
+        weights(&view),
+        [first + 1, fifth],
+        "the notch over the new save's first player"
+    );
+}

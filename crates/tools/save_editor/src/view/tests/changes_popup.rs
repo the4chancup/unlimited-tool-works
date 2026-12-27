@@ -1288,6 +1288,63 @@ fn an_undone_or_redone_move_keeps_the_moved_player_selected() {
     assert_eq!(selected_player_name(&view), "P04");
 }
 
+// A block of the Squad table's cells stays selected through the undo of a
+// move between two of its players, so the position typed next still goes to
+// all four. The move leaves the first and the last in place: only the two
+// rows between them trade.
+#[test]
+fn an_undone_move_inside_the_squad_tables_block_keeps_the_block() {
+    let mut view = told_apart("changes_list_squad_block");
+    let mut window = Headless::new();
+    drag_row(&mut window, &mut view, "02 CB P02", "03 CB P03");
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, row(&nodes, "01 CB P01"), &mut view);
+    press_segment(&mut window, &mut view, "Squad");
+    draw(&mut window, &mut view);
+    for _ in 0..3 {
+        window.frame(
+            vec![
+                egui::Event::ModifiersChanged(egui::Modifiers::SHIFT),
+                key(egui::Key::ArrowDown, egui::Modifiers::SHIFT, true),
+            ],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+    }
+    window.frame(
+        vec![egui::Event::ModifiersChanged(egui::Modifiers::NONE)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(
+        player_entry(&view, 70102).name,
+        "P03",
+        "premise: the drag traded the two inside"
+    );
+
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(player_entry(&view, 70102).name, "P02", "the move undone");
+    let positions = |view: &SaveView| -> Vec<&str> {
+        (70101..=70105)
+            .map(|id| player_entry(view, id).positions.registered)
+            .map(|position| POSITIONS[usize::from(position)])
+            .collect()
+    };
+    assert_eq!(positions(&view), ["CB"; 5], "premise: all of them CB");
+    for typed in ["C", "F"] {
+        window.frame(vec![egui::Event::Text(typed.to_owned())], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+    }
+    window.frame(
+        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(
+        positions(&view),
+        ["CF", "CF", "CF", "CF", "CB"],
+        "the four players of the block, and nobody else"
+    );
+}
+
 // An undo past a save works through the same map: `save_to` clears the
 // origins, and the undo's trade is applied to the empty map.
 #[test]
@@ -2198,6 +2255,54 @@ fn scrolled_to_the_end_the_last_rows_x_puts_its_change_back() {
         after,
         before[..before.len() - 1],
         "the last row's change put back"
+    );
+}
+
+// A row's X that has the keyboard keeps it as the list scrolls, although only
+// the rows in view are laid out: Enter puts back that row's change, not the
+// change of the row now drawn as many places down.
+#[test]
+fn an_x_with_the_keyboard_puts_its_own_change_back_after_a_scroll() {
+    let mut view = told_apart("changes_list_x_focus");
+    for id in 70101..=70108 {
+        let mut edited = player_entry(&view, id);
+        edited.basic.height = 190;
+        edited.basic.weight += 1;
+        view.session.as_mut().unwrap().edit_player(1, edited);
+    }
+    let mut window = Headless::new();
+    click_label(&mut window, &mut view);
+    let (_, popup) = label_and_popup(&mut window, &mut view);
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let x = x_of(&list_nodes(&pairs), "P05 · Height").bounds();
+    let (x, _) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Button && node.bounds() == x,
+        "P05's Height's X",
+    )
+    .expect("P05's Height's X");
+    action_focus(&mut window, &mut view, x);
+
+    wheel_settled(&mut window, &mut view, popup, -100.0);
+    let drawn: Vec<String> = list_rows(&mut window, &mut view)
+        .into_iter()
+        .map(|(item, _, _)| item)
+        .collect();
+    assert!(
+        !drawn.contains(&"P01 · Height".to_owned()) && drawn.contains(&"P05 · Height".to_owned()),
+        "premise: the first rows are scrolled out, P05's is in view: {drawn:?}"
+    );
+    window.frame(
+        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let heights: Vec<u8> = (70101..=70108)
+        .map(|id| player_entry(&view, id).basic.height)
+        .collect();
+    assert_eq!(
+        heights,
+        [190, 190, 190, 190, 175, 190, 190, 190],
+        "P05's Height alone put back"
     );
 }
 

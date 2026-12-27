@@ -243,7 +243,7 @@ fn every_model_change_records_its_steps() {
         );
         session.import_team(&document).unwrap();
     });
-    let patch = |key: u8| {
+    let patch = |keys: &[u8]| {
         use std::collections::BTreeMap;
 
         use pes_savefile::interchange::aesthetics_patch::{
@@ -258,29 +258,38 @@ fn every_model_change_records_its_steps() {
             teams: vec![PatchTeam {
                 id: 701,
                 name: "PATCHED".to_owned(),
-                players: BTreeMap::from([(
-                    key,
-                    PatchPlayer {
-                        name: Some("PATCHED".to_owned()),
-                        shirt_name: None,
-                        boots_id: None,
-                        gloves_id: None,
-                        base_copy_id: None,
-                        appearance: None,
-                    },
-                )]),
+                players: keys
+                    .iter()
+                    .map(|&key| {
+                        let player = PatchPlayer {
+                            name: Some("PATCHED".to_owned()),
+                            shirt_name: None,
+                            boots_id: None,
+                            gloves_id: None,
+                            base_copy_id: None,
+                            appearance: None,
+                        };
+                        (key, player)
+                    })
+                    .collect::<BTreeMap<u8, PatchPlayer>>(),
             }],
         }
     };
     check_records(&mut session, &recorder, "apply_patch", true, |session| {
-        // Key 1 is the patch's first player: team 701's 70101.
-        session.apply_patch(&patch(1)).unwrap();
+        // Keys 1 and 2 are team 701's 70101 and 70102.
+        let summary = session.apply_patch(&patch(&[1, 2])).unwrap();
+        assert_eq!(summary.applied_players, [70101, 70102], "premise");
     });
     let lines = recorder.step_lines();
     assert!(lines.contains(&"applied the aesthetics patch".to_owned()));
-    assert!(
-        lines.contains(&"applied to team 701".to_owned()),
-        "the team a player was written to: {lines:?}"
+    let teams: Vec<&String> = lines
+        .iter()
+        .filter(|line| line.starts_with("applied to team"))
+        .collect();
+    assert_eq!(
+        teams,
+        ["applied to team 701"],
+        "the two players' team, named once"
     );
 
     // A patch every player of which the save lacks writes nothing:
@@ -291,7 +300,7 @@ fn every_model_change_records_its_steps() {
         "a patch writing nothing",
         false,
         |session| {
-            let summary = session.apply_patch(&patch(0)).unwrap();
+            let summary = session.apply_patch(&patch(&[0])).unwrap();
             assert!(summary.applied_players.is_empty(), "premise");
         },
     );

@@ -419,9 +419,10 @@ fn the_end_box_reads_the_start_plus_22_and_follows_it_read_only() {
 
 // The end box's number in the dark theme's grey (`#a0a0a0`) and in its
 // light twin (`#5b5b5b`) on the light theme, which reads at the same
-// contrast against the light background.
+// contrast against the light background; the box itself a shade off the
+// panel, where a field has its own darker or lighter fill.
 #[test]
-fn the_end_boxs_number_takes_each_themes_grey() {
+fn the_end_boxs_number_and_fill_take_each_themes_shade() {
     for (theme, grey) in [
         (egui::Theme::Dark, egui::Color32::from_gray(0xa0)),
         (egui::Theme::Light, egui::Color32::from_gray(0x5b)),
@@ -430,15 +431,17 @@ fn the_end_boxs_number_takes_each_themes_grey() {
         window.ctx.set_theme(theme);
         draw(&mut window, &mut view);
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-        let end = boglo_fields(&nodes)
-            .end
-            .value()
-            .expect("the end box's number")
-            .to_owned();
+        let end = boglo_fields(&nodes).end;
+        let number = end.value().expect("the end box's number");
         assert_eq!(
-            painted_label_color(&nodes, &shapes, &end),
+            painted_label_color(&nodes, &shapes, number),
             grey,
             "the end box's number on the {theme:?} theme"
+        );
+        assert_eq!(
+            fill_at(&shapes, end.bounds().expect("bounds")),
+            Some(window.ctx.style_of(theme).visuals.faint_bg_color),
+            "the end box's fill on the {theme:?} theme"
         );
     }
 }
