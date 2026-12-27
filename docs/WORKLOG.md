@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- The mutants over the latest merges (`ckneon2`).
+- The mutants over the latest merges (`ckneon2`), and the answers to those missed (`ckneon2rest`).
 - The second free round over the Save editor's moves, imports and patch window (`S2n1editor`), and its fixes (`editorfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
@@ -10416,7 +10416,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         (`.tmp/process/pipeline_20261227d.log`), after a crash message's test, which failed on Linux alone, was corrected (`0fd0943a0`)
                       - [~] **ckneon2** the mutants from `524359b45`, over all that `ckneon3` gated and over `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`,
                         whose gates passed (`.tmp/process/pipeline_20261227b.log`). A first run stopped at `e8b9b250b` (`.tmp/process/mutants_20261227b.log`): twelve
-                        missed, all in `save_editor`
+                        missed, all in `save_editor`. The second ended on 2026-12-27 (`.tmp/process/mutants_20261227c.log`): 18 missed, a stale exclusion, and
+                        131 of `studio_core` untested (`bundletest`), which run again (`.tmp/process/mutants_20261227d.log`)
+                        - [~] **ckneon2rest** the 18 answered, by the lead (`sk/ckneon2rest` in `4cc-studio-temp/sk_n1checks`): six change nothing the
+                          program does and are left out with their reason, one line that did nothing is gone, and the others get an assertion each
+                          - [ ] **S1ckneon2rest** its review: with the round over the next slice of those crates' tests
+                        - [x] **bundletest** 2026-12-27 (`2ee0eef38`, merge `44783ff25`), by the lead: two tests of `studio_core` failed wherever the source's
+                          folder has a name ending in `.tmp`, as cargo-mutants gives its copies, so no mutant of the crate was tried. They pass from such a
+                          folder now, and still fail on a message that names the temporary file (`.tmp/lead/bundletest_perturb.log`)
+                          - [ ] **S1bundletest** its review: with the round over the next slice of `studio_core`
                         - [x] **ckneon2surv** 2026-12-27 (with `patchfreeze`): eight arms of `note_subject` and the width of the patch window's
                           list, which changed nothing, are gone, and tests catch the rest
                       - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
@@ -12167,11 +12175,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **S1n1editor** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: thirteen accepted, three of
         them on what a member meets (`.tmp/lead/lowswe_rulings/S1n1editor_a_duck_rulings.md`, `_b_`, `_c_` and `_d_`), so another round is owed
       - [~] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`, in five parts
-        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree): a and b are ruled
-        (`.tmp/lead/lowswe_rulings/S2n1editor_a_duck_rulings.md` and `_b_`)
+        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree): a to d are ruled, with eleven accepted and
+        two of them on what a member sees, so a third round is owed (`.tmp/lead/lowswe_rulings/S2n1editor_a_duck_rulings.md` to `_d_`)
         - [~] **editorfix2** what it asks for, by the lead (`sk/editorfix2` in `4cc-studio-temp/sk_n1uptexts`), merged once the round has ended. From a and b:
           tests that saw no difference between a right and a wrong version (an import that ends two moves, one of the Stats section alone, a tier
-          without a colour on a renamed player), and two comments
+          without a colour on a renamed player), and two comments. From c and d (`5a4e7cb26`): the Generate previews and the import's two lists open at
+          the top for another file, where they kept the last one's place; two tests, two comments. The crate's tests and clippy pass, and six wrong
+          versions are red (`.tmp/lead/scrolltop_perturb.log`)
+        - [ ] **S3n1editor** [after editorfix2] the third round, over what `editorfix2` changed
+        - [ ] **rulescroll** the Ruleset editor's form and preview keep one scroll place for every section and file: compare with its draft, then
+          give each its own, as `editorfix2` did
       - [x] **n1editorfix** 2026-12-27 (`73f81af27`, merge `452d3b8f6`), what that round asks for. From part a: two players moved and put back by an import
         counted as moved again once one of them was edited, and Reload and Save then gave each the other's new look; and a tier given again to a name
         that has its colour already left it hidden in the game. From part d: two tests of the boots and gloves dialog. An Opus sidekick's, brief
@@ -12193,7 +12206,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **patchtidy** 2026-12-27 (`286334d49` and `bc98f6291`, merge `1b8a427cc`), what it asked for, by the lead: a `settings.toml`
               is searched for unknown keys once, no longer twice, a test holds that `appearance = 5` is refused, and a comment names PES 20 too. The
               crate's tests and clippy pass, and two wrong versions are red
-          - [ ] **patchread2look** the opening of that patch timed again in the built window, with the next look
+          - [x] **patchread2look** 2026-12-27, on `0.1.0-test.19`: the window stops answering for 0.7 seconds as that patch opens, where it was 8.5
+            (`.tmp/lead/look19/open_timed.log`)
       - [x] **genwrap** 2026-12-27 (with `patchfreeze`): `Generate settings.toml` and `Generate in-game face` broke the file's long lines in their preview,
         where the draft keeps each line whole and scrolls sideways
     - [x] **n1gameplan** 2026-12-27 (`d28e7f002`, merge `853a97a13`), the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
@@ -12210,9 +12224,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/n1shell_verify.log`)
       - [ ] **S1n1shell** its SWE-2 round (tier 2), queued in three parts. The paths of `unclean_text_with_a_dump_names_the_log_and_the_dump`,
         changed since, are to be read with its rulings
-      - [ ] **shelllook** a look at it and at `n1forms` in the built window: a file dropped on the program through Explorer, whose dialog has to
-        show; Reset window between a monitor at 100% and one at 200%; the problem report with a long text. With it, a card on
-        `ui_decisions.html` for the dialog of a wrong launch
+      - [x] **shelllook** 2026-12-27, a look at it and at `n1forms` in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): a file dropped on the
+        program through Explorer shows its dialog, Reset window gives 1280 × 780 on a monitor at 200% to a window that hung off one at 100%, and a long
+        text leaves the problem report its buttons. The dialog's words mean nothing to a member: its picture and better words are on `P100`
     - [x] **n1forms** 2026-12-27 (`f997ed9b0`, merge `4c6c62426`), what a member types in or turns: Escape in the settings that keeps a half-typed folder (`N1sh4-2`), a long description that
       pushes Save… out of the problem report (`N1sh2-6`), a search of the help that opens in the middle of its results (`N1sh4-5`), a value
       changed by the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests. An Opus sidekick's, its files apart
@@ -12288,9 +12302,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       loses sight of (`N1sq1`). An Opus sidekick's, one rework. Tested together with `n1rules` (`.tmp/lead/squadrules_checks.log`)
       - [ ] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
         (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
-      - [/] **squadlook** a look at both in the built window, on `0.1.0-test.18` (`.tmp/lead/look18b/`): the headings keep in step with a sideways scroll, a key
-        pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
-        own cross, as the plan has it (a mark stands behind its value). Left: the marks on the panel that lacks a card
+      - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
+        scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
+        own cross, as the plan has it (a mark stands behind its value). The mark of a missing card stands on the panel that shows the card: Free cards for
+        Malicia under the VTL 12 Friendlies' rules, Skills for Captaincy under VGL 27's
     - [x] **n1rules** 2026-12-27 (`3cd80d957`, merge `442d003e4`), the rules' sentences with a count of one, tests, code that nothing reads
       (`N1ru1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); a click on `Fielded position` that stays on Squad
       (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule (`N1tw1-4` to `N1tw1-7`). An Opus sidekick's, one rework
@@ -13005,8 +13020,6 @@ one of them means that page).
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
   that branch is built for a cup again
-- The Export upgrader's messages as `n1uptexts` words them, in its detail window and its log, on copies of real exports; any PES;
-  `n1uptexts`; harness
 - Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017, 2019 and 2021; PES
   2015, 2016, 2018 and 2020, once a cup is to be played on one; 8.9k's k5g; harness
 - The seasonal logos on an uncompressed 4096 main kit, looked at in the pre-match menu (its
@@ -13104,9 +13117,9 @@ points there.
     AATF's own X brightens with no fill, as the X egui draws on a window. Not seen: a notice's X, whose notice had left
   - [x] **S1frame0** 2026-12-26, its SWE-2 round, `S1noname`'s diff with it: one accepted, so no second round (rulings
     `.tmp/lead/lowswe_rulings/S1frame0_duck_rulings.md`); it is `closex`. Two comments go with `S1saveask`'s fixes
-  - [ ] **closex** the X of a floating window (Help, Copy/swap stats, Live AATF) and the one of Live AATF's dock: the drafts fill it under
-    the pointer, the built ones brighten the cross alone, as egui draws it. The maintainer chooses, on a card with both pictures,
-    taken at the next test build's walk
+  - [/] **closex** the X of a floating window (Help, Copy/swap stats, Live AATF) and the one of Live AATF's dock: the drafts fill it under
+    the pointer, the built ones brighten the cross alone, as egui draws it. The maintainer chooses, on the card `window-close-x` of
+    `ui_decisions.html`, which has both pictures
 - [x] **NOSEANGLE** 2026-12-23, closed with no change, since nobody can meet it: `pes_savefile`'s `IngameFace::set_nose`
   refuses a nose angle the layout cannot hold with a message about a width ("value 1 does not fit in 6 bits"), found by
   `s1uw1fixfix`'s sidekick. No file reaches that refusal: a settings file's angle outside -1 to 1 is refused as it is read
