@@ -46,7 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the first trial on the Autumn Cup's exports found (`cupexports`, its slice `cupfix1`).
+- What the first trial on the Autumn Cup's exports found (`cupexports`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -4389,20 +4389,23 @@ and no phase closes with one outstanding.
       - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all. To find out in the game, on a few of these players, whether that changes how they look: the
         two engines use a diff differently (the plan's "A face made for the other engine", `plans/model_conversion/conversion.md`)
-      - [~] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's (`.tmp/lead/brief_cupfix1.md`, `sk/cupfix1` in
-        `sk_a3mipsfix`). It merges after 0.0.3 is cut (`cut003`)
-      - [ ] **S1cupfix1** [after cupfix1] the free round over it (Tier 1: textures and exports)
-      - [ ] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
+      - [/] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's, reviewed whole by the lead and committed on `sk/cupfix1` on
+        2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
+        the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
+        cut (`cut003`), with a changelog line
+      - [ ] **S1cupfix1** the free round over it (Tier 1: textures and exports), queued in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
+        and `_b`; don't move that worktree)
+      - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
-      - [ ] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
+      - [/] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
         `kitS_kitF`, which nothing in `Common/` is, where it means `kitS_kitN`. Eight players, and the whole export is refused
       - [ ] **cupkitlinks** [after cupxml/cupxml1] a model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) can't be used through a link
         named `kitS_kitN.model.common`: a link finds a kit's versions for textures only. Eight of `/cgl/`'s players use one, so their export is still
         refused once `cuplinks` has given the link its right name. 18 of `/an/`'s name such a model in their `face.xml` and are left out
         (`xml_model_not_found`). Three places have to learn it: the check of the links, the `face.xml` that the Compiler writes, and the reading of a
         member's own. The scenario EU-MDL-46 and its test wait in `.tmp/lead/cupkitlinks_eu_mdl_46.md`
-      - [ ] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
+      - [/] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
         clean the name, as it does for a player's
       - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
@@ -4413,7 +4416,8 @@ and no phase closes with one outstanding.
         - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
         - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
           `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
-          player of each type, each beside a copy of himself whose missing material is defined in flat green
+          player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
+          (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
         - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
       - [ ] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to. On PES 18 to 21, where the model is converted
         anyway, the mesh could be split
