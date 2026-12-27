@@ -795,7 +795,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "common_file_disallowed",
         Severity::Error,
-        r#"A file sits in `Common/` that is not model content (a model, `.mtl`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."#,
+        r#"A file sits in `Common/` that is not model content (a model, `.mtl`, `materials.toml`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -939,7 +939,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "kit_all_unused",
         Severity::Warning,
-        r#"`Kits/all/` is present but no kit folder inherits from it."#,
+        r#"`Kits/all/` is present, but there is no kit folder to inherit from it."#,
         r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (

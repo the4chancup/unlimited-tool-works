@@ -204,7 +204,7 @@ pub(crate) enum Code {
     /// A file a model folder admits that no package reads, planning giving it no role (a
     /// `.skl` pairing no model, a `.common` link to a kind
     /// no role takes), a `Common/` file of a kind no task reads, or a refs export's kit,
-    /// logo, portrait or collar: the file is not read.
+    /// logo, portrait, collar or root `colors.txt`: the file is not read.
     FileNotUsed,
     /// A shared boots or gloves folder a mapped player links plainly holds no model of its
     /// kind: it has nothing to load, so it takes no ID and gets no task, and that player wears

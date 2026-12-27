@@ -1332,7 +1332,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "common_file_disallowed",
         CatalogSeverity::ErrorOrInfo,
-        r#"A file sits in `Common/` that is not model content (a model, `.mtl`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."#,
+        r#"A file sits in `Common/` that is not model content (a model, `.mtl`, `materials.toml`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."#,
         r#"With `strict_file_type_check` on, this is an Error and the file is left out. With it off, it is an Info and nothing is left out."#,
     ),
     (
@@ -1476,7 +1476,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_all_unused",
         CatalogSeverity::Warning,
-        r#"`Kits/all/` is present but no kit folder inherits from it."#,
+        r#"`Kits/all/` is present, but there is no kit folder to inherit from it."#,
         r#"Nothing to do."#,
     ),
     (

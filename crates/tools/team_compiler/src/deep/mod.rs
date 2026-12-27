@@ -16,7 +16,7 @@
 //! - a model or `.mtl` a pre-Fox source's own `face.xml` does not name;
 //! - for PES 2018 to 2021, a file below a `Common/` subfolder no model folder's link reaches,
 //!   and a `.mtl` no `.model` is converted with, a model folder's or a `Common/` one;
-//! - a refs export's kits, logo, portraits and collars.
+//! - a refs export's kits, logo, portraits, collars and root `colors.txt`.
 //!
 //! It reports what the format crates' checks find
 //! (`spec/team_compiler/messages.md` "Model checks"): one finding per file and code, at the

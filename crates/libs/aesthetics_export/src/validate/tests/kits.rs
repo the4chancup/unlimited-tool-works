@@ -218,13 +218,15 @@ fn a_kit_inherits_only_the_stems_it_lacks() {
 #[test]
 fn the_inherited_stem_list_is_sorted() {
     // `all/`'s files arrive in path order, where `kit_a-1.dds` sorts before
-    // `kit_a.dds` (`-` before `.`); the finding lists the stems sorted.
+    // `kit_a.dds` (`-` before `.`), and `kit.dds` before both; the finding lists the stems
+    // sorted as it names them, without `kit_`.
     let report = report(
         "egg Midcup",
         &[
+            ("Kits/all/kit.dds", 9),
             ("Kits/all/kit_a.dds", 9),
             ("Kits/all/kit_a-1.dds", 9),
-            ("Kits/p2/kit.dds", 9),
+            ("Kits/p2/kit_name.dds", 9),
         ],
         &[],
         &[],
@@ -236,7 +238,7 @@ fn the_inherited_stem_list_is_sorted() {
     assert_eq!(report.issues[0].scope, folder("Kits/p2"));
     assert_eq!(
         report.issues[0].context,
-        vec![("stems", "a, a-1".to_owned())]
+        vec![("stems", "a, a-1, kit".to_owned())]
     );
 }
 
@@ -259,7 +261,7 @@ fn all_files_and_an_unused_all_folder() {
         vec![("kit_all_unused", Disposition::Keep)]
     );
     assert_eq!(unused.issues[0].scope, folder("Kits/all"));
-    assert_eq!(unused.validated.unwrap().kits.shared.len(), 1);
+    assert!(unused.validated.unwrap().kits.kits.is_empty());
 }
 
 #[test]
@@ -276,7 +278,7 @@ fn an_all_head_in_any_case_is_the_shared_folder() {
         "{:?}",
         report.issues
     );
-    assert_eq!(report.validated.unwrap().kits.shared.len(), 1);
+    assert!(report.validated.unwrap().kits.kits.is_empty());
 }
 
 // TC-KIT-06
@@ -363,7 +365,7 @@ fn a_full_export_s_empty_kits_inherit_all_s_textures() {
         let kit = &kits.kits[&slot];
         assert_eq!(kit.textures.len(), 1, "{slot:?}");
         assert_eq!(kit.textures[0].stem, "kit");
-        assert_eq!(kit.textures[0].file, kits.shared[0]);
+        assert_eq!(kit.textures[0].file.path.as_str(), "Kits/all/kit.dds");
         assert_eq!(kit.textures[0].source, KitTextureSource::Shared);
     }
 }
@@ -626,7 +628,6 @@ fn stem_conflicts_drop_the_folder_they_are_in() {
     );
     assert_eq!(shared.issues[0].scope, folder("Kits/all"));
     let kits = &shared.validated.unwrap().kits;
-    assert!(kits.shared.is_empty());
     assert_eq!(kits.kits[&kit_config::KitSlot::P2].textures.len(), 1);
 
     let overridden = report(
@@ -649,7 +650,7 @@ fn an_all_folder_beside_only_invalid_kits_is_unused() {
         ]
     );
     assert_eq!(report.issues[1].scope, folder("Kits/all"));
-    assert_eq!(report.validated.unwrap().kits.shared.len(), 1);
+    assert!(report.validated.unwrap().kits.kits.is_empty());
 }
 
 #[test]

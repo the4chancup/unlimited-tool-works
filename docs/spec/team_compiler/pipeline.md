@@ -350,7 +350,8 @@ adapted throughout to the new export format.
    `file_not_used` too, on the export. A Common model, `.mtl` or `.skl` directly in `Common/`
    no link or conversion takes is silent (a subfolder's on PES 18-21 is `file_not_used`, step
    4's "Common"): `Common/` is a library, and an entry nobody uses is not a mistake. A refs
-   export's kits, logo, portraits and collars are `file_not_used` (README "Phase 3 scope").
+   export's kits, logo, portraits, collars and root `colors.txt` are `file_not_used` (README
+   "Phase 3 scope").
 
    Processing reads only the files a role names, so a file with no role never reaches a task;
    the finding is validation's, and the two agree because both read `player_file`.

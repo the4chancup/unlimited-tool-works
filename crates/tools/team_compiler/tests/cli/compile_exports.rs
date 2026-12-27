@@ -62,6 +62,8 @@ fn players_txt_maps_a_folder_by_name_and_leaves_an_unlisted_one_out() {
     sandbox.write("exports/co Midcup Roster/players.txt", b"03 snuffy\n");
     sandbox.copy_tracer_face("exports/co Midcup Roster/Players/Snuffy");
     sandbox.copy_tracer_face("exports/co Midcup Roster/Players/15 - B");
+    // An Error in a folder that is compiled.
+    sandbox.write("exports/co Midcup Roster/Players/15 - B/draft.psd", b"");
     sandbox.complete("exports/co Midcup Roster");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
