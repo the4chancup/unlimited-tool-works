@@ -166,6 +166,32 @@ fn fpk_xml_files_are_left_out_of_the_output_and_the_report() {
     );
 }
 
+// EU-IN-05
+#[test]
+fn an_archives_names_that_windows_cannot_hold_are_cleaned() {
+    let sandbox = Sandbox::new("in_unholdable_names");
+    // The files a clean export needs stand in a folder; the two face folders,
+    // whose names the disk may refuse, go into the archive alone.
+    sandbox.copy_fixture_dir("co Spring", "co Spring");
+    sandbox.complete_old("co Spring");
+    zip_with(
+        &sandbox,
+        "co Spring",
+        &[
+            ("Faces/XXX05 - What is this?/face_diff.bin", b"what"),
+            ("Faces/XXX06 - Bob /face_diff.bin", b"bob"),
+        ],
+    );
+    sandbox.save("EDIT");
+
+    let run = upgrade(&sandbox, "co Spring.zip", "EDIT", None);
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    for (folder, bytes) in [("05 - What is this", &b"what"[..]), ("06 - Bob", b"bob")] {
+        let file = format!("co Full Spring/Players/{folder}/face_diff.bin");
+        assert_eq!(fs::read(sandbox.path(&file)).unwrap(), bytes, "{folder}");
+    }
+}
+
 // EU-IN-03
 #[test]
 fn an_input_holding_no_old_export_is_reported() {
@@ -198,18 +224,30 @@ fn codes(run: &Run) -> Vec<&str> {
 
 /// Zips the export folder at `relative` as `<relative>.zip`, inside one main folder of its name.
 fn zip_beside(sandbox: &Sandbox, relative: &str) {
+    zip_with(sandbox, relative, &[]);
+}
+
+/// [`zip_beside`], with the files `extra` (their paths below the export's root, and their
+/// bytes) in the archive too.
+fn zip_with(sandbox: &Sandbox, relative: &str, extra: &[(&str, &[u8])]) {
     let name = relative.rsplit('/').next().unwrap();
     let archive = fs::File::create(sandbox.path(&format!("{relative}.zip"))).unwrap();
     let mut writer = zip::ZipWriter::new(archive);
+    let mut add = |path: &str, bytes: &[u8]| {
+        let options = zip::write::SimpleFileOptions::default();
+        writer
+            .start_file(format!("{name}/{path}"), options)
+            .unwrap();
+        writer.write_all(bytes).unwrap();
+    };
     for path in sandbox.listing(relative) {
         let file = sandbox.path(relative).join(&path);
         if file.is_file() {
-            let options = zip::write::SimpleFileOptions::default();
-            writer
-                .start_file(format!("{name}/{path}"), options)
-                .unwrap();
-            writer.write_all(&fs::read(file).unwrap()).unwrap();
+            add(&path, &fs::read(file).unwrap());
         }
+    }
+    for (path, bytes) in extra {
+        add(path, bytes);
     }
     writer.finish().unwrap();
 }

@@ -45,6 +45,11 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    An archive's name is its file's stem, the name of the folder inside it aside, as Red named an
    export (a member's renamed `day5.zip` holding `co Spring/` is `day5`).
 
+   An archive can hold a file or folder whose name Windows can't: one with a `?`, or one that ends
+   in a space (`/an/`'s Autumn 26 export has one of each). Such a name is cleaned as a player's is in
+   step 3: the characters no name can hold are dropped, and the dots and spaces at its end trimmed.
+   Two entries that meet under one name, or a name with nothing left, refuse the export.
+
    The export's root is the input's own. When that holds none of the files and folders this
    step and step 9 read, but exactly one folder and no other file (OS artifacts aside), the root
    is that folder instead, unless its name is `Kits`: that is an upgraded export's own. The AET page packs an export inside one main folder, and a folder
@@ -715,7 +720,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    - `u0???p1`…`u0???p9` → `kit1`…`kit9`, in file and folder names and in `.mtl`/`face.xml`
      paths and FMDL path tables alike;
    - `u0???p0` → `kitN` in those paths but → `kitF` in a file or folder name (`u0875p0.dds` →
-     `kitF.dds`, `Common/u0XXXp0/` → `Common/kitF/`).
+     `kitF.dds`, `Common/u0XXXp0/` → `Common/kitF/`);
+   - in the name of a `.common` link, which refers to a file of `Common/` and is none itself, as in
+     a path: `kitS_u0XXXp0.model.common` → `kitS_kitN.model.common` (eight players of `/cgl/`'s
+     Autumn 26 export).
 
    A `u0???p0` path is the reference, while a `u0???p0` file is what a kit without a variant of
    its own loads, FoxDen's kit swapper keeping a path whose variant is missing. That is `kitF`'s
@@ -1562,6 +1570,11 @@ EU-IN-04   GIVEN a Fox export whose face folder "XXX05 - Bob" holds face.fpk.xml
                 boots folder "k2180 - Bob", worn by slot 05, holds boots.fpk.xml
            WHEN it is upgraded
            THEN the output holds no .fpk.xml file and the report names none
+EU-IN-05   GIVEN a .zip whose face folders are named "XXX05 - What is this?" and
+                "XXX06 - Bob " (a space at its end), names that Windows can't hold
+           WHEN it is upgraded
+           THEN Players/ holds "05 - What is this" and "06 - Bob" with the files of the two,
+                and the exit code is 0
 ```
 
 **Team identity and root files**

@@ -399,6 +399,11 @@ How `decode` reads what it accepts:
 
 - The mip count is the header's count field alone, as DirectXTex reads it; `dds_to_ftex` keeps
   pes-file-tools' rule that a cleared `DDSCAPS_MIPMAP` means one level.
+- A block texture whose data ends inside its smallest levels, those with a side under 4 pixels, is
+  read as the levels it holds whole (`dds_to_ftex` too). A program that members use sizes a level by
+  its pixels and not by whole blocks, which leaves only those levels short: 17 textures of the
+  Autumn 26 exports, such as a 2048x2048 kit with 10 whole levels of the 12 it declares. A file that
+  ends any earlier is a cut one, and is refused.
 - The alpha mask of an uncompressed header counts only under `DDPF_ALPHAPIXELS` or `DDPF_ALPHA`
   (DirectXTex reads an RGB header as opaque).
 - The named uncompressed layouts (32-bit ARGB8, 8-bit luminance) are matched on the bit count as

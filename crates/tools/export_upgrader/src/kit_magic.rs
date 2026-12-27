@@ -18,7 +18,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use aesthetics_export::{kit_token_starts, legacy_kit_tokens};
+use aesthetics_export::{common_link_name, kit_token_starts, legacy_kit_tokens};
 use studio_core::{Disposition, Message, Scope};
 
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
@@ -32,7 +32,8 @@ pub(crate) enum Spelling {
     /// without a variant of its own loads.
     Name,
     /// `u0???p0` becomes `kitN`, `u0???g0` `gk_kitN`: the reference to the
-    /// variant of the kit picked.
+    /// variant of the kit picked. A `.common` link's file name is one too
+    /// ([`respell_output`]).
     Path,
 }
 
@@ -125,7 +126,28 @@ pub(crate) fn respell_split<'a, 'b>(
     (Cow::Owned(directory), Cow::Owned(file_name))
 }
 
-/// The copies with their output names respelled (`Spelling::Name`) below a
+/// `path`, a file's path below an output folder, respelled as the output
+/// writes it: `Spelling::Name`, but `Spelling::Path` for a `.common` link's
+/// file name, which refers to a file of `Common/` and is none itself
+/// (`u0XXXp0/hat_u0XXXp0.dds.common` → `kitF/hat_kitN.dds.common`).
+/// Borrowed when nothing changed.
+pub(crate) fn respell_output(path: &str) -> Cow<'_, str> {
+    let Cow::Owned(named) = respell(path, Spelling::Name) else {
+        return Cow::Borrowed(path);
+    };
+    let name_start = named.rfind('/').map_or(0, |slash| slash + 1);
+    if common_link_name(&named[name_start..]).is_none() {
+        return Cow::Owned(named);
+    }
+    // The whole path again, not its file name alone: a token in a folder's name
+    // changes the file name too. The two spellings differ in a letter (`kitF`,
+    // `kitN`), so the file name starts at one place in both.
+    let referenced = respell(path, Spelling::Path);
+    let (folders, file_name) = (&named[..name_start], &referenced[name_start..]);
+    Cow::Owned(format!("{folders}{file_name}"))
+}
+
+/// The copies with their output names respelled ([`respell_output`]) below a
 /// player folder (`Players/<folder>/`), a shared folder (`Boots/<name>/`,
 /// `Gloves/<name>/`) or `Common/`; every other output, and those folders'
 /// own names, as they are.
@@ -146,7 +168,7 @@ pub(crate) fn respell_outputs(copies: Vec<(String, String)>) -> Vec<(String, Str
                         "Common" => ("Common/", rest),
                         _ => (&to[..], ""),
                     };
-                    match respell(below, Spelling::Name) {
+                    match respell_output(below) {
                         Cow::Owned(below) => format!("{keep}{below}"),
                         Cow::Borrowed(_) => to,
                     }
@@ -529,6 +551,56 @@ mod tests {
                 ("h".to_owned(), "Players/07 - u0XXXp1/x.dds".to_owned()),
             ]
         );
+    }
+
+    #[test]
+    fn a_common_link_s_file_name_respells_as_a_reference() {
+        for (output, expected) in [
+            (
+                "Players/07 - A/kitS_u0XXXp0.model.common",
+                "Players/07 - A/kitS_kitN.model.common",
+            ),
+            (
+                "Boots/Crocs/kitS_u0XXXp0.fmdl.common",
+                "Boots/Crocs/kitS_kitN.fmdl.common",
+            ),
+            (
+                "Common/ltd/u0714p0.dds.common",
+                "Common/ltd/kitN.dds.common",
+            ),
+            (
+                "Players/07 - A/u0XXXp0.dds.COMMON",
+                "Players/07 - A/kitN.dds.COMMON",
+            ),
+            (
+                "Players/07 - A/u0XXXp0.dds.common.txt",
+                "Players/07 - A/kitN.dds.common.txt",
+            ),
+            (
+                "Players/07 - A/u0XXXg0.dds.common",
+                "Players/07 - A/gk_kitN.dds.common",
+            ),
+            // Only a `0` has two spellings.
+            (
+                "Players/07 - A/u0XXXp2.dds.common",
+                "Players/07 - A/kit2.dds.common",
+            ),
+            // The file a link stands for keeps the fallback's name, and so
+            // does a folder, whatever stands in it.
+            ("Players/07 - A/u0XXXp0.dds", "Players/07 - A/kitF.dds"),
+            (
+                "Players/07 - A/u0XXXp0/armor.dds.common",
+                "Players/07 - A/kitF/armor.dds.common",
+            ),
+            (
+                "Players/07 - A/u0XXXp0/u0XXXp0.dds.common",
+                "Players/07 - A/kitF/kitN.dds.common",
+            ),
+            ("Common/x.common/u0XXXp0.dds", "Common/x.common/kitF.dds"),
+        ] {
+            let copies = respell_outputs(vec![("a".to_owned(), output.to_owned())]);
+            assert_eq!(copies, [("a".to_owned(), expected.to_owned())], "{output}");
+        }
     }
 
     #[test]

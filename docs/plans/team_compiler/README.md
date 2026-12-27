@@ -783,6 +783,12 @@ TC-TEX-28  GIVEN an opaque 256x256 body_mips_alpha255-255-127-0.png, which the m
                 subfolder named body_mips_alpha255-0/ THEN no finding names it; GIVEN
                 body_mips_alpha255-300.png, or such a list on the model's normal map, THEN texture_mip_invalid is
                 reported, and with pass_through on the first is written under its whole name
+TC-TEX-30  GIVEN a DXT5 kit.dds of 2048x2048 that declares 12 levels, with data for the first 10 and
+                5 bytes after them, and slot 05 holding a DXT5 portrait.dds of 128x128 that declares 8,
+                with data for the first 6 and 5 bytes after them
+           WHEN the export is checked, and compiled for PES 17 and for PES 21
+           THEN no finding names either texture, the kit's goes out with 10 levels, and the portrait as it is
+                under a header of 6
 TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, with a green body_mip2.png and an
                 arms_mip2.png beside the target
            WHEN it is compiled for PES 21

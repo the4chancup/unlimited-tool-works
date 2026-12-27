@@ -800,17 +800,17 @@ pub(super) fn decode_charge(
 }
 
 /// The portrait file `name`, in `format`, holding `bytes`, as the DDS every engine reads: a
-/// DDS source under the legacy 128-byte header as it is, unwrapped when it is WESYS-wrapped;
-/// one under a DX10 extension header with the header `ftex::dds::header_bytes` writes for its
-/// format and its pixel data unchanged, noted in `findings` as `portrait_header_rewritten` when
-/// that is another header than its own, or,
-/// for an uncompressed layout that has no `PixelFormat` or whose rows are padded, encoded like
-/// a raster source; on PES 15-18, which read BC1-BC3 only, a BC4, BC5 or BC7 portrait under
-/// either header encoded like a raster source too; any other accepted format encoded to BC3
-/// at its own size with the full mip chain, an FTEX's own levels dropped. Its signature and
-/// size are the deep pass's checks; a portrait that reaches this point passed them or is
-/// kept by `pass_through`, so it is packed whatever its size. The decode is charged to
-/// `budget` while it lives.
+/// DDS source under the legacy 128-byte header as it is, unwrapped when it is WESYS-wrapped,
+/// its header's level count lowered to the levels it holds whole (`read_layout`); one under a
+/// DX10 extension header with the header `ftex::dds::header_bytes` writes for its format and
+/// its pixel data unchanged, noted in `findings` as `portrait_header_rewritten` when that is
+/// another header than its own, or, for an uncompressed layout that has no `PixelFormat` or
+/// whose rows are padded, encoded like a raster source; on PES 15-18, which read BC1-BC3 only,
+/// a BC4, BC5 or BC7 portrait under either header encoded like a raster source too; any other
+/// accepted format encoded to BC3 at its own size with the full mip chain, an FTEX's own
+/// levels dropped. Its signature and size are the deep pass's checks; a portrait that reaches
+/// this point passed them or is kept by `pass_through`, so it is packed whatever its size. The
+/// decode is charged to `budget` while it lives.
 pub(super) fn portrait(
     budget: &Arc<MemoryBudget>,
     version: PesVersion,
@@ -855,10 +855,16 @@ pub(super) fn portrait(
             if layout.data_offset == 128 && !encode {
                 // Unwrapped: nothing a PES 18-21 target reads is WESYS-wrapped, and a PES
                 // 15-17 run wraps every DDS entry afresh when it compresses them.
-                return Ok(match plain {
+                let mut packed = match plain {
                     Cow::Owned(unwrapped) => unwrapped,
                     Cow::Borrowed(_) => bytes,
-                });
+                };
+                let levels = &mut packed[28..32];
+                if u32::from_le_bytes([levels[0], levels[1], levels[2], levels[3]]) > layout.mipmaps
+                {
+                    levels.copy_from_slice(&layout.mipmaps.to_le_bytes());
+                }
+                return Ok(packed);
             }
             match layout.pixel {
                 DdsPixel::Format(pixel_format) if !encode && layout.row_pitch.is_none() => {
