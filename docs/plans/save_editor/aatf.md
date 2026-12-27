@@ -83,8 +83,9 @@ What this editor adds on top of the lib:
   AATF keeps one column: its report reads team by team, and its rows were just widened to read
   whole.
 
-  A row under the pointer, here, in Multi-team AATF and in the comparator, is outlined in the
-  hovered widget's stroke (1 point, gray 150 in the dark theme), never filled. A fill under a
+  A row under the pointer that a click selects a player from, here and in the comparator, is
+  outlined in the hovered widget's stroke (1 point, gray 150 in the dark theme), never filled. A
+  row that takes no click, as every one in Multi-team AATF, has no outline. A fill under a
   row's coloured words left an error's red rule name at 2.4:1 on egui's hover grey (1.9:1 on
   the selection blue the draft had), where the outline leaves it the 5:1 it has at rest.
 

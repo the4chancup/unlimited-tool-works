@@ -257,7 +257,7 @@ The panel over the spec's `diff` report:
   and file name (`backups\EDIT00000000 - VGL26`) with its full path in the tooltip; then,
   under a separator, `Browse…`, which opens the file picker for any other file. A save picked
   through it stays in the list while it is picked. When the picked save becomes the open one, by
-  being opened or by a Save as over it, nothing is picked any more: a save is not compared with
+  being opened or written over by a save, nothing is picked any more: a save is not compared with
   itself, and what was read of it is no longer what its file holds. The version comes from what each source
   already holds (discovery's folder, the version `recent_files` stores), so listing reads no
   save. A save of another version, which only `Browse…` can reach, is refused under the dropdown, saying what to pick:

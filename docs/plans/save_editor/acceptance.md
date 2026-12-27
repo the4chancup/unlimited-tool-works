@@ -333,7 +333,7 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 too wide for its column cut with an ellipsis; a comparison with no field row
                 (players in one save alone) paints no head row;
            GIVEN a save of another version picked THEN it is refused naming both versions;
-           GIVEN the picked save opened, or the open save written over it by Save as, THEN nothing
+           GIVEN the picked save opened, or the open save written over it, THEN nothing
                 is picked and the window asks for a save;
            GIVEN the pointer over a line that a click does nothing on (a team's heading, a player on
                 no roster) THEN no outline is drawn round it;
@@ -1349,8 +1349,8 @@ SE-GUI-124 GIVEN a rules file with forty errors
            THEN the errors scroll in their dialog and OK stays on the screen; GIVEN an imported
                 ruleset in use whose copy was deleted from the data folder WHEN it is removed with
                 its × THEN no refusal is shown and the first built-in ruleset is in use, with no
-                notice; GIVEN Live AATF in a window of its own at its first size and a team that
-                passes under `Divegrass Before Christmas 7` THEN Copy to clipboard is whole inside
+                notice; GIVEN Live AATF in a window of its own at its first size and /nepgen/
+                passing under `Divegrass Before Christmas 7` THEN Copy to clipboard is whole inside
                 the window, the line before it is cut with an ellipsis, and a hover shows all of it
 SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
            WHEN the table is drawn once the players' medal tiers are read

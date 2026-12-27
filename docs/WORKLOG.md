@@ -44,9 +44,9 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`),
-  now the Save editor's lists (`n1lists`).
-- The mutants over what those rounds changed (`ckneon2`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+- The mutants over what those rounds changed (`ckneon2`), and the gates over the last of it (`ckneon4`).
+- The tests that the Save editor's whole mutation run still asks for (`seextras2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10402,6 +10402,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                      - [~] **ckneon4** the gates over what was merged since `f1c3355c0`: `a3mipsfix`, `keptonce` and `n1lists`, with the fixes of `S1n1rulesets` and
+                        `S1n1uptexts`. Their mutants run after those of `ckneon2`
                       - [x] **ckneon3** 2026-12-27, the gates over what was merged from `e8b9b250b` to `f1c3355c0`: `n1uptexts`, `n1upgrader`, `n1gameplan`,
                         `n1shell`, `packfixes`, `n1forms`, `patchfreeze`, `n1editorfix`, `n1squad` and `n1rules`. Passed here and on the VPS
                         (`.tmp/process/pipeline_20261227d.log`), after a crash message's test, which failed on Linux alone, was corrected (`0fd0943a0`)
@@ -12211,13 +12213,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **helpcopy** 2026-12-27 (`b173c3ac8`) in Help, the copy button of a code block covers the end of a line as wide as the block, as in
         `[--coverage full|midcup]` (`.tmp/lead/pendlook/d_help.png`). Such a line is broken by hand before the button: three, the last ones that
         `.tmp/lead/long_help_code.py` finds
-    - [~] **n1lists** the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
-      similar players selected out of sight and edited (`N1se7-10`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
+    - [x] **n1lists** 2026-12-27 (`f0a8c4b55`, merge `55b451879`), the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
+      similar players selected out of sight and edited (`N1se7-10`), players looked up from the start of the save's list at each frame (`N1se7-11`, `N1se8-9`,
       `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts; and in the formation pictures, every
       picture of a whole cup's run kept in memory and copied beside it (`N1se5-2`), one team's picture written over another's of the same
-      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). An Opus sidekick's since 2026-12-27, brief
-      `.tmp/lead/brief_n1lists.md`
-      - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
+      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). On a save of 30,000 players a frame of the whole list takes 2 ms where it took 6 to 7
+      (`.tmp/lead/n1_timing_table.txt`). An Opus sidekick's, landed first time, brief `.tmp/lead/brief_n1lists.md`; the tests of its three crates and clippy pass
+      (`.tmp/lead/n1lists_checks.log`). Added by the lead: an empty roster slot looks nobody up
+      - [ ] **S1n1lists** its SWE-2 round (Tier 1: whose record an edit reaches), queued in four parts
+      - [ ] **N2se7** [after S1n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
@@ -13124,9 +13128,9 @@ points there.
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors answered. Those
     found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
-    - [ ] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: a sidekick's slice of tests,
-      briefed once `n1gameplan`, `n1rules`, `n1squad` and `n1lists` are merged, since they change the same files. First, those that the merged work has since
-      answered are dropped from the list, whose lines are those of the run's commit. Then the crate is recorded (`tend mutants_diff --checked save_editor`)
+    - [~] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: tests, in three parts by the files they are in,
+      each an Opus sidekick's (brief `.tmp/lead/brief_seextras2.md`; `a` the session, the lists and the Team and Gameplan screens, `b` the panels and dialogs, `c` the Squad table).
+      Then the crate is recorded (`tend mutants_diff --checked save_editor`)
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too

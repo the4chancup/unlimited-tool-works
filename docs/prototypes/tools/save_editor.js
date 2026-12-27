@@ -768,9 +768,10 @@ table.grid.stats-grid td { padding: 3px 6px; }
 .window .num-row span { flex: 1; }
 .panel .drow { display: flex; gap: 8px; padding: 0 4px; white-space: nowrap;
   border-radius: 2px; }
-/* A hovered row is outlined, not filled: a fill under its coloured words (an error's red
-   rule name, a list's grey players) leaves them hard to read. */
-.panel .drow:hover { background: none; box-shadow: inset 0 0 0 1px #969696; }
+/* A hovered row that a click acts on is outlined, not filled: a fill under its coloured words
+   (an error's red rule name, a list's grey players) leaves them hard to read. */
+.panel .drow:hover { background: none; }
+.panel .drow.sel:hover { box-shadow: inset 0 0 0 1px #969696; }
 .panel .drow .f { width: 190px; flex: none; overflow: hidden; text-overflow: ellipsis; }
 .panel .drow .v { color: var(--strong); }
 /* The comparator's rows in three columns, as the unsaved changes list: the item, its value in
@@ -854,7 +855,7 @@ table.grid.stats-grid td { padding: 3px 6px; }
    not the dock's 190: the window is narrow, and the sentence needs the room. */
 .panel.live-win .live-body .drow .f { width: 140px; }
 .live-body .drow { display: flex; gap: 8px; padding: 0 4px; white-space: nowrap; border-radius: 2px; }
-.live-body .drow:hover { background: none; box-shadow: inset 0 0 0 1px #969696; }
+.live-body .drow.sel:hover { background: none; box-shadow: inset 0 0 0 1px #969696; }
 .live-body .drow .f { width: 190px; flex: none; overflow: hidden; text-overflow: ellipsis; }
 .live-body .drow .v { color: var(--strong); }
 /* A height row's players, under it in the plain text colour, wrapping: the
@@ -5242,7 +5243,11 @@ function dlgSimilar() {
     const me = found.find(g => g.team === team.id && g.slot === p.slot);
     S.group = [me, ...found.filter(g => g !== me)];
     S.sel = me;
-    if (every) { S.teamSel = "all"; S.filter = ""; }
+    // Every selected row is in the list: All teams after Every team, and after his team alone
+    // a selector on another team moves to his.
+    if (every) S.teamSel = "all";
+    else if (S.teamSel !== "all") S.teamSel = String(team.id);
+    S.filter = "";
     closeWindow(); render(); updateLink();
     // Among thousands of rows he can be far off screen: his row comes into view as an
     // arrow key's move brings one (selectRow), after render's frame puts the scroll back.
@@ -8320,9 +8325,15 @@ function formationsPicture(t, settings = false) {
 // The file's name: the team's name less the characters a file name cannot
 // hold (`/f/` becomes `f.png`); a name with nothing left is the id. A picture
 // with the settings is named the same.
-function pictureFileName(t) {
-  const name = displayName(t.name).replace(/[\\/:*?"<>|]/g, "").trim();
-  return (name || String(t.id)) + ".png";
+function pictureName(t) {
+  return displayName(t.name).replace(/[\\/:*?"<>|]/g, "").trim() || String(t.id);
+}
+function pictureFileName(t) { return pictureName(t) + ".png"; }
+// The same in a range's run: a team whose name another team of the range has too, capitals
+// aside, gets its id in it (`F (716).png`), or one picture would be written over the other.
+function rangeFileName(t, teams) {
+  const same = teams.filter(o => pictureName(o).toLowerCase() === pictureName(t).toLowerCase());
+  return same.length > 1 ? pictureName(t) + " (" + t.id + ").png" : pictureFileName(t);
 }
 // The draft writes no file: the pictures a run drew are kept for the draft
 // control's preview (`dlgLastPicture`), and their paths for the one-team
@@ -8467,7 +8478,7 @@ function drawPicturesRange() {
     const example = teams[0] || curSave().teams[0];
     // 8 under the checkbox above, the buttons' 10 under it.
     const nameLine = h("p", { style: "margin:8px 0 0" },
-      weak("One picture per team, named after it (" + pictureFileName(example) +
+      weak("One picture per team, named after it (" + rangeFileName(example, teams) +
         "), overwriting files with the same names."));
     // The range's two ends on one row, as Multi-team AATF's.
     body = h("div", {},
@@ -8515,7 +8526,7 @@ function startPicturesRun(teams) {
     if (!run || run.timer == null) return;
     const t = run.teams[run.done];
     if (!portraitsReady(t)) { run.timer = setTimeout(tick, 50); return; }
-    writePicture(t, S.picturesFolder + "\\" + pictureFileName(t), run.settings);
+    writePicture(t, S.picturesFolder + "\\" + rangeFileName(t, run.teams), run.settings);
     run.done++;
     run.timer = run.done === run.teams.length ? null : setTimeout(tick, 500);
     render();
@@ -9233,7 +9244,7 @@ function importRules(f) {
   if (f.findings) {
     dlg("import-refused", "The rules file has errors", h("div", {},
       h("p", {}, f.file + " was not imported. Fix these errors, then import it again:"),
-      f.findings.map(x => h("p", { class: "mono" }, x))),
+      h("div", { style: "max-height:240px; overflow:auto" }, f.findings.map(x => h("p", { class: "mono" }, x)))),
       [button("OK", closeWindow)]);
     return;
   }

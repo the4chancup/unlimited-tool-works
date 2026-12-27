@@ -266,6 +266,16 @@
   moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
   his own model hides: that control keeps the model's boots ID too.
+- **Save editor**: in the unsaved changes list, a click on a changed shirt number now goes to the player
+  who wears it, no longer to his team.
+- **Save editor**: `Save formation pictures for a range of teams…` no longer writes one picture over another
+  when two teams' names differ only in capitals: each file now has its team's ID in its name.
+- **Save editor**: the Comparator now lets go of its second save once you open that save, or write the open
+  one over it. It went on showing the differences from before.
+- **Save editor**: a rules file with many errors now lists them in a box that scrolls. They used to push the
+  OK button off the screen.
+- **Save editor**: with Live AATF in a window of its own, a long ruleset name no longer pushes Copy to
+  clipboard out of it.
 - **Export upgrader**: a `.fmdl` model's warning about a texture of the team's `Common/` folder
   (`common_reference_kept`) now comes once, no longer once for each material that uses the texture.
 
