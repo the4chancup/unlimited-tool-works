@@ -286,7 +286,6 @@ pub(crate) fn range_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 *formation_pictures_settings,
                 width,
             );
-            ui.ctx().request_repaint();
             false
         }
         Asked::Shown => {
@@ -439,28 +438,20 @@ fn range_pictures(file: &EditFile, first: u32, last: u32) -> Vec<(u32, String)> 
         .collect()
 }
 
-/// `text` as a `Label` wrapping under `width` (`truncate` instead cuts
-/// the line to one row), for the run's states, which pin the dialog to
-/// it. A `Label`'s own wrap asks egui for the ui's available width, and
-/// egui rounds a wrap's width to a whole point, so a `width` of 496.7
-/// would wrap at 497: a row landing in the fraction between reports wider
-/// than the `set_width` and pushes the dialog wider. `width`'s floor is a
-/// whole point already: rows wrap at and under it, and the label reports
-/// no wider.
-fn pinned_label(ui: &mut egui::Ui, text: &str, width: f32, truncate: bool) -> egui::Response {
+/// `text` as a `Label` wrapping under `width`, for the run's states, which
+/// pin the dialog to it. A `Label`'s own wrap asks egui for the ui's
+/// available width, and egui rounds a wrap's width to a whole point, so a
+/// `width` of 496.7 would wrap at 497: a row landing in the fraction
+/// between reports wider than the `set_width` and pushes the dialog wider.
+/// `width`'s floor is a whole point already: rows wrap at and under it, and
+/// the label reports no wider.
+fn pinned_label(ui: &mut egui::Ui, text: &str, width: f32) -> egui::Response {
     let mut job = std::sync::Arc::unwrap_or_clone(egui::WidgetText::from(text).into_layout_job(
         ui.style(),
         egui::FontSelection::Default,
         ui.text_valign(),
     ));
-    job.wrap = egui::text::TextWrapping::from_wrap_mode_and_width(
-        if truncate {
-            egui::TextWrapMode::Truncate
-        } else {
-            egui::TextWrapMode::Wrap
-        },
-        width.floor(),
-    );
+    job.wrap = egui::text::TextWrapping::wrap_at_width(width.floor());
     let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
     ui.add(egui::Label::new(galley))
 }
@@ -492,7 +483,7 @@ fn writing(
         teams.len(),
         display_name(name)
     );
-    pinned_label(ui, &line, width, true);
+    pinned_label(ui, &line, width);
     progress_bar(ui, shown as f32 / teams.len() as f32);
     let stop = modal_buttons(ui, |ui| ui.button("Stop").clicked());
     if stop {
@@ -559,12 +550,12 @@ fn result(
     } else {
         format!("Stopped after {written} of {total} pictures, written to:")
     };
-    pinned_label(ui, &line, width, false);
+    pinned_label(ui, &line, width);
     if written > 0 {
-        pinned_label(ui, folder, width, false);
+        pinned_label(ui, folder, width);
     }
     if let Some(error) = error {
-        pinned_label(ui, error, width, false);
+        pinned_label(ui, error, width);
     }
     modal_buttons(ui, |ui| {
         let close = ui.button("Close").clicked();
@@ -647,7 +638,7 @@ mod tests {
                              the last",
                             "x".repeat(length)
                         );
-                        rects.push((length, pinned_label(ui, &text, width, false).rect));
+                        rects.push((length, pinned_label(ui, &text, width).rect));
                     }
                 },
             )
@@ -659,6 +650,44 @@ mod tests {
                     rect.width()
                 );
             }
+        }
+    }
+
+    // The run's result keeps the width of the picking state and shows its
+    // folder and its error whole in it: a longer one takes more rows, and
+    // none is cut short.
+    #[test]
+    fn a_result_wraps_its_folder_and_its_error_whole() {
+        let ctx = egui::Context::default();
+        studio_core::theme::install(&ctx);
+        let width = 496.71875;
+        let folder = "C:/Users/Member/Documents/4chan Cup/2026 Autumn Babby Cup/Pictures for \
+                      the wiki/Formations of every team of the cup, from the first to the last";
+        let error = "Could not write 2hug.png: The process cannot access the file because it \
+                     is being used by another process. (os error 32)";
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1024.0, 768.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            ui.set_width(width);
+            result(ui, folder, 1, 2, Some(error), width);
+        });
+        let shapes = std::mem::take(&mut output.shapes);
+        output.drop_without_applying_deltas();
+        for text in [folder, error] {
+            let galley = shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(shape) if shape.galley.text() == text => Some(&shape.galley),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{text:?} is drawn"));
+            assert!(!galley.elided, "{text:?} is cut short");
+            assert!(galley.rows.len() > 1, "{text:?} takes more than one row");
         }
     }
 

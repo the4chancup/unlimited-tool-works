@@ -188,7 +188,8 @@ fn under_a_group_the_window_opens_on_the_first_selected_player() {
 
 // The window's grid spaces its rows by the gap between their boxes, as the
 // draft's does: the Destination row's two dropdowns stand 6 under the
-// Source row's, 24 apart top to top.
+// Source row's, 24 apart top to top. Over each column stands its head,
+// starting where the dropdowns under it do.
 #[test]
 fn the_destination_dropdowns_stand_24_under_the_source_ones() {
     let path = fixture(PesVersion::Pes21, "copy_window_gaps");
@@ -207,6 +208,14 @@ fn the_destination_dropdowns_stand_24_under_the_source_ones() {
             (lower - upper - 24.0).abs() <= 0.5,
             "the Destination {column} dropdown stands {} under the Source one, not 24",
             lower - upper
+        );
+    }
+    for (head, dropdown) in ["Team", "Player"].iter().zip(row_combos(&nodes, "Source")) {
+        let head_bounds = label_bounds(&nodes, head);
+        let dropdown = dropdown.bounds().expect("a dropdown's bounds");
+        assert!(
+            head_bounds.y1 <= dropdown.y0 && (head_bounds.x0 - dropdown.x0).abs() <= 0.5,
+            "{head} at {head_bounds:?} heads the dropdown at {dropdown:?}"
         );
     }
 }
@@ -826,6 +835,31 @@ fn the_window_closes_on_close_and_on_its_title_bar_button() {
         );
         assert!(view.copy_swap.is_none(), "{button} closed the window");
     }
+}
+
+// The window does not fold up into its title bar at a double click on it.
+#[test]
+fn a_double_click_on_the_title_leaves_the_window_open() {
+    let path = fixture(PesVersion::Pes21, "copy_window_unfolded");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    let nodes = open_window(&mut window, &mut view);
+    let unfolded = window_bounds(&nodes);
+    // Past egui's 0.3 s for a double click: the menu's click, which opened the
+    // window, would make a triple one of these two.
+    wait_out(&mut window, &mut view, 0.5);
+    let title = window
+        .ctx
+        .read_response(egui::Id::unique("save_editor_copy_stats").with("__title_click"))
+        .expect("the title bar")
+        .rect
+        .center();
+    for _ in 0..2 {
+        press_release(&mut window, title, |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(window_bounds(&nodes), unfolded, "as tall as before");
 }
 
 // The window's width is its grid's, held while the member works: each
