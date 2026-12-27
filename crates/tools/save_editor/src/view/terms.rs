@@ -182,7 +182,11 @@ fn team_row_term(
 ) -> Term {
     match diff {
         TeamDiff::Text { text, old, new } => match text {
-            TeamText::Name => term(team::TEAM_LABEL, old.clone(), new.clone()),
+            TeamText::Name => term(
+                team::TEAM_LABEL,
+                info_strip::shown_name(old),
+                info_strip::shown_name(new),
+            ),
             TeamText::ShortName => term(team::SHORT_LABEL, old.clone(), new.clone()),
             TeamText::Banner(place) => {
                 term(format!("Banner {}", place + 1), old.clone(), new.clone())

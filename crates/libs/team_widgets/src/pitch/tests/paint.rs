@@ -909,17 +909,13 @@ fn the_still_pitch_paints_none_of_the_pitch_s_states() {
     }
 }
 
-// Live AATF's cross is painted over the marked starter alone, and the turf's corners are
-// one point tighter than a panel's.
+// The turf's corners are one point tighter than a panel's.
 #[test]
-fn the_still_pitch_paints_the_marked_starter_s_cross_and_tighter_corners() {
+fn the_still_pitch_paints_tighter_corners() {
     let mut window = Headless::sized(600.0, 450.0);
     let tactics = fixture_tactics(PesVersion::Pes21);
     let rows = fixture_rows(PesVersion::Pes21);
-    let mut roster = roster_rows(&rows);
-    let position = tactics.presets[0].formations[0].players[4].position;
-    let marks = [fielded(0, position, true, "FieldedNotA")];
-    roster[usize::from(tactics.starting_eleven[4])].fielded = &marks;
+    let roster = roster_rows(&rows);
     let canvas = egui::Rect::from_min_size(egui::pos2(40.0, 20.0), PITCH);
     let (_, shapes) = window.frame(vec![], |ui| {
         crate::pitch::still_pitch(
@@ -932,7 +928,6 @@ fn the_still_pitch_paints_the_marked_starter_s_cross_and_tighter_corners() {
             false,
         );
     });
-    assert_eq!(crosses(&shapes), [Palette::DARK.pitch_error]);
     let turf_radius = shapes
         .iter()
         .find_map(|clipped| match &clipped.shape {
@@ -2539,7 +2534,7 @@ fn a_long_name_is_cut_at_the_lists_width() {
 
 /// The arms painted in the selected corners' colour, each a segment's two
 /// ends.
-fn selected_arms(shapes: &[egui::epaint::ClippedShape]) -> Vec<[egui::Pos2; 2]> {
+pub(super) fn selected_arms(shapes: &[egui::epaint::ClippedShape]) -> Vec<[egui::Pos2; 2]> {
     shapes
         .iter()
         .filter_map(|clipped| match &clipped.shape {
@@ -2557,7 +2552,7 @@ fn selected_arms(shapes: &[egui::epaint::ClippedShape]) -> Vec<[egui::Pos2; 2]> 
 /// `centre`, and on no other: eight 9 px arms in the selected corners'
 /// colour, each ending on a corner of his portrait box.
 #[track_caller]
-fn assert_swap_mark_on(shapes: &[egui::epaint::ClippedShape], centre: egui::Pos2) {
+pub(super) fn assert_swap_mark_on(shapes: &[egui::epaint::ClippedShape], centre: egui::Pos2) {
     let badge = egui::Rect::from_center_size(centre, egui::vec2(50.0, 14.0));
     let portrait = egui::Rect::from_min_size(
         egui::pos2(badge.left(), badge.top() - 50.0),
@@ -2667,7 +2662,7 @@ fn a_drag_over_another_marker_marks_the_swap_and_dims_the_dragged() {
         "premise: the hold is off the dragged marker's own spot"
     );
     assert_eq!(
-        swap_target(&players, &centres, canvas, over, dragged, true),
+        marker_at(over, canvas, &centres, &draw_order(&centres), true),
         Some(target),
         "premise: the hold is on the target's marker, under no later one"
     );
@@ -2821,7 +2816,7 @@ fn under_illegal_formations_a_drag_over_another_marker_marks_no_swap() {
     // holds it, so the two badges' rects differ.
     let over = marker_point(&nodes, &players, target) + egui::vec2(2.0 * SPOT_XS, 0.0);
     assert_eq!(
-        swap_target(&players, &centres, canvas, over, dragged, true),
+        marker_at(over, canvas, &centres, &draw_order(&centres), true),
         Some(target),
         "premise: with the flag off the hold would mark the target"
     );

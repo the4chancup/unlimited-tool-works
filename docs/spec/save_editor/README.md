@@ -163,7 +163,7 @@ Rules every command shares:
   - 0 done;
   - 1 done with an error reported (a patch's team the save lacks, an AATF error);
   - 2 refused before anything was written (a bad argument, a version mismatch, an unreadable
-    file, a team or player the save lacks);
+    file, a team or player the save lacks, a manager that another team has or the save lacks);
   - 3 a write failed (what was already written stands).
 - **Writing a save.** A command that writes a save reads its source save (`--base`) and
   writes `--out`, which may be the same path; an existing output save is first copied to
@@ -227,7 +227,7 @@ The commands:
   The read-only lock is a GUI guard; a CLI command that writes aesthetics (an `import-toml`
   whose file holds aesthetics) is explicit by nature and is not gated.
 - `diff` prints the comparator's report to stdout, replacing the Midcupping compare scripts:
-  players paired by id, each changed field as old → new, then the players only in one save
+  the cup teams' players paired by id, each changed field as old → new, then the players only in one save
   (human-readable by default, `--json` for tooling). `--aesthetics` and `--gameplay` keep one
   scope. Saves of two versions are refused. Differences are its output, not an error: exit 0.
 - `check-aatf` runs the active ruleset (`--rules`, else the one the `aatf_ruleset` setting
@@ -297,7 +297,7 @@ something says so with its own code.
 |------|----------|------|--------|
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
 | `import_key_not_in_version` | Warning | `import-toml`: in a team file of another version, a key the save's version does not store, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
-| `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store (an instruction it lacks); written as off (`path`, `label`) | warns and goes on |
+| `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store, an instruction or a playing style it lacks; written as off, a playing style as None (`path`, `label`) | warns and goes on |
 | `import_value_capped` | Warning | `import-toml`: a shirt number above the save's version's highest, or, in a team file of another version, a face type above its cap, a motion above its last, or a skin colour it lacks; written as `to` (`path`, `from`, `to`) | warns and goes on |
 | `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
 | `import_text_cropped` | Warning | `import-toml`: a name or shirt name longer than the save's field; cut to it at whole characters and colour codes (`path`; `cropped`, the cut text as the game shows it, colour codes left out) | warns and goes on |

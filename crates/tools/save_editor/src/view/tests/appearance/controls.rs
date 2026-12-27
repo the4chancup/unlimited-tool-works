@@ -1200,6 +1200,70 @@ fn the_base_copy_flag_is_disabled_in_place_on_pes21() {
     );
 }
 
+// Every edit flag's control on every version is enabled where the
+// version's record stores the flag and drawn disabled, off, where it does
+// not, its hover naming the versions that do. Motion is the one PES 2015
+// lacks beside Base copy's own gate.
+// SE-GUI-06
+#[test]
+fn each_edit_flag_is_enabled_where_the_version_stores_it() {
+    for version in PesVersion::ALL {
+        let path = fixture(version, "edit_flags_by_version");
+        let (mut view, mut window) = unlocked_appearance(&path);
+        let stored = pes_savefile::schema::schema_for(version).player_field_set();
+        for (field, label, tooltip) in [
+            (PlayerField::EditedFace, "Face", ""),
+            (PlayerField::EditedHair, "Hair", ""),
+            (PlayerField::EditedPhysique, "Physique", ""),
+            (PlayerField::EditedStrip, "Strip", ""),
+            (PlayerField::EditedMotion, "Motion", "PES 16+"),
+            (PlayerField::BaseCopy, "Base copy", "PES 15 to 18 only"),
+        ] {
+            let nodes = scroll_into_view(&mut window, &mut view, |node| {
+                node.role() == Role::CheckBox && node.label() == Some(label)
+            });
+            let checkbox = node_labeled(&nodes, Role::CheckBox, label);
+            assert_eq!(
+                checkbox.is_disabled(),
+                !stored.contains(&field),
+                "{version:?}: {label}"
+            );
+            if checkbox.is_disabled() {
+                assert_shown(checkbox, label, false);
+                assert_eq!(
+                    tooltip_after_hover(&mut window, &mut view, centre(checkbox)).as_deref(),
+                    Some(tooltip),
+                    "{version:?}: {label}'s hover"
+                );
+            }
+        }
+        assert!(
+            stored.contains(&PlayerField::BaseCopyId),
+            "premise: {version:?} stores Copy from ID, which is always enabled"
+        );
+    }
+}
+
+// On PES 2015, whose record holds none of the seven gameplay flags, Base
+// copy ticks itself alone: a flag the save cannot hold would leave it
+// unsaved with nothing listed.
+#[test]
+fn base_copy_on_pes15_sets_no_flag_the_save_cannot_hold() {
+    let path = fixture_player(PesVersion::Pes15, "base_copy_15", |player| {
+        player.edit_flags.base_copy = Some(false);
+    });
+    let (mut view, mut window) = unlocked_appearance(&path);
+    let before = player_entry(&view, 70101).edit_flags;
+    click_flag(&mut window, &mut view, "Base copy", false);
+    let mut expected = before.clone();
+    expected.base_copy = Some(true);
+    assert_eq!(player_entry(&view, 70101).edit_flags, expected);
+
+    click_flag(&mut window, &mut view, "Base copy", true);
+    assert_eq!(player_entry(&view, 70101).edit_flags, before);
+    assert!(!view.is_dirty(), "the untick leaves nothing unsaved");
+}
+
 // The Appearance controls' shared drives: a fixture with `edit` already on
 // player 70101, the unlocked screen, and the save's readback.
 fn fixture_player(version: PesVersion, test: &str, edit: impl FnOnce(&mut PlayerEntry)) -> PathBuf {

@@ -13,9 +13,8 @@ use studio_core::widgets::{
     CHECKBOX_SPACING, add_enabled, checkbox, checkbox_mixed, combo_item, step_choice, wheel_steps,
 };
 
-/// A skills or COM styles column's width (the draft's `.skcols` 158px):
-/// the host sizes the panels that hold the two columns from it.
-pub const CARD_COLUMN_WIDTH: f32 = 158.0;
+/// A skills or COM styles column's width (the draft's `.skcols` 158px).
+const CARD_COLUMN_WIDTH: f32 = 158.0;
 
 /// The gap between a card panel's two columns.
 const CARD_COLUMN_GAP: f32 = 10.0;

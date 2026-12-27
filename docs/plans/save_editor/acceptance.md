@@ -145,8 +145,10 @@ SE-GUI-06  GIVEN a PES 17 save
            THEN the stronger hand control (Main stats) and the star and playing attitude
                 controls (Appearance's Presentation group) are disabled with a tooltip naming the
                 first version that has them, in the same place as on a PES 21 save, where they
-                are enabled; GIVEN a PES 21 save, the aesthetics editable THEN Copy from ID's
-                Base copy flag is disabled in place, its tooltip `PES 15 to 18 only`
+                are enabled; GIVEN a save of any version, the aesthetics editable THEN an edit
+                flag that the version does not store is off and disabled in place: Motion on
+                PES 15, its tooltip `PES 16+`, and Base copy from PES 19 on, its tooltip
+                `PES 15 to 18 only`
 SE-GUI-07  GIVEN the save open with "Aesthetics from exports" on
            WHEN the Appearance screen is drawn
            THEN its values, the Presentation group's included, are disabled with the line
@@ -188,7 +190,10 @@ SE-GUI-10  GIVEN the save open and a team's row clicked
                 reopened team's color 1 is (63, 32, 0) and the team view shows it as
                 `63 32  0`, its row's first swatch that color; GIVEN a color stored as (32,
                 20, 30) THEN its picker's R, G and B fields read 32, 20 and 30; WHEN 33 is
-                typed in its R field THEN the stored red is 33, the other two unchanged
+                typed in its R field THEN the stored red is 33, the other two unchanged; WHILE
+                a color is dragged in the picker THEN the numbers beside it are the color under
+                the pointer; GIVEN a name with a color code THEN its box shows the code as typed
+                text (`\x11c` and its digits), and a code typed there is stored as the game's
 SE-GUI-11  GIVEN a player without FPC, his Appearance section open, and the aesthetics
                 editable (the setting off, or on with "Edit aesthetics anyway" switched on)
            WHEN Ctrl+I, or Hide default body, is used
@@ -227,8 +232,8 @@ SE-GUI-120 GIVEN the PES 21 save's team 701 (/3/) on Tactics, and the captain's 
                 preset is picked THEN a marker's click opens its popover and no target changes;
                 GIVEN "Join the attack" armed WHEN a player is clicked and Ctrl+Z pressed THEN the
                 mode is still armed; GIVEN a marker's popover open WHEN Escape is pressed THEN it
-                closes; GIVEN its position list open, or a number half typed in X, THEN the first
-                Escape closes the list or gives the number up, the popover staying
+                closes; GIVEN its position list open, or a number half typed in X or Y, THEN the
+                first Escape closes the list or ends the typing, the popover staying
 SE-GUI-42  GIVEN the PES 21 save's team 718 (/f/) on preset 1's Kick-off, that formation and
                 its LMF PARTY HARD's overalls and ratings (LMF A and LWF A) set from the
                 draft's PES 21 sample save (the fixture's teams carry a fresh save's

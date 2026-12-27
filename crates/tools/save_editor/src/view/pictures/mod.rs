@@ -22,7 +22,7 @@ use pes_savefile::model::TeamEntry;
 use pes_savefile::model::names::display_name;
 use pes_savefile::model::tactics::{Formation, FormationSlot, TacticsPreset};
 use pes_version::PesVersion;
-use team_widgets::names::append_name;
+use team_widgets::names::{append_name, fill_plain};
 use team_widgets::pitch::{self, FORMATIONS, PITCH};
 use team_widgets::tactics::{SettingsLine, TacticsView, automatic_pairs, preset_settings};
 
@@ -354,11 +354,7 @@ fn paint_title(painter: &egui::Painter, width: f32, team: &TeamEntry, version: P
         &team.name,
         &egui::FontId::proportional(TITLE_SIZE),
     );
-    for section in &mut job.sections {
-        if section.format.color == egui::Color32::PLACEHOLDER {
-            section.format.color = visuals.strong_text_color();
-        }
-    }
+    fill_plain(&mut job, visuals.strong_text_color());
     let galley = painter.layout_job(job);
     let name_end = MARGIN + galley.size().x;
     painter.galley(

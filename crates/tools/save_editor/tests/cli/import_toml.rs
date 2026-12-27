@@ -311,6 +311,47 @@ fn a_team_the_save_lacks_or_a_document_with_no_id_is_refused() {
     assert!(!sandbox.path("OUT").exists());
 }
 
+// A manager ID the save cannot hold is refused before anything is
+// written: another team's, or one no manager of the save has.
+// SE-TOML-08
+#[test]
+fn a_manager_the_save_cannot_take_is_refused_with_nothing_written() {
+    let sandbox = Sandbox::new("import_manager");
+    sandbox.fixture(PesVersion::Pes21, "EDIT");
+    let save = EditFile::load(&sandbox.path("EDIT")).unwrap();
+    let taken = save.team(701).unwrap().manager_id.unwrap();
+    assert_ne!(save.team(CO).unwrap().manager_id, Some(taken), "premise");
+    for (manager, names) in [(taken, ["701", "714"]), (9_999_999, ["714", "9999999"])] {
+        let text = format!("[team]\nid = {CO}\nmanager_id = {manager}\n");
+        fs::write(sandbox.path("manager.toml"), text).unwrap();
+        let run = sandbox.import("manager.toml", "EDIT", "OUT");
+        run.assert_refused(2, &[]);
+        let error = format!("{:#}", run.result.as_ref().unwrap_err().error);
+        assert!(names.iter().all(|name| error.contains(name)), "{error}");
+        assert!(!sandbox.path("OUT").exists(), "nothing is written");
+    }
+}
+
+// A write that fails, `--out` naming a folder, exits 3 and prints none of
+// the notes of the values it would have converted.
+// SE-TOML-05
+#[test]
+fn a_failed_write_prints_none_of_the_imports_notes() {
+    let sandbox = Sandbox::new("import_bad_out");
+    sandbox.fixture(PesVersion::Pes21, "EDIT21");
+    sandbox.fixture(PesVersion::Pes18, "EDIT18");
+    sandbox.export("EDIT21", 702, "a.toml");
+    let notes = sandbox.import("a.toml", "EDIT18", "OUT18");
+    assert!(
+        !notes.messages().is_empty(),
+        "premise: the import has notes"
+    );
+    fs::create_dir(sandbox.path("OUT_DIR")).unwrap();
+    sandbox
+        .import("a.toml", "EDIT18", "OUT_DIR")
+        .assert_refused(3, &["OUT_DIR"]);
+}
+
 /// `import-toml` writing in place a document that renames `/co/`'s slot 3.
 const IMPORT_TOML: WritingCommand = WritingCommand {
     name: "import_running",

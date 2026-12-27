@@ -31,7 +31,7 @@ mod instructions;
 mod summary;
 
 pub(crate) use assignments::{Assign, OpenSlot};
-pub use instructions::instruction_label;
+pub use instructions::{has_target, instruction_label};
 pub use summary::{SettingsLine, automatic_pairs, preset_settings};
 
 /// What the tactics editor shows that the record does not hold: the
@@ -53,6 +53,10 @@ pub struct TacticsView {
     /// closes it when the preset, the formation or the team it opened on
     /// changed since.
     pub(crate) popover: Option<OpenSlot>,
+    /// The pitch last drawn: its widget's `ui.scope_id()`, which the
+    /// host's pushed id keys to the team and the open, and the preset it
+    /// showed. `pitch` ends the armed mode by it (`TacticsView::shows`).
+    pub(crate) drawn: Option<(egui::Id, usize)>,
     /// The formation bar's Scroll checkbox: on, a name wider than
     /// its badge scrolls; off, it is drawn still at the badge's left. A
     /// view setting — the host owns its persistence (`scroll_names`,
@@ -77,12 +81,38 @@ impl TacticsView {
         self.popover.map(|open| open.area_id())
     }
 
-    /// Closes the open slot popover, for a host whose view stops drawing
-    /// the pitch: the popover's own outside-press handling runs only
-    /// while the pitch draws, so a selection that took the view elsewhere
-    /// would leave it set with nothing on screen.
+    /// Closes the open slot popover alone, while the pitch stays on
+    /// screen: for a host that draws something else over it, or acts on a
+    /// key pressed under it. The armed assignment mode stays. A view that
+    /// stops drawing the pitch calls `leave_pitch` instead.
     pub fn close_popover(&mut self) {
         self.popover = None;
+    }
+
+    /// Ends what belongs to the pitch on screen, the open slot popover and
+    /// the armed assignment mode, for a host whose view stops drawing it.
+    /// The popover's own outside-press handling runs only while the pitch
+    /// draws, and a mode left armed would take a click on a marker long
+    /// after, where the member means to open his popover.
+    pub fn leave_pitch(&mut self) {
+        self.close_popover();
+        self.assign = None;
+    }
+
+    /// Records the pitch about to be drawn, `scope` its widget's
+    /// `ui.scope_id()`, and ends the armed mode where it was armed on
+    /// another: any mode on another team's pitch (`leave_pitch`), and an
+    /// instruction's target, which is of one preset, on another preset's.
+    pub(crate) fn shows(&mut self, scope: egui::Id) {
+        let last = self.drawn.replace((scope, self.preset));
+        let Some((last_scope, last_preset)) = last else {
+            return;
+        };
+        if last_scope != scope {
+            self.leave_pitch();
+        } else if last_preset != self.preset && matches!(self.assign, Some(Assign::Target { .. })) {
+            self.assign = None;
+        }
     }
 }
 
@@ -95,6 +125,7 @@ impl Default for TacticsView {
             formation: 0,
             assign: None,
             popover: None,
+            drawn: None,
             scroll_names: true,
             portraits: true,
             turf: None,
@@ -679,8 +710,8 @@ pub(crate) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
 /// One style pair's control (the draft's `.rate`: the two choices,
 /// each half the half less the 1-point gap, the chosen one in the
 /// selection fill, its text cut with an ellipsis at the edge — the
-/// defensive style's shortened, `style_short`, its hover the full
-/// name). Both choices are drawn every frame — an early return over
+/// defensive style's shortened, `style_short`, with the full name as
+/// its hover). Both choices are drawn every frame — an early return over
 /// the two would skip the second on the frame the first is clicked.
 /// The wheel over either choice moves the choice, down to the right one
 /// and up to the left one, wrapping round to the other end past the
@@ -701,12 +732,14 @@ fn style_choices(ui: &mut egui::Ui, style: &mut TacticStyle, toggle: &StyleToggl
         .into_iter()
         .map(|(picked, full)| {
             let on = value == picked;
-            let response = ui
-                .add_sized(
-                    egui::vec2(width, ui.spacing().interact_size.y),
-                    egui::Button::selectable(on, style_short(full)).truncate(),
-                )
-                .on_hover_text(full);
+            let shown = style_short(full);
+            let mut response = ui.add_sized(
+                egui::vec2(width, ui.spacing().interact_size.y),
+                egui::Button::selectable(on, shown).truncate(),
+            );
+            if shown != full {
+                response = response.on_hover_text(full);
+            }
             resting_edge(ui, &response, if on { held } else { unheld });
             if response.clicked() {
                 value = picked;
@@ -1291,7 +1324,7 @@ pub fn tactics_term(
             worded(new, |byte| name_at(new_roster, byte).to_owned()),
         ),
         TacticsField::PlayerToJoinAttack(index) => (
-            format!("Join attack · {}", index + 1),
+            format!("{} · {}", assignments::JOIN_ATTACK_LABEL, index + 1),
             worded(old, |byte| role_holder(old_roster, byte)),
             worded(new, |byte| role_holder(new_roster, byte)),
         ),

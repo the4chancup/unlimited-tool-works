@@ -22,7 +22,7 @@ use pes_savefile::model::{
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::schema::limits::motion_top;
-use pes_savefile::schema::player_max_value;
+use pes_savefile::schema::{player_max_value, schema_for};
 use pes_savefile::settings_toml::{Kind, SettingKey};
 use pes_version::PesVersion;
 use studio_core::widgets::{
@@ -357,6 +357,7 @@ fn physique_motion_flags_row(
                                 ui,
                                 session,
                                 player_id,
+                                version,
                                 &player.edit_flags,
                                 player.appearance.base_copy_id,
                             );
@@ -522,18 +523,42 @@ fn presentation(ui: &mut egui::Ui, session: &mut Session, player_id: u32, stats:
         });
 }
 
+/// One of a player's edit flags, to set.
+type EditFlagMut = fn(&mut PlayerEditFlags) -> &mut bool;
+
+/// The gameplay edit flags that ticking Base copy sets with it, since a
+/// copy's sections count as edited, each with its field in the save.
+const COPIED_FLAGS: [(PlayerField, EditFlagMut); 7] = [
+    (PlayerField::EditedAbilities, |flags| &mut flags.abilities),
+    (PlayerField::EditedComStyles, |flags| &mut flags.com_styles),
+    (PlayerField::EditedMotion, |flags| &mut flags.motion),
+    (PlayerField::EditedPlayablePositions, |flags| {
+        &mut flags.playable_positions
+    }),
+    (PlayerField::EditedRegisteredPosition, |flags| {
+        &mut flags.registered_position
+    }),
+    (PlayerField::EditedSkills, |flags| &mut flags.skills),
+    (PlayerField::EditedPlayingStyle, |flags| {
+        &mut flags.playing_style
+    }),
+];
+
 /// The edit flags' grid (the draft's `#edit-flags-grid`): the six flags
-/// three a row, `Copy from ID` on a row of its own under them. `base_copy`
-/// exists on PES 15 to 18 only; like a gated field it keeps its place,
-/// disabled. Ticking it also sets the seven gameplay flags, since a copy's
-/// sections count as edited; unticking clears `base_copy` alone.
+/// three a row, `Copy from ID` on a row of its own under them. A flag the
+/// save's version does not store keeps its place, off and disabled:
+/// `motion` before PES 16, and `base_copy` past PES 18. Ticking Base copy
+/// also sets those of `COPIED_FLAGS` the version stores; unticking clears
+/// `base_copy` alone.
 fn edit_flags_grid(
     ui: &mut egui::Ui,
     session: &mut Session,
     player_id: u32,
+    version: PesVersion,
     flags: &PlayerEditFlags,
     base_copy_id: u32,
 ) {
+    let schema = schema_for(version);
     egui::Grid::new("appearance edit flags")
         .num_columns(3)
         .min_row_height(FLAG_CELL_H)
@@ -559,35 +584,32 @@ fn edit_flags_grid(
             checkbox(ui, session, player_id, STRIP_LABEL, flags.strip, |p, v| {
                 p.edit_flags.strip = v;
             });
-            checkbox(
-                ui,
-                session,
-                player_id,
-                MOTION_LABEL,
-                flags.motion,
-                |p, v| {
-                    p.edit_flags.motion = v;
-                },
-            );
+            if schema.player_has(PlayerField::EditedMotion) {
+                checkbox(
+                    ui,
+                    session,
+                    player_id,
+                    MOTION_LABEL,
+                    flags.motion,
+                    |p, v| {
+                        p.edit_flags.motion = v;
+                    },
+                );
+            } else {
+                gated_checkbox(ui, MOTION_LABEL, gating_tooltip(PlayerField::EditedMotion));
+            }
             match flags.base_copy {
                 Some(held) => checkbox(ui, session, player_id, BASE_COPY_LABEL, held, |p, v| {
                     p.edit_flags.base_copy = Some(v);
                     if v {
-                        p.edit_flags.abilities = true;
-                        p.edit_flags.com_styles = true;
-                        p.edit_flags.motion = true;
-                        p.edit_flags.playable_positions = true;
-                        p.edit_flags.registered_position = true;
-                        p.edit_flags.skills = true;
-                        p.edit_flags.playing_style = true;
+                        for (field, flag) in COPIED_FLAGS {
+                            if schema.player_has(field) {
+                                *flag(&mut p.edit_flags) = true;
+                            }
+                        }
                     }
                 }),
-                None => {
-                    add_enabled(ui, false, |ui: &mut egui::Ui| {
-                        studio_core::widgets::checkbox(ui, &mut false, BASE_COPY_LABEL)
-                    })
-                    .on_disabled_hover_text("PES 15 to 18 only");
-                }
+                None => gated_checkbox(ui, BASE_COPY_LABEL, "PES 15 to 18 only".to_owned()),
             }
             ui.end_row();
         });
@@ -1256,6 +1278,15 @@ fn checkbox(
         // second press alone.
         session.seal();
     }
+}
+
+/// `checkbox`'s stand-in for a flag the save's version does not store: the
+/// same box off and disabled, `tooltip` naming the versions that have it.
+fn gated_checkbox(ui: &mut egui::Ui, label: &'static str, tooltip: String) {
+    add_enabled(ui, false, |ui: &mut egui::Ui| {
+        studio_core::widgets::checkbox(ui, &mut false, label)
+    })
+    .on_disabled_hover_text(tooltip);
 }
 
 /// A strip cell's `ComboBox`, `FIELD_W` wide, `options` its rows' labels
