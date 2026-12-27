@@ -6,7 +6,7 @@
 use pes_version::PesVersion;
 use toml_edit::{DocumentMut, Item, Value};
 
-use super::keys::{self};
+use super::keys::{self, STAR_TOP};
 use super::{
     AppearanceSettings, IngameFaceSettings, KeyTable, Kind, NameSetting, PlayerSettings,
     SettingKey, SettingsError, get_appearance, held_on, set_appearance,
@@ -227,9 +227,6 @@ fn lookup<'a>(
     };
     Ok(table.get(spec.name))
 }
-
-/// The greatest `star_rating` number, whatever its sign.
-const STAR_TOP: u8 = 7;
 
 /// `star_rating`'s comment in a `settings.toml`, the one file whose rating the
 /// Compiler may replace; the other documents take the key's own.

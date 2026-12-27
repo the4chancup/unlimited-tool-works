@@ -135,6 +135,10 @@ mod tests {
                     model_naming("skin.dds", "shirt_kitN.dds"),
                 ),
                 (
+                    "Players/06 - B/arms.fmdl",
+                    model_naming("skin.dds", "skin.dds"),
+                ),
+                (
                     "Players/06 - B/body.fmdl",
                     model_naming("shirt_kitN.dds", "skin.dds"),
                 ),

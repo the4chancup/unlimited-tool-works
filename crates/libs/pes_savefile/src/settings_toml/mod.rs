@@ -1,7 +1,7 @@
 //! `PlayerSettings`: the model behind the export format's `settings.toml`
 //! and `ingame_face.toml` files — every authorable aesthetic setting of a
 //! player, as stored values
-//! (`Option` throughout: `apply` writes a `None` key's default,
+//! (an `Option` for each key: `apply` writes a `None` key's default,
 //! `apply_appearance` leaves the savefile field untouched), `keys`'s table
 //! behind every setting, and `document`'s parse, emit and in-place update
 //! of the TOML text. The codec reads and writes the model through
