@@ -23,7 +23,7 @@ use team_widgets::violations::{
 
 use crate::session::rules::{self, TeamCheck};
 use crate::view::aatf_check::{self, CheckKey, TeamsCheck};
-use crate::view::{SaveView, edit_settled, multi_aatf};
+use crate::view::{SaveView, edit_settled, info_strip, multi_aatf};
 
 /// The pop-out and dock icons' size, the draft's `.live-icon`.
 const ICON_SIZE: f32 = 14.0;
@@ -101,14 +101,9 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         live_suggestions,
         session,
         team,
-        team_category,
-        filter,
         selected,
-        group,
-        reveal_selected,
         rules,
         focused,
-        tactics,
         notice,
         ..
     } = view;
@@ -217,24 +212,37 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         });
     }
     if let Some(player) = clicked {
-        // A listed row's team is one of the open file's.
-        let team_tactics = file
-            .team(player.team_id)
-            .map(|entry| &entry.tactics)
-            .expect("a listed row's team is in the open file");
-        *reveal_selected = Some(aatf_check::select_player(
-            player,
-            &mut aatf_check::ListPick {
-                selected,
-                group,
-                team,
-                team_category,
-                filter,
-            },
-            team_tactics,
-            tactics,
-        ));
+        select(view, player);
     }
+}
+
+/// A listed row's click: `player` selected (`aatf_check::select_player`). A
+/// `Fielded position` row shows his team's pitch, which is not on the Squad
+/// screen, so Squad is left. That comes first: `select_player` moves a Team
+/// selector that does not read All teams.
+fn select(view: &mut SaveView, player: SelectedPlayer) {
+    if view.squad && player.fielded.is_some() {
+        info_strip::leave_squad(view);
+    }
+    // A listed row's team is one of the open file's.
+    let team_tactics = view
+        .session
+        .as_ref()
+        .and_then(|session| session.file().team(player.team_id))
+        .map(|entry| &entry.tactics)
+        .expect("a listed row's team is in the open file");
+    view.reveal_selected = Some(aatf_check::select_player(
+        player,
+        &mut aatf_check::ListPick {
+            selected: &mut view.selected,
+            group: &mut view.group,
+            team: &mut view.team,
+            team_category: &mut view.team_category,
+            filter: &mut view.filter,
+        },
+        team_tactics,
+        &mut view.tactics,
+    ));
 }
 
 /// The header's count line and checking mark, the dock's after its title

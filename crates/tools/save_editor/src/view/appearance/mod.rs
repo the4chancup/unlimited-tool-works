@@ -501,7 +501,7 @@ fn fpc_group(
 
 /// The Presentation group's two rows: star and playing attitude one under
 /// the other, label then box, each with its note at the box's right in the
-/// weak colour. `PRESENTATION_STATS` because the pair shares the Profile
+/// weak colour. `PRESENTATION_STATS` because the pair shares the Main stats
 /// fields' `SmallStat` shape.
 fn presentation(ui: &mut egui::Ui, session: &mut Session, player_id: u32, stats: &PlayerStats) {
     // The boxes at the draft's number-input width; no column floor, so

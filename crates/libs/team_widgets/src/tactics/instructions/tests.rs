@@ -5,7 +5,7 @@ use crate::tactics::TacticsView;
 use crate::tactics::tests::{click, group_box, label_bounds, named_roster};
 use crate::test_support::{
     Headless, button_labels, centre, chip_under, combo_row, entry_id, fixture_rows,
-    fixture_tactics, named_assignments, pointer_at, roster_rows,
+    fixture_tactics, named_assignments, roster_rows,
 };
 
 // An advanced instruction's list, as the draft's `instructionsFor`
@@ -637,23 +637,7 @@ fn the_instruction_pick_writes_the_byte_and_clears_the_target() {
         "the pick writes the stored value"
     );
 
-    // The target chip under it is enabled and arms the mode. The
-    // popup stays open past an AccessKit pick (no `any_click`), so a
-    // pointer click on empty space closes it first.
-    window.tactics(
-        version,
-        &mut tactics,
-        &mut view,
-        &roster,
-        pointer_at(egui::pos2(5.0, 5.0), true),
-    );
-    window.tactics(
-        version,
-        &mut tactics,
-        &mut view,
-        &roster,
-        pointer_at(egui::pos2(5.0, 5.0), false),
-    );
+    // The target chip under it is enabled and arms the mode.
     let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
     let chip = chip_under(&nodes, combo_row(&nodes, 0)[0]);
     assert!(!chip.is_disabled(), "Defensive enables the chip");
@@ -839,9 +823,8 @@ fn a_target_less_pick_never_leaves_the_opened_instructions_target() {
 
 /// From PES 21 team 701's tactics as opened, whose attack 1 is
 /// Unassigned over a target byte other than 255: preset 1's attack 1
-/// combo opened once in a window given that opened state, each of
-/// `picks` clicked in its popup in turn (it stays open past an AccessKit
-/// pick), the instruction and the target byte asserted after each. The
+/// combo opened for each of `picks` in turn, in a window given that opened
+/// state, the instruction and the target byte asserted after each. The
 /// last pick returns to Unassigned, so the record ends as opened. A
 /// target chip labeled like an item ("Unassigned" under Defensive with no
 /// player) is told apart by its bounds, read before the popup opened.
@@ -867,18 +850,18 @@ fn pick_attack_1_in_turn(picks: &[(Instruction, u8)]) {
     let mut window = Headless::sized(800.0, 1200.0);
     window.opened_tactics = Some(opened.clone());
     let mut view = TacticsView::default();
-    let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
-    let combo = combo_row(&nodes, 0)[0];
-    let chip = chip_under(&nodes, combo).bounds();
-    click(
-        &mut window,
-        combo,
-        version,
-        &mut tactics,
-        &mut view,
-        &roster,
-    );
     for &(picked, target) in picks {
+        let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+        let combo = combo_row(&nodes, 0)[0];
+        let chip = chip_under(&nodes, combo).bounds();
+        click(
+            &mut window,
+            combo,
+            version,
+            &mut tactics,
+            &mut view,
+            &roster,
+        );
         let (ids, _) = window.tactics_ids(version, &mut tactics, &mut view, &roster, vec![]);
         let label = instruction_label(picked);
         let item = ids
@@ -1028,23 +1011,7 @@ fn each_instruction_row_writes_its_own_entry() {
         assert!(changed, "{side:?} {row}: the pick changed the record");
 
         // Then the chip's pick: arm it, the pitch's write puts the
-        // starter's roster slot there and disarms. The popup stays
-        // open past an AccessKit pick — a pointer click on empty
-        // space closes it first.
-        window.tactics(
-            version,
-            &mut tactics,
-            &mut view,
-            &roster,
-            pointer_at(egui::pos2(5.0, 5.0), true),
-        );
-        window.tactics(
-            version,
-            &mut tactics,
-            &mut view,
-            &roster,
-            pointer_at(egui::pos2(5.0, 5.0), false),
-        );
+        // starter's roster slot there and disarms.
         let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
         let chip = chip_under(&nodes, combo_row(&nodes, row)[column]);
         assert!(!chip.is_disabled(), "{side:?} {row}: the chip is enabled");
@@ -1122,22 +1089,6 @@ fn an_instruction_pick_lands_in_the_shown_preset() {
     let (ids, _) = window.tactics_ids(version, &mut tactics, &mut view, &roster, vec![]);
     let item = entry_id(&ids, Role::Button, "Defensive");
     window.action_click_tactics(item, version, &mut tactics, &mut view, &roster);
-    // The popup stays open past an AccessKit pick: a pointer click on
-    // empty space closes it first.
-    window.tactics(
-        version,
-        &mut tactics,
-        &mut view,
-        &roster,
-        pointer_at(egui::pos2(5.0, 5.0), true),
-    );
-    window.tactics(
-        version,
-        &mut tactics,
-        &mut view,
-        &roster,
-        pointer_at(egui::pos2(5.0, 5.0), false),
-    );
     let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
     let chip = chip_under(&nodes, combo_row(&nodes, 0)[0]);
     click(&mut window, chip, version, &mut tactics, &mut view, &roster);

@@ -453,7 +453,7 @@ fn the_positions_grids_room_settles_at_every_display_scale() {
 }
 
 /// The layout toggle's segments under the Playable positions title, in x
-/// order (the foot/hand rows' own `Left` sits in General info, above the
+/// order (the foot/hand rows' own `Left` sits in Main stats, above the
 /// title, so the filter by row).
 fn layout_segments(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
     let title_bottom = label_bounds(nodes, "Playable positions").y1;
@@ -881,7 +881,7 @@ fn the_registered_position_combo_stores_the_pick_as_one_edit() {
 }
 
 // A click on a position's label registers it — the same undoable edit as
-// General info's combo (the combo reads it, the cell takes the outline,
+// Main stats' combo (the combo reads it, the cell takes the outline,
 // the ratings untouched, the label's hover naming it); a click on the
 // already registered position's label writes nothing.
 // SE-GUI-40

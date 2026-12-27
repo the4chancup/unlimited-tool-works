@@ -50,6 +50,33 @@ fn open_nation_list(window: &mut Headless, view: &mut SaveView) {
     window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
 }
 
+/// `text` typed in the open list a character a frame, as the machine sends
+/// one: the key's press, then its text.
+fn type_keys(window: &mut Headless, view: &mut SaveView, text: &str) {
+    for typed in text.chars() {
+        let name = if typed == ' ' {
+            "Space".to_owned()
+        } else {
+            typed.to_uppercase().to_string()
+        };
+        let pressed = egui::Key::from_name(&name).expect("a key types it");
+        window.frame(
+            vec![
+                key(pressed, egui::Modifiers::NONE, true),
+                egui::Event::Text(typed.to_string()),
+            ],
+            |ui| show(ui, view, &|| Vec::new()),
+        );
+    }
+}
+
+/// Whether the nation list is open: its rows are drawn.
+fn list_open(window: &mut Headless, view: &mut SaveView) -> bool {
+    draw(window, view).iter().any(|node| {
+        node.role() == Role::Button && node.label().is_some_and(|label| label.contains(" - "))
+    })
+}
+
 /// The popup's clip this frame: the tightest clip a `" - "` text is
 /// clipped by. The match is wider than the popup's rows — the Registered
 /// position combo's `CB - Centre Back` reads the same — but anything
@@ -147,12 +174,7 @@ fn a_pick_in_the_nation_list_stores_it_and_the_held_row_shows_on_open() {
         combo_row(&pairs, "231 - SAN MARINO"),
     );
     assert_eq!(nation_of(&view, player_id), 231, "the pick stored 231");
-    // The AccessKit click leaves the popup open: a pointer click on the
-    // pane's empty bottom-right corner closes it (Escape would too, but
-    // it now puts the held nation back).
-    press_release(&mut window, egui::pos2(1200.0, 690.0), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    assert!(!list_open(&mut window, &mut view), "the pick closed it");
 
     // Reopen: the held row lies inside the list's clip on the first
     // frame drawn — the open shows it, not a scroll down from the top.
@@ -440,6 +462,41 @@ fn typed_letters_pick_a_nation_by_name() {
     );
 }
 
+// The machine sends a space as a key and as a text, and the key presses the
+// row that holds the keyboard. In a run under way it is the run's: `South
+// S` goes on past it to 312, and `23 1` to 231, the list open. With no run
+// (none typed yet, or the last one over a second old) it picks the row, and
+// the list closes.
+// SE-GUI-106
+#[test]
+fn a_space_in_a_typed_run_presses_no_row() {
+    let (mut view, player_id) = open_with_nation(PesVersion::Pes21, "nation_space_key", 135);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_nation_list(&mut window, &mut view);
+    for (text, nation) in [("South S", 312), ("23 1", 231)] {
+        type_keys(&mut window, &mut view, text);
+        assert_eq!(nation_of(&view, player_id), nation, "`{text}` typed");
+        assert!(
+            list_open(&mut window, &mut view),
+            "`{text}`: the list stays open"
+        );
+    }
+
+    wait_out(&mut window, &mut view, RUN_PAUSE);
+    window.frame(
+        vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    draw(&mut window, &mut view);
+    type_keys(&mut window, &mut view, " ");
+    assert_eq!(
+        nation_of(&view, player_id),
+        232,
+        "with no run, Space picks the row Down reached"
+    );
+    assert!(!list_open(&mut window, &mut view), "and closes the list");
+}
+
 // A typed character that is no digit, letter or space is not even a
 // run: the `-` is neither picked nor kept, so the letters after it
 // build the name run they would alone — `ital` lands on 215 - ITALY,
@@ -611,6 +668,7 @@ fn a_typed_pick_takes_the_keyboard_focus() {
         231,
         "Enter activated the picked row, not the one Down reached"
     );
+    assert!(!list_open(&mut window, &mut view), "Enter closed the list");
 }
 
 // The list opens on the held nation already in view: its row lies

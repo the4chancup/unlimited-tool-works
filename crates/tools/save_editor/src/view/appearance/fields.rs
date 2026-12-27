@@ -23,7 +23,7 @@ pub(crate) type AppearanceField = (
 /// The Presentation group's two stored fields: star rating 0-7 (PES 19+) and
 /// playing attitude 0-3 (PES 20+), stored as shown. They affect no play,
 /// so they are aesthetics and lock with the rest of the screen —
-/// `abilities`' `SmallStat` because the pair shares the Profile fields'
+/// `abilities`' `SmallStat` because the pair shares the Main stats fields'
 /// shape.
 pub(crate) const PRESENTATION_STATS: [SmallStat; 2] = [
     SmallStat {

@@ -742,7 +742,7 @@ mod tests {
                 Severity::Error
             )),
             "Error aatf_violation (team=718, player=71802 - 11 - Bob, rule=Conditioning, \
-             problem=Conditioning 8, where the rules want 4)"
+             problem=Conditioning 8, over the 4 the rules allow)"
         );
     }
 

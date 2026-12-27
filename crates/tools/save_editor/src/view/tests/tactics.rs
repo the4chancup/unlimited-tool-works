@@ -4855,15 +4855,14 @@ fn an_instruction_picked_back_to_its_opened_one_leaves_nothing_unsaved() {
     );
     assert!(!view.is_dirty(), "premise: nothing unsaved");
 
-    // Open attack 1's combo; its popup stays open past an AccessKit pick,
-    // so both picks are its items (below the combo, in its column: a
-    // join chip elsewhere may read "Unassigned" too).
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let combo = instruction_combos(&nodes)[0][0]
-        .bounds()
-        .expect("the combo's bounds");
-    click(&mut window, instruction_combos(&nodes)[0][0], &mut view);
+    // Each pick opens attack 1's combo and takes the item below it, in its
+    // column: a join chip elsewhere may read "Unassigned" too.
     let mut pick = |view: &mut SaveView, label: &str| {
+        let nodes = draw(&mut window, view);
+        let combo = instruction_combos(&nodes)[0][0]
+            .bounds()
+            .expect("the combo's bounds");
+        click(&mut window, instruction_combos(&nodes)[0][0], view);
         let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
         let item = ids
             .iter()

@@ -57,10 +57,7 @@ fn window_bounds(nodes: &[accesskit::Node]) -> accesskit::Rect {
 }
 
 /// Picks `label` in `combo`'s open list. A list row can carry the same
-/// label, so the pick is scoped to the popup's `ListBox` subtree, and it
-/// goes by a pointer click: an AccessKit action sets the pick but leaves
-/// the popup open, and an open popup (the window stands low, so it opens
-/// upward) then swallows the next pick's click.
+/// label, so the pick is scoped to the popup's `ListBox` subtree.
 pub(super) fn pick_option(
     window: &mut Headless,
     view: &mut SaveView,

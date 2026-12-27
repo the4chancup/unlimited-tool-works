@@ -89,7 +89,7 @@ pub(super) fn typed_name(shown: &str) -> String {
 
 /// The title's row for the selected player; nothing when the selection
 /// names no rostered player (a stale slot, an empty save's list).
-pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
+pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some((_, _, player_id)) = selected_player(view) else {
         return;
     };
@@ -269,14 +269,8 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
     if segment == on {
         return;
     }
-    // Leaving the Squad screen: the Team selector goes back to All
-    // teams if it stood there when Squad was picked, else it keeps the
-    // team the table showed last (the draft's `go`).
-    if segment != Segment::Squad && view.squad {
-        view.squad = false;
-        if view.squad_all {
-            view.team = TeamChoice::All;
-        }
+    if view.squad {
+        leave_squad(view);
     }
     match segment {
         Segment::Squad => {
@@ -317,6 +311,18 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
                 view.reveal_selected = Some(Reveal::Nearest);
             }
         }
+    }
+}
+
+/// Leaves the Squad screen (the draft's `go`), as the toggle's other
+/// segments and a `Fielded position` row of Live AATF do: the text being
+/// typed is written, and the Team selector goes back to All teams if it stood
+/// there when Squad was picked, else it keeps the team the table showed last.
+pub(super) fn leave_squad(view: &mut SaveView) {
+    view.write_typing();
+    view.squad = false;
+    if view.squad_all {
+        view.team = TeamChoice::All;
     }
 }
 
@@ -1057,7 +1063,10 @@ fn nation_row(
                 // The run and its last key's time are the combo's temp
                 // data, dropped as the list opens. The events the run
                 // takes leave the input so nothing drawn after reads
-                // them again.
+                // them again. The Space key leaves too while a run is
+                // under way: a space comes as a key and as a text, and
+                // the key would press the row that holds the keyboard
+                // and close the list. With no run it picks that row.
                 let typed = egui::Id::unique(("general nation list typed", player_id));
                 let opened_with = egui::Id::unique(("general nation list opened with", player_id));
                 if !was_open {
@@ -1103,6 +1112,10 @@ fn nation_row(
                                 run.push_str(text);
                                 true
                             }
+                            egui::Event::Key {
+                                key: egui::Key::Space,
+                                ..
+                            } => return run.is_empty(),
                             _ => false,
                         };
                         used |= take;

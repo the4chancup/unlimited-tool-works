@@ -612,7 +612,7 @@ mod tests {
             height_system: None,
         })];
         let text = copy_text(&file, choice.rules.ruleset(), &key, &checks);
-        let row = "    Error  Conditioning  Conditioning 8, where the rules want 4";
+        let row = "    Error  Conditioning  Conditioning 8, over the 4 the rules allow";
         assert!(
             text.lines().any(|line| line == row),
             "the copied rows: {text}"

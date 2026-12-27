@@ -10,9 +10,10 @@
 use std::borrow::Cow;
 
 pub(super) use team_widgets::violations::{CROSS, MARK_GAP};
-use team_widgets::violations::{Wording, violation_line};
+use team_widgets::violations::{Wording, severity_order, violation_line};
 
 use crate::view::aatf_check::{self, TeamsCheck};
+use crate::view::abilities::{aside_cards, free_cards, skill_index};
 
 /// The passing glyph (`✔`, U+2714), the `✖`'s pair (`violations::CROSS`):
 /// the suite's symbols font holds both. The icon font's subset holds
@@ -114,7 +115,7 @@ pub(super) enum MarkedField {
     /// The COM playing styles (`ComStyleCap`, a required COM style).
     ComStyles,
     /// The Tricks or Free cards panel's header (a suggestion of its
-    /// cards).
+    /// cards, a required card drawn in it).
     AsideCards,
 }
 
@@ -122,7 +123,8 @@ pub(super) enum MarkedField {
 /// not compile past it. `None` for the kinds about no single field
 /// (`NoTier`, `StatTotal`, `Special`, `Custom`, `RosterOrder`,
 /// `UnusedChoice`), which mark the player's row alone, and the team's own
-/// kinds, which mark the team's.
+/// kinds, which mark the team's. A card's field goes by the card's kind
+/// alone; `CardPanels::field` puts it on the panel that draws the card.
 pub(super) fn marked_field(kind: &aatf::ViolationKind) -> Option<MarkedField> {
     use aatf::ViolationKind as K;
     match kind {
@@ -183,16 +185,54 @@ fn unused_field(allowance: &str) -> MarkedField {
     }
 }
 
-/// The highest of `severities`: an Error over a Warning over a
-/// Suggestion; `None` for none.
-fn highest(severities: impl IntoIterator<Item = aatf::Severity>) -> Option<aatf::Severity> {
-    severities
-        .into_iter()
-        .max_by_key(|severity| match severity {
-            aatf::Severity::Error => 2,
-            aatf::Severity::Warning => 1,
-            aatf::Severity::Suggestion => 0,
-        })
+/// The panels the Stats screen draws a ruleset's cards in, worked out once a
+/// frame for the panels and their marks alike.
+pub(super) struct CardPanels {
+    /// The ruleset's own panel, Tricks or Free cards: its title and its
+    /// skills' indices (`aside_cards`). `None` leaves every skill under Skills.
+    pub(super) aside: Option<(&'static str, Vec<u8>)>,
+    /// The panel of the one mark the free cards share.
+    free_cards: MarkedField,
+}
+
+impl CardPanels {
+    /// `ruleset`'s panels. The free cards' mark goes to the ruleset's own
+    /// panel when that draws every skill among them, else to Skills; to the
+    /// COM playing styles when no skill is among them.
+    pub(super) fn of(ruleset: &aatf::Ruleset) -> CardPanels {
+        let aside = aside_cards(ruleset);
+        let free_skills: Vec<u8> = free_cards(ruleset).filter_map(skill_index).collect();
+        let in_aside = |index: &u8| aside.as_ref().is_some_and(|(_, own)| own.contains(index));
+        let free_cards = if free_skills.is_empty() {
+            MarkedField::ComStyles
+        } else if free_skills.iter().all(in_aside) {
+            MarkedField::AsideCards
+        } else {
+            MarkedField::Skills
+        };
+        CardPanels { aside, free_cards }
+    }
+
+    /// The field `kind`'s mark stands beside on the Stats screen:
+    /// `marked_field`'s, but for a required skill the ruleset's own panel
+    /// draws and for the free cards.
+    fn field(&self, kind: &aatf::ViolationKind) -> Option<MarkedField> {
+        match kind {
+            aatf::ViolationKind::RequiredCard {
+                card: aatf::Card::Skill(index),
+            } if self
+                .aside
+                .as_ref()
+                .is_some_and(|(_, own)| own.contains(index)) =>
+            {
+                Some(MarkedField::AsideCards)
+            }
+            aatf::ViolationKind::Unused { allowance, .. } if allowance == "free_cards" => {
+                Some(self.free_cards)
+            }
+            _ => marked_field(kind),
+        }
+    }
 }
 
 /// A severity's colour, the list's and the fields' marks alike: the error
@@ -222,6 +262,9 @@ pub(super) struct Marks<'a> {
     pub(super) team_id: u32,
     /// The active ruleset and the open save's version, for `violation_line`.
     pub(super) wording: Wording<'a>,
+    /// The card panels the marks stand beside; `None` on the Squad table,
+    /// which marks each card's own column.
+    pub(super) panels: Option<&'a CardPanels>,
 }
 
 /// The held check as the Squad table reads it: one team's violations and
@@ -244,6 +287,7 @@ impl<'a> MarksSource<'a> {
             slot,
             team_id: self.team_id,
             wording: self.wording,
+            panels: None,
         }
     }
 }
@@ -301,7 +345,13 @@ impl Marks<'_> {
         centre: egui::Pos2,
         field: MarkedField,
     ) -> Option<egui::Response> {
-        let mark = field_mark(self, |kind| marked_field(kind) == Some(field))?;
+        let mark = field_mark(self, |kind| {
+            let marked = match self.panels {
+                Some(panels) => panels.field(kind),
+                None => marked_field(kind),
+            };
+            marked == Some(field)
+        })?;
         let (glyph, color) = mark.glyph(ui.visuals());
         let galley = ui.painter().layout_no_wrap(
             glyph.to_string(),
@@ -327,7 +377,7 @@ impl Marks<'_> {
 pub(super) struct FieldMark {
     /// The highest severity among the rows.
     severity: aatf::Severity,
-    /// The rows' `violation_line`s, one per line, in the check's order.
+    /// The rows' `violation_line`s, one per line, in `severity_order`.
     pub(super) tooltip: String,
 }
 
@@ -351,13 +401,14 @@ pub(super) fn field_mark(
     marks: &Marks<'_>,
     marked: impl Fn(&aatf::ViolationKind) -> bool,
 ) -> Option<FieldMark> {
-    let marked: Vec<&aatf::Violation> = marks
+    let mut marked: Vec<&aatf::Violation> = marks
         .violations
         .iter()
         .filter(|violation| violation.slot == Some(marks.slot) && marked(&violation.kind))
         .collect();
+    marked.sort_by_key(|violation| severity_order(violation.severity));
     Some(FieldMark {
-        severity: highest(marked.iter().map(|violation| violation.severity))?,
+        severity: marked.first()?.severity,
         tooltip: marked
             .iter()
             .map(|violation| violation_line(violation, marks.team_id, marks.wording))
@@ -434,7 +485,7 @@ pub(super) fn row_mark(violations: &[aatf::Violation], slot: Option<u8>) -> RowM
         }
     }
     RowMark {
-        severity: highest(on_slot),
+        severity: on_slot.into_iter().min_by_key(|held| severity_order(*held)),
         tooltip: if parts.is_empty() {
             "No issues".to_owned()
         } else {

@@ -203,7 +203,10 @@ fn weight_outside_the_rule() {
             "{weight}"
         );
     }
-    assert_eq!(problems(&rules, &edited(3, |p| p.weight = 46)), vec![]);
+    for weight in [46, 94] {
+        let team = edited(3, |p| p.weight = weight);
+        assert_eq!(problems(&rules, &team), vec![], "{weight}");
+    }
     // At 150 cm (still a manlet: the bracket's `up_to` is 175) the floor
     // is the lower bound: 29 is under it, 30 is legal.
     let under = edited(3, |p| {
@@ -221,11 +224,57 @@ fn weight_outside_the_rule() {
             }
         )]
     );
-    let at_floor = edited(3, |p| {
-        p.height = 150;
-        p.weight = 30;
-    });
-    assert_eq!(problems(&rules, &at_floor), vec![]);
+    for weight in [30, 69] {
+        let team = edited(3, |p| {
+            p.height = 150;
+            p.weight = weight;
+        });
+        assert_eq!(problems(&rules, &team), vec![], "{weight} at 150 cm");
+    }
+}
+
+/// A team with an empty roster slot is checked as a 23-player squad with a
+/// place unfilled. Slot 13 held a Regular of 180 cm, a Mid, and what he
+/// leaves is worked out from the ruleset:
+/// - Regular is the rest of a squad of 23 past the 1 Gold, 2 Silver and 2
+///   Bronze: 18, the two goalkeepers counted in. 17 are left;
+/// - Green wants 5 Mid. The team's were slots 7, 12, 13, 18 and 21, so 4
+///   are left.
+///
+/// The other tiers' and brackets' counts do not count him, the captain (slot
+/// 10) and the goalkeepers (0 and 11) are still there, and an empty slot is
+/// no player to find anything on.
+#[test]
+fn a_team_of_22_breaks_what_the_missing_player_leaves() {
+    let mut records = legal_records();
+    assert_eq!(
+        records.player_mut(13).basic.height,
+        180,
+        "premise: slot 13 is a Mid"
+    );
+    records.team.roster[13].player_id = 0;
+    let team = records.view();
+    assert_eq!(team.players.len(), 22, "premise: one slot is empty");
+    assert_eq!(
+        problems(&Rules::official(), &team),
+        vec![
+            error(
+                None,
+                ViolationKind::TierCount {
+                    tier: "regular".to_string(),
+                    count: 17,
+                    expected: 18,
+                }
+            ),
+            quota(
+                "green",
+                "mid",
+                4,
+                5,
+                &[(7, 180), (12, 180), (18, 180), (21, 180)]
+            ),
+        ]
+    );
 }
 
 /// A registered position past the labels, and a playing style the

@@ -318,7 +318,7 @@ fn an_ability_edit_marks_the_row_until_ctrl_s_writes_the_save() {
 // SE-GUI-06
 #[test]
 fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
-    // The stronger hand (the Profile block's gated control; the
+    // The stronger hand (Main stats' gated control; the
     // Presentation pair's half of the scenario lives on the Appearance
     // screen's test):
     // the same player on PES 17 (no hand stored) and PES 21 (stored), the
@@ -1012,8 +1012,8 @@ fn a_card_tick_on_another_player_is_its_own_undo_entry() {
 
 // The fields shown one above their stored value (star and playing
 // attitude are stored as shown): a stored 3 shows 4; typing 8 stores 7.
-// The other fields of the same player are untouched by each edit. The Profile
-// block's four sit in this view, the Presentation group's two on Appearance.
+// The other fields of the same player are untouched by each edit. Main
+// stats' four sit in this view, the Presentation group's two on Appearance.
 #[test]
 fn the_shifted_fields_show_one_above_stored_and_store_one_below() {
     let path = fixture(PesVersion::Pes21, "shifted_fields");

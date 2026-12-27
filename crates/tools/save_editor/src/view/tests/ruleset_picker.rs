@@ -557,6 +557,44 @@ fn an_imported_copy_is_listed_after_the_builtins_and_picked() {
     assert_eq!(popup_labels(&pairs), expected);
 }
 
+/// Enter on a ruleset's row picks it and closes the list, a built-in's and
+/// an imported copy's alike; on the current one's it closes the list and
+/// changes nothing.
+#[test]
+fn enter_on_a_rulesets_row_picks_it_and_closes_the_list() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "ruleset_picker_enter"));
+    let cup = aatf::official_file().replacen("name: \"4cc Autumn 26\"", "name: \"Cup Rules\"", 1);
+    pick_imported(&mut view, "cup.4ccrules", &cup);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    for (from, row, to) in [
+        ("cup.4ccrules", "Cup Rules", "cup.4ccrules"),
+        ("cup.4ccrules", "/vt/ League 11", "vtl11"),
+        ("vtl11", "/vt/ League 11", "vtl11"),
+        ("vtl11", "Cup Rules", "cup.4ccrules"),
+    ] {
+        assert_eq!(view.aatf_ruleset, from, "premise: the ruleset in use");
+        let nodes = draw(&mut window, &mut view);
+        click(&mut window, dropdown(&nodes), &mut view);
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (id, _) = *popup_rows(&pairs)
+            .iter()
+            .find(|(_, node)| node.label() == Some(row))
+            .unwrap_or_else(|| panic!("premise: the open list's {row:?} row"));
+        action_focus(&mut window, &mut view, id);
+        window.frame(
+            vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        assert_eq!(view.aatf_ruleset, to, "Enter on {row:?} from {from}");
+        let nodes = draw(&mut window, &mut view);
+        assert!(
+            !nodes.iter().any(|node| node.role() == Role::ListBox),
+            "Enter on {row:?} from {from} closed the list"
+        );
+    }
+}
+
 // The wheel over the closed dropdown steps between the rulesets alone:
 // from the second-to-last built-in, a notch down picks the last, the next
 // the imported copy, and a third stays there, never reaching Import rules

@@ -222,10 +222,8 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     )));
     info_strip::view_title(&mut title_ui, view, team_id, &name);
     // A segment pressed in the title left Squad: the table drawn on would
-    // select its active cell's player over the team Gameplan selected. The
-    // text being typed is written, as a press elsewhere writes it.
+    // select its active cell's player over the team Gameplan selected.
     if !view.squad {
-        view.write_typing();
         return;
     }
     // The head is as tall as its taller column: the table starts under it.

@@ -640,7 +640,7 @@ fn row_rect(
 /// added to the popup's rather than taken from it, so the radios stay in
 /// view while the teams scroll. Picking one leaves the popup open, so the
 /// shorter list shows at once (the popup's `CloseOnClickOutside` keeps it
-/// open on a click inside, and an entry's own `ui.close()` closes it on a
+/// open on a click inside, and an entry's `combo_item` closes it on a
 /// pick). `id_salt` is the combo's: two combos with one salt share their
 /// popup state, so the comparator's filter passes its own (the player
 /// list's stays `save_editor_team`).
@@ -714,23 +714,17 @@ pub(super) fn team_selector(
                     // `ComboBox` keeps the labels from wrapping, the
                     // narrow popup notwithstanding.
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-                    if with_all
-                        && combo_item(ui, &mut chosen, TeamChoice::All, all_label.as_str())
-                            .clicked()
-                    {
-                        ui.close();
+                    if with_all {
+                        combo_item(ui, &mut chosen, TeamChoice::All, all_label.as_str());
                     }
                     for team in cup_teams(file) {
-                        if shown.contains(team.id)
-                            && combo_item(
+                        if shown.contains(team.id) {
+                            combo_item(
                                 ui,
                                 &mut chosen,
                                 TeamChoice::Team(team.id),
                                 display_name(&team.name),
-                            )
-                            .clicked()
-                        {
-                            ui.close();
+                            );
                         }
                     }
                 });

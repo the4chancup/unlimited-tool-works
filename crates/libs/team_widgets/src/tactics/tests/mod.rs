@@ -524,17 +524,20 @@ fn no_gesture_no_change() {
             "{version:?}: the slider shows the stored value"
         );
 
-        // A click on the open combo toggles it closed again.
-        let (_, changed) = click(
-            &mut window,
-            combo,
-            version,
-            &mut tactics,
-            &mut view,
-            &roster,
-        );
-        assert!(!changed, "{version:?}: closing the combo writes nothing");
-        assert_eq!(tactics, before, "{version:?}: and edits nothing");
+        // The pick closed the list: a click on the combo opens it again and
+        // a second one closes it.
+        for step in ["opening", "closing"] {
+            let (_, changed) = click(
+                &mut window,
+                combo,
+                version,
+                &mut tactics,
+                &mut view,
+                &roster,
+            );
+            assert!(!changed, "{version:?}: {step} the combo writes nothing");
+            assert_eq!(tactics, before, "{version:?}: and edits nothing");
+        }
     }
 }
 
