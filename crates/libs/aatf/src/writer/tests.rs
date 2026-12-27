@@ -307,18 +307,7 @@ fn an_empty_card_group_writes_an_empty_list() {
 /// `Ruleset`s, not of the written text to the file.
 #[test]
 fn every_embedded_ruleset_round_trips() {
-    for (name, text) in [
-        ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
-        ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
-        ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
-        ("spring26", include_str!("../../rulesets/spring26.rhai")),
-        ("vgl25", include_str!("../../rulesets/vgl25.rhai")),
-        ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
-        ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
-        ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
-        ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
-        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
-    ] {
+    for (name, text) in crate::fixtures::DATA_BLOCKS {
         let ruleset =
             Ruleset::from_data_block(text).unwrap_or_else(|error| panic!("{name}: {error}"));
         let written = ruleset.to_data_block();

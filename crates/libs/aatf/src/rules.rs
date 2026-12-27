@@ -786,18 +786,7 @@ mod tests {
 
         let mut heaviest = 0;
         let mut table = String::new();
-        for (name, block) in [
-            ("autumn26", AUTUMN26),
-            ("autumn25", include_str!("../rulesets/autumn25.rhai")),
-            ("spring26", include_str!("../rulesets/spring26.rhai")),
-            ("vgl25", include_str!("../rulesets/vgl25.rhai")),
-            ("vgl26", include_str!("../rulesets/vgl26.rhai")),
-            ("vgl27", include_str!("../rulesets/vgl27.rhai")),
-            ("vtl10", include_str!("../rulesets/vtl10.rhai")),
-            ("vtl11", include_str!("../rulesets/vtl11.rhai")),
-            ("vtl12f", include_str!("../rulesets/vtl12f.rhai")),
-            ("dbc7", include_str!("../rulesets/dbc7.rhai")),
-        ] {
+        for (name, block) in crate::fixtures::DATA_BLOCKS {
             let mut rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
             let peak = Arc::new(AtomicU64::new(0));
             let seen = Arc::clone(&peak);

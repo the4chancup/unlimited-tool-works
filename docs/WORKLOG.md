@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`),
-  now the Save editor's lists (`n1lists`) and the hand-made mip levels whose check and compile differ (`a3mipsfix`).
-- The checkpoints over what those rounds changed (`ckneon2`, `ckneon3`).
+  now the Save editor's lists (`n1lists`).
+- The mutants over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -6201,11 +6201,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **A3mips** 2026-12-27, Astra's round (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
       earlier rounds came before: 25 of 38 concerns accepted, six defects among them that a member meets
       (`.tmp/lead/lowswe_rulings/A3mips_duck_rulings.md`). What it found wrong in the documents is corrected
-      - [~] **a3mipsfix** what that round asks for: a link that names a kit set and misses kit 1's texture when `Common/` also holds a file
+      - [x] **a3mipsfix** 2026-12-27 (`d9611611f`, merge `f36a70ce5`), what that round asks for: a link that names a kit set and misses kit 1's texture when `Common/` also holds a file
         named `kitN`, a compressed normal map with a level of its own written as a color texture on PES 15 to 17, a fade list longer than the
         levels a file holds, the size of a texture with a level file in Sizes, a closest name that is the level file's, a folder whose name looks
-        like a list, and tests. An Opus sidekick's, brief `.tmp/lead/brief_a3mipsfix.md`
-        - [ ] **S1a3mipsfix** its SWE-2 round (Tier 1)
+        like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
+        - [ ] **S1a3mipsfix** its SWE-2 round (Tier 1), queued in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
+          `_d.md`; don't move that worktree)
         - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
@@ -10401,13 +10402,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckneon3** the gates over what was merged since `e8b9b250b`: `n1uptexts`, `n1upgrader`, `n1gameplan`, `n1shell`, `packfixes` and
-                        `n1forms`. Its mutants wait for the next merges. The gates passed on Windows, on `9fce54ca5`; on Linux
-                        one test failed, a crash message's, whose paths were spelled with `\` (`.tmp/process/pipeline_20261227c.log`). The test's
-                        paths are respelled (`0fd0943a0`), and it passes on both (`.tmp/lead/unclean_text.log`, `.tmp/lead/unclean_text_linux.log`).
-                        The Linux gates run whole again with the next pipeline
-                      - [~] **ckneon2** the checkpoint from `524359b45` to `e8b9b250b`: `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`
-                        (`.tmp/process/pipeline_20261227b.log`), then its mutants (`.tmp/process/mutants_20261227b.log`): twelve missed, all in `save_editor`
+                      - [x] **ckneon3** 2026-12-27, the gates over what was merged from `e8b9b250b` to `f1c3355c0`: `n1uptexts`, `n1upgrader`, `n1gameplan`,
+                        `n1shell`, `packfixes`, `n1forms`, `patchfreeze`, `n1editorfix`, `n1squad` and `n1rules`. Passed here and on the VPS
+                        (`.tmp/process/pipeline_20261227d.log`), after a crash message's test, which failed on Linux alone, was corrected (`0fd0943a0`)
+                      - [~] **ckneon2** the mutants from `524359b45`, over all that `ckneon3` gated and over `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`,
+                        whose gates passed (`.tmp/process/pipeline_20261227b.log`). A first run stopped at `e8b9b250b` (`.tmp/process/mutants_20261227b.log`): twelve
+                        missed, all in `save_editor`
                         - [x] **ckneon2surv** 2026-12-27 (with `patchfreeze`): eight arms of `note_subject` and the width of the patch window's
                           list, which changed nothing, are gone, and tests catch the rest
                       - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
@@ -12240,7 +12240,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
       (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
       (`.tmp/lead/rulesets_green2.log`)
-      - [ ] **S1n1rulesets** its SWE-2 round, tier 2, queued 2026-12-27. The lead's seven wrong versions of the new tests fail
+      - [x] **S1n1rulesets** 2026-12-27, its SWE-2 round (tier 2): seven accepted for four causes, none on what the program does, so its loop ends
+        (`.tmp/lead/lowswe_rulings/S1n1rulesets_duck_rulings.md`). The specification's sentence on goalkeepers and its copy of Autumn 26's file are
+        corrected, and the tests read the embedded rulesets from one table. The lead's seven wrong versions of the new tests fail
         (`.tmp/lead/perturb_rulesets2.log`)
     - [x] **n1squad** 2026-12-27 (`5928a5ab4`, merge `442d003e4`), the Squad table: a key pressed over Help that changes the save behind it
       (`N1sq1-1`), a list that lets Tab press a control behind it, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
@@ -12253,8 +12255,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule (`N1tw1-4` to `N1tw1-7`). An Opus sidekick's, one rework
       - [ ] **S1n1rules** its SWE-2 round (Tier 2), queued in six parts (`4cc-studio-temp/sk_n1rules/.tmp/S1n1rules_a.md` to `_f.md`; don't
         move that worktree)
-      - [ ] **rulescard** a card on `ui_decisions.html` with its three reworded sentences (Form, the limit below zero, the forbidden
-        shape), before and after
+      - [x] **rulescard** 2026-12-27, a card on `ui_decisions.html` (`aatf-three-sentences`) with its three reworded sentences (Form, the limit
+        below zero, the forbidden shape), before and after
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
@@ -13328,6 +13330,13 @@ points there.
   - [x] **untriaged9** 2026-12-27, by the lead: apk and epaint_raster, run again since. epaint_raster left nothing. apk left 19 timeouts, all in
     `lzss.rs`: 18 that `untriaged5` answered, on code unchanged since, and a new one, a loop in `encode` that never ends
     (`taken < len` turned round, so nothing shortens what is left to encode). Both are recorded
+  - [x] **untriaged10** 2026-12-27, by the lead: archives, color_tools, cpk, dds_convert, elevation, kit_config, model_convert, studio, teams_list and
+    vtree, run again since. cpk, kit_config, teams_list and vtree left nothing. The timeouts of color_tools, model_convert and studio are loops that never end
+    under the wrong version, as before. archives lacked an assertion: a codec other than AES met as a `.7z` opens is not reported as encryption. dds_convert's one,
+    the GPU encoder started on every backend, is caught only on a PC with a graphics card, where its test was seen to fail, so it is
+    excluded. elevation's six are in code that Windows does not compile, where this PC ran them: the Linux tests compare the same two functions
+    with the system's own answers. All ten are recorded (`.tmp/lead/untriaged10_checks.log`)
+    - [ ] **S1untriaged10** the review of that assertion and of that exclusion: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.

@@ -529,6 +529,9 @@ mod tests {
         assert_eq!(sorted, expected(), "ppmd");
         let path = ppmd.entries()[0].path.clone();
         assert!(matches!(ppmd.read(&path), Err(ArchiveError::SevenZ(_))));
+        // The same codec met at open is no encryption.
+        let ppmd = sevenz_rust2::Error::UnsupportedCompressionMethod("PPMD".to_owned());
+        assert!(matches!(seven_error(ppmd), ArchiveError::SevenZ(_)));
 
         // BZip2 zip: bzip2 entries are read errors, stored entries still read.
         let mut bzip2 = Archive::zip(Cursor::new(BZIP2_ZIP)).expect("bzip2 zip");

@@ -794,7 +794,9 @@ EU-GUI-24  GIVEN two old exports, both ready
                 the run takes the second alone, and the first's row says that its folder exists; GIVEN the switch
                 ticked and both written WHEN Upgrade is clicked THEN no dialog opens; GIVEN the switch ticked, one
                 export ready and the dialog open WHEN that export's upgraded folder is made meanwhile and the
-                dialog's Upgrade clicked THEN the dialog closes, no run starts and Upgrade is disabled
+                dialog's Upgrade clicked THEN the dialog closes, no run starts and Upgrade is disabled;
+                GIVEN an export that its errors kept from being written, and the other written, WHEN
+                Upgrade is clicked again THEN no run starts and the first's row keeps its error colour
 EU-GUI-25  GIVEN a team export read with the save in the Save field
            WHEN another path is typed in the field
            THEN nothing is read while it is typed, and Upgrade is disabled, its tooltip saying to press Enter

@@ -154,6 +154,9 @@ exclude_re = [
     "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace (\\+|==) with (-|\\*|!=) in GpuEncoder::gpu_encode_scoped",
     # the same test for `Some`, `device_failure_falls_back_to_cpu_and_stays_unavailable` for `None`:
     "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace GpuEncoder::unavailable -> ",
+    # `no_backends_reports_no_adapter`, which is no ignored test: without a card, every backend
+    # finds no adapter either, so it passes there with the field gone too:
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: delete field backends from struct wgpu::InstanceDescriptor expression in start",
     # `slabs_do_not_change_blocks`, for a slab's offset:
     "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace [*/] with . in GpuEncoder::gpu_encode_scoped",
     # Not excluded, accepted: `pipeline`'s `available_memory` has one arm per platform, and only
