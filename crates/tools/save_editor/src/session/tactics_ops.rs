@@ -237,7 +237,8 @@ mod tests {
     }
 
     // An instruction with a target brings it, and one without over one that
-    // had it is a change of both. One picked and copied over again leaves
+    // had it is a change of both. Between two that have none, the
+    // instruction alone changes. One picked and copied over again leaves
     // the byte as opened, whether that was 255 or 0, and whatever byte the
     // picked one held.
     #[test]
@@ -247,6 +248,7 @@ mod tests {
             ("tac_brings", (CounterTarget, 5), (Off, 0), None, 5, 2),
             ("tac_opponent", (TightMarking, 5), (Off, 0), None, 5, 2),
             ("tac_clears", (Off, 0), (CounterTarget, 5), None, 0, 2),
+            ("tac_neither", (Gegenpress, 255), (Off, 0), None, 0, 1),
             (
                 "tac_as_opened",
                 (Off, 0),
