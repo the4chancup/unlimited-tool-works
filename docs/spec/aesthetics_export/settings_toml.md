@@ -26,7 +26,9 @@ markers) and nothing else. No earlier compile or installed save contributes to i
 - a boots or gloves ID whose output failed (step 1 below);
 - in a `Midcup` export, a category the folder leaves to its default (step 3);
 - a player whose `settings.toml` or `ingame_face.toml` is invalid, who keeps his installed look
-  (below).
+  (below);
+- a player left out of the aesthetics patch because his models failed, whose save record stays as
+  it was (`spec/team_compiler/pipeline.md` "Aesthetics patch").
 
 A compiled player is every player a kept player folder of a team export maps to, whatever his
 tasks' outcomes. A referee export's settings files reach no patch yet (worklog issue). A

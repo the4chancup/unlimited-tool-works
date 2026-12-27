@@ -805,8 +805,7 @@ rows and no save is stripped.
 
 A patch's `players.NN` is player id `team id × 100 + NN`, the export's savefile identity
 (`spec/aesthetics_export/player_folders.md` "Savefile identity"), whatever roster slot he
-holds, so the patch lands on the player whose models the CPK carries. Per compiled player an
-entry holds:
+holds, so the patch lands on the player whose models the CPK carries. A player's entry holds:
 
 - the **`[appearance]` tables**, the `PlayerSettings` schema as his `settings.toml` and
   `ingame_face.toml` give it together (the face, hair and iris from the latter), every key the
