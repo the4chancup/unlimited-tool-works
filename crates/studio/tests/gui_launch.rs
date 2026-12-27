@@ -7,6 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use studio_core::EXE_NAME;
+
 mod common;
 use common::await_exit;
 
@@ -63,24 +65,38 @@ impl Sandbox {
     }
 }
 
-// ST-RUN-03
+// ST-RUN-03, ST-SIDE-13
 #[test]
 fn a_refused_gui_launch_exits_2_with_its_line_and_leaves_the_data_folder_as_it_was() {
-    for (name, args, line) in [
+    let compiler_launch = if env!("CARGO_PKG_VERSION").ends_with("-dev") {
         // `compile` would open the window: `check` parses, and the Compiler's `gui_run`
         // refuses it.
         (
             "compiler",
             &["--gui", "compiler", "check", "exports"][..],
             "error: With --gui, the Compiler runs compile alone, with --mode as its only \
-             option. Run anything else without --gui.\n",
-        ),
+             option. Run anything else without --gui.\n"
+                .to_owned(),
+        )
+    } else {
+        // The Compiler is CLI-only in any other build.
+        (
+            "compiler",
+            &["--gui", "compiler", "compile"][..],
+            format!(
+                "`--gui` comes in a later version. Run the command without it, or run \
+                 `{EXE_NAME}` alone to open the window.\n"
+            ),
+        )
+    };
+    for (name, args, line) in [
+        compiler_launch,
         // A command the Save editor parses, so the refusal is its `gui_run`'s and not the
         // parser's own exit 2 for an unknown command; the saves are never read.
         (
             "save_editor",
             &["--gui", "save-editor", "diff", "first.bin", "second.bin"],
-            "error: save-editor has no GUI-runnable commands\n",
+            "error: save-editor has no GUI-runnable commands\n".to_owned(),
         ),
     ] {
         let sandbox = Sandbox::new(name);

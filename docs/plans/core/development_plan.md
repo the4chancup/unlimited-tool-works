@@ -506,7 +506,10 @@ In a build that hides them:
 - `--gui compiler compile` is refused with 0.0.2's line, since no window can show the run;
 - the settings have no section for the two tools, whose keys are then edited in the settings file;
 - the help keeps each tool's chapter but its topic on the window. The other topics and the messages still name a button
-  here and there: each such message gives the command too, and we do not keep two sets of texts for one release.
+  here and there: each such message gives the command too, and we do not keep two sets of texts for one release;
+- `quick_compile_close_on_success` does nothing, since `quick_compile.bat` runs in a console;
+- the Updates topic does not say to take the old `quick_compile.bat` along with an old program. It says so again once the
+  launcher opens the window, which 0.0.2 refuses.
 
 The changelog's lines about the two windows wait for 0.1.0's section, since no member can see what they describe.
 

@@ -255,7 +255,8 @@ installed in the game, so the teams this compile does not touch keep theirs.
 An export in the old format is not compiled. In the window, click **Upgrade** on its row: the
 export moves to the `old_exports` folder beside the app, and the Export upgrader opens. Click
 **Upgrade** there too. The upgraded copy goes into the exports folder, so it then has a row of its
-own here.
+own here. To upgrade it without the window, see **Running from a terminal** in the Export upgrader's
+chapter.
 
 **Two exports of one team**
 

@@ -268,15 +268,6 @@ class Pure(unittest.TestCase):
             self.assertTrue(launcher_calls(text, "UTW"), bat)
             self.assertFalse(launcher_calls(text, "UnlimitedToolWorks"), bat)
 
-    def test_quick_compile_starts_the_window_s_compile(self) -> None:
-        # `start ""` lets the batch file end at once: without it the console window would
-        # stay open behind the app's for as long as the app runs.
-        text = (ROOT / "resources/bundle/quick_compile.bat").read_text(encoding="utf-8")
-        self.assertEqual(
-            text.splitlines(),
-            ["@echo off", 'start "" "%~dp0UTW.exe" --gui compiler compile'],
-        )
-
     def test_readme_names_version(self) -> None:
         # The shipped readme against the workspace's version, which every release bumps with it.
         text = (ROOT / "resources/bundle/README.txt").read_text(encoding="utf-8")
@@ -302,14 +293,15 @@ class Pure(unittest.TestCase):
                 "unlimited-tool-works-0.0.1/licenses/PHOSPHOR-LICENSE.txt",
                 "unlimited-tool-works-0.0.1/licenses/THIRD-PARTY-NOTICES.txt",
                 "unlimited-tool-works-0.0.1/quick_compile.bat",
+                "unlimited-tool-works-0.0.1/quick_upgrade.bat",
                 "unlimited-tool-works-0.0.1/exports",
                 "unlimited-tool-works-0.0.1/old_exports",
             },
         )
 
     def test_expected_entries_linux(self) -> None:
-        # No launcher: it is a batch file, and a Linux member starts the program from a
-        # terminal. The folders the tools work in ship all the same.
+        # No launcher: the two are batch files, and a Linux member starts the program
+        # from a terminal. The folders the commands work in ship all the same.
         self.assertEqual(
             expected_entries("utw", "0.0.1", "linux"),
             {
@@ -336,16 +328,16 @@ class Pure(unittest.TestCase):
         for license_file in LICENSES:
             self.assertTrue((ROOT / license_file).is_file(), license_file)
 
-    def test_the_bundle_ships_the_launcher_and_the_export_folders(self) -> None:
+    def test_the_bundle_ships_the_two_launchers_and_the_export_folders(self) -> None:
         # The names are pinned: the readme walks the member through them, so a bat
         # renamed in `resources/bundle/` or a folder named differently fails here,
         # not in a member's unpacked folder.
-        self.assertEqual(LAUNCHERS, ("quick_compile.bat",))
+        self.assertEqual(LAUNCHERS, ("quick_compile.bat", "quick_upgrade.bat"))
         self.assertEqual(EMPTY_FOLDERS, ("exports", "old_exports"))
         for bat in LAUNCHERS:
             self.assertTrue((ROOT / "resources/bundle" / bat).is_file(), bat)
         entries = expected_entries("UTW", "0.0.1", "windows")
-        for name in ("quick_compile.bat", "exports", "old_exports"):
+        for name in ("quick_compile.bat", "quick_upgrade.bat", "exports", "old_exports"):
             self.assertIn(f"unlimited-tool-works-0.0.1/{name}", entries)
 
     def test_sha256_line(self) -> None:
@@ -584,6 +576,7 @@ class Listing(unittest.TestCase):
             for bundled in (
                 "Tiny.exe",
                 "quick_compile.bat",
+                "quick_upgrade.bat",
                 "README.txt",
                 "licenses/LICENSE-MIT",
                 "licenses/LICENSE-APACHE",
@@ -612,7 +605,7 @@ class Listing(unittest.TestCase):
             self.assertEqual(found, symbols_entries("Tiny"))
 
     def test_a_packed_tarball_lists_the_staged_set_and_marks_the_binary(self) -> None:
-        # The Linux bundle: the .7z's staged set less the batch launcher, and a tar
+        # The Linux bundle: the .7z's staged set less the two batch launchers, and a tar
         # keeps modes and ownership, so the binary must be executable and no member may
         # name an owner.
         with tempfile.TemporaryDirectory() as tmp:

@@ -17,6 +17,10 @@ pub use export::run_help;
 /// and `showing`, the CLI's topic lookup, a log line's link target).
 pub(crate) const MESSAGES_SLUG: &str = "messages";
 
+/// The slug of a tool chapter's topic on the tool's window, which `chapters` leaves out for
+/// a CLI-only tool.
+const WINDOW_SLUG: &str = "window";
+
 /// The What's new chapter's id: the `Updated to` notice's What's new opens it.
 pub(crate) const WHATS_NEW_ID: &str = "whats-new";
 
@@ -92,9 +96,11 @@ fn changelog() -> &'static str {
 
 /// The chapter list the help window and `UTW help` share: the core chapters first,
 /// then each of `tools`' `help()` under its id, in the order given. Both give the
-/// registered tools in sidebar order.
+/// registered tools in the order they are registered in. The chapter of a tool `cli_only`
+/// names lacks its topic on the window, since the member cannot open that window.
 pub(crate) fn chapters<'a>(
     tools: impl IntoIterator<Item = &'a dyn StudioTool>,
+    cli_only: &[&str],
 ) -> Vec<(&'static str, HelpSection)> {
     let mut chapters = vec![
         (
@@ -158,6 +164,12 @@ pub(crate) fn chapters<'a>(
             },
         ),
     ];
-    chapters.extend(tools.into_iter().map(|tool| (tool.id(), tool.help())));
+    chapters.extend(tools.into_iter().map(|tool| {
+        let mut section = tool.help();
+        if cli_only.contains(&tool.id()) {
+            section.topics.retain(|topic| topic.slug != WINDOW_SLUG);
+        }
+        (tool.id(), section)
+    }));
     chapters
 }
