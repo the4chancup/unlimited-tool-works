@@ -73,7 +73,11 @@ pub(super) struct KitJob<'a> {
 /// When the kit's layout marker names the other engine than the run's, its main texture and
 /// its mask or srm, its own or inherited (never the placeholder or the mask template), are
 /// re-laid out to the run's layout before they are converted, noted once in `findings` as
-/// `kit_layout_converted` naming both layouts; its other textures are converted as they are.
+/// `kit_layout_converted` naming both layouts. Its number textures are re-arranged by their
+/// shape, whatever the marker says (`number_atlas`), and its name texture is converted as it is.
+///
+/// A cancelled run (the budget's `is_cancelled`) stops the task before its next texture, with
+/// nothing to commit and no finding, as `texture::folder_textures` does.
 ///
 /// `edits` is what the team's export sets in every kit config of the team. When its kit-FPC
 /// status is `On`, a config lacking the FPC values gets them before it is encoded, noted in
@@ -153,20 +157,18 @@ pub(super) fn kit(
                 .iter()
                 .any(|texture| UV_MAPPED_STEMS.contains(&texture.stem.as_str()))
     });
-    if let Some(drawn_for) = drawn_for_other {
-        findings.push((
-            Code::KitLayoutConverted,
-            vec![
-                ("from", marker_name(drawn_for).to_owned()),
-                ("to", marker_name(engine_layout(engine)).to_owned()),
-            ],
-        ));
-    }
     let mut derived = None;
     let mut entries = Vec::new();
     // Planning has dropped every texture the run does not emit (`drop_unused_kit_textures`),
     // so a `kit_mask` here is a pre-Fox run's, a `kit_srm` a Fox run's, and no other stem is.
     for (stem, name) in KIT_TEXTURE_STEMS.iter().zip(&game_names) {
+        if ctx.budget.is_cancelled() {
+            return Ok(KitCommit {
+                entries: Vec::new(),
+                uniform_parameter: None,
+                uni_color: None,
+            });
+        }
         let texture = kit.textures.iter().find(|texture| texture.stem == *stem);
         let (file_name, bytes) = match texture {
             Some(texture) => (texture.file.path.name(), take(files, &texture.file)),
@@ -219,6 +221,15 @@ pub(super) fn kit(
             Some(_) | None => texture::convert(ctx, format, file_name, &bytes, keep_uncompressed)?,
         };
         entries.push((paths::kit_texture(engine, name), converted));
+    }
+    if let Some(drawn_for) = drawn_for_other {
+        findings.push((
+            Code::KitLayoutConverted,
+            vec![
+                ("from", marker_name(drawn_for).to_owned()),
+                ("to", marker_name(engine_layout(engine)).to_owned()),
+            ],
+        ));
     }
 
     // A `Midcup` kit without `config.toml` emits no config of its own.

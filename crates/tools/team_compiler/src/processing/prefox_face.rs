@@ -538,7 +538,7 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 /// `dummy.mtl`, noted in `findings` as `xml_face_neck_added` when the face has a model. An
 /// entry's type is written for `ctx.version` (`version_type`): each entry whose type that
 /// rewrites (`uniform` to `uniform_sub` on PES 2015) is noted in `findings` as
-/// `xml_uniform_pes15`, naming its model below its source folder. A per-kit set the face holds
+/// `xml_uniform_pes15`, naming its model (`named_on_folder`). A per-kit set the face holds
 /// (`kit_places`, across its sources once the shared files are copied in) is packed whole,
 /// each variant under its own name, and listed once: its lowest variant's entries (its own,
 /// and its hands' when it is split) name it with the kit token spelled `kitN`, their
@@ -956,10 +956,7 @@ fn face_contents(
             && !loaded_by_name(&packed_path);
         let xml_type = version_type(ctx.version, &model.xml_type).to_owned();
         if listed && xml_type != model.xml_type {
-            findings.push((
-                Code::XmlUniformPes15,
-                vec![("file", relative(&model.file.path, model.source_path))],
-            ));
+            findings.push((Code::XmlUniformPes15, vec![("file", model_name.clone())]));
         }
         let entry = XmlEntry {
             xml_type,
@@ -1844,15 +1841,16 @@ pub(super) fn read_materials(
 /// below the `.mtl`'s folder (`texture_lookup::path_below`) is looked up the same way in
 /// the places that path names alone, each texture where its home puts it. A `team_folder`
 /// path no place holds the stem of still names the team's Common output, written with the
-/// team's ID in `team_folder`'s place (`user_face_xml::reference`): the export's `Common/`
-/// does not supply it, but an installed CPK may. The same places written in the Fox long
+/// team's ID in `team_folder`'s place (`user_face_xml::reference`) and as `<stem>.dds`, since
+/// a texture of any format is packed there as a DDS; the texture is `Common/`'s own, or an
+/// installed CPK's. The same places written in the Fox long
 /// form, as a converted model's material set names them, are read the same way
 /// (`fox_common_reference`): `team_folder/<sub>sourceimages/` below the game's Fox common
 /// directory as `team_common_folder/<sub>`, `sourceimages/` there as `common_folder/`. A
 /// file directly below `common_folder/` (the
 /// game's own) is written in the long form, the only one the game reads. Any other path is
 /// left as it is.
-pub(super) fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
+fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
     rewrite_texture_paths(set, |path| {
         // A kit stand-in is read in the game's spelling first, so the lookup and the
         // Common respelling see `dummy_kit` alone and the `.mtl` written names what
@@ -1896,7 +1894,7 @@ pub(super) fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
             Reference::Common { file_name } => {
                 let (subdirectory, name) = texture_lookup::split(&file_name);
                 path.directory = folder.common_directory.of(subdirectory);
-                path.file_name = name.to_owned();
+                path.file_name = format!("{}.dds", file_stem(name));
             }
             Reference::GameCommon(name) => {
                 path.directory = UNIFORM_COMMON.to_owned();
@@ -1952,7 +1950,7 @@ fn fox_common_reference(directory: &str, file_name: &str) -> Option<Reference> {
 /// substitute the active kit's texture for that stem there, and the Fox directory a converted
 /// FMDL names means nothing to PES 15-17. A member's own `.mtl` already names the pre-Fox
 /// place and is emitted as written, so only a converted set goes through this.
-pub(super) fn point_reserved_kit_stems(set: &mut MaterialSet, common_directory: &str) {
+fn point_reserved_kit_stems(set: &mut MaterialSet, common_directory: &str) {
     rewrite_texture_paths(set, |path| {
         let stem = file_stem(&path.file_name);
         if crate::paths::is_old_kit_stand_in(&path.file_name) {
@@ -1972,7 +1970,7 @@ pub(super) fn point_reserved_kit_stems(set: &mut MaterialSet, common_directory: 
 /// material's base, normal and specular maps, which the converter writes before an
 /// environment sampler) and before its states and vectors. A material that has one is left as
 /// it is.
-pub(super) fn add_environment_map(set: &mut MaterialSet, home: &str) {
+fn add_environment_map(set: &mut MaterialSet, home: &str) {
     for material in &mut set.materials {
         if material.shader != "Basic_CNSR" {
             continue;

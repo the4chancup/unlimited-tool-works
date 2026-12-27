@@ -82,9 +82,9 @@ pub(crate) enum Code {
     /// included): the bundled checkerboard stands in as its main texture; a `Midcup` kit
     /// keeps the installed ones.
     KitPlaceholder,
-    /// A kit's effective textures hold the other engine's map (a `kit_mask` on a Fox target,
-    /// a `kit_srm` on a pre-Fox one), which the target does not read; the file is not
-    /// emitted.
+    /// A kit's effective textures hold one the target does not read: the other engine's map (a
+    /// `kit_mask` on a Fox target, a `kit_srm` on a pre-Fox one) or a `kit_*` file no version
+    /// has (`kit_spec`). The file is not emitted.
     KitTextureNotUsed,
     /// A kit whose `colors.txt` is missing or gives fewer than two valid colors: its menu
     /// colors are taken from its main texture.
@@ -122,8 +122,9 @@ pub(crate) enum Code {
     /// A slot with a portrait in its player folder and one in `Portraits/` whose bytes differ:
     /// the export is skipped, since the compiler cannot tell which one the manager means.
     PortraitConflict,
-    /// A player holds a boots or gloves link beside a model of the same package: the shared
-    /// folder's models become parts of the player's own package.
+    /// A player's link makes the shared folder's models parts of his own package
+    /// (`roles::link_combines`): every face link, and a boots or gloves link when he has a model
+    /// of the same package.
     LinkCombined,
     /// A player's `settings.toml` that is not UTF-8 text or does not parse as the settings
     /// schema; the file is ignored and the folder's models still compile.
@@ -224,8 +225,8 @@ pub(crate) enum Code {
     /// A pre-Fox face holding a model none of whose `face.xml` entries is a `face_neck`: the
     /// bundled dummy model is listed last as the face's `face_neck` and packed with its `.mtl`.
     XmlFaceNeckAdded,
-    /// PES 2015: a generated `face.xml` entry of type `uniform`, written `uniform_sub` instead
-    /// (`face_xml::version_type`).
+    /// PES 2015: a `face.xml` entry of type `uniform`, generated or in a member's own xml,
+    /// written `uniform_sub` instead (`face_xml::version_type`).
     XmlUniformPes15,
     /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, or a face
     /// diff (decoded, or a `face_diff.bin`) without the magic `FACE` or shorter than its
@@ -511,8 +512,9 @@ pub(crate) enum Code {
     InstalledBinUnreadable,
     /// The installed CPK a working bin was taken from, or `bundled` for the bundled base.
     BinSource,
-    /// A file of the data directory's `templates/` folder cannot be read; the run stops before
-    /// any export is read, the previous CPK kept.
+    /// The data directory's `templates/` folder, or a file in it, cannot be read, or a bin there
+    /// does not parse; the run, a compile or a `DpFileList.bin` upgrade, stops before it reads or
+    /// writes anything else.
     TemplateOverrideUnreadable,
     /// A file of the data directory's `templates/` folder replaces the embedded resource of
     /// its name for the run.
@@ -625,8 +627,8 @@ pub(crate) enum Code {
     /// The old CPK in `download/` could not be replaced (PES is running): the CPK goes to the
     /// output folder.
     OldCpkLocked,
-    /// `download/` denies writes (it needs administrator rights): the CPK goes to the output
-    /// folder.
+    /// `download/` cannot be written, needing administrator rights or on a full drive: the CPK
+    /// goes to the output folder.
     DeployTargetUnwritable,
     /// The data directory's `overrides/` folder holds files, each put into the CPK at its path
     /// below the folder.

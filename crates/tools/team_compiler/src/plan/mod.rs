@@ -249,6 +249,8 @@ pub(crate) struct ModelFolder {
     /// of them in its `.model`'s search (`mtl_search::mtl_for`). Also the textures below a
     /// subfolder a link reaches: the one a texture link stands for and the ones a linked model
     /// or `.mtl` brings, each spelled as `Common/` spells it (`roles::common_texture_below`).
+    /// Not the textures directly in `Common/`: a Fox model has a texture's folder written and
+    /// keeps the file name it gives, so a link's spelling of one of those shows nowhere.
     /// Fox's Common parts are resolved at planning (`common_models`).
     ///
     /// A shared folder holds the same on Fox, its links resolving as a player folder's, and
@@ -1133,9 +1135,10 @@ pub(crate) struct ExportToPlan {
 /// manifest, and a team export's colors; one with no root `colors.txt` reports
 /// `team_colors_missing`, and its team keeps the colors it had. The collar validation left a team
 /// export (`ExportToPlan::collar`) goes into every kit config of the team. A
-/// refs export plans its referee folders, shared folders, Common textures and marker under
-/// team id 999 (`REFEREE_TEAM_ID`), each folder's packages keyed by its referee slots, and
-/// nothing else: it has no colors record, kits, rows, portraits, logo or collar.
+/// refs export plans its referee folders, its `Common/` textures, on PES 15-17 its `Common/`
+/// models, and its marker, all under team id 999 (`REFEREE_TEAM_ID`), each folder's packages
+/// keyed by its referee slots. Its shared folders get no task of their own: each is built into
+/// the referees linking it. It has no colors record, kits, rows, portraits, logo or collar.
 /// `hide_ids` is the common settings' FPC hide IDs, the `fpc_on` marker's
 /// default boots and gloves IDs (`item_rows::default_id`).
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
@@ -1228,9 +1231,10 @@ pub(crate) fn plan_run(
         );
         // The stems of the textures directly in `Common/`, which the Common textures task emits
         // into the team's Common output and a Common part's paths, in a model of any folder,
-        // name that output for. A subfolder's textures are packed under its own path, which no
-        // player's model points at. As spelled, not folded: the Models task's Common lookup
-        // reads a `kitF` file's token from its spelling (`kit_lookup_keys`).
+        // name that output for. A subfolder's texture, which a model names only where a link
+        // reaches it, comes with the files below (`player_common_files`). As spelled, not
+        // folded: the Models task's Common lookup reads a `kitF` file's token from its spelling
+        // (`kit_lookup_keys`).
         let common_texture_stems: BTreeSet<String> = export
             .common
             .iter()
@@ -1405,8 +1409,9 @@ pub(crate) fn plan_run(
             // A link feeding the player's own package (`link_feeds_own_package`) makes the
             // shared folder's files a second source of the player's folder. One beside a
             // local model of its package combines and is reported, once however many slots
-            // map the folder; a referee's plain link is his package as it is, which tells the
-            // member nothing new.
+            // map the folder, and so is every face link, a shared face having no output of its
+            // own; a referee's plain link is his package as it is, which tells the member
+            // nothing new.
             let mut combined = Vec::new();
             for link in folder.links.iter().filter(|link| {
                 link_feeds_own_package(&export, version.engine(), &folder, link, &hand_weighted)
@@ -1579,7 +1584,8 @@ pub(crate) fn plan_run(
             let environment_map = directory.segments().count() == 1
                 && converts_metal
                 && !textures.iter().any(|file| {
-                    vtree::fold_name(file_stem(below_common(&file.path))) == ENVIRONMENT_MAP_STEM
+                    let stem = mip_levels::texture_stem(file_stem(below_common(&file.path)));
+                    vtree::fold_name(stem) == ENVIRONMENT_MAP_STEM
                 });
             // Planned for the template environment map alone when `Common/` holds no texture.
             if !textures.is_empty() || environment_map {
@@ -4388,14 +4394,19 @@ mod tests {
 
     #[test]
     fn a_kit_inheriting_the_main_texture_from_all_is_no_placeholder() {
-        // The inheritance finding is validation's, not planning's.
+        // A `Full` export: a `Midcup` one reports no placeholder whatever its kits hold. The
+        // inheritance finding is validation's, not planning's.
         let (export, issues) = resolved_with_issues(
-            "co Midcup Kits",
-            &[("Kits/all/kit.dds", 8), ("Kits/p1/config.toml", 3)],
+            "co Full Kits",
+            &[
+                ("Kits/all/kit.dds", 8),
+                ("Kits/p1/config.toml", 3),
+                ("Kits/g1/config.toml", 3),
+            ],
             &[],
             None,
         );
-        assert_eq!(issues, ["kit_textures_inherited"]);
+        assert_eq!(issues, ["kit_textures_inherited"; 2]);
 
         let report = plan_run(
             vec![to_plan(ExportId(0), export, two_team_colors(), None)],
@@ -4403,19 +4414,27 @@ mod tests {
             fpc::HideIds::CONVENTION,
         );
 
-        assert!(report.messages.is_empty(), "{:?}", report.messages);
-        let [task] = report.manifest.tasks.as_slice() else {
-            panic!("{}", report.manifest.tasks.len());
-        };
-        let TaskKind::Kit { kit, .. } = &task.kind else {
-            panic!("a kit task");
-        };
-        let stems: Vec<&str> = kit
-            .textures
+        assert_eq!(message_summary(&report), []);
+        let kits: Vec<(&str, Vec<&str>)> = report
+            .manifest
+            .tasks
             .iter()
-            .map(|texture| texture.stem.as_str())
+            .filter_map(|task| match &task.kind {
+                TaskKind::Kit { kit, .. } => {
+                    let stems = kit.textures.iter().map(|texture| texture.stem.as_str());
+                    Some((kit.path.as_str(), stems.collect()))
+                }
+                TaskKind::Models { .. }
+                | TaskKind::Textures { .. }
+                | TaskKind::CommonTextures { .. }
+                | TaskKind::CommonModels { .. }
+                | TaskKind::Portrait { .. }
+                | TaskKind::Logo { .. }
+                | TaskKind::RefereeMarker { .. }
+                | TaskKind::Collar { .. } => None,
+            })
             .collect();
-        assert_eq!(stems, ["kit"]);
+        assert_eq!(kits, [("Kits/p1", vec!["kit"]), ("Kits/g1", vec!["kit"])]);
     }
 
     /// The team kit-FPC status each kit task of the export `co Midcup Fpc` carries, the export
@@ -5613,8 +5632,11 @@ mod tests {
         let report = common_fmdl_plan(&[], &["Common/hat.fmdl"]);
         assert_eq!(common_environment_map(&report), None);
         // `Common/`'s own `env` texture, in any case, is the map.
-        let report = common_fmdl_plan(&[("Common/ENV.png", 1)], &["Common/legs.fmdl"]);
-        assert_eq!(common_environment_map(&report), Some(false));
+        // So is one with an alpha list, which is packed as `env`.
+        for env in ["Common/ENV.png", "Common/env_mips_alpha255-0.png"] {
+            let report = common_fmdl_plan(&[(env, 1)], &["Common/legs.fmdl"]);
+            assert_eq!(common_environment_map(&report), Some(false), "{env}");
+        }
         // On Fox, never.
         let export = resolved(
             "co Midcup Common",
@@ -5927,6 +5949,45 @@ mod tests {
             ]
         );
         assert_eq!(models, ["Common/kit1".to_owned()]);
+    }
+
+    #[test]
+    fn on_fox_a_dropped_player_s_link_brings_no_common_texture() {
+        // `05 - B` holds a glTF, so he is not compiled and his link names nothing.
+        let export = resolved(
+            "co Midcup Common",
+            &[
+                ("Players/03 - A/face_high.fmdl", 1),
+                ("Players/03 - A/jessie/a.dds.common", 0),
+                ("Players/05 - B/face_high.gltf", 1),
+                ("Players/05 - B/jessie/b.dds.common", 0),
+                ("Common/jessie/a.dds", 1),
+                ("Common/jessie/b.dds", 1),
+            ],
+            &[],
+            None,
+        );
+        let report = plan_run(
+            vec![to_plan(ExportId(0), export, two_team_colors(), None)],
+            PesVersion::Pes21,
+            fpc::HideIds::CONVENTION,
+        );
+        assert_eq!(
+            message_summary(&report),
+            [(
+                "model_gltf_unsupported",
+                "Players/05 - B",
+                Disposition::DropFolder
+            )]
+        );
+        let common: Vec<Vec<&str>> = report
+            .manifest
+            .tasks
+            .iter()
+            .filter(|task| matches!(task.kind, TaskKind::CommonTextures { .. }))
+            .map(task_files)
+            .collect();
+        assert_eq!(common, [["Common/jessie/a.dds"]]);
     }
 
     #[test]

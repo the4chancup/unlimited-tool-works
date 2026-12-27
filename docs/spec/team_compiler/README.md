@@ -854,7 +854,9 @@ TC-PRT-05  GIVEN slot 05's folder holding portrait.dds, a 128x128 BC7 DDS under 
            WHEN the export is compiled for PES 18, then for PES 21
            THEN player_71405.dds is a 128x128 DXT5 DDS under the legacy header with the full mip
                 chain and no portrait_header_rewritten; then 71405.dds holds the source's BC7
-                blocks re-headered, as TC-PRT-04's do
+                blocks re-headered, as TC-PRT-04's do; GIVEN a source whose header is already
+                the one written (DXGI 98) THEN on PES 21 it goes out as it is, with no
+                portrait_header_rewritten
 ```
 
 **Models**
@@ -1007,7 +1009,9 @@ TC-MOD-23  GIVEN slot 05 holding body_uniform.model (or, for PES 15, his own fac
            model uniform)
            WHEN it is compiled for PES 15, then PES 16, then PES 17
            THEN its entry type is uniform_sub with xml_uniform_pes15 on 15, uniform on 16 and 17,
-                and on 16 its emitted model name carries the oral_ prefix
+                and on 16 its emitted model name carries the oral_ prefix; GIVEN the model in a
+                shared folder a face link brings THEN xml_uniform_pes15 names it with that
+                folder (Faces/Round/body_uniform.model)
 TC-MOD-24  GIVEN slot 05 holding legs.model.common and Common/legs.model with Common/legs.mtl;
            then slot 05 also holding a legs.mtl of its own naming another texture
            WHEN it is compiled for PES 17 each time
@@ -1636,7 +1640,9 @@ TC-TEX-09  GIVEN slot 05 holding a face model naming the textures hair and skin,
                 #windx11/, the packed model's hair path names /Assets/pes16/model/character/
                 common/714/sourceimages/, its skin path the player's own texture folder, and no
                 hair.ftex and no link file is in the player's folder; on PES 17 the .mtl names
-                hair in model/character/uniform/common/714/, packed once there
+                hair in model/character/uniform/common/714/, packed once there; GIVEN
+                Common/Hair.dds instead THEN on PES 21 the model keeps its own spelling of the
+                name, and on PES 17 the .mtl names Hair.dds
 TC-TEX-10  GIVEN slot 05's face model naming skin and skin_nrm, skin.png (1024x1024, fully
            opaque) and skin_nrm.png (or a per-kit pants_nrm_kit1.png in his folder)
            WHEN the export is compiled for PES 18 (the normal map: or PES 21)
@@ -1907,7 +1913,9 @@ TC-XML-18  GIVEN Common/legs.model, Common/hair.dds and Common/jessie/skin.dds, 
                 model/character/uniform/common/714/hair.dds,
                 model/character/uniform/common/714/jessie/skin.dds and
                 model/character/uniform/common/714/fur.dds, and mtl_texture_not_found names
-                team_common_folder/fur.dds alone, both folders kept
+                team_common_folder/fur.dds alone, both folders kept; GIVEN Common/kit_shirt.png
+                and a player's .mtl and a shared folder's naming
+                team_common_folder/kit_shirt.png THEN both name kit_shirt.dds, the file packed
 TC-XML-19  GIVEN slot 05's face.xml naming model/character/uniform/common/XXX/legs.model, slot 06's
            face_high.mtl naming common_folder/797/hair.dds, and slot 07's naming
            model/character/uniform/common/o/env.dds, with Common/legs.model, Common/hair.dds and
@@ -2017,7 +2025,8 @@ TC-KIT-20  GIVEN an empty p3/ marked pre-fox, and all/ holding a file named fox;
 TC-KIT-21  GIVEN p1/ holding kit.dds without kit_mask.dds
            WHEN the export is compiled for PES 17
            THEN u0714p1_mask.dds is emitted byte-identical to the bundled mask template, with no
-                finding about the mask
+                finding about the mask; from a Midcup export, no mask is emitted, so the
+                installed one stays
 TC-KIT-22  GIVEN p1/ holding kit.dds, kit_mask.dds and kit_srm.dds
            WHEN the export is compiled for PES 17, then PES 21
            THEN on 17 the mask is emitted, not re-laid, and the srm is not; on 21 the srm is
