@@ -8,6 +8,7 @@
 
 use pes_model::format::PreFoxModel;
 use pes_model::model::Model;
+use studio_core::FolderStatus;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, tracer_player_file};
@@ -271,16 +272,65 @@ fn assert_boots_left_out(sandbox: &Sandbox, name: &str, failure: &str) {
     );
 }
 
+/// Writes into the player folder `player` `ingame_face.toml` and two boots parts, `shirt.model`
+/// and `socks.model`, whose `.mtl` files give one material a texture each, `shirt` and `socks`:
+/// `merge_material_conflict` fails the folder's boots task.
+fn write_conflicting_boots(sandbox: &Sandbox, player: &str) {
+    sandbox.write(&format!("{player}/ingame_face.toml"), b"");
+    for part in ["shirt", "socks"] {
+        sandbox.write(&format!("{player}/{part}.model"), &card_naming("skin"));
+        sandbox.write(&format!("{player}/{part}.mtl"), &materials("skin", part));
+    }
+}
+
+// TC-MOD-41
+#[test]
+fn a_player_with_no_texture_of_his_own_is_written_when_his_boots_alone_fail_on_pes_17() {
+    let sandbox = Sandbox::new("prefox_ingame_no_textures");
+    let export = "co Midcup Bare";
+    let player = |folder: &str| format!("exports/{export}/Players/{folder}");
+    for part in ["shirt", "socks"] {
+        sandbox.write(&format!("exports/{export}/Common/{part}.dds"), &small_dds());
+        for folder in ["05 - A", "07 - B"] {
+            sandbox.write(&format!("{}/{part}.dds.common", player(folder)), b"");
+        }
+    }
+    // Slot 05 has gloves beside the boots that fail, slot 07 the boots alone.
+    write_conflicting_boots(&sandbox, &player("05 - A"));
+    write_conflicting_boots(&sandbox, &player("07 - B"));
+    let glove = format!("{}/glove_l", player("05 - A"));
+    sandbox.write(&format!("{glove}.model"), &card_model());
+    sandbox.write(&format!("{glove}.mtl"), &materials("card", "shirt"));
+    complete_pes17(&sandbox, export);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.exit_code(), 1, "{:#?}", run.messages());
+    assert_eq!(
+        run.folder_outcomes("Players/05 - A"),
+        [FolderStatus::DoneWithErrors, FolderStatus::Done]
+    );
+    assert_eq!(run.folder_outcomes("Players/07 - B"), [FolderStatus::Error]);
+    assert_eq!(run.complete().skipped_folders, 1, "slot 07 alone");
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let gloves = entries_under(&entries, GLOVES_G0625);
+    let names: Vec<&str> = gloves.keys().copied().collect();
+    assert_eq!(names, ["glove.xml", "glove_l.model", "glove_l.mtl"]);
+    assert!(
+        entries.keys().all(|path| !path.contains("/boots/")),
+        "{:?}",
+        entries.keys()
+    );
+}
+
 // TC-MOD-41
 #[test]
 fn under_ingame_face_boots_parts_defining_one_material_differently_leave_the_boots_out() {
     let sandbox = Sandbox::new("prefox_ingame_material");
     let export = "co Midcup Skin";
     let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/ingame_face.toml"), b"");
+    write_conflicting_boots(&sandbox, &player);
     for part in ["shirt", "socks"] {
-        sandbox.write(&format!("{player}/{part}.model"), &card_naming("skin"));
-        sandbox.write(&format!("{player}/{part}.mtl"), &materials("skin", part));
         sandbox.write(&format!("{player}/{part}.dds"), &small_dds());
     }
     write_slot_07_face(&sandbox, export);

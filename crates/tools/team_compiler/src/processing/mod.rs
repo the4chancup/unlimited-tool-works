@@ -16,7 +16,6 @@ mod team_assets;
 mod texture;
 
 use std::collections::BTreeMap;
-use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -35,7 +34,7 @@ use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
-use crate::plan::{BuildTask, TaskKind, keeps_installed};
+use crate::plan::{BuildTask, TaskGroup, TaskKind, keeps_installed};
 use crate::templates::Templates;
 use conversion::ConvertedMaterials;
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
@@ -158,11 +157,9 @@ pub(crate) struct TaskBatch {
     /// The entries the task commits, at their paths in the output (`materialize`); empty when
     /// the task failed.
     pub(crate) entries: Vec<Entry>,
-    /// The manifest positions of the player folder's group the task belongs to
-    /// (`TaskGroup::tasks`), its textures batch last: the writer holds the group's packages
-    /// until that batch arrives and decides them all. `None` for a task the writer commits on
-    /// its own.
-    pub(crate) group: Option<Range<usize>>,
+    /// The task's group (`BuildTask::group`), which the writer decides once every batch of it
+    /// is in; `None` for a task the writer commits on its own.
+    pub(crate) group: Option<TaskGroup>,
     /// A kit's config as a `UniformParameter.bin` entry, applied only when the batch is
     /// committed; `None` for a kit compiled for PES 15-17, which have no such bin.
     pub(crate) uniparam: Option<Entry>,
@@ -377,7 +374,7 @@ pub(crate) fn process_task(
     let mut batch = TaskBatch {
         index,
         entries: Vec::new(),
-        group: task.group.as_ref().map(|group| group.tasks.clone()),
+        group: task.group.clone(),
         uniparam: None,
         uni_color: None,
         configless_kit: None,
@@ -498,7 +495,7 @@ mod tests {
     use super::*;
     use crate::paths::PackageKey;
     use crate::plan::{
-        CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TaskGroup, TeamKitEdits,
+        CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TeamKitEdits,
     };
 
     const PLAYER: &str = "Players/05 - The Chad Stormworks Player";
@@ -1602,24 +1599,22 @@ mod tests {
 
     #[test]
     fn a_folder_s_textures_are_converted_once_into_its_common_folder_for_its_packages() {
+        let group = Some(TaskGroup {
+            tasks: 0..4,
+            ends_with_textures: true,
+            charge: 0,
+        });
         let batch = run_task(
             TaskKind::Textures {
                 folder: whole_player(),
                 kits: Vec::new(),
             },
             PesVersion::Pes21,
-            Some(TaskGroup {
-                tasks: 0..4,
-                charge: 0,
-            }),
+            group.clone(),
         );
 
         assert!(batch.messages.is_empty() && batch.uniparam.is_none());
-        assert_eq!(
-            batch.group,
-            Some(0..4),
-            "the batch carries its task's group"
-        );
+        assert_eq!(batch.group, group, "the batch carries its task's group");
         assert_eq!(paths(&batch), [COMMON]);
         let dds = std::fs::read(tracer().join(format!("{PLAYER}/shirt.dds"))).unwrap();
         assert_eq!(
@@ -4202,6 +4197,7 @@ mod tests {
             PesVersion::Pes21,
             Some(TaskGroup {
                 tasks: 0..4,
+                ends_with_textures: true,
                 charge: 0,
             }),
         )

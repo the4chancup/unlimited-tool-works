@@ -384,14 +384,14 @@ fn a_plain_export_s_patch_holds_his_look_and_no_name() {
 }
 
 /// Writes the player folder `player`'s `settings.toml` with the star rating `rating`, and his
-/// `fpc_on` marker when `fpc_on`.
-fn write_rated_player(sandbox: &Sandbox, player: &str, rating: &str, fpc_on: bool) {
+/// FPC marker `fpc` (`fpc_on`, `fpc_off`) when given.
+fn write_rated_player(sandbox: &Sandbox, player: &str, rating: &str, fpc: Option<&str>) {
     sandbox.write(
         &format!("{player}/settings.toml"),
         format!("[appearance.presentation]\nstar_rating = {rating}\n").as_bytes(),
     );
-    if fpc_on {
-        sandbox.write(&format!("{player}/fpc_on"), b"");
+    if let Some(marker) = fpc {
+        sandbox.write(&format!("{player}/{marker}"), b"");
     }
 }
 
@@ -434,16 +434,17 @@ fn an_fpc_player_whose_models_show_no_kit_gets_star_0() {
     let sandbox = Sandbox::new("patch_star");
     let export = "exports/co Midcup Star";
     let mut expected = BTreeMap::new();
-    for (slot, name, directory, fpc_on, rating, star) in [
-        (5, "skin.dds", "./", true, "7", 0),
-        (6, "shirt.dds", "./kitN/", true, "7", 7),
-        (7, "team_kit.dds", "./", true, "7", 7),
-        (8, "skin.dds", "./", true, "7", 7),
-        (9, "skin.dds", "./", true, "-7", 7),
-        (10, "skin.dds", "./", false, "7", 7),
+    for (slot, name, directory, fpc, rating, star) in [
+        (5, "skin.dds", "./", Some("fpc_on"), "7", 0),
+        (6, "shirt.dds", "./kitN/", Some("fpc_on"), "7", 7),
+        (7, "team_kit.dds", "./", Some("fpc_on"), "7", 7),
+        (8, "skin.dds", "./", Some("fpc_on"), "7", 7),
+        (9, "skin.dds", "./", Some("fpc_on"), "-7", 7),
+        (10, "skin.dds", "./", None, "7", 7),
+        (11, "skin.dds", "./", Some("fpc_off"), "7", 7),
     ] {
         let player = format!("{export}/Players/{slot:02} - A");
-        write_rated_player(&sandbox, &player, rating, fpc_on);
+        write_rated_player(&sandbox, &player, rating, fpc);
         write_star_textures(&sandbox, &player);
         sandbox.write(
             &format!("{player}/face_high.fmdl"),
@@ -479,7 +480,7 @@ fn a_model_with_an_mtl_and_a_linked_common_model_show_the_kit_too() {
             (6, "mask", "skin.dds", "./"),
         ] {
             let player = format!("{export}/Players/{slot:02} - A");
-            write_rated_player(&sandbox, &player, "7", true);
+            write_rated_player(&sandbox, &player, "7", Some("fpc_on"));
             let home = if common {
                 sandbox.write(&format!("{player}/{stem}.{extension}.common"), b"");
                 format!("{export}/Common")

@@ -90,8 +90,9 @@ pub(crate) enum Code {
     /// colors are taken from its main texture.
     KitColorsDerived,
     /// A `Full` export's kit with neither two valid colors in its `colors.txt` nor a main
-    /// texture of its own to take them from (a placeholder kit): magenta and black are
-    /// written as its menu colors; a `Midcup` one keeps the installed `UniColor.bin` entry.
+    /// texture to take them from: it has no main texture (a placeholder kit), or the shirt on
+    /// that texture has no opaque pixel. Magenta and black are written as its menu colors; a
+    /// `Midcup` one keeps the installed `UniColor.bin` entry.
     KitColorsMissing,
     /// A kit whose layout marker names the other engine than the target's: the sock islands
     /// of its main texture, and of the mask or srm the target reads, are re-laid out to the
@@ -174,17 +175,19 @@ pub(crate) enum Code {
     /// Pre-Fox: several boots models were merged into one `boots.model` and its `.mtl`.
     ModelMerged,
     /// Pre-Fox: merged parts' `.model` headers carry different `flags`, a field of unknown
-    /// meaning, so the merge has no rule to combine them; the package is left out.
+    /// meaning, so the merge has no rule to combine them; what the task makes is left out
+    /// (`processing::dropped_unit`).
     ModelMergeFlagsConflict,
     /// A face model's vertices carry hand-skeleton (`skh_`) weights: its hands were cut off at
     /// the wrist into the player's gloves (the hand auto-split). On Fox this is also done to a
     /// `.model` named as gloves that holds more than hands, whose rest went to the player's face.
     ModelHandSplit,
-    /// Two merged parts define a material of one name differently; the package is left out.
+    /// Two merged parts define a material of one name differently; what the task makes is left
+    /// out (`processing::dropped_unit`).
     MergeMaterialConflict,
     /// Merged parts disagree on their skeleton (a bone, or their paired `.skl` files), or the
     /// `.skl` beside a `.model` converted for Fox is not the skeleton the conversion writes;
-    /// the package is left out.
+    /// what the task makes is left out (`processing::dropped_unit`).
     SklMergeConflict,
     /// A `.skl` paired with a `face_high`, `hair_high` or `oral` model, which have no skeleton
     /// slot on Fox; the file is ignored. The skeleton a conversion writes for a model of such a
@@ -432,8 +435,8 @@ pub(crate) enum Code {
     ModelGltfUnsupported,
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
     /// model to hand auto-split) cannot be read, converted or written back, or its
-    /// converted form trips an Error of its format's check (the rule's code is the error); its
-    /// package is left out (a collar: the file).
+    /// converted form trips an Error of its format's check (the rule's code is the error); what
+    /// the task makes is left out (`processing::dropped_unit`).
     ModelConversionFailed,
     /// A model has a vertex more than 5000 units from the origin, which lags the game for the
     /// whole matchday; its folder is left out (a `Common/` model: the file), whatever

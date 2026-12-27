@@ -197,13 +197,16 @@ pub(super) fn patch_team(
 /// Whether `player`'s star rating is written as 0, so that the pre-match screen, where members
 /// look at a kit, features a teammate who shows it: his body is hidden (`fpc_on`), neither his
 /// folder nor a shared folder he links is among `shows_kit`, the model folders showing the kit,
-/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`).
+/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`). A
+/// player with a `.copy` link keeps his: he wears the face of the player he copies, who can be
+/// the game's own or another export's, so whether it shows the kit is not known.
 fn loses_star_rating(player: &RowPlayer, shows_kit: &BTreeSet<ScopePath>) -> bool {
     let kept = player
         .settings
         .as_ref()
         .is_some_and(|settings| settings.star_rating_kept);
     player.fpc == Some(FpcDirective::On)
+        && player.base_copy.is_none()
         && !kept
         && !iter::once(&player.path)
             .chain(&player.linked)
@@ -451,13 +454,16 @@ mod tests {
     /// The star rating of an `fpc_on` player with no model and a rating of 7.
     #[test]
     fn a_player_showing_no_kit_gets_star_0_where_the_version_stores_one() {
-        for (version, refused, star) in [
-            (PesVersion::Pes21, false, Some(Some(0))),
-            (PesVersion::Pes18, false, Some(None)),
-            (PesVersion::Pes21, true, None),
+        for (version, refused, base_copy, star) in [
+            (PesVersion::Pes21, false, None, Some(Some(0))),
+            (PesVersion::Pes18, false, None, Some(None)),
+            (PesVersion::Pes21, true, None, None),
+            // The player he copies may show it.
+            (PesVersion::Pes21, false, Some(7511), Some(Some(7))),
         ] {
             let mut player = row_player(71405, refused);
             player.fpc = Some(FpcDirective::On);
+            player.base_copy = base_copy;
             let settings = player.settings.as_mut().expect("row_player gives him some");
             settings.appearance.presentation.star = Some(7);
             // An ID of his own keeps the entry of a refused file.
@@ -471,7 +477,7 @@ mod tests {
                     .as_ref()
                     .map(|look| look.presentation.star),
                 star,
-                "{version:?}, refused: {refused}"
+                "{version:?}, refused: {refused}, copies: {base_copy:?}"
             );
         }
     }

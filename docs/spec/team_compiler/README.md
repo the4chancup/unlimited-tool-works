@@ -928,7 +928,9 @@ TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.
            WHEN each export is compiled
            THEN the first reports skl_merge_conflict and the second merge_material_conflict, and
                 each folder's boots are left out of the CPK, its blank face and its textures
-                still packed
+                still packed; GIVEN instead a folder with no texture of its own, whose boots
+                fail to merge, THEN its blank face is still packed and the run does not count
+                the folder as skipped
 TC-MOD-10  GIVEN slot 05 holding torso.fmdl, legs.fmdl.common and Common/legs.fmdl
            WHEN the export is compiled for PES 21
            THEN fmdl_fcl_hair_fallback is reported for torso.fmdl and the linked legs.fmdl,
@@ -1131,7 +1133,9 @@ TC-MOD-41  GIVEN slot 05 holding ingame_face.toml, shirt.model and socks.model w
            transforms
            WHEN each export is compiled for PES 17
            THEN the first reports merge_material_conflict and the second skl_merge_conflict,
-                and neither CPK holds common/character0/model/character/boots/k0625/
+                and neither CPK holds common/character0/model/character/boots/k0625/; GIVEN
+                instead a slot 05 with those boots, a glove_l.model and no texture of its own,
+                THEN its gloves are packed and the run does not count the folder as skipped
 TC-MOD-42  GIVEN slot 05 holding a face model, face_diff.bin and face_diff.xml; and another export
            whose slot 05 holds a face model and a face_diff.bin shorter than its header gives
            WHEN each export is checked, then compiled

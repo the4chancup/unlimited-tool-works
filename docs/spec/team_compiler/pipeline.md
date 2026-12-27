@@ -846,8 +846,9 @@ independent parallel task (Red: `export_move.py`):
    model bytes), so a source stands for its package.
 
    The writer commits a player folder's tasks as one group:
-   - it holds the folder's face/boots/gloves batches until the folder's textures batch arrives,
-     then commits the packages that succeeded and the textures;
+   - when the folder has two tasks or more, it holds their batches until the last one arrives
+     (the textures, when the folder has some), then commits the packages that succeeded and the
+     textures;
    - if the textures fail (`folder_pack_failed`), none of the folder's packages commit, since
      each would point at a texture the CPK lacks;
    - if every package failed, the textures stay out;
@@ -2108,7 +2109,7 @@ not a serial scheduling requirement.
   spec](../pes_savefile/operations.md)), on every version:
   - each compiled player's `[appearance]` (his `settings.toml` and `ingame_face.toml` resolved
     to concrete values, `name = true` and the FPC markers included), but a star rating of 0 for
-    a player with `fpc_on` whose kit does not show (`plans/aesthetics_export/settings_toml.md`
+    a player with `fpc_on` and no `.copy` link whose kit does not show (`plans/aesthetics_export/settings_toml.md`
     "From 0.1.0, a pre-match screen that shows the kit");
   - his resolved boots and gloves IDs: the authored stock ID, else the marker's or the
     coverage's default, or the auto-assigned ID of a package that was actually packed;
@@ -2287,10 +2288,11 @@ pub(crate) struct BuildTask {
     pub(crate) team_id: u16,                 // 999 for a refs export
     pub(crate) kind: TaskKind,
     pub(crate) charge: usize,                // source bytes it reads; see "Memory budget"
-    pub(crate) group: Option<TaskGroup>,     // its model folder's group, when it has textures
+    pub(crate) group: Option<TaskGroup>,     // its model folder's tasks, when they are two or more
 }
 pub(crate) struct TaskGroup {
-    pub(crate) tasks: Range<usize>,          // the folder's packages, then its textures task
+    pub(crate) tasks: Range<usize>,          // the folder's packages, then its textures if any
+    pub(crate) ends_with_textures: bool,     // whether it has some
     pub(crate) charge: usize,                // the members' charges, one shared permit
 }
 pub(crate) enum TaskKind {
@@ -2317,7 +2319,7 @@ pub(crate) type Finding = (Code, Vec<(&'static str, String)>); // a succeeding t
 pub(crate) struct TaskBatch {
     pub(crate) index: usize,                 // its manifest position: the writer's order
     pub(crate) entries: Vec<Entry>,          // empty when the task failed
-    pub(crate) group: Option<Range<usize>>,  // decided with its group's textures batch
+    pub(crate) group: Option<TaskGroup>,     // decided with its group's last batch
     pub(crate) uniparam: Option<Entry>,      // a kit's config, applied only if committed
     pub(crate) uni_color: Option<(u16, KitColorEntry)>, // a kit's UniColor.bin entry
     pub(crate) messages: Vec<Message>,
@@ -2336,7 +2338,7 @@ textures go: the team's per-player Common subfolder, or a shared output's own fo
 output is placed by `processing/materialize.rs`, the one output-mode seam (`EntryTarget`: game
 paths, or test mode's per-export folders), and written through `output/sink.rs`'s
 `OutputSink` (one CPK, or a folder of loose files) by the writer's `CpkOutput`, which commits
-in manifest order and decides a model folder's group once its textures batch is in.
+in manifest order and decides a model folder's group once its last batch is in.
 
 **Admission.** One coordinator thread acquires each task's permit in manifest order and only
 then hands the task to the pool; the writer, on its own thread, commits batches in manifest
@@ -2346,9 +2348,8 @@ for always holds its permit and the run cannot stall on canonical order ("Admiss
 remain progress-safe", `core/parallelism.md`).
 
 A model folder's group (`TaskGroup`) is admitted as one, its members' charges acquired together
-as one permit they share: the writer holds the folder's packages until its textures batch
-arrives, so packages holding permits of their own could leave the textures task waiting for
-memory only they free.
+as one permit they share: the writer holds the folder's batches until the last one arrives, so
+tasks holding permits of their own could leave a later one waiting for memory only they free.
 
 A `.7z` export's tasks read the buffer its check kept when the keep rule admitted it
 (`spec/libs/pipeline.md` "What a solid `.7z` is charged"), else the archive opened once more
@@ -2797,7 +2798,7 @@ phase that owns them):
 - **Task-batch commit protocol.** The required guarantee is fixed: incremental CPK writing must
   never expose entries from a failed atomic task. Resolved: the writer commits each batch whole,
   in manifest order from a reorder buffer, a failed task's batch holding no entry, and holds a
-  model folder's packages until its textures batch arrives, deciding the group as one
+  model folder's batches until the last one arrives, deciding the group as one
   (`output/writer.rs` `CpkOutput`; "Admission" above).
 - **Cancellation and fatal-output cleanup.** Partial CPKs must be discarded and the previous
   CPKs, published or installed, must remain untouched on failure or cancellation, as required by

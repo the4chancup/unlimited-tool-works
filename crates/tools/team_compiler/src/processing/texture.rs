@@ -5,7 +5,7 @@
 //!
 //! A texture's signature and size, a portrait's included, are checked by the deep pass before
 //! planning. What conversion itself finds (`texture_codec_unsupported`) the task fails with,
-//! and what a failure drops is the task's unit: a folder.
+//! and `processing::dropped_unit` says what that leaves out.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -615,11 +615,8 @@ pub(super) fn convert_levels(
                 error => conversion_failure(name, error),
             })?;
         drop(charges);
-        // Not a faded texture's: its DXT5 says nothing of the same picture unfaded.
-        if alpha.is_empty() {
-            keep_made_size(ctx, format, name, bytes, &converted);
-        }
-        // As `convert`'s: the converter hands out the cache's own buffer.
+        // No size is kept of it (`MadeSizes`). The copy is as below: the converter hands out
+        // the cache's own buffer.
         return Ok(converted.to_vec());
     }
     // A decode may happen inside the converter, so one is charged before the call. Only the
@@ -1474,22 +1471,28 @@ mod tests {
     fn a_converted_picture_s_size_is_the_texture_s_made_of_it_on_both_engines() {
         let picture =
             |alpha| dds_convert::encode_png(&[200, 30, 40, alpha].repeat(64), 8, 8).unwrap();
-        let level = picture(255);
-        let level_file = LevelFile {
+        let levels = [255, 128].map(picture);
+        let [opaque, transparent] = levels.each_ref().map(|level| LevelFile {
             levels: 1..=1,
-            bytes: &level,
+            bytes: level,
             format: SourceFormat::Png,
             name: "skin_mip1.png",
-        };
-        let hand_made = std::slice::from_ref(&level_file);
+        });
         // An 8x8 chain is 7 blocks, of 8 bytes each in a DXT1 and of 16 in a DXT5.
         for version in [PesVersion::Pes17, PesVersion::Pes21] {
             for (name, alpha, level_files, expected, known) in [
                 ("skin.png", 255, &[][..], 56, true),
                 ("skin.png", 128, &[], 112, true),
-                ("skin.png", 255, hand_made, 56, true),
-                // A normal map's DXT5 says nothing of a colour texture with the same content,
-                // nor does a faded texture's.
+                // A texture given levels says nothing of the same picture without them, nor a
+                // faded texture of it unfaded, nor a normal map's DXT5 of a colour texture.
+                ("skin.png", 255, std::slice::from_ref(&opaque), 112, false),
+                (
+                    "skin.png",
+                    255,
+                    std::slice::from_ref(&transparent),
+                    112,
+                    false,
+                ),
                 ("skin_nrm.png", 255, &[], 112, false),
                 ("skin_mips_alpha255-0.png", 255, &[], 112, false),
             ] {
