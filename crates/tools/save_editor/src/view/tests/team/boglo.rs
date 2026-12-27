@@ -4,9 +4,13 @@ use super::*;
 /// a player row selected, the aesthetics lock off: the view, the window
 /// and the open dialog's nodes.
 fn open_boglo(test: &str) -> (SaveView, Headless, Vec<accesskit::Node>) {
-    let path = fixture(PesVersion::Pes21, test);
+    open_boglo_on(&fixture(PesVersion::Pes21, test))
+}
+
+/// `open_boglo` on the save at `path`.
+fn open_boglo_on(path: &Path) -> (SaveView, Headless, Vec<accesskit::Node>) {
     let mut view = SaveView::new();
-    view.open(&path);
+    view.open(path);
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     let nodes = open_team_menu(&mut window, &mut view);
     click(
@@ -49,6 +53,18 @@ fn group_radio<'a>(nodes: &'a [accesskit::Node], title: &str, label: &str) -> &'
             y(a).partial_cmp(&y(b)).expect("ordered bounds")
         })
         .unwrap_or_else(|| panic!("no {label:?} radio in the {title:?} group"))
+}
+
+/// The `title` group's option `label` picked and its `Unchanged` not, or the
+/// other way round when `picked` is `false`.
+fn assert_picked(nodes: &[accesskit::Node], title: &str, label: &str, picked: bool, when: &str) {
+    for (radio, on) in [(label, picked), ("Unchanged", !picked)] {
+        assert_eq!(
+            group_radio(nodes, title, radio).toggled() == Some(accesskit::Toggled::True),
+            on,
+            "{when}: {radio:?} in {title:?}"
+        );
+    }
 }
 
 fn boglo_fields(nodes: &[accesskit::Node]) -> BogloFields<'_> {
@@ -463,7 +479,7 @@ fn set_numbers_every_filled_slot_from_the_start_and_closes() {
     assert!(view.boglo.is_none(), "Set closes the dialog");
 }
 
-/// The boots and gloves IDs of the player on team 701's roster `slot`.
+/// The boots and gloves IDs of the `slot`-th of team 701's players.
 fn worn(view: &SaveView, slot: usize) -> [u32; 2] {
     let look = player_entry(view, rostered(view, 701)[slot].1).appearance;
     [look.boots_id, look.gloves_id]
@@ -481,22 +497,28 @@ type BogloBox = fn(BogloFields<'_>) -> &accesskit::Node;
 /// The boots and gloves IDs Set writes on a player, `None` as it was.
 type Written = [Option<u32>; 2];
 
-/// The boxes a member types in, each with what Set writes on the first two
-/// players with 60 in it.
-const TYPED_BOXES: [(&str, BogloBox, [Written; 2]); 3] = [
+/// The group a box stands in and the option it stands beside.
+type BoxOption = [&'static str; 2];
+
+/// The boxes a member types in, each with its option and with what Set
+/// writes on the first two players with 60 in it.
+const TYPED_BOXES: [(&str, BogloBox, BoxOption, [Written; 2]); 3] = [
     (
         "start",
         |fields| fields.start,
+        ["Boot IDs", "Set values starting from:"],
         [[Some(60), None], [Some(61), None]],
     ),
     (
         "boots",
         |fields| fields.boots,
+        ["Boot IDs", "Set all to the same ID:"],
         [[Some(60), None], [Some(60), None]],
     ),
     (
         "gloves",
         |fields| fields.gloves,
+        ["Glove IDs", "Set all to the same ID:"],
         [[None, Some(60)], [None, Some(60)]],
     ),
 ];
@@ -506,10 +528,12 @@ const TYPED_BOXES: [(&str, BogloBox, [Written; 2]); 3] = [
 // SE-GUI-23
 #[test]
 fn an_id_changed_in_a_box_picks_its_option() {
-    for (name, field, written) in TYPED_BOXES {
+    for (name, field, [title, option], written) in TYPED_BOXES {
         let (mut view, mut window, nodes) = open_boglo(&format!("boglo_typed_{name}"));
         let before = [worn(&view, 0), worn(&view, 1)];
-        type_into(&mut window, &mut view, field(boglo_fields(&nodes)), "60");
+        assert_picked(&nodes, title, option, false, "premise: opened");
+        let nodes = type_into(&mut window, &mut view, field(boglo_fields(&nodes)), "60");
+        assert_picked(&nodes, title, option, true, "typed");
         click_set(&mut window, &mut view);
         for (slot, ids) in written.iter().enumerate() {
             let expected = [0, 1].map(|id| ids[id].unwrap_or(before[slot][id]));
@@ -523,6 +547,8 @@ fn an_id_changed_in_a_box_picks_its_option() {
         let [boots, _] = worn(&view, 0);
         let gloves = boglo_fields(&nodes).gloves;
         let value: u32 = gloves.value().expect("its ID").parse().expect("a number");
+        let [title, option] = ["Glove IDs", "Set all to the same ID:"];
+        assert_picked(&nodes, title, option, false, "premise: opened");
         if by_wheel {
             notch(&mut window, &mut view, centre(gloves), true);
         } else {
@@ -532,6 +558,8 @@ fn an_id_changed_in_a_box_picks_its_option() {
                 |ui| show(ui, &mut view, &|| Vec::new()),
             );
         }
+        let nodes = draw(&mut window, &mut view);
+        assert_picked(&nodes, title, option, true, "stepped");
         click_set(&mut window, &mut view);
         assert_eq!(
             worn(&view, 0),
@@ -542,11 +570,31 @@ fn an_id_changed_in_a_box_picks_its_option() {
 }
 
 // A box that only took the keyboard and gave it up picks nothing: Set
-// leaves every ID as it was.
+// leaves every ID as it was. One player's IDs differ from those the boxes
+// show, which the rest of the team wears: an option picked would write over
+// his.
 #[test]
 fn a_box_focused_and_left_picks_no_option() {
-    for (name, field, _) in TYPED_BOXES {
-        let (mut view, mut window, nodes) = open_boglo(&format!("boglo_left_{name}"));
+    for (name, field, _, _) in TYPED_BOXES {
+        let path = fixture(PesVersion::Pes21, &format!("boglo_left_{name}"));
+        let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+        let second = file.team(701).unwrap().roster[1].player_id;
+        let look = &mut file.player_mut(second).unwrap().appearance;
+        (look.boots_id, look.gloves_id) = (41, 42);
+        file.save(&path).unwrap();
+        let (mut view, mut window, nodes) = open_boglo_on(&path);
+        assert_eq!(worn(&view, 1), [41, 42], "premise: the second player's IDs");
+        let [start, boots, gloves] = boglo_prefill(&nodes);
+        assert!(
+            start != "41" && boots != "41" && gloves != "42",
+            "premise: the boxes show {start}, {boots} and {gloves}, not his"
+        );
+        let team = |view: &SaveView| -> Vec<[u32; 2]> {
+            (0..rostered(view, 701).len())
+                .map(|slot| worn(view, slot))
+                .collect()
+        };
+        let before = team(&view);
         click(&mut window, field(boglo_fields(&nodes)), &mut view);
         assert!(
             window.ctx.memory(|memory| memory.focused()).is_some(),
@@ -558,6 +606,7 @@ fn a_box_focused_and_left_picks_no_option() {
         );
         click_set(&mut window, &mut view);
         assert!(view.boglo.is_none(), "premise: Set ran");
+        assert_eq!(team(&view), before, "{name}: every player's IDs");
         let session = view.session.as_ref().expect("an open save");
         assert!(!session.can_undo(), "{name}: nothing written");
     }

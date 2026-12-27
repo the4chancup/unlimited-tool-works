@@ -29,14 +29,15 @@ pub(crate) enum Change {
         /// The entry after.
         after: Box<TeamEntry>,
     },
-    /// A move's trade of records between player ids, for the session's
-    /// `Origins`: each `(id, the id whose record it took)`. The trade is
+    /// A trade of records between player ids, for the session's `Origins`:
+    /// each `(id, the id whose record it took)`. A move makes one, and so
+    /// does what takes a move back, a put-back or an import. The trade is
     /// kept rather than the map's entries before and after, so an undo
     /// past a save, which made the moved order the file's, still names
     /// whose record of the written file each id holds. An entry holds at
-    /// most one: the move's players' changes and this one, sealed.
+    /// most one: the players' changes and this one, sealed.
     Move {
-        /// The ids the move wrote, each with the id whose record it took.
+        /// The ids that traded, each with the id whose record it took.
         took: Vec<(u32, u32)>,
     },
 }

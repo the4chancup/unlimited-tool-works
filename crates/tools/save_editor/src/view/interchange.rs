@@ -895,7 +895,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             )) = &interchange.staged
             {
                 // The file applied is a kept input since the pick, named
-                // with its target beside the field lines `edit_entries`
+                // with its target beside the field lines `import_entries`
                 // records.
                 if let Some(picked) = &interchange.picked
                     && picked.read.is_ok()
@@ -909,7 +909,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ),
                     );
                 }
-                session.edit_entries(import.players.clone(), vec![import.team.clone()]);
+                session.import_entries(import.players.clone(), vec![import.team.clone()]);
                 interchange.applied = Some((session.revision(), import.team.id));
             }
         }
