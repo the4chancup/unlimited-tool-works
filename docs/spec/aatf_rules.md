@@ -565,7 +565,7 @@ schema.
 ```rhai
 const RULESET = #{
     schema: 1,
-    name: "Autumn 26",
+    name: "4cc Autumn 26",
 
     stats: #{
         rating: ["dribbling", "goalkeeping", "finishing", "low_pass", "lofted_pass", "heading",

@@ -1111,6 +1111,40 @@ mod tests {
     }
 
     #[test]
+    fn a_chunked_frame_is_measured_against_its_mip_and_not_its_record() {
+        // One 128-byte mip whose record says `recorded` bytes and whose one
+        // chunk holds `held`.
+        let ftex = |recorded: u32, held: u16| {
+            let mut ftex = BC1[..64].to_vec();
+            ftex[16] = 1; // one mip level
+            ftex.extend_from_slice(&80u32.to_le_bytes()); // frame offset
+            ftex.extend_from_slice(&recorded.to_le_bytes());
+            ftex.extend_from_slice(&(8 + u32::from(held)).to_le_bytes());
+            ftex.extend_from_slice(&[0u8, 0]); // mip index, ftexs number
+            ftex.extend_from_slice(&1u16.to_le_bytes()); // chunk count
+            ftex.extend_from_slice(&held.to_le_bytes()); // stored
+            ftex.extend_from_slice(&held.to_le_bytes()); // uncompressed
+            ftex.extend_from_slice(&8u32.to_le_bytes()); // after the record
+            ftex.extend_from_slice(&vec![0xEEu8; usize::from(held)]);
+            ftex
+        };
+        // Some real files' records say more than their frames hold: short of
+        // the mip by the slack, one is padded.
+        assert_eq!(
+            ftex_to_dds(&ftex(128, 64)).unwrap()[128..],
+            [[0xEEu8; 64], [0; 64]].concat()
+        );
+        // One byte less is refused, although it is within the slack of what
+        // its record says.
+        assert!(matches!(
+            ftex_to_dds(&ftex(100, 63)),
+            Err(FtexError::UnsupportedVariant(
+                "a mip's frame is shorter than its size"
+            ))
+        ));
+    }
+
+    #[test]
     fn a_record_short_of_its_mip_by_up_to_the_slack_is_padded() {
         // The first record declares its mip's 128 bytes. Short by the
         // 64-byte slack it still converts — the frame's last 64 bytes are

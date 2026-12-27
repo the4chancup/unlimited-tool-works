@@ -4274,7 +4274,9 @@ and no phase closes with one outstanding.
       at the branch names it
     - [x] **N1panicfix** 2026-12-27, Neon's round ahead of it: 5 of 7 concerns accepted, `N2panicfix` follows the fixes
       (`.tmp/lead/rulings_n1panicfix.md`); fixed in `n1panicfix`
-    - [ ] **N2panicfix** Neon's next round, over the fixes of `N1panicfix`
+    - [x] **N2panicfix** 2026-12-27, Neon's next round, over the fixes of `N1panicfix`: 3 of 3 concerns accepted, a test and two lines of the
+      changelog, so its loop ends (`.tmp/lead/rulings_n2panicfix.md`). Fixed by the lead, four wrong versions red
+      (`.tmp/lead/n2panicfix_perturb.log`)
     - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, with `pesfallback`'s change to the mesh split, after the
       queued ones (`.tmp/lead/astra_queue.md`); briefed anew 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1panicfix.md`)
 - [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
@@ -11678,9 +11680,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **s2parfix** 2026-12-26 (merge `72404582f`), what it asked for: Upgrade read again, whole, each export that its row had already
             ruled out, only to refuse it, and now leaves those out of its run. Five tests made stronger; eight wrong versions red. Seen in the
             built window on copies of real exports (`.tmp/lead/s2parlook/`)
-          - [ ] **S3parallelrun** [after s2parfix] the free round over that change (Tier 1), in the `LOWSWE` queue
-            (`4cc-studio-temp/review_r16/.tmp/S3parallelrun.md`; don't move it)
-          - [ ] **A2parallelrun** [after S3parallelrun] the second round of Astra's loop, owed by the round rule
+          - [x] **S3parallelrun** 2026-12-27, the free round over that change (Tier 1): five accepted, one of them on what a real run does (a save
+            mended after the exports were read is not read again), so a fourth round follows; fixed in `n1upgrader`
+            (`.tmp/lead/lowswe_rulings/S3parallelrun_duck_rulings.md`)
+          - [ ] **S4parallelrun** [after n1upgrader] the free round over those fixes (Tier 1)
+          - [ ] **A2parallelrun** [after S4parallelrun] the second round of Astra's loop, owed by the round rule
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -12056,16 +12060,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed
-    - [~] **compwindow** the Compiler's window and the grid
-    - [~] **compchecks** the Compiler's checks, messages and command line
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh2`, `sh4` and `sh5`, 16 accepted
+      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2` and `N1sh4`, in one brief
+    - [~] **compwindow** the Compiler's window and the grid. Ruled: `cw4`, four accepted
+    - [~] **compchecks** the Compiler's checks, messages and command line. Ruled: `cc1` to `cc4` and `cc6`
+      - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4`
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
-    - [~] **upgrader** the Export upgrader's window, messages and command line
-    - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
-    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
+    - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up4`
+      - [ ] **N2up3** [after n1upgrader] the next round over the fixes of `N1up3`
+    - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
+      `se2`, `se3` and `se6`
+      - [ ] **N2se6** [after n1editor] the next round over the fixes of `N1se6`
+    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq2`, five accepted
+      - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq2`
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
-      helpers have had their paid round, ahead of the rest (`A1vtl12f`)
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, and `ru3`, whose fixes wait for Phase 20 (`ru3fixes`)
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
     - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
@@ -12092,8 +12102,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), tests
     - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
-      `N1lookfixes` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns about
-      (`N1up2-3`)
+      `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
+      about (`N1up2-3`), a second click on Upgrade that turns finished rows red (`N1up1-1`), and every export read again at each letter typed in
+      the Save field (`N1up1-7`)
+    - [ ] **n1checks** [after n1models] the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
+      path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
+      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and texts
+    - [ ] **n1compwindow** [after n1pack] the Compiler's window: an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
+      the Checking colours kept through a compile started during the check (`N1cw4-4`), and what the area's other rounds ask for
+    - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
+      Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
@@ -12746,6 +12764,9 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - Set aside on 2026-10-24 (the maintainer: not in 0.0.1, after Release 0.1.0;
   `plans/core/development_plan.md` "Phase 20"): 20.6a2a, in flight then, is reviewed and
   landed, and the steps below wait until after 0.1.0.
+- [ ] 20.6fix **ru3fixes** what `N1ru3` asks for (`.tmp/lead/rulings_n1ru3.md`, eight accepted), before the next form: Save writes over a file that a
+  text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
+  library's words, two tests. `N2ru3`, the next round, follows
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
   `docs/prototypes/tools/ruleset_editor.js`), as slices:
   - 20.6a the window's frame and the plain forms, as subslices:

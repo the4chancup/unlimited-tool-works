@@ -193,11 +193,12 @@
   target. PES 2019's own picker never offers him and shows a keeper target as OFF. A keeper
   already set as the target now shows as Unassigned.
 - **Compiler and Export upgrader**: a damaged `.ftex` texture whose size does not match the data it
-  holds now fails with an error on that file, where it could close the program or write a cut or
-  padded texture.
+  holds now gives an error on that file, where it could close the program or write a cut or padded
+  texture. The Export upgrader reads only the kits' textures, so for any other the error comes when
+  you compile.
 - **Compiler and Export upgrader**: a damaged `.fmdl` model with a face count far larger than its
-  file holds no longer closes the program. The Compiler now gives an error on that file, and the
-  Export upgrader copies it as it is.
+  file holds no longer closes the program. The Export upgrader keeps the model, and the Compiler
+  gives an error on it.
 - **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
   because it was written under a name the game doesn't load for referees. It now shows, with the
   picture of the export's own `ref_marker.dds`.

@@ -603,8 +603,8 @@ A `Boots/` or `Gloves/` folder's `face.xml` is ignored on PES 15-17 as on Fox
 (`xml_ignored_shared`): its output is one model or a `glove.xml`, which no face xml drives.
 
 Texture existence is checked **deep**, not shallow: `pes_model` parses the `.model` files and knows
-which MTL material each mesh actually binds, so a missing texture on a mesh-used material is a hard
-error, while a miss on a material no mesh uses can never break the model and is only reported as
+which MTL material each mesh actually binds, so a missing texture on a mesh-used material is a
+warning, while a miss on a material no mesh uses can never break the model and is only reported as
 info. Red only reads the MTL and cannot tell used materials from unused ones, so it has to report
 every miss as a warning.
 
