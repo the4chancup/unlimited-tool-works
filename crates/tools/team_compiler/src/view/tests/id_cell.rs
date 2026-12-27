@@ -231,7 +231,7 @@ fn an_id_entered_during_a_run_is_checked_after_it_its_row_alone_drawn_as_checked
 }
 
 // The compile lets go of the check that the entry had just started.
-// TC-GUI-05, TC-GUI-07
+// TC-GUI-07
 #[test]
 fn an_id_entered_just_before_a_compile_keeps_its_row_drawn_as_checked() {
     let temp = sandbox("view_id_cell_before_run");

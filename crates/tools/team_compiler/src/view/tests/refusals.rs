@@ -121,7 +121,7 @@ fn a_refused_click_is_a_line_in_the_log_and_a_notice_and_the_log_stays_collapsed
 }
 
 // The grid shows what the compile did, and nothing but the notice shows that no game came.
-// TC-GUI-37, TC-GUI-51
+// TC-GUI-37
 #[test]
 fn a_game_that_does_not_start_at_a_compile_s_end_takes_the_place_of_the_compile_s_notice() {
     let temp = crate::testing::scratch("view_refusals_run_end");

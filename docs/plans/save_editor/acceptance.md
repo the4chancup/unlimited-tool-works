@@ -827,7 +827,8 @@ SE-GUI-16  GIVEN the save open on a team
                 save on team 701 (/3/) and team 714's file with a 200-letter team name THEN
                 the lib's refusal is drawn under the choices Stats, Aesthetics and Gameplan,
                 in the error colour, Apply disabled, until Stats is unticked; GIVEN the
-                exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML
+                exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML; GIVEN a
+                file that holds one section alone THEN that section is the only choice offered
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line
@@ -885,7 +886,9 @@ SE-GUI-18  GIVEN an aesthetics patch of the save's version
                 untouched, its sentence (`<path>: the patch is for PES 2021, the save is PES
                 2017`) in the error colour; GIVEN the patch also naming team 999 (/zz/), which
                 the save lacks, THEN `Team 999 /zz/ is not in this save: its players are
-                skipped.` stands in the warning colour above the rest's preview; GIVEN a file
+                skipped.` stands in the warning colour above the rest's preview; GIVEN a team of the
+                save with none of the players that the patch names for it THEN the summary leaves the
+                team out, and each of those players has his line; GIVEN a file
                 that cannot be read, or is not TOML, THEN its path and the reader's or the
                 parser's error are drawn, no Apply, the save untouched; WHEN a row's item is
                 clicked THEN that row's player is selected (71405's row: 71405, not 71403)
@@ -912,7 +915,9 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
                 `appearance.motion.goal_celebration_2: 183 is outside 0 to 162` with Write
                 disabled; GIVEN him with that value valid and a lip size stored 15, past -7
                 to 7, the other way round, the in-game face dialog showing
-                `face.lip_size: 8 is outside -7 to 7`; GIVEN a write that fails THEN the
+                `face.lip_size: 8 is outside -7 to 7`; GIVEN no folder chosen, or one that is not
+                there, THEN Write is disabled, its tooltip `Choose a folder first` or `This folder
+                does not exist`; GIVEN a write that fails THEN the
                 dialog stays open with the reason and no notice is shown; WHEN another folder
                 is then chosen THEN the reason goes
 SE-GUI-34  manual  GIVEN a PES 19 player whose record has a non-default in-game face (long red

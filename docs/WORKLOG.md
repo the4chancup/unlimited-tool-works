@@ -12064,8 +12064,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh5`, 27 accepted
-      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3` and `N1sh4`, in one brief
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
+      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
@@ -12106,7 +12106,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       settings in the CPK of the game's tables (`N1cp6-1`), a cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports
       folder said to be missing (`N1cc6-4`), tests and texts. An Opus sidekick's, in two passes, brief `.tmp/lead/brief_n1pack.md`; the crate's
       tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1pack`)
-      - [ ] **S1n1pack** its SWE-2 round (Tier 1: what a compile writes in the save), in three parts, queued 2026-12-27
+      - [ ] **S1n1pack** its SWE-2 round (Tier 1: what a compile writes in the save), in three parts, queued 2026-12-27; parts a and b are ruled,
+        and the fixes wait for part c
     - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
       its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
       drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
@@ -12128,7 +12129,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
       on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), a long notice shown
       twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is
-      typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), tests
+      typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), a value changed by
+      the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests
     - [ ] **n1upgrader** the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
       `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
@@ -12153,17 +12155,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
       corrected teams list that the open window never read (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
-      (`N1cw2-1`), and what the area's other rounds asked for. An Opus sidekick's (`sk/n1compwindow`), landed first time. Added by the lead: a
+      (`N1cw2-1`), and what the area's other rounds asked for. An Opus sidekick's (merge `9cb74dc84`), landed first time. Added by the lead: a
       row given its ID just before a run stays drawn as being checked. The tests and clippy of the five crates pass
       (`.tmp/lead/n1compwindow_verify.log`), and the lead's two wrong versions fail (`.tmp/lead/perturb_n1cw.log`)
-      - [ ] **S1n1compwindow** its SWE-2 round, tier 2
+      - [ ] **S1n1compwindow** its SWE-2 round, tier 2, in seven parts, queued 2026-12-27
       - [ ] **n1cwlook** a look at the built window: a refused click's notice, a long name in its label, Sizes through a check; then a card with
         the notice for the maintainer
     - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
       cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
       (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
       (`.tmp/lead/rulesets_green2.log`)
-      - [ ] **S1n1rulesets** its SWE-2 round, tier 2
+      - [ ] **S1n1rulesets** its SWE-2 round, tier 2, queued 2026-12-27. The lead's seven wrong versions of the new tests fail
+        (`.tmp/lead/perturb_rulesets2.log`)
     - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
       Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
       changes the save behind it (`N1sq1-1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); and the list of

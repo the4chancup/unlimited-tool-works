@@ -511,7 +511,7 @@ fn an_upper_case_extension_reads_as_a_team_toml() {
 
 // The section choices offer only what the file holds: an aesthetics-only
 // file offers Aesthetics alone, a stats-only one Stats alone.
-// SE-GUI-17
+// SE-GUI-16
 #[test]
 fn the_section_choices_offer_only_the_sections_the_file_holds() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_held_sections", THREE);
