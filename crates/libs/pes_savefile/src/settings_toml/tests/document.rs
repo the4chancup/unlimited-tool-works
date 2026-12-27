@@ -356,7 +356,14 @@ fn the_eyebrow_thickness_stops_at_2_and_the_density_at_3() {
 
 #[test]
 fn parse_reports_the_first_error_with_its_key() {
-    let cases: [(&str, SettingsError); 16] = [
+    let cases: [(&str, SettingsError); 17] = [
+        (
+            "appearance = 5",
+            SettingsError::WrongType {
+                key: "appearance".to_string(),
+                expected: "a table",
+            },
+        ),
         (
             "appearance.beard = 1",
             SettingsError::UnknownKey {
