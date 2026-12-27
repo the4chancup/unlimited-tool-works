@@ -10402,6 +10402,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                      - [ ] **ckneon5** the gates over what is merged after `8829d6dd1`: `patchread`, `seextras2` and the fixes of `S1n1upgrader`, once the last two are in
                       - [x] **ckneon4** 2026-12-27, the gates over what was merged from `f1c3355c0` to `8829d6dd1`: `a3mipsfix`, `keptonce` and `n1lists`, with the
                         fixes of `S1n1rulesets` and `S1n1uptexts`. Passed here and on the VPS (`.tmp/process/pipeline_20261227e.log`). Their mutants run
                         after those of `ckneon2`
@@ -13148,6 +13149,7 @@ points there.
       Parts `b` and `c` are merged, 69 of them (`f2c1af708`): 52 by a test, the others by taking out code that did nothing, or by a reason
       why no test can see them. The crate's tests and clippy pass on both together (`.tmp/lead/seextras2bc_checks.log`).
       Then the crate is recorded (`tend mutants_diff --checked save_editor`)
+      - [ ] **S1seextras2** [after part `a`] one SWE-2 round over the three parts' tests and the lines they took out of the code
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
