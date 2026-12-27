@@ -897,6 +897,85 @@ fn a_file_no_step_takes_alone_makes_the_read_hold_unmigrated_content() {
     assert!(read.any_unmigrated);
 }
 
+#[test]
+fn the_first_four_team_colors_that_read_are_written_and_each_one_past_them_is_a_leftover() {
+    // Per Note: its team colour entries, the colors written, then each entry reported.
+    let leftover = |line: &str| {
+        let context = vec![("line".to_owned(), line.to_owned())];
+        ("leftover_dropped".to_owned(), context)
+    };
+    let unreadable = |line: &str| {
+        let context = vec![
+            ("reason".to_owned(), "colors_unreadable".to_owned()),
+            ("line".to_owned(), line.to_owned()),
+        ];
+        ("unmigrated_content".to_owned(), context)
+    };
+    for (test, entries, written, reported) in [
+        (
+            "team_colors_six",
+            &[
+                "- 1st: 048 146 082",
+                "- 2nd: blue",
+                "- 3rd: 221 000 000",
+                "- 4th: 000 000 000",
+                "- 5th: #0070DD",
+                "- 6th: #FFF468",
+            ][..],
+            "048 146 082\n221 000 000\n000 000 000\n#0070DD\n",
+            vec![unreadable("- 2nd: blue"), leftover("- 6th: #FFF468")],
+        ),
+        (
+            "team_colors_four",
+            &[
+                "- 1st: 048 146 082",
+                "- 2nd: 221 000 000",
+                "- 3rd: 000 000 000",
+                "- 4th: #0070DD",
+            ],
+            "048 146 082\n221 000 000\n000 000 000\n#0070DD\n",
+            vec![],
+        ),
+        (
+            // The fourth holds two colors, and so does the fifth, reported once.
+            "team_colors_pairs",
+            &[
+                "- 1st: 048 146 082",
+                "- 2nd: 221 000 000",
+                "- 3rd: 000 000 000",
+                "- 4th: #0070DD - #FFF468",
+                "- 5th: 255 255 255 - #FFF468",
+                "- 6th: blue",
+            ],
+            "048 146 082\n221 000 000\n000 000 000\n#0070DD\n",
+            vec![
+                leftover("- 4th: #0070DD - #FFF468"),
+                leftover("- 5th: 255 255 255 - #FFF468"),
+                unreadable("- 6th: blue"),
+            ],
+        ),
+    ] {
+        let note = format!(
+            "Team: /co/\r\nTeam Colours:\r\n{}\r\n",
+            entries.join("\r\n")
+        );
+        let read = read_loose(test, &[("co Note.txt", note.as_bytes())]);
+        let found: Vec<_> = read
+            .root
+            .iter()
+            .map(|message| (message.code.code.to_string(), message.context.clone()))
+            .collect();
+        assert_eq!(found, reported, "{test}");
+        let [(name, colors)] = read.root_files.as_slice() else {
+            panic!("{test}: colors.txt alone")
+        };
+        assert_eq!(*name, "colors.txt", "{test}");
+        assert_eq!(std::str::from_utf8(colors), Ok(written), "{test}");
+        let compiled = aesthetics_export::read_colors_txt(colors, aesthetics_export::TEAM_COLORS);
+        assert!(compiled.refused.is_empty(), "{test}: {compiled:?}");
+    }
+}
+
 /// What the read of `export` says the run will report on its output, and what the run does
 /// report, each as a member is shown it. Without a `save`, a team's export is read loose.
 fn output_findings(export: &Path, save: Option<&Path>, output: &Path) -> [Vec<Message>; 2] {

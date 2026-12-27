@@ -457,8 +457,8 @@ pub(crate) fn kit_folders(
                 }
             }
         }
-        // Each slot an entry gives and no config does is a placeholder kit,
-        // kept with a Warning on the Note.
+        // Each slot an entry gives and no config does still gets its kit
+        // folder, with a Warning on the Note.
         for slot in &entry_slots {
             if !decided.contains_key(slot) {
                 failures
@@ -636,10 +636,6 @@ pub(crate) fn kit_folders(
                 continue;
             };
             let stem = format!("kit_{field}");
-            if named == *slot && vtree::fold_name(&format!("kit{rest}")) == vtree::fold_name(&stem)
-            {
-                continue;
-            }
             if own
                 .get(slot)
                 .is_some_and(|stems| stems.contains(&vtree::fold_name(&stem)))
