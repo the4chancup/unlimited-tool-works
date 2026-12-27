@@ -23605,3 +23605,12 @@ supported, as PES 2017 was.
 Why: the help's What's new chapter shows the whole file, so a section kept aside in it would tell 0.0.3's members of windows that they
 cannot open. 0.0.2 went out before the Save editor's check on PES 2019, and no release has promised PES 2021 yet, so both are news.
 Plan: `plans/core/development_plan.md` "Release 0.0.3" edited.
+
+## 2026-12-27 — team_compiler — a member's `face.xml` chooses and pairs the `.model` files on PES 18 to 21 too
+Decision: on PES 18 to 21 the Compiler will read a member's `face.xml` for the folder's `.model` files, where it ignored it: which models
+are compiled, the `.mtl` of each, the models of `Common/` it names, and the part of the body where a model's name says another one.
+Why: the Autumn 26 exports were compiled for PES 2019 for the first time. Half of their player folders hold a `face.xml`, whose `.mtl` files are
+seldom named after the models. The search by name took the wrong ones, and 206 folders were left out, against 103 on PES 2017. These are
+the exports that 1.0.0 is tested on. The gap was known from the referees' exports, where it counted as a low priority.
+Not chosen: the Export upgrader renaming the `.mtl` files after the models, which would turn one file that serves several models into copies.
+Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A member's `face.xml` on PES 18 to 21"; worklog `cupxml`.
