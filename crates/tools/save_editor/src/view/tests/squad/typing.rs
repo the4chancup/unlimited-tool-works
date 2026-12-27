@@ -290,6 +290,8 @@ fn a_column_takes_what_its_control_takes() {
         ));
     }
     for (heading, taken, refused, read) in cases {
+        let (_, first) = taken[0];
+        assert_ne!(read(&view), first, "premise: {heading} is not {first}");
         let mut type_in = |text: &str| {
             pick(&mut window, &mut view, "P72205", heading);
             type_text(&mut window, &mut view, text);

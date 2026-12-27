@@ -1810,7 +1810,7 @@ fn a_column_that_ends_at_the_frozen_ones_is_not_drawn() {
 }
 
 // The frozen cells and the groups' names are the same nodes too: a row's `#`,
-// name and Pos once a row above it left the view, and a group's name once the
+// name and Pos once a row above it left the view, and a group's name once a
 // group before it did.
 #[test]
 fn the_frozen_cells_and_the_groups_names_keep_their_nodes_through_a_scroll() {
