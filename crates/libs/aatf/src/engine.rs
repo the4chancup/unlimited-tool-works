@@ -122,6 +122,9 @@ pub(crate) fn engine() -> Engine {
                 .attack_defence_levels
                 .map_or(Dynamic::UNIT, Dynamic::from)
         })
+        .register_get("auto_lineup", |t: &mut TeamView| {
+            t.tactics.auto_lineup.map_or(Dynamic::UNIT, Dynamic::from)
+        })
         .register_fn(
             "fielded_positions",
             |t: &mut TeamView, p: PlayerView, preset: i64| -> Result<Array, Box<EvalAltResult>> {
@@ -485,11 +488,13 @@ mod tests {
         assert_eq!(auto.offside_trap, Some(false));
         assert_eq!(auto.preset_change, Some(false));
         assert_eq!(auto.attack_defence_levels, Some(false));
+        assert_eq!(team_mut(&mut file).tactics.auto_lineup, Some(false));
         assert_eq!(eval_i64(&engine, &mut scope, "team.auto_substitution"), 0);
         for script in [
             "team.auto_offside_trap",
             "team.auto_preset_change",
             "team.auto_attack_defence_levels",
+            "team.auto_lineup",
         ] {
             assert!(
                 !engine
@@ -503,6 +508,7 @@ mod tests {
         auto.offside_trap = Some(true);
         auto.preset_change = Some(true);
         auto.attack_defence_levels = Some(true);
+        team_mut(&mut file).tactics.auto_lineup = Some(true);
         let team = TeamView::new(&file, 701).expect("the team views");
         scope.push("team", team);
         assert_eq!(eval_i64(&engine, &mut scope, "team.auto_substitution"), 2);
@@ -510,6 +516,7 @@ mod tests {
             "team.auto_offside_trap",
             "team.auto_preset_change",
             "team.auto_attack_defence_levels",
+            "team.auto_lineup",
         ] {
             assert!(
                 engine
@@ -520,21 +527,23 @@ mod tests {
         }
     }
 
-    /// An auto value the version lacks is `()`: attack/defence levels
-    /// before PES 17.
+    /// An auto value the version lacks is `()`: attack/defence levels and
+    /// the lineup before PES 17.
     #[test]
     fn auto_values_are_unit_where_the_version_lacks_them() {
         let (engine, mut scope, mut file) = with_team(PesVersion::Pes15);
         let auto = &team_mut(&mut file).tactics.auto;
         assert_eq!(auto.attack_defence_levels, None);
         assert_eq!(auto.substitution, Some(0));
-        assert!(
-            engine
-                .eval_with_scope::<Dynamic>(&mut scope, "team.auto_attack_defence_levels")
-                .expect("auto_attack_defence_levels")
-                .is_unit(),
-            "attack/defence levels are () on PES 15"
-        );
+        for script in ["team.auto_attack_defence_levels", "team.auto_lineup"] {
+            assert!(
+                engine
+                    .eval_with_scope::<Dynamic>(&mut scope, script)
+                    .expect(script)
+                    .is_unit(),
+                "{script} is () on PES 15"
+            );
+        }
         assert_eq!(eval_i64(&engine, &mut scope, "team.auto_substitution"), 0);
     }
 

@@ -660,7 +660,7 @@ const TTC7 = {
   ],
   team_settings: [
     tset("Support settings", { auto_substitution: false, auto_offside_trap: false,
-      auto_preset_change: false, auto_attack_defence_levels: false }),
+      auto_preset_change: false, auto_attack_defence_levels: false, auto_lineup: false }),
   ],
   suggestions: ["cards", "com", "a_positions", "weak_foot", "injury_resistance", "choices"],
   custom_checks: `// What the schema cannot carry: a squad has four silvers, and only three may start. The starting
@@ -883,7 +883,7 @@ function special(label, when, then, severity) {
 function tset(label, fields) {
   return Object.assign({ label, versions: [], man_marking: null, auto_substitution: null,
     auto_offside_trap: null, auto_preset_change: null, auto_attack_defence_levels: null,
-    forbidden_shapes: [] }, fields);
+    auto_lineup: null, forbidden_shapes: [] }, fields);
 }
 function blank() {
   return {
@@ -1091,7 +1091,8 @@ function rulesetData(r) {
       [["label", "req"], ["severity", "opt"], ["when"], ["then"]], { when: condData, then: effectsData })),
     team_settings: r.team_settings.map(t => struct(t, [["label", "req"], ["versions"],
       ["man_marking", "opt"], ["auto_substitution", "opt"], ["auto_offside_trap", "opt"],
-      ["auto_preset_change", "opt"], ["auto_attack_defence_levels", "opt"], ["forbidden_shapes"]])),
+      ["auto_preset_change", "opt"], ["auto_attack_defence_levels", "opt"], ["auto_lineup", "opt"],
+      ["forbidden_shapes"]])),
     suggestions: r.suggestions,
     logo: r.logo || null,
   };
@@ -1451,7 +1452,7 @@ function summary(r) {
     L.push("", "## Team settings");
     const SETTING = { man_marking: "man marking", auto_substitution: "automatic substitution",
       auto_offside_trap: "automatic offside trap", auto_preset_change: "automatic preset change",
-      auto_attack_defence_levels: "automatic attack/defence levels" };
+      auto_attack_defence_levels: "automatic attack/defence levels", auto_lineup: "automatic lineup" };
     r.team_settings.forEach(t => {
       const parts = Object.keys(SETTING).filter(k => t[k] != null).map(k => `${SETTING[k]} ${t[k] ? "on" : "off"}`);
       if (t.forbidden_shapes.length) parts.push("no " + t.forbidden_shapes.map(s => s.join("-")).join(" or ") + " formations");
@@ -1795,13 +1796,13 @@ const VIEWS = {
       row(weak("PES"), VERSIONS.map(v => checkbox(String(v), t.versions.includes(v), on => t.versions = on ? t.versions.concat([v]).sort() : t.versions.filter(x => x !== v)))),
       tri(t, "man_marking", "Man marking set up"), tri(t, "auto_substitution", "Automatic substitution"),
       tri(t, "auto_offside_trap", "Automatic offside trap"), tri(t, "auto_preset_change", "Automatic preset change"),
-      tri(t, "auto_attack_defence_levels", "Automatic attack/defence levels"),
+      tri(t, "auto_attack_defence_levels", "Automatic attack/defence levels"), tri(t, "auto_lineup", "Automatic lineup"),
       row(weak("Banned formation shapes:"), t.forbidden_shapes.map((s, j) => h("span", { class: "chip mono" }, s.join("-"), button("✕", () => { t.forbidden_shapes.splice(j, 1); structural(); }, { frame0: true }))),
         text("", v => t._shape = v, { width: 60, placeholder: "3-4-3", mono: true }),
         button("Add", () => { const s = (t._shape || "").split("-").map(Number); if (s.length === 3 && s.every(n => n >= 0)) { t.forbidden_shapes.push(s); delete t._shape; structural(); } })))));
     d.append(settings);
     d.append(row(button("+ Add team settings", () => { R.team_settings.push({ label: "Team settings " + (R.team_settings.length + 1), versions: [], man_marking: null,
-      auto_substitution: null, auto_offside_trap: null, auto_preset_change: null, auto_attack_defence_levels: null, forbidden_shapes: [] }); structural(); })));
+      auto_substitution: null, auto_offside_trap: null, auto_preset_change: null, auto_attack_defence_levels: null, auto_lineup: null, forbidden_shapes: [] }); structural(); })));
     return d;
   },
   specials() {

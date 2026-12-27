@@ -23634,3 +23634,11 @@ them. In 43, no mesh with the missing material can be seen: members hide the hea
 these meshes spans 0.54 mm, and the smallest real one with a missing material 10 mm.
 Not chosen: dropping those meshes, since a model often holds nothing else; and a Warning for them, because nothing is lost.
 Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A material that no `.mtl` defines, on a mesh nobody can see"; worklog `cupmats1`.
+
+## 2026-12-27 — aatf — Tag Team Cup 7 also wants Auto Lineup Select off
+Decision: a ruleset's `team_settings` gains `auto_lineup`, and Tag Team Cup 7's wants it off.
+Why: the cup's page asks for every option "under support settings" to be off but Switch Preset Tactics. The game keeps Auto Lineup Select
+in that menu, and the ruleset passed a team that had it on, as 45 of the 798 different PES 2017 teams read from real saves do. "Unedited" is read
+as off, since that is the choice which leaves the lineup to the manager.
+Not chosen: the same check for VTL12 Friendlies, whose page takes only the stat rules of its league's page.
+Plan: `aatf_rules.md` "Coverage of the Tag Team Cup 7 rules"; `spec/aatf_rules.md` "The ruleset schema".

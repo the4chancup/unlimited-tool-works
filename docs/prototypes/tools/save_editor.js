@@ -9026,7 +9026,7 @@ function violationSentence(rule, kv, sev) {
     : " (" + (list("rated_a").length ? prefix + and(list("rated_a"), "and") : "no position rated A") + ")";
   const SETTING_WORDS = { man_marking: "man marking", auto_substitution: "automatic substitutions",
     auto_offside_trap: "the automatic offside trap", auto_preset_change: "automatic preset changes",
-    auto_attack_defence_levels: "automatic attack and defence levels" };
+    auto_attack_defence_levels: "automatic attack and defence levels", auto_lineup: "Auto Lineup Select" };
   switch (rule) {
     case "RegisteredNotA": return "the registered position is not rated A" + ratedA();
     case "FieldedNotA": return "fielded at " + v("position") + " in preset " + v("preset") + " without an A rating" + ratedA();

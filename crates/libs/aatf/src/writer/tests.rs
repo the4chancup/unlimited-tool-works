@@ -739,6 +739,7 @@ fn every_field_ruleset() -> Ruleset {
             auto_offside_trap: Some(false),
             auto_preset_change: Some(true),
             auto_attack_defence_levels: Some(false),
+            auto_lineup: Some(true),
             forbidden_shapes: vec![[3, 4, 3]],
         }],
         suggestions: vec![

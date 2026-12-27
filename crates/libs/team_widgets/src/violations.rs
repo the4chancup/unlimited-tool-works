@@ -10,6 +10,7 @@ use pes_version::PesVersion;
 
 use crate::names::{append_name, fill_plain};
 use crate::pitch::FORMATIONS;
+use crate::tactics::AUTO_LINEUP_LABEL;
 
 /// The failing glyph (`✖`, U+2716): the suite's symbols font holds it.
 /// The icon font's subset does not.
@@ -976,6 +977,7 @@ fn setting_words(setting: &str) -> &str {
         "auto_offside_trap" => "the automatic offside trap",
         "auto_preset_change" => "automatic preset changes",
         "auto_attack_defence_levels" => "automatic attack and defence levels",
+        "auto_lineup" => AUTO_LINEUP_LABEL,
         other => other,
     }
 }
@@ -2620,6 +2622,11 @@ mod tests {
                 "auto_attack_defence_levels",
                 false,
                 "team setting No man marking: automatic attack and defence levels should be off",
+            ),
+            (
+                "auto_lineup",
+                false,
+                "team setting No man marking: Auto Lineup Select should be off",
             ),
             (
                 "new_flag",

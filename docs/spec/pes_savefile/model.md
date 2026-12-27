@@ -750,11 +750,14 @@ The tables cover most of the record. On 15 and 16 no bit they leave out is set i
   choices. On "By Ability" the game picks the lineup again at once.
 - No PES 19 to 21 save read holds another value there. On 17 and 18 the byte is 2 in 288 records and
   3 in 25.
-- The field is that bit alone, as the preset switch is.
+- The 4cc wiki's page on the PES 2017 save gives two more choices, which the game offers before a match
+  only: 3 for "No Preference" and 4 for "By Form".
+- The field is that bit alone, as the preset switch is. So a 3 reads as on, and a 4, which no save
+  read holds, would read as off.
 
 On 17 to 21 the uncovered bits that real saves set are these:
 
-- Bit 0 of byte 530 on 17 and 18, in the 25 records above; its meaning is not known.
+- Bit 0 of byte 530 on 17 and 18, in the 25 records above ("No Preference").
 - Bytes 516 to 523 on 19 to 21 are lineup slots 32 to 39 of the wiki's 40-byte lineup at 0x1E4
   (the tables cover slots 0 to 31 as the starting eleven and the bench). On PES 20, 218 of 220
   records hold exactly 32 to 39 there.

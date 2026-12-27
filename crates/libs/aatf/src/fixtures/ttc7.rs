@@ -17,7 +17,7 @@
 use super::*;
 use crate::ruleset::{Universal, WeightRule};
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
-use pes_savefile::model::tactics::TeamAutoFlags;
+use pes_savefile::model::tactics::TeamTactics;
 
 /// The Tag Team Cup 7 data block.
 const TTC7: &str = include_str!("../../rulesets/ttc7.rhai");
@@ -54,9 +54,9 @@ fn rules() -> Rules {
     Rules::from_data_block(TTC7).expect("Tag Team Cup 7 loads")
 }
 
-/// The legal team's records. Every player gets his tier written, a sample
-/// gold too: the sample is a PES 2015 team, and the stats that game lacks
-/// are 0 on PES 2017.
+/// The legal team's records. Every player gets his tier written, even one
+/// whom the sample already rates like it: the sample is a PES 2015 team,
+/// and the stats that game lacks are 0 on PES 2017.
 fn legal_records() -> Records {
     let mut records = Records::sample_on(PesVersion::Pes17);
     let rules = rules();
@@ -435,26 +435,30 @@ fn each_tier_over_175_cm_is_held_to_its_cards() {
 }
 
 /// The eight trick cards cost nothing together, on a regular at his limit:
-/// twelve skill cards, over the ten the 4cc's own cup allows. The four
-/// tricks which that cup has free and this one has not cost a card each.
+/// twelve skill cards, over the ten the 4cc's own cup allows. No other card
+/// is free, whatever the player's tier.
 #[test]
-fn the_eight_trick_cards_are_free_and_no_other_trick_is() {
+fn the_eight_trick_cards_are_free_and_no_other_card_is() {
     let rules = rules();
-    let mut at_limit = legal_team();
-    hold(player_mut(&mut at_limit, 12), 4, 0);
-    let team = edited(&at_limit, 12, |p| p.cards.extend(TRICK_CARDS.map(card)));
+    let legal = legal_team();
+    let team = edited(&legal, 12, |p| {
+        hold(p, 4, 0);
+        p.cards.extend(TRICK_CARDS.map(card));
+    });
     assert_eq!(problems(&rules, &team), vec![]);
-    for name in [
-        "double_touch",
-        "crossover_turn",
-        "step_on_skill",
-        "no_look_pass",
+    for (slot, tier) in [
+        (2, "gold"),
+        (5, "silver"),
+        (0, "goalkeeper"),
+        (12, "regular"),
     ] {
-        assert_eq!(
-            problems(&rules, &edited(&at_limit, 12, |p| p.cards.push(card(name)))),
-            vec![over_the_cards(12, 5, 4)],
-            "{name}"
-        );
+        let free: BTreeSet<Card> = rules
+            .card_limits(&reading(&rules, &legal), player(&legal, slot), tier)
+            .expect("limits")
+            .free_cards
+            .into_iter()
+            .collect();
+        assert_eq!(free, BTreeSet::from(TRICK_CARDS.map(card)), "{tier}");
     }
 }
 
@@ -591,7 +595,9 @@ fn each_tier_at_175_cm_is_held_to_one_card_more() {
     );
 }
 
-/// The bonus is optional, 77 being legal as well as 83. Past 83 a stat is
+/// The bonus is optional, 77 being legal as well as 83, and it is on every
+/// stat or on none: with a single one at 83, the others are under theirs,
+/// but for the two prowess ones. Past 83 a stat is
 /// over it, a prowess included. A silver at 175 cm and a regular at 180 get
 /// none. A gold at 175 gets none either, which only the suggestions can
 /// show: he is at the game's highest already.
@@ -606,6 +612,19 @@ fn only_non_medals_at_175_cm_or_below_have_higher_stats() {
         assert_eq!(p.height, 175);
     }
     assert_eq!(problems(&rules, &team), vec![], "at 77");
+    let one_at_83 = edited(&team, 3, |p| {
+        p.abilities[usize::from(stat("dribbling").0)] = Some(83);
+    });
+    assert_eq!(
+        problems(&rules, &one_at_83),
+        stats_off(
+            3,
+            77,
+            83,
+            &["dribbling", "attacking_prowess", "defensive_prowess"]
+        ),
+        "one at 83"
+    );
     let mut expected = vec![];
     for slot in [3, 11] {
         let p = player_mut(&mut team, slot);
@@ -677,19 +696,26 @@ fn a_194_moved_to_185_breaks_both_quotas() {
     );
 }
 
-/// 176 cm, 186 cm, and an outfielder at the goalkeepers' 189 cm. Out of the
-/// lowest bracket a regular's weak foot is at most 2/2 again, so it is
-/// lowered too.
+/// On both sides of each bracket, and an outfielder at the goalkeepers' 189
+/// cm. Out of the lowest bracket a regular's weak foot is at most 2/2 again,
+/// so it is lowered too.
 #[test]
 fn a_height_between_the_brackets_is_refused() {
     let rules = rules();
     let legal = legal_team();
     let manlets = [(4, 175), (11, 175), (15, 175), (20, 175), (22, 175)];
+    let mids = [(12, 180), (13, 180), (18, 180), (21, 180)];
     let talls = [(0, 185), (2, 185), (5, 185), (9, 185), (10, 185)];
-    for (slot, height, fits, bracket, left) in [
-        (3, 176, (0, 175), "manlet", manlets),
-        (16, 186, (185, 185), "tall", talls),
-        (16, 189, (185, 185), "tall", talls),
+    let giants = [(1, 194), (6, 194), (14, 194), (17, 194), (19, 194)];
+    for (slot, height, fits, bracket, quota_of, left) in [
+        (3, 176, (0, 175), "manlet", 6, &manlets[..]),
+        (7, 179, (180, 180), "mid", 5, &mids),
+        (7, 181, (180, 180), "mid", 5, &mids),
+        (16, 184, (185, 185), "tall", 6, &talls),
+        (16, 186, (185, 185), "tall", 6, &talls),
+        (16, 189, (185, 185), "tall", 6, &talls),
+        (8, 193, (194, 194), "giant", 6, &giants),
+        (8, 195, (194, 194), "giant", 6, &giants),
     ] {
         let team = edited(&legal, slot, |p| {
             p.height = height;
@@ -699,7 +725,7 @@ fn a_height_between_the_brackets_is_refused() {
             problems(&rules, &team),
             vec![
                 error(Some(slot), no_bracket(height, &[fits], true)),
-                quota("red", bracket, 5, 6, &left),
+                quota("red", bracket, quota_of - 1, quota_of, left),
             ],
             "{height} cm"
         );
@@ -790,9 +816,9 @@ fn a_medal_cannot_be_a_goalkeeper() {
 }
 
 /// The fourth silver starts for a regular of his position: as he is, at 175
-/// cm with the silver there in his 185, and with a low Attacking Prowess.
-/// Three silvers starting and one not, with both golds starting, is the
-/// legal team.
+/// cm with the silver there in his 185, with a low Attacking Prowess, and
+/// fielded at his extra A position. Three silvers starting and one not, with
+/// both golds starting, is the legal team.
 #[test]
 fn a_fourth_silver_in_the_starting_eleven_is_refused() {
     let rules = rules();
@@ -800,6 +826,11 @@ fn a_fourth_silver_in_the_starting_eleven_is_refused() {
     assert_eq!(player(&team, 16).position, player(&team, 12).position);
     substitute(&mut team, 12, 16);
     let prowess = usize::from(stat("attacking_prowess").0);
+    let mut at_his_extra_a = edited(&team, 16, |p| rated_a_at(p, "CMF", &["DMF"]));
+    let index = eleven_index(&team, 16);
+    let place = &mut at_his_extra_a.tactics.presets[0].formations[0].players[index];
+    assert_eq!(place.position, position("CMF").0);
+    place.position = position("DMF").0;
     for (case, team) in [
         ("as he is", team.clone()),
         ("at 175 cm", at_heights(&team, &[(16, 175), (20, 185)])),
@@ -807,6 +838,7 @@ fn a_fourth_silver_in_the_starting_eleven_is_refused() {
             "with a low prowess",
             edited(&team, 16, |p| p.abilities[prowess] = Some(55)),
         ),
+        ("at his extra A position", at_his_extra_a),
     ] {
         assert_eq!(
             problems(&rules, &team),
@@ -849,43 +881,25 @@ fn a_starter_is_fielded_only_at_his_a_positions_in_preset_1() {
 
 // ---- The team's settings and the universal rules
 
+/// Turns one of a team's automatic settings on.
+type TurnOn = fn(&mut TeamTactics);
+
 #[test]
 fn each_support_setting_must_be_off() {
     let rules = rules();
     let legal = legal_team();
-    let off = &legal.tactics.auto;
-    for (setting, auto) in [
-        (
-            "auto_substitution",
-            TeamAutoFlags {
-                substitution: Some(1),
-                ..off.clone()
-            },
-        ),
-        (
-            "auto_offside_trap",
-            TeamAutoFlags {
-                offside_trap: Some(true),
-                ..off.clone()
-            },
-        ),
-        (
-            "auto_preset_change",
-            TeamAutoFlags {
-                preset_change: Some(true),
-                ..off.clone()
-            },
-        ),
-        (
-            "auto_attack_defence_levels",
-            TeamAutoFlags {
-                attack_defence_levels: Some(true),
-                ..off.clone()
-            },
-        ),
-    ] {
+    let settings: [(&str, TurnOn); 5] = [
+        ("auto_substitution", |t| t.auto.substitution = Some(1)),
+        ("auto_offside_trap", |t| t.auto.offside_trap = Some(true)),
+        ("auto_preset_change", |t| t.auto.preset_change = Some(true)),
+        ("auto_attack_defence_levels", |t| {
+            t.auto.attack_defence_levels = Some(true);
+        }),
+        ("auto_lineup", |t| t.auto_lineup = Some(true)),
+    ];
+    for (setting, turn_on) in settings {
         let mut team = legal.clone();
-        team.tactics.auto = auto;
+        turn_on(&mut team.tactics);
         assert_eq!(
             problems(&rules, &team),
             vec![error(

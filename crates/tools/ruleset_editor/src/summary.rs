@@ -323,6 +323,7 @@ fn team_setting_lines(ruleset: &Ruleset) -> Vec<String> {
                 settings.auto_attack_defence_levels,
                 "automatic attack/defence levels",
             ),
+            (settings.auto_lineup, "automatic lineup"),
         ] {
             if let Some(on) = value {
                 parts.push(format!("{name} {}", if on { "on" } else { "off" }));

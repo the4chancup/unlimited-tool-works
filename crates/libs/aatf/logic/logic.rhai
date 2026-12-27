@@ -1185,6 +1185,10 @@ fn team_checks(team, system, read, failed) {
                 entry.label, "auto_attack_defence_levels", entry.auto_attack_defence_levels,
             ));
         }
+        if "auto_lineup" in entry && team.auto_lineup != ()
+            && team.auto_lineup != entry.auto_lineup {
+            found.push(team_setting(entry.label, "auto_lineup", entry.auto_lineup));
+        }
         let shapes = list(entry, "forbidden_shapes");
         if shapes.len() > 0 {
             for formation in team.formation_shapes() {

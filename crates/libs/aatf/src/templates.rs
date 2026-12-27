@@ -1,5 +1,5 @@
-//! The embedded rulesets: every cup's current ones, the latest two of the
-//! 4cc, VGL and VTL, Autumn 26 first, then the invitationals', newest
+//! The embedded rulesets: the latest two of the 4cc, of VGL and of VTL, in
+//! that order, then those of the invitational cups, each group newest
 //! first. The Ruleset editor's start page offers them as templates; the
 //! Save editor's ruleset dropdown lists them (`builtin_descriptions`) and
 //! loads the one picked (`builtin`).
@@ -17,7 +17,7 @@ pub struct Template {
     /// The template's ruleset.
     pub ruleset: Ruleset,
     /// Its CUSTOM CHECKS section as the embedded file carries it, `None`
-    /// when it has none (the VTL ones and TTC7 alone carry checks).
+    /// when it has none (only the VTL ones and TTC7's hold any).
     pub custom_checks: Option<String>,
 }
 

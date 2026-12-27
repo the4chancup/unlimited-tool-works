@@ -623,11 +623,15 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special, with the A position in one of its own, for outfielders alone |
 | Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too |
 | In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
-| Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, and attack and defence levels off |
+| Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, attack and defence levels, and Auto Lineup Select off |
+| Playing styles count toward no card limit | nothing to check: a playing style is no card |
 
 The page's "switch preset tactic" is not the automatic change of preset, which the ruleset wants off. It is the
 tactics menu's option offering all three presets instead of one, and a save holds it from PES 2019 on alone
 (`spec/aatf_rules.md` "VGL26"), so nothing checks it.
+
+Auto Lineup Select stands in the game's Support Settings menu beside the others, and its "Unedited" is read as off. 4ccEditor
+doesn't read it. On "By Ability" the game picks the lineup in the manager's place.
 
 A height below 155 cm is refused too, as the page gives 155 to 174 cm as the lower heights a player may have. An age
 from 15 to 50 and a weight within the official editor's limits are checked as in Autumn 26, though the page names neither.

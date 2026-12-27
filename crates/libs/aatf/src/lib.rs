@@ -40,8 +40,8 @@
 //! shape: [defenders, midfielders, forwards] }`); `man_marking` (whether
 //! any preset has a man-marking assignment set), `auto_substitution`
 //! (the stored setting, 0 off), `auto_offside_trap`,
-//! `auto_preset_change`, `auto_attack_defence_levels` (the flag), each
-//! auto value `()` on a version without it.
+//! `auto_preset_change`, `auto_attack_defence_levels`, `auto_lineup` (the
+//! flag), each auto value `()` on a version without it.
 
 /// The one engine every script runs on: packages, accessors, limits.
 mod engine;

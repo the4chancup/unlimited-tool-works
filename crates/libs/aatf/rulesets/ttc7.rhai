@@ -79,7 +79,7 @@ const RULESET = #{
 
     team_settings: [
         #{ label: "Support settings", auto_substitution: false, auto_offside_trap: false,
-           auto_preset_change: false, auto_attack_defence_levels: false },
+           auto_preset_change: false, auto_attack_defence_levels: false, auto_lineup: false },
     ],
 
     suggestions: ["cards", "com", "a_positions", "weak_foot", "injury_resistance", "choices"],

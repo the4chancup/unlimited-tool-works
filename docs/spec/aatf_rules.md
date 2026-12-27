@@ -401,6 +401,8 @@ pub struct TeamSettings {
     pub auto_offside_trap: Option<bool>,
     pub auto_preset_change: Option<bool>,
     pub auto_attack_defence_levels: Option<bool>,
+    /// Auto Lineup Select: any setting but Unedited (PES 17 to 21).
+    pub auto_lineup: Option<bool>,
     /// Banned formation shapes, as defender, midfielder and forward counts (`[3, 4, 3]`), in
     /// every formation the game can field from any preset. Defenders are CB, LB and RB;
     /// midfielders DMF, CMF, LMF, RMF and AMF; forwards LWF, RWF, SS and CF.
@@ -1096,7 +1098,7 @@ The script API, which `libs/aatf`'s crate doc lists too:
 | `team.formation_shapes()` | one map per formation the game can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
 | `team.man_marking` | whether any of the three presets has a man-marking assignment set |
 | `team.auto_substitution` | the stored setting (0 off); `()` on a version without it |
-| `team.auto_offside_trap`, `.auto_preset_change`, `.auto_attack_defence_levels` | the flag; `()` on a version without it (attack/defence levels before PES 17) |
+| `team.auto_offside_trap`, `.auto_preset_change`, `.auto_attack_defence_levels`, `.auto_lineup` | the flag; `()` on a version without it (the last two before PES 17) |
 
 `MAX_OPERATIONS` is set from the measured cost of the heaviest embedded ruleset on a full team,
 with at least a tenfold margin (10 million against about 790,000 measured for DBC7 on the sample

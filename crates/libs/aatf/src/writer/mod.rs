@@ -476,6 +476,7 @@ fn team_settings_fields(settings: &TeamSettings) -> Vec<String> {
         auto_offside_trap,
         auto_preset_change,
         auto_attack_defence_levels,
+        auto_lineup,
         forbidden_shapes,
     } = settings;
     let mut fields = vec![field("label", string_literal(label))];
@@ -488,6 +489,7 @@ fn team_settings_fields(settings: &TeamSettings) -> Vec<String> {
         ("auto_offside_trap", auto_offside_trap),
         ("auto_preset_change", auto_preset_change),
         ("auto_attack_defence_levels", auto_attack_defence_levels),
+        ("auto_lineup", auto_lineup),
     ] {
         push_some(&mut fields, key, setting, ToString::to_string);
     }
