@@ -23499,3 +23499,11 @@ the exports folder missing, the grid is left with no row. The teams list's file 
 Why: the log starts collapsed when the grid is long, so a refused click seemed to do nothing. The rows of a missing folder kept their buttons, which acted in a folder that the settings no longer named. A check refused for the teams list
 sends the member to that file, and correcting it changed nothing on screen.
 Plan: `plans/team_compiler/gui.md` "GUI: the live-validating team grid", "Row actions", "Live validation"; TC-GUI-05, -08, -47.
+
+## 2026-12-27 — Export upgrader — A typed save path counts at Enter, a second click skips what is written, a crash says so
+Decision: a path typed in the Save field is read once Enter is pressed or the field is left, and until then Upgrade is off and its tooltip says to press
+Enter. The save's file is watched, and a change to it reads the exports again. Upgrade's click first looks for every export's upgraded folder, so the exports
+that an earlier run wrote say that it exists and stay out. A run that crashes ends with an error notice and `Stopped after`, never with `Upgraded N exports`.
+Why: reading at each letter tried paths that were not finished and turned every row red. A row says when the save lacks its team, and a member who then added the team
+to that save saw no change. A second click showed the exports of a finished run as `Not written`.
+Plan: `plans/export_upgrader.md` "GUI" (Save, The run), EU-GUI-24, EU-GUI-25, EU-GUI-26.

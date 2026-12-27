@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1gameplan`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1gameplan`,
+  `n1upgrader`, `n1uptexts`).
 - The checkpoint over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -12076,7 +12077,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
-      - [ ] **N2up3** [after n1upgrader] the next round over the fixes of `N1up3`
+      - [ ] **N2up3** [after n1upgrader and n1uptexts] the next round over the fixes of `N1up3`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
       - [ ] **N2se4** [after n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
@@ -12135,11 +12136,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is
       typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), a value changed by
       the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests
-    - [ ] **n1upgrader** the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
-      before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
-      `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
-      about (`N1up2-3`), a second click on Upgrade that turns finished rows red (`N1up1-1`), and every export read again at each letter typed in
-      the Save field (`N1up1-7`)
+    - [~] **n1upgrader** the Export upgrader's window: a second click on Upgrade that turns finished rows red (`N1up1-1`), every export read
+      again at each letter typed in the Save field (`N1up1-7`), a save changed outside that is not read again (`S3parallelrun`), a crash that
+      ends in a green notice (`N1sh2-2`), a finding on one player shown on the label or on others (`N1up4-4`, `N1up3-6`), one function in place of two
+      for the read with a save (`N1eachflags`), and tests (`N1saveargs`, `N1refusedrow`). An Opus sidekick's, brief `.tmp/lead/brief_n1upgrader.md`;
+      the plan and the draft are done
+      - [ ] **S1n1upgrader** [after n1upgrader] its SWE-2 round (Tier 1), run as one with `S4parallelrun`
+      - [ ] **n1uplook** [after n1upgrader] a look at the built window: a path being typed, the run's count of exports, a second click; then a card for
+        the maintainer
+    - [~] **n1uptexts** the upgrade itself and its messages: a Note with five team colours, whose fifth the Compiler warns about (`N1up2-3`), a check
+      that decodes a whole model to find nothing to do (`N1up2-8`), messages that name an option the window does not have or send the member after
+      a file that is there (`N1up5`), code that decides nothing (`N1up3-10`, `N1up4-8`), tests (`N1up3-11`, `N1lookfixes-3`). An Opus sidekick's,
+      brief `.tmp/lead/brief_n1uptexts.md`
+      - [ ] **S1n1uptexts** [after n1uptexts] its SWE-2 round (Tier 1)
     - [ ] **n1lists** the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
       similar players selected out of sight and edited (`N1se7-10`), a click on a pitch position that does nothing on the Squad screen
       (`N1se8-1`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
