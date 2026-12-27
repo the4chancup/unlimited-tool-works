@@ -502,8 +502,8 @@ fn a_linked_player_without_boots_gets_the_plain_pair_on_the_pre_fox_versions() {
 }
 
 /// A failure anywhere in pass 1 leaves the whole save untouched: a
-/// name past the version's field, a motion the version lacks, a stored
-/// value past the field's width.
+/// name past the version's field, a shirt name past its own, a motion the
+/// version lacks, a stored value past the field's width.
 #[test]
 fn a_broken_patch_is_refused_whole() {
     // A name longer than PES 21's 61-byte field on the second team's
@@ -527,6 +527,27 @@ fn a_broken_patch_is_refused_whole() {
     }
     assert_eq!(save.players(), &before[..]);
     assert_eq!(save.teams(), &teams[..]);
+
+    // A shirt name one past PES 16's 16 bytes, which the name's 46 would take.
+    let (mut save, _) = open(PesVersion::Pes16);
+    let before = save.players().to_vec();
+    let shirt = PatchPlayer {
+        shirt_name: Some("S".repeat(17)),
+        ..bare()
+    };
+    let patch = patch_at(
+        PesVersion::Pes16,
+        vec![team(701, BTreeMap::from([(5, shirt)]))],
+    );
+    let err = patch.apply(&mut save).expect_err("refused");
+    match &err {
+        PatchError::Settings(SettingsError::TextTooLong { key, max }) => {
+            assert_eq!(key, "teams[0].players.05.shirt_name");
+            assert_eq!(*max, 16);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(save.players(), &before[..]);
 
     // `dribbling` on a PES 18 save: the version has no such field. A
     // hand-built patch can carry one, where the text form refuses it.

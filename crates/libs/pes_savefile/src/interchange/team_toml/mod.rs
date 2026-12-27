@@ -474,6 +474,14 @@ pub enum TeamTomlError {
         /// The allowed labels, quoted.
         allowed: String,
     },
+    /// A label given twice in one list.
+    #[error("{key}: {label:?} is listed twice")]
+    DuplicateLabel {
+        /// The dotted key path.
+        key: String,
+        /// The label.
+        label: String,
+    },
     /// The document claims the target's version (`pes_version` absent or
     /// equal to it) and the target does not store the field. A foreign
     /// document's keys go by [`TeamToml::apply`]'s rules instead.

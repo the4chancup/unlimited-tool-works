@@ -290,25 +290,29 @@ fn the_presentation_table_carries_the_keys_the_patched_version_holds() {
 /// A hand-built patch can hold a stored value no key's range expresses;
 /// `to_toml` refuses it rather than writing a file `parse` would not
 /// read back. `free_kick` stored 20 would emit `free_kick = 21`, one
-/// past its 1 to 20.
+/// past its 1 to 20; `eyebrow_thickness`, a key of `ingame_face.toml`,
+/// goes up to 2.
 #[test]
 fn to_toml_refuses_a_value_parse_would_refuse_back() {
-    let mut patch = golden();
-    patch.teams[0]
-        .players
-        .get_mut(&5)
-        .expect("player 05")
-        .appearance
-        .as_mut()
-        .expect("the look")
-        .motion
-        .free_kick = Some(20);
-    let err = patch.to_toml().expect_err("free_kick = 21 is out of range");
-    match &err {
-        PatchError::Settings(SettingsError::OutOfRange { key, .. }) => {
-            assert_eq!(key, "teams[0].players.05.appearance.motion.free_kick")
+    type Break = fn(&mut AppearanceSettings);
+    let cases: [(Break, &str); 2] = [
+        (|look| look.motion.free_kick = Some(20), "motion.free_kick"),
+        (
+            |look| look.face.eyebrow_thickness = Some(3),
+            "face.eyebrow_thickness",
+        ),
+    ];
+    for (break_it, path) in cases {
+        let mut patch = golden();
+        let player = patch.teams[0].players.get_mut(&5).expect("player 05");
+        break_it(player.appearance.as_mut().expect("the look"));
+        let err = patch.to_toml().expect_err("a value out of range");
+        match &err {
+            PatchError::Settings(SettingsError::OutOfRange { key, .. }) => {
+                assert_eq!(*key, format!("teams[0].players.05.appearance.{path}"))
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
     }
 }
 
