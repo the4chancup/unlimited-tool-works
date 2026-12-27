@@ -320,6 +320,11 @@ exclude_re = [
     # (the line drifted once, 112 to 127): the function's two other `<` (the `\x11c`/`\x11d`
     # look-aheads) sit further right and stay measured.
     "pes_savefile/src/model/names\\.rs:\\d+:23: replace < with <= in text_spans",
+    # pes_savefile: `discover_savefiles` -> an empty list is not equivalent, but only a machine
+    # with PES saves in its Documents folder tells it from the real one, and the Linux machine that
+    # runs most mutants has none. `discover_savefiles_walks_the_documents_tree` catches it on the
+    # others. The walk itself, `discover_savefiles_in`, takes the folder and stays measured.
+    "pes_savefile/src/discovery\\.rs:\\d+:\\d+: replace discover_savefiles -> Vec<SavefileCandidate> with vec!\\[\\]",
     # save_editor: `odd_seed`'s seed is
     # `nanos ^ secs | 1`: `^` -> `&` or `|` still yields an odd seed, the
     # seed's only requirement (a zero state would draw 1 forever); which odd

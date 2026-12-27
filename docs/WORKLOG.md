@@ -13486,6 +13486,11 @@ points there.
     fail their tests (`.tmp/lead/copylinks735.log`). The run is recorded
   - [x] **untriaged12** 2026-12-27, by the lead: ftex and fmdl, run again since. No test was missing. ftex left nothing. fmdl left eight timeouts: six
     are loops that never end under the wrong version, and the logs of the two in `split_mesh`'s climb show tests that fail on them. Both runs are recorded
+  - [x] **untriaged13** 2026-12-27, by the lead: pes_savefile, run again since. No test was missing. Four of its six survivors are the loops in `text_spans`
+    that never end under the wrong version, as before. The fifth, a load that does not note where each player stands, has had its test since `31fbbfe85`,
+    made after the run began. The sixth, a search for saves that finds none, is caught only on a machine with PES saves, and the VPS has none, so it is
+    excluded. The last two fail their tests on this PC (`.tmp/lead/perturb_savefile1227.log`). The run is recorded
+    - [ ] **S1untriaged13** the review of that exclusion, with the next round over `pes_savefile`
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
