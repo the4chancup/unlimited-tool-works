@@ -47,8 +47,8 @@ use crate::session::journal;
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::comparator;
 use crate::view::{
-    Panel, Refusal, SaveView, aatf_check, abilities, info_strip, refuse_save_being_read,
-    selected_team_id, surrender_focus, team, terms,
+    Panel, Refusal, SaveView, aatf_check, refuse_save_being_read, selected_team_id,
+    surrender_focus, terms,
 };
 
 /// The panel's Pick dialog: the open save's version to the picked path
@@ -651,14 +651,17 @@ fn group_key(code: &str, note: &ImportNote) -> String {
     let Some(path) = note_path(note) else {
         return code.to_owned();
     };
-    let path = match path
-        .strip_prefix("players.")
-        .and_then(|rest| rest.split_once('.'))
-    {
-        Some((_, tail)) => format!("players.*.{tail}"),
+    let path = match player_key(path) {
+        Some((_, key)) => format!("players.*.{key}"),
         None => path.to_owned(),
     };
     format!("{code} {path}")
+}
+
+/// The slot's text and the key after it in a `players.NN.` path (`07` and
+/// `stats.speed` for `players.07.stats.speed`); `None` for any other path.
+fn player_key(path: &str) -> Option<(&str, &str)> {
+    path.strip_prefix("players.")?.split_once('.')
 }
 
 /// The key path `note` is about; `None` for an empty slot's note, which
@@ -707,7 +710,7 @@ fn note_row(file: &EditFile, team: &TeamEntry, note: &ImportNote) -> NoteRow {
 
 /// The place a `players.NN.` path names; `None` for a team or tactics key.
 fn path_place(path: &str) -> Option<u8> {
-    let (place, _) = path.strip_prefix("players.")?.split_once('.')?;
+    let (place, _) = player_key(path)?;
     place.parse().ok()
 }
 
@@ -731,17 +734,15 @@ fn note_value(value: &str) -> String {
 /// `note`'s key in words, as the views name it at the save's `version`: a
 /// field by its label on its screen or in the changes table, a stat by its
 /// name in that game, a skill or COM style by its card name, and a motion,
-/// an edit flag and a preset's key with what they belong to. A key no
-/// screen labels reads as its last part (`Kit slots`), and an empty slot's
+/// an edit flag and a preset's key with what they belong to. Any other key
+/// reads as its last part, whether that is its label on its screen
+/// (`Shirt name`) or no screen labels it (`Kit slots`), and an empty slot's
 /// note is `Empty roster slot`.
 fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let Some(path) = note_path(note) else {
         return "Empty roster slot".to_owned();
     };
-    let key = path
-        .strip_prefix("players.")
-        .and_then(|rest| rest.split_once('.'))
-        .map_or(path, |(_, key)| key);
+    let key = player_key(path).map_or(path, |(_, key)| key);
     if let Some(label) = terms::look_label(version, key) {
         return if key.starts_with("appearance.motion.") && !label.ends_with("motion") {
             format!("{label} motion")
@@ -754,14 +755,6 @@ fn note_subject(version: PesVersion, note: &ImportNote) -> String {
         ("stats", _) => return stat_name(version, last),
         ("skills.skills" | "skills.com_styles", _) => return card_name(last),
         ("edit_flags" | "team.edit_flags", _) => return format!("{} edit flag", key_words(last)),
-        ("", "name") => info_strip::NAME_LABEL,
-        ("", "shirt_name") => info_strip::SHIRT_LABEL,
-        ("", "shirt_number") => info_strip::NUMBER_LABEL,
-        ("positions", "playing_style") => abilities::PLAYING_STYLE_LABEL,
-        ("positions", "stronger_hand") => abilities::STRONGER_HAND_LABEL,
-        ("team", "manager_id") => team::MANAGER_LABEL,
-        ("team", "color_1") => team::COLOUR_LABELS[0],
-        ("team", "color_2") => team::COLOUR_LABELS[1],
         ("tactics", "switch_preset_tactics") => SWITCH_PRESETS_LABEL,
         ("tactics", "auto_lineup_select") => AUTO_LINEUP_LABEL,
         ("tactics.auto", "attack_defence_levels") => ATTACK_DEFENCE_LABEL,
@@ -1667,26 +1660,51 @@ mod tests {
     }
 
     /// The names the import notes give the keys whose own words are not the
-    /// screens': the changes table's label, a preset's key with its preset.
+    /// screens': the changes table's label, a motion's and an edit flag's
+    /// with what they belong to, a preset's key with its preset.
     #[test]
     fn a_notes_subject_is_the_screens_label_for_the_key() {
-        for (path, subject) in [
+        use PesVersion::{Pes16, Pes21};
+        for (version, path, subject) in [
             (
+                Pes21,
+                "players.01.appearance.motion.dribbling",
+                "Dribbling motion",
+            ),
+            (
+                Pes16,
+                "players.01.edit_flags.com_styles",
+                "COM styles edit flag",
+            ),
+            (
+                Pes16,
                 "players.01.appearance.presentation.star_rating",
                 "Star rating",
             ),
-            ("players.01.appearance.hair.length", "Hair length"),
+            (Pes16, "players.01.appearance.hair.length", "Hair length"),
             (
+                Pes16,
                 "players.01.appearance.face.pes15_nose_angle",
                 "Nose angle (PES 2015)",
             ),
             (
+                Pes16,
                 "tactics.auto.attack_defence_levels",
                 "Attack/defence levels",
             ),
-            ("tactics.preset_1.style.fluid", "Preset 1 fluid formation"),
-            ("tactics.preset_3.style.fluid", "Preset 3 fluid formation"),
+            (Pes16, "team.manager_id", "Manager ID"),
             (
+                Pes16,
+                "tactics.preset_1.style.fluid",
+                "Preset 1 fluid formation",
+            ),
+            (
+                Pes16,
+                "tactics.preset_3.style.fluid",
+                "Preset 3 fluid formation",
+            ),
+            (
+                Pes16,
                 "tactics.preset_1.instructions.attack",
                 "Preset 1 attacking instructions",
             ),
@@ -1694,7 +1712,7 @@ mod tests {
             let note = ImportNote::NotInThisVersion {
                 path: path.to_owned(),
             };
-            assert_eq!(note_subject(PesVersion::Pes16, &note), subject, "{path}");
+            assert_eq!(note_subject(version, &note), subject, "{path}");
         }
     }
 

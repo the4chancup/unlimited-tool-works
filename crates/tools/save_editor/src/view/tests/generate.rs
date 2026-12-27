@@ -495,6 +495,49 @@ fn the_preview_is_not_selectable() {
     );
 }
 
+// A line of the file longer than the preview is wide stays whole, the
+// preview scrolling sideways in a dialog no wider for it. An error in the
+// preview's place wraps instead, so that it is read without scrolling.
+#[test]
+fn the_preview_keeps_each_line_whole_and_an_error_wraps() {
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_long_line", 701, 1);
+    let dir = crate::test_support::scratch("generate_long_line");
+    let path = dir.join("settings.toml").display().to_string();
+    let long = "a comment that runs on ".repeat(10);
+    player_menu_item(&mut window, &mut view, "Generate settings.toml");
+    for (file, starts_with, whole) in [
+        (format!("# {long}\nname = \"STALE\"\n"), "# a comment", true),
+        (format!("name = \"{long}\n"), path.as_str(), false),
+    ] {
+        std::fs::write(dir.join("settings.toml"), file).unwrap();
+        pick_folder(&mut window, &mut view, dir.clone());
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let galley = &text_shape(&shapes, starts_with).galley;
+        let text = galley.text();
+        assert!(
+            text.contains(&long),
+            "premise: the long line is shown: {text}"
+        );
+        let lines = text.split('\n').count();
+        if whole {
+            assert_eq!(galley.rows.len(), lines, "a row for each line: {text}");
+            assert!(galley.size().x > 600.0, "wider than the preview's 600");
+        } else {
+            assert!(galley.rows.len() > lines, "the error wraps: {text}");
+            assert!(galley.size().x <= 600.0, "within the preview's 600");
+        }
+        let dialog = window
+            .ctx
+            .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_generate")))
+            .expect("the dialog's area");
+        // The preview's 600 points, the frame's margins and stroke.
+        assert!(
+            dialog.width() <= 600.0 + 2.0 * 13.0,
+            "the dialog is no wider than its preview: {dialog:?}"
+        );
+    }
+}
+
 // A write that fails keeps the dialog open with its reason and no notice.
 // The reason goes with the folder it was about: at another folder typed,
 // and at a pick, the same folder's too, which reads the folder again.

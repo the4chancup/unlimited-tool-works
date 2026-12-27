@@ -65,6 +65,10 @@ pub(super) struct Patch {
     /// Whether the loaded file's refusal is already in the journal: a
     /// refusal records once per pick, not once per preview.
     refusal_recorded: bool,
+    /// Whether the loaded file's list has yet to be drawn: it is drawn at
+    /// its top then, since the list's scroll area would open it at the
+    /// place the last file's was left at.
+    list_undrawn: bool,
 }
 
 /// What the patch would change in the open save.
@@ -117,6 +121,7 @@ impl Patch {
             preview: None,
             applied: None,
             refusal_recorded: false,
+            list_undrawn: false,
         }
     }
 
@@ -144,6 +149,7 @@ impl Patch {
         self.preview = None;
         self.applied = None;
         self.refusal_recorded = false;
+        self.list_undrawn = true;
     }
 
     /// Recomputes the preview when the open save is no longer at the
@@ -419,7 +425,7 @@ fn contents(ui: &mut egui::Ui, patch: &mut Patch, unsaved: Option<u64>) -> Optio
                 }
             });
             let under = under_room(ui, line);
-            if let Some(player) = list(ui, preview, under) {
+            if let Some(player) = list(ui, preview, &mut patch.list_undrawn, under) {
                 action = Some(Action::Select(player));
             }
             if let Some(line) = line {
@@ -449,8 +455,14 @@ fn summary_line(path: &Path, preview: &Preview) -> String {
 /// panel's remaining height less `under`, the height of the line below it:
 /// a long patch scrolls inside the panel, and a short one leaves no empty
 /// room under it (the height not shrunk, the panel grew some 200 points of
-/// blank under a five-row patch).
-fn list(ui: &mut egui::Ui, preview: &mut Preview, under: f32) -> Option<SelectedPlayer> {
+/// blank under a five-row patch). A list `undrawn` until now starts at its
+/// top.
+fn list(
+    ui: &mut egui::Ui,
+    preview: &mut Preview,
+    undrawn: &mut bool,
+    under: f32,
+) -> Option<SelectedPlayer> {
     if preview.skips.is_empty() && preview.rows.is_empty() {
         return None;
     }
@@ -459,33 +471,28 @@ fn list(ui: &mut egui::Ui, preview: &mut Preview, under: f32) -> Option<Selected
         .iter()
         .map(|row| row.select.map(|_| SWITCH_TOOLTIP))
         .collect();
-    let width = ui.available_width() - ui.spacing().scroll.allocated_width();
-    egui::ScrollArea::both()
+    let mut area = egui::ScrollArea::both()
         .id_salt("save_editor_patch_rows")
         .auto_shrink([false, true])
-        .max_height((ui.available_height() - under).max(0.0))
-        .show(ui, |ui| {
-            // The table scrolls sideways, so the area has no width of its
-            // own for a skip to wrap at.
-            if !preview.skips.is_empty() {
-                ui.scope(|ui| {
-                    ui.set_max_width(width);
-                    for skip in &preview.skips {
-                        ui.colored_label(ui.visuals().warn_fg_color, skip);
-                    }
-                });
-            }
-            if preview.rows.is_empty() {
-                return None;
-            }
-            prompt::changes_table(
-                ui,
-                preview.rows.iter().map(|row| &row.cells),
-                Some(&tips),
-                &mut preview.layout,
-            )
-            .clicked
-        })
-        .inner
-        .and_then(|index| preview.rows[index].select)
+        .max_height((ui.available_height() - under).max(0.0));
+    if std::mem::take(undrawn) {
+        area = area.scroll_offset(egui::Vec2::ZERO);
+    }
+    area.show(ui, |ui| {
+        for skip in &preview.skips {
+            ui.colored_label(ui.visuals().warn_fg_color, skip);
+        }
+        if preview.rows.is_empty() {
+            return None;
+        }
+        prompt::changes_table(
+            ui,
+            preview.rows.iter().map(|row| &row.cells),
+            Some(&tips),
+            &mut preview.layout,
+        )
+        .clicked
+    })
+    .inner
+    .and_then(|index| preview.rows[index].select)
 }
