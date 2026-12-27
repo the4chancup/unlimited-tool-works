@@ -389,9 +389,9 @@ fn two_moves_are_two_undo_steps() {
 }
 
 /// `version`'s fixture with team 701's first eight players told apart
-/// (slot `i` holds 70101 + `i`, named `P01` to `P08` with the edited flag
-/// a name shows under, 171 to 178 cm
-/// tall), saved so the file holds them: the fixture's placeholders are
+/// (slot `i` holds 70101 + `i`, named `P01` to `P08`, 171 to 178 cm tall,
+/// the player's edited flag set, without which the game shows no edited
+/// name), saved so the file holds them: the fixture's placeholders are
 /// identical records, which a move would trade without a trace.
 fn told_apart(test: &str) -> Session {
     let mut session = open(PesVersion::Pes21, test);
