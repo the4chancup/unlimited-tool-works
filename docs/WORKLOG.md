@@ -46,7 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - The second free round over the Save editor's moves, imports and patch window (`S2n1editor`), and its fixes (`editorfix2`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1n1gameplan`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1n1gameplan`, with its fixes, `gameplanfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
@@ -12220,10 +12220,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts. An Opus sidekick's, brief
       `.tmp/lead/brief_n1gameplan.md`; the tests of its crates and clippy pass (`.tmp/lead/n1gameplan_verify.log`)
       - [~] **S1n1gameplan** its SWE-2 round (Tier 1: it writes a member's save), in five parts (`4cc-studio-temp/sk_n1gameplan/.tmp/S1n1gameplan_a.md` to
-        `_e.md`; don't move that worktree). a and b are ruled as far as they are written (`.tmp/lead/lowswe_rulings/S1n1gameplan_a_duck_rulings.md`, `_b_`):
+        `_e.md`; don't move that worktree). a and b are ruled (`.tmp/lead/lowswe_rulings/S1n1gameplan_a_duck_rulings.md`, `_b_`):
         eight accepted, one of them on what a member sees, so a second round is owed
-        - [ ] **gameplanfix2** what it asks for: the swap mark no longer shows for a marker held off the pitch, where letting go does nothing; the target of
-          an instruction that the version does not know reads the same on its chip and in the unsaved changes; and the tests and texts that the rulings name
+        - [~] **gameplanfix2** what it asks for, by the lead (`2aad7f36d` on `sk/gameplanfix2`, in `4cc-studio-temp/sk_n1compiler`), merged once the round
+          has ended: the swap mark no longer shows for a marker held off the pitch, where letting go does nothing; the target of an instruction that the
+          version does not know reads the same on its chip and in the unsaved changes; and the tests and texts that the rulings name. The draft had the
+          same mark, and let a player stand past the game's own range: both are right in it now. The tests of both crates and clippy pass, and
+          five wrong versions are red (`.tmp/lead/gameplanfix2_checks.log`). Seen in the built window: past the edge no mark shows and nothing changes, and
+          beside the same teammate on the pitch the mark shows and the two swap (`.tmp/lead/look21/sheet.png`)
         - [ ] **S2n1gameplan** [after gameplanfix2] the second round, over what it changed
     - [x] **n1shell** 2026-12-27 (`19d5525fe`, merge `b54fb5ce2`), the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
       (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
@@ -13418,6 +13422,8 @@ points there.
   - [x] **untriaged11** 2026-12-27, by the lead: aesthetics_export, run again since. No test was missing. It left six timeouts: four are loops
     that never end under the wrong version, and two, in `copy_links`, ran while the lead's own checks held this PC up. Planted by hand, both
     fail their tests (`.tmp/lead/copylinks735.log`). The run is recorded
+  - [x] **untriaged12** 2026-12-27, by the lead: ftex and fmdl, run again since. No test was missing. ftex left nothing. fmdl left eight timeouts: six
+    are loops that never end under the wrong version, and the logs of the two in `split_mesh`'s climb show tests that fail on them. Both runs are recorded
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
