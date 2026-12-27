@@ -45,10 +45,10 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- The mutants over what those rounds changed (`ckneon2`).
-- The tests that the Save editor's whole mutation run still asks for (`seextras2`).
+- The gates over the latest merges (`ckneon5`), and the mutants over what those rounds changed (`ckneon2`).
+- The second free round over what a compile writes (`S2n1pack`), and its fixes (`packfixes2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
-  (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
+  (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
@@ -6223,7 +6223,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     run driver's types. Of the six on a wrong rating, one is harmless and five need files none of the 54 real player
     folders with `fpc_on` holds (rulings `.tmp/lead/lowswe_rulings/S1star_duck_rulings.md`)
   - [x] **N1star** 2026-12-27, Neon's round, before Astra's: 2 of 7 concerns accepted, its loop ends (`.tmp/lead/rulings_n1star.md`); fixed in `n1compiler`
-  - [ ] **A1star** [after S1star] Astra's loop over it (Tier 1)
+  - [x] **A1star** 2026-12-27, Astra's round over it (Tier 1): 9 of 21 concerns accepted, none that changes a real player's rating, so the loop ends
+    (`.tmp/lead/rulings_a1star.md`)
+  - [x] **starfix** 2026-12-27 (`ca79e00a0`, merge `3587f4196`), what it asked for, by the lead: five tests that held one value of a thing with several, and
+    texts that left the minus out. The two crates' tests and clippy pass, five wrong versions red (`.tmp/lead/starfix_checks.log`). It owes no round, being the closing fixes of a loop that ended
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
   height (`plans/save_editor/editing_ui.md` "The Squad screen"). Drafted with the maintainer
@@ -10402,7 +10405,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [ ] **ckneon5** the gates over what is merged after `8829d6dd1`: `patchread`, `seextras2` and the fixes of `S1n1upgrader`, once the last two are in
+                      - [~] **ckneon5** the gates over what is merged after `8829d6dd1`: `patchread`, `seextras2`, `starfix` and `upfixes8`
                       - [x] **ckneon4** 2026-12-27, the gates over what was merged from `f1c3355c0` to `8829d6dd1`: `a3mipsfix`, `keptonce` and `n1lists`, with the
                         fixes of `S1n1rulesets` and `S1n1uptexts`. Passed here and on the VPS (`.tmp/process/pipeline_20261227e.log`). Their mutants run
                         after those of `ckneon2`
@@ -11711,8 +11714,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S3parallelrun** 2026-12-27, the free round over that change (Tier 1): five accepted, one of them on what a real run does (a save
             mended after the exports were read is not read again), so a fourth round follows; fixed in `n1upgrader`
             (`.tmp/lead/lowswe_rulings/S3parallelrun_duck_rulings.md`)
-          - [ ] **S4parallelrun** the free round over those fixes (Tier 1), run as one with `S1n1upgrader`
-          - [ ] **A2parallelrun** [after S4parallelrun] the second round of Astra's loop, owed by the round rule
+          - [x] **S4parallelrun** 2026-12-27, the free round over those fixes (Tier 1), ruled as one with `S1n1upgrader`
+          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -12101,7 +12104,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
-      - [ ] **N2up3** [after S1n1upgrader] the next round over the fixes of `N1up3`, with `S1keptonce`
+      - [ ] **N2up3** the next round over the fixes of `N1up3`, with `S1keptonce`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
       - [ ] **N2se4** [after S1n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
@@ -12139,7 +12142,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **packfixes** 2026-12-27 (`5da053211`, merge `2dab0ccf1`), its fixes, an Opus sidekick's, brief `.tmp/lead/brief_packfixes.md`: with `fpc_on`, a player whose face failed while his boots or
         gloves were written still gets his look, his body hidden (`S1n1pack_a-swe21-4`); the rule on who leaves the patch told once; tests and texts. With them,
         the fixes of `S1n1models` and `noticecut`. The tests of its crates and clippy pass (`.tmp/lead/packfixes_verify.log`)
-      - [ ] **S2n1pack** its second SWE-2 round, over `packfixes`, queued in three parts
+      - [~] **S2n1pack** its second SWE-2 round, over `packfixes`, in three parts: a and b are ruled, c as far as its last runs have written
+        (`.tmp/lead/lowswe_rulings/S2n1pack_a_duck_rulings.md`, `_b_` and `_c_`)
+      - [~] **packfixes2** what it asked for, by the lead (`sk/packfixes2` in `4cc-studio-temp/sk_n1models`), merged once the round has ended: texts that
+        shortened the rule on who leaves the aesthetics patch, the scenario of a player whose face failed, what a comment said of a `.mtl` in `Common/`,
+        and a refused rename that blamed another program for a file that is gone. Its crates' tests and clippy pass, two wrong versions red
+        (`.tmp/lead/packfixes2_checks.log`)
+        - [ ] **S3n1pack** [after packfixes2's merge] the third free round, over it: `S2n1pack` accepted eleven defects, one of them on what a real click shows
     - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
       its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
       drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
@@ -12206,7 +12215,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       ends in a green notice (`N1sh2-2`), a finding on one player shown on the label or on others (`N1up4-4`, `N1up3-6`), one function in place of two
       for the read with a save (`N1eachflags`), and tests (`N1saveargs`, `N1refusedrow`). An Opus sidekick's, brief `.tmp/lead/brief_n1upgrader.md`.
       The tests of its crates and clippy pass (`.tmp/lead/n1upgrader_verify.log`)
-      - [ ] **S1n1upgrader** its SWE-2 round (Tier 1), queued in four parts, as one with `S4parallelrun`
+      - [x] **S1n1upgrader** 2026-12-27, its SWE-2 round (Tier 1), as one with `S4parallelrun`: nine accepted, eight of them on tests that a wrong window
+        passed and one on a sentence of the help, none that changes what an upgrade does, so the loop ends (`.tmp/lead/lowswe_rulings/S1n1upgrader_duck_rulings.md`)
+      - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
+        brought in (`.tmp/lead/upfixes8_merge_checks.log`). Two answers to `ckneon2`'s mutants go with it
       - [x] **n1uplook** 2026-12-27, a look at the built window (`.tmp/lead/n1uplook/`): a path being typed reads nothing before Enter, the run counts its
         exports, and a second click leaves out those already written. The second click has a card for the maintainer
     - [x] **n1uptexts** 2026-12-27 (`9c02e5f4f`, merge `707484ce6`), the upgrade itself and its messages: a Note with five team colours, whose fifth the Compiler warns about (`N1up2-3`), a check
@@ -13144,12 +13156,12 @@ points there.
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors answered. Those
     found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
-    - [~] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: tests, in three parts by the files they are in,
-      each an Opus sidekick's (brief `.tmp/lead/brief_seextras2.md`; `a` the session, the lists and the Team and Gameplan screens, `b` the panels and dialogs, `c` the Squad table).
-      Parts `b` and `c` are merged, 69 of them (`f2c1af708`): 52 by a test, the others by taking out code that did nothing, or by a reason
-      why no test can see them. The crate's tests and clippy pass on both together (`.tmp/lead/seextras2bc_checks.log`).
-      Then the crate is recorded (`tend mutants_diff --checked save_editor`)
-      - [ ] **S1seextras2** [after part `a`] one SWE-2 round over the three parts' tests and the lines they took out of the code
+    - [x] **seextras2** 2026-12-27 (merges `f2c1af708`, `e5ee10fc3`), the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped,
+      by three Opus sidekicks (brief `.tmp/lead/brief_seextras2.md`), all landed first time: 80 are held by a test, the others were code that did nothing and is gone,
+      or have a reason why no test can see them. The crate's tests and clippy pass on the three together (`.tmp/lead/seextras2a_checks.log`)
+      - [ ] **S1seextras2** its free round (Tier 2: the tests of shipped code), over the tests and the lines taken out of the code, at the end of the
+        `LOWSWE` queue in five parts (`4cc-studio-temp/sk_seextras2a/.tmp/S1seextras2_a1.md` to `_c.md`; don't move it)
+    - [ ] **sechecked** `save_editor` recorded as triaged (`tend mutants_diff --checked save_editor`), once `ckneon2`'s run over it has ended
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
