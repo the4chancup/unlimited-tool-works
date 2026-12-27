@@ -46,7 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - The second free round over the Save editor's moves, imports and patch window (`S2n1editor`), and its fixes (`editorfix2`).
-- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1n1gameplan`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
@@ -12176,13 +12176,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **S1n1editor** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: thirteen accepted, three of
         them on what a member meets (`.tmp/lead/lowswe_rulings/S1n1editor_a_duck_rulings.md`, `_b_`, `_c_` and `_d_`), so another round is owed
       - [~] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`, in five parts
-        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree): a to d are ruled, with eleven accepted and
-        two of them on what a member sees, so a third round is owed (`.tmp/lead/lowswe_rulings/S2n1editor_a_duck_rulings.md` to `_d_`)
+        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree): a to d are ruled, and e as far as it is written, with
+        thirteen accepted and two of them on what a member sees, so a third round is owed (`.tmp/lead/lowswe_rulings/S2n1editor_a_duck_rulings.md` to `_e_`)
         - [~] **editorfix2** what it asks for, by the lead (`sk/editorfix2` in `4cc-studio-temp/sk_n1uptexts`), merged once the round has ended. From a and b:
           tests that saw no difference between a right and a wrong version (an import that ends two moves, one of the Stats section alone, a tier
           without a colour on a renamed player), and two comments. From c and d (`5a4e7cb26`): the Generate previews and the import's two lists open at
           the top for another file, where they kept the last one's place; two tests, two comments. The crate's tests and clippy pass, and six wrong
-          versions are red (`.tmp/lead/scrolltop_perturb.log`)
+          versions are red (`.tmp/lead/scrolltop_perturb.log`). From e: the boots and gloves dialog's test reads the group beside the one typed in, and the
+          plan says which line follows an import that leaves nothing unsaved
         - [ ] **S3n1editor** [after editorfix2] the third round, over what `editorfix2` changed
         - [x] **rulescroll** 2026-12-27 (`d97c00f6d`, merge `938d22eb7`), by the lead: the Ruleset editor's form and preview kept one scroll place for
           every section and file, and its draft one for every section. Each section of each file has its own now, in both. Seen in the built
@@ -12218,7 +12219,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
       there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts. An Opus sidekick's, brief
       `.tmp/lead/brief_n1gameplan.md`; the tests of its crates and clippy pass (`.tmp/lead/n1gameplan_verify.log`)
-      - [ ] **S1n1gameplan** its SWE-2 round (Tier 1: it writes a member's save), queued in five parts
+      - [~] **S1n1gameplan** its SWE-2 round (Tier 1: it writes a member's save), in five parts (`4cc-studio-temp/sk_n1gameplan/.tmp/S1n1gameplan_a.md` to
+        `_e.md`; don't move that worktree). a and b are ruled as far as they are written (`.tmp/lead/lowswe_rulings/S1n1gameplan_a_duck_rulings.md`, `_b_`):
+        eight accepted, one of them on what a member sees, so a second round is owed
+        - [ ] **gameplanfix2** what it asks for: the swap mark no longer shows for a marker held off the pitch, where letting go does nothing; the target of
+          an instruction that the version does not know reads the same on its chip and in the unsaved changes; and the tests and texts that the rulings name
+        - [ ] **S2n1gameplan** [after gameplanfix2] the second round, over what it changed
     - [x] **n1shell** 2026-12-27 (`19d5525fe`, merge `b54fb5ce2`), the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
       (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
       (`N1sh1-9`), a long notice shown twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder
