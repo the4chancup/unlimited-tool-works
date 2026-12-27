@@ -458,9 +458,17 @@ fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
 #[test]
 fn a_goalkeeper_under_every_target_is_read_as_one() {
     let sample = TeamView::sample_team();
-    for name in ["autumn26", "autumn25", "spring26", "vgl26", "vgl27"] {
-        let (_, block) = DATA_BLOCKS.iter().find(|(stem, _)| *stem == name).unwrap();
+    let mut read = 0;
+    for (name, block) in DATA_BLOCKS {
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let tiers = &rules.ruleset().tiers;
+        let Some(tier) = tiers
+            .iter()
+            .find(|tier| tier.when.positions == [position("GK")])
+        else {
+            continue;
+        };
+        read += 1;
         for height in [175, 180, 185] {
             let mut team = sample.clone();
             let goalkeeper = player_mut(&mut team, 0);
@@ -469,11 +477,12 @@ fn a_goalkeeper_under_every_target_is_read_as_one() {
             set_tier(goalkeeper, 40, 4, 1);
             assert_eq!(
                 tier_of(&rules, &reading(&rules, &team), 0),
-                Some("goalkeeper"),
+                Some(tier.id.as_str()),
                 "{name} at {height} cm"
             );
         }
     }
+    assert!(read > 0, "a data block has a tier for goalkeepers");
 }
 
 /// A team's reading names the height system `check_team` reads it under:
