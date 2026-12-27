@@ -78,7 +78,8 @@ pub(crate) struct Generate {
     folder: String,
     /// The text shown and written, `None` until the first frame builds it.
     preview: Option<Preview>,
-    /// The failure of the last Write (or `None`).
+    /// The failure of the last Write, `None` once the folder is typed or
+    /// picked again.
     error: Option<String>,
     /// Whether the folder's own file's read or parse failure is already
     /// in the journal: one `could not read` step per folder picked or
@@ -234,10 +235,11 @@ fn text(
 /// `dlgSettings`/`dlgIngameFace` over one body): the folder field with its
 /// Pick button, the file's text in a monospace scroll area (the read or
 /// parse error, or the file's refused value, in its place), Write —
-/// enabled only for an existing directory and a text that built — and
+/// enabled only for an existing directory and a text that built, its hover
+/// saying which folder it waits for — and
 /// Cancel. Write puts down exactly the previewed text and raises the shell
 /// notice; a failed write keeps the dialog open with the error under the
-/// buttons.
+/// buttons until the folder is typed or picked again.
 pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let SaveView {
         generate,
@@ -263,8 +265,10 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         .as_ref()
         .is_none_or(|preview| preview.folder != generate.folder)
     {
-        // A new folder's file is a new possible failure.
+        // A new folder's file is a new possible failure, and the last
+        // write's was about the old one.
         generate.failure_recorded = false;
+        generate.error = None;
     }
     if generate
         .preview
@@ -335,7 +339,16 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 close = true;
             }
             let writeable = preview.is_dir && preview.text.is_ok();
-            if add_enabled(ui, writeable, egui::Button::new("Write")).clicked()
+            let mut write = add_enabled(ui, writeable, egui::Button::new("Write"));
+            // A text that did not build says why in its own place.
+            if preview.text.is_ok() {
+                write = write.on_disabled_hover_text(if preview.folder.is_empty() {
+                    "Choose a folder first"
+                } else {
+                    "This folder does not exist"
+                });
+            }
+            if write.clicked()
                 && let Ok(text) = &preview.text
             {
                 let path = Path::new(&preview.folder).join(generate.file.file_name());

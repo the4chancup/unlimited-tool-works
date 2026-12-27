@@ -101,7 +101,8 @@ const AUTUMN26 = {
     tier("bronze", "Bronze", 2, 86, 8, 3, 4, 4, { tricks: 3, com: 1 }),
     Object.assign(tier("goalkeeper", "Goalkeeper", null, 77, 4, 1, 2, 2, {}),
       { counts_as: "regular", when: { positions: ["GK"] } }),
-    tier("regular", "Regular", null, 77, 4, 1, 2, 3, { tricks: 2 }),
+    tier("regular", "Regular", null, 77, 4, 1, 2, 3, { tricks: 2 },
+      { when: { not: { positions: ["GK"] } } }),
   ],
   card_groups: {
     tricks: ["scissors_feint", "flip_flap", "marseille_turn", "sombrero", "cut_behind_and_turn",
@@ -181,7 +182,8 @@ const SPRING26 = {
     tier("silver", "Silver", 3, 88, 8, 3, { usage: 2, accuracy: 4 }, 4, { tricks: 3, com: 1 }),
     tier("goalkeeper", "Goalkeeper", null, 74, 4, 1, 2, 2, {},
       { counts_as: "regular", when: { positions: ["GK"] } }),
-    tier("regular", "Regular", null, 77, 4, 1, 2, 3, { tricks: 2 }),
+    tier("regular", "Regular", null, 77, 4, 1, 2, 3, { tricks: 2 },
+      { when: { not: { positions: ["GK"] } } }),
   ],
   card_groups: clone(AUTUMN26.card_groups),
   heights: {
@@ -320,7 +322,7 @@ const VGL26 = {
     tier("goalkeeper", "Goalkeeper", null, 72, 8, 1, 4, 5, { tricks: 12, com: 1 },
       { counts_as: "regular", when: { positions: ["GK"] } }),
     tier("regular", "Regular", 10, 80, 4, 1, 4, 6, { tricks: 12, com: 1 },
-      { when: { height_min: 180, height_max: 180 },
+      { when: { height_min: 180, height_max: 180, not: { positions: ["GK"] } },
         stats: { aggression: 90, jump: 80, defensive_prowess: 70, ball_winning: 70,
           explosive_power: 70, goalkeeping: 72, catching: 72, clearing: 72,
           reflexes: 72, coverage: 72, stamina: 65 },

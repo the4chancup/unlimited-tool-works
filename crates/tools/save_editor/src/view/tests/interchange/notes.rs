@@ -673,7 +673,7 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
         "Left out: PES 2021 has no place for these",
         "Strip edit flag",
         "Changed to fit PES 2021",
-        "Skin color \u{b7} 1 player",
+        "Skin \u{b7} 1 player",
     ]
     .map(|line| {
         lines

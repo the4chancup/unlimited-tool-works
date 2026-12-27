@@ -726,7 +726,7 @@ why = "the folders arrive sorted: the parse lists an export's folders by folded 
 path = "crates/libs/aesthetics_export/src/test_exports.rs"
 kind = "normalize"
 description = "in missing: eq_ignore_ascii_case becomes == | removed: given.eq_ignore_ascii_case(path)"
-why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case"
+why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case, or a folder named like a file, which no test gives"
 
 [[exclude]]
 path = "crates/studio_core/src/repro/session.rs"

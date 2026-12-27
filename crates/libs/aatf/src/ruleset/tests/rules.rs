@@ -4,10 +4,10 @@ use super::*;
 fn a_duplicate_tier_id_is_refused() {
     // A second `regular` appended: every reference still resolves, so
     // the only error is the duplicate.
-    let text = AUTUMN26.replacen(
-        "#{ id: \"regular\", label: \"Regular\", rate: 77, form: 4, injury_resistance: 1,\n           weak_foot: #{ usage: 2, accuracy: 2 }, cards: 3, free: #{ tricks: 2 }, a_positions: 1 },",
-        "#{ id: \"regular\", label: \"Regular\", rate: 77, form: 4, injury_resistance: 1,\n           weak_foot: #{ usage: 2, accuracy: 2 }, cards: 3, free: #{ tricks: 2 }, a_positions: 1 },\n        #{ id: \"regular\", label: \"Second\", count: 1, rate: 70, form: 4, injury_resistance: 1,\n           weak_foot: #{ usage: 2, accuracy: 2 }, cards: 1, free: #{}, a_positions: 1 },",
-        1,
+    let text = edit(
+        AUTUMN26,
+        "    ],\n\n    card_groups",
+        "        #{ id: \"regular\", label: \"Second\", count: 1, rate: 70, form: 4, injury_resistance: 1,\n           weak_foot: #{ usage: 2, accuracy: 2 }, cards: 1, free: #{}, a_positions: 1 },\n    ],\n\n    card_groups",
     );
     case(
         "duplicate tier",
@@ -227,8 +227,8 @@ fn counts_short_of_the_squad_are_refused() {
         "counts short of squad",
         &edit(
             AUTUMN26,
-            "#{ id: \"regular\", label: \"Regular\", rate: 77",
-            "#{ id: \"regular\", label: \"Regular\", count: 3, rate: 77",
+            "#{ id: \"regular\", label: \"Regular\", when",
+            "#{ id: \"regular\", label: \"Regular\", count: 3, when",
         ),
         LoadRule::CountsShortOfSquad { total: 8 },
         "tiers",
@@ -241,8 +241,8 @@ fn counts_equal_to_the_squad_with_no_rest_tier_loads() {
     // no rest tier: 1 + 2 + 2 + 18 = 23.
     Ruleset::from_data_block(&edit(
         AUTUMN26,
-        "#{ id: \"regular\", label: \"Regular\", rate: 77",
-        "#{ id: \"regular\", label: \"Regular\", count: 18, rate: 77",
+        "#{ id: \"regular\", label: \"Regular\", when",
+        "#{ id: \"regular\", label: \"Regular\", count: 18, when",
     ))
     .expect("counts equal to the squad load");
 }

@@ -476,7 +476,7 @@ fn cut(
 }
 
 /// The colour a row's message in `tone` is written in.
-fn tone_colour(tone: Tone, visuals: &egui::Visuals) -> Color32 {
+pub(crate) fn tone_colour(tone: Tone, visuals: &egui::Visuals) -> Color32 {
     match tone {
         Tone::Warning => visuals.warn_fg_color,
         Tone::Error => visuals.error_fg_color,

@@ -12,9 +12,10 @@ use pes_version::PesVersion;
 use studio_core::{HelpTarget, ShellRequest};
 
 use super::{
-    KIT_NOTE, Window, bad_note_window, button, centre, click, click_cell, collect, copy_dir, draw,
-    draw_empty, fixture_export, game_save, grid_row, labeled, old_export, open, painted,
-    planned_outputs, press, read_directly, read_to_end, reads, release, rest, wear, write_zip,
+    KIT_NOTE, Window, bad_note_export, bad_note_window, button, centre, click, click_cell, collect,
+    copy_dir, draw, draw_empty, fixture_export, game_save, grid_row, labeled, old_export, open,
+    painted, planned_outputs, press, read_directly, read_to_end, reads, release, rest, wear,
+    write_zip,
 };
 
 /// The note every cell but the label carries while the export holds an Error.
@@ -22,7 +23,7 @@ pub(super) const UNWRITTEN: &str = "An export with an Error is not written: fix 
 
 /// How many widgets read `text`: a `ui.label` also leaves a TextRun node, so
 /// only Labels count.
-fn count(nodes: &[accesskit::Node], text: &str) -> usize {
+pub(super) fn count(nodes: &[accesskit::Node], text: &str) -> usize {
     nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && reads(node, text))
@@ -580,14 +581,27 @@ fn an_unread_export_s_label_says_not_read_yet() {
     // No save is discovered, so the team export stays unread.
     draw_empty(&mut w);
     read_to_end(&mut w);
-    let unread_before = count(&draw_empty(&mut w), "Not read yet");
+    let nodes = draw_empty(&mut w);
+    for word in [
+        "Not read yet",
+        "Reading",
+        "Warning",
+        "Error",
+        "Ready",
+        "Upgraded",
+        "Upgraded with warnings",
+        "Not written",
+    ] {
+        assert_eq!(count(&nodes, word), 1, "the legend's {word}");
+    }
     let nodes = click_cell(&mut w, "/co/");
-    assert_eq!(
-        count(&nodes, "Not read yet"),
-        unread_before + 1,
-        "the legend's and the window's"
-    );
+    let unread = count(&nodes, "Not read yet");
+    assert_eq!(unread, 2, "the legend's and the window's");
     assert_eq!(count(&nodes, "Unchecked"), 0, "not the CHECK words");
+    assert_eq!(count(&nodes, "old_exports/co Spring"), 1, "its From");
+    let folder = Open::Folder(w.root.join("old_exports/co Spring"));
+    let label = &grid_row(&w, "co Spring").label;
+    assert_eq!(label.open, Some(folder), "what a double-click opens");
 }
 
 // EU-GUI-11
@@ -613,6 +627,38 @@ fn the_error_note_is_on_every_cell_but_the_label() {
     let nodes = click_cell(&mut w, "/co/");
     labeled(&nodes, "old_exports/co BadNote");
     assert!(!paints(&w, UNWRITTEN), "the label's window does not");
+
+    // Under a note of the cell's own: who wears the boots.
+    let mut w = open("detail_error_note_worn", PesVersion::Pes21);
+    bad_note_export(&w);
+    let boots = w.root.join("old_exports/co BadNote/Boots/k0430 - Crocs");
+    fs::create_dir_all(&boots).unwrap();
+    fs::write(boots.join("boots.fmdl"), b"boots").unwrap();
+    wear(
+        &game_save(&w.documents, PesVersion::Pes21, None),
+        &[(71405, 430, 0)],
+    );
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let row = grid_row(&w, "co BadNote");
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let worn = lines
+        .iter()
+        .flat_map(|line| line.groups.iter().flatten())
+        .find_map(|position| match position {
+            Position::Cell(cell) if cell.title.as_deref() == Some("/co/ boots 05") => Some(cell),
+            _ => None,
+        })
+        .expect("the worn boots' cell");
+    assert_eq!(
+        worn.notes,
+        [
+            "The save has player 05 alone wear them: they move into his folder.",
+            UNWRITTEN
+        ]
+    );
 
     // A clean export's face cell does not either.
     let mut w = open("detail_error_note_clean", PesVersion::Pes21);
@@ -1230,13 +1276,21 @@ fn a_kit_input_two_fields_name_shows_once_in_from() {
 // EU-GUI-11
 #[test]
 fn the_team_files_and_portraits_cells_show_their_paths() {
-    // Two `Common/` files: the Common cell's To names the segment once.
+    // Two `Common/` files: the Common cell's To names the segment once. A small logo
+    // that is a drawing of its own: the Logo cell's To names both files. A collars folder
+    // spelled in small letters: the Collar cell's From names it so.
+    let small_logo = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/logos/VRG VGL26/emblem_0XXX_r.png"),
+    )
+    .unwrap();
     let (mut w, save) = read_window(
         "detail_files_paths",
         &[
+            ("Logo/emblem_0XXX_r.png", small_logo.as_slice()),
             ("Common/kit/sock.dds", b"sock".as_slice()),
             ("Common/kit/other.dds", b"other".as_slice()),
-            ("Collars/collar.fmdl", b"collar".as_slice()),
+            ("collars/collar.fmdl", b"collar".as_slice()),
             ("Portraits/player_XXX05.dds", b"portrait".as_slice()),
         ],
         &[],
@@ -1268,9 +1322,9 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
     // The Logo, Common and Collar cells: From the export's folder as it
     // spells it, To the outputs' first segments.
     for (cell, from, to) in [
-        ("Logo", "Logo", "logo.png"),
+        ("Logo", "Logo", "logo.png, logo_small.png"),
         ("Common", "Common", "Common"),
-        ("Collar", "Collars", "Collars"),
+        ("Collar", "collars", "Collars"),
     ] {
         let nodes = click_cell(&mut w, cell);
         labeled(&nodes, &format!("/co/ file {cell}"));

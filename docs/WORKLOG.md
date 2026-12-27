@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1editor`).
-- What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1compwindow`).
+- The checkpoint over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10390,6 +10390,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                      - [~] **ckneon2** the checkpoint from `524359b45` to `e8b9b250b`: `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`
+                        (`.tmp/process/pipeline_20261227b.log`), then its mutants
                       - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
                         the documents that Neon's rounds found wrong. Passed here and on the VPS (`.tmp/process/pipeline_20261227a.log`). One mutant
                         missed, on a key that every version has: an assertion by the lead
@@ -10543,16 +10545,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         10:26 to 10:50 in `4cc-studio-temp/sk_bc79upgrader`, landed first time; the lead reworded one
                         test comment `comment-refs` flagged. export_upgrader's tests, clippy, fmt and the text gates
                         pass (`.tmp/lead_bc79_verify.log` there)
-                        - [ ] **S1bc79upgrader** its SWE-2 round (tests and the mutation table), joined to
-                          `S1detailwindow`'s, in seven parts in the `LOWSWE` queue. Parts a to c are ruled
-                          (`.tmp/lead/lowswe_rulings/S1bc79upgrader_a_duck_rulings.md` to `_c`): eight accepted, one of them on what a
-                          member sees, so a second round is owed once all seven are ruled
-                          - [~] **c79fixes** what those parts ask for, on `sk/c79fixes`, merged once the seven are ruled: the window of a red
+                        - [x] **S1bc79upgrader** 2026-12-27, its SWE-2 round (tests and the mutation table), joined to
+                          `S1detailwindow`'s, in seven parts, all ruled
+                          (`.tmp/lead/lowswe_rulings/S1bc79upgrader_a_duck_rulings.md` to `_g`), one of the accepted on what a
+                          member sees: its second round is `S1c79fixes`
+                          - [x] **c79fixes** 2026-12-27 (merge `b72754af8`), what those parts ask for: the window of a red
                             label says why the export can't be read, where it said `No findings.`; assertions on the labels' paths and
                             words, the portraits' count and the window's first line; and a test that the Logo cell's window
-                            names both files of a team with a small logo of its own. In so far: parts a to c, and what d and e
-                            have found (`53597ecdb`), each wrong version seen to fail, and the built window seen to say what its draft says
-                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, once it is merged
+                            names both files of a team with a small logo of its own. All seven parts are in, each wrong version
+                            seen to fail, and the built window seen to say what its draft says
+                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, queued with `S1anchorheld`'s nine lines
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
                     - [x] **n1cic2look** 2026-12-24, an in-game look, on PES 21, at a face or boots of several `.model` parts
@@ -12062,32 +12064,35 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1`, `sh2`, `sh4` and `sh5`, 20 accepted
-      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2` and `N1sh4`, in one brief
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh5`, 27 accepted
+      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3` and `N1sh4`, in one brief
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
-      - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
+      - [ ] **N2cc4** the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
       - [ ] **N2up3** [after n1upgrader] the next round over the fixes of `N1up3`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
-      `se2`, `se3`, `se4`, `se6` to `se10` and `tw3`
-      - [ ] **N2se4** [after n1rules] the next round over the fixes of `N1se4`
-      - [ ] **N2se6** [after n1editor] the next round over the fixes of `N1se6`
+      `se2` to `se10` and `tw1` to `tw3`
+      - [ ] **N2se4** [after n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
+      - [ ] **N2se6** the next round over the fixes of `N1se6`, which are merged (`n1editor`)
       - [ ] **N2tw3** [after n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
       - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
-      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, and `ru3`, whose fixes wait for Phase 20 (`ru3fixes`)
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1` and `ru2`; and `ru3` and `ru4`, whose fixes wait for
+      Phase 20 (`ru3fixes`)
+      - [ ] **N2ru** the next round over the fixes of `N1ru2` (`n1rulesets`)
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
     - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
       `<id>.copy` link had just given a player on PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a
       copy of the file to the repro bundle. An Opus sidekick's, brief `.tmp/lead/brief_n1save.md`; the three crates' tests and clippy pass
       (`.tmp/lead_verify.log` in `4cc-studio-temp/held_music`)
-      - [ ] **S1n1save** its SWE-2 round (Tier 1: it writes a member's save)
+      - [x] **S1n1save** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save): none accepted
+        (`.tmp/lead/lowswe_rulings/S1n1save_duck_rulings.md`)
     - [x] **n1compiler** 2026-12-27 (`6711f403b`, merge `e9f66a0e6`), the Compiler: a player without textures of his own whose one part fails
       counted as skipped though his face was packed (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the
       star rating of a player with a copied face (`N1star-1`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`; both
@@ -12108,37 +12113,57 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       crate's tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1models`). `N1cp2-1` was not made: on PES 18 to 21 a model
       keeps the name that it gives a texture, whatever the link's spelling, so nothing was wrong there (a test holds it)
       - [ ] **S1n1models** its SWE-2 round (Tier 1: the models that a compile writes), in three parts, queued 2026-12-27
-    - [~] **n1editor** the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
-      colour hidden on a player never named before, on PES 19 (`N1se2-1`), a boots ID typed and not written (`N1se3-1`), a cup's patch whose
-      `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief `.tmp/lead/brief_n1editor.md`
-    - [ ] **n1gameplan** [after n1editor] the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
+    - [x] **n1editor** 2026-12-27 (`3bd3df199`, merge `32451fb07`), the Save editor: players moved and then put back by an import still counted
+      as moved (`N1se1-1`), a tier's colour hidden on a player never named before, on PES 19 (`N1se2-1`), a boots ID typed and not written
+      (`N1se3-1`), a cup's patch whose `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief
+      `.tmp/lead/brief_n1editor.md`; the three crates' tests and clippy pass (`.tmp/lead/n1editor_verify.log`). `N1se3-4` was not made: egui
+      already draws the question over the rules' dialog (a test holds it)
+      - [ ] **S1n1editor** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
+      - [ ] **n1editorlook** a look in the built window at its three dialogs, beside their draft: the boots and gloves IDs, the aesthetics patch,
+        `Generate settings.toml`
+    - [ ] **n1gameplan** the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
       then gives to another team's player (`N1tw3-2`), a player left under an instruction that takes none (`N1tw3-1`), a team's name whose colour
-      code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), tests and texts
+      code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
+      there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
-      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), tests
-    - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
+      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), a long notice shown
+      twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is
+      typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), tests
+    - [ ] **n1upgrader** the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
       `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
       about (`N1up2-3`), a second click on Upgrade that turns finished rows red (`N1up1-1`), and every export read again at each letter typed in
       the Save field (`N1up1-7`)
-    - [ ] **n1lists** [after n1editor] the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
+    - [ ] **n1lists** the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
       similar players selected out of sight and edited (`N1se7-10`), a click on a pitch position that does nothing on the Squad screen
       (`N1se8-1`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
-      `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts
+      `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts; and in the formation pictures, every
+      picture of a whole cup's run kept in memory and copied beside it (`N1se5-2`), one team's picture written over another's of the same
+      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`)
       - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
-    - [ ] **n1checks** the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
+    - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
-      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), the wrong folder blamed when a typed team ID can't be saved
-      (`N1cc5-8`), tests and texts, among them the help's rows on a model's own form
-    - [ ] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), rows of
+      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
+      texts, among them the help's rows on a model's own form. An Opus sidekick's, brief `.tmp/lead/brief_n1checks.md`;
+      the two crates' tests and clippy pass (`.tmp/lead/n1checks2.log`). Added by the lead: no `kit_variant_missing` beside such a file on PES 18 to 21
+      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), queued in four parts
+    - [~] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), the wrong
+      folder blamed when a typed team ID can't be saved (`N1cc5-8`), rows of
       a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),
       an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
       corrected teams list that the open window never reads (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
       (`N1cw2-1`), and what the area's other rounds ask for
+    - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
+      cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
+      (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
+      (`.tmp/lead/rulesets_green2.log`)
+      - [ ] **S1n1rulesets** its SWE-2 round, tier 2
     - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
       Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
-      changes the save behind it (`N1sq1-1`); and Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`)
+      changes the save behind it (`N1sq1-1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
+      what a team breaks: a click on `Fielded position` that stays on Squad (`N1tw1-1`), and lines that say something else than the rule
+      (`N1tw1-4` to `N1tw1-7`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
@@ -12791,7 +12816,8 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - Set aside on 2026-10-24 (the maintainer: not in 0.0.1, after Release 0.1.0;
   `plans/core/development_plan.md` "Phase 20"): 20.6a2a, in flight then, is reviewed and
   landed, and the steps below wait until after 0.1.0.
-- [ ] 20.6fix **ru3fixes** what `N1ru3` asks for (`.tmp/lead/rulings_n1ru3.md`, eight accepted), before the next form: Save writes over a file that a
+- [ ] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
+  form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. `N2ru3`, the next round, follows
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
@@ -12976,6 +13002,11 @@ points there.
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
   Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
   the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
+- [ ] **VPSTMP** open: on 2026-12-27, at 03:06 and at 03:26, the mutation driver on the VPS stopped and failed at each restart. A mutant of
+  `pipeline` renames the folder that a test had locked (`copy_in_leftover_held`), so the test could not unlock it by its path, and it was left
+  locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
+  argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test now unlocks the
+  folder it holds open, wherever it went, so that mutant no longer does this; the cleanup's fix is Bonsai's
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
@@ -13203,6 +13234,7 @@ points there.
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
+    Parts a and b are ruled, two accepted in each, none on what the program does, and made.
     The citation audits before them (`.tmp/lead/citation_audit_1223a.log` to `_c.log`) found one test whose case its scenario did not
     state (SE-GUI-26, widened). Then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)

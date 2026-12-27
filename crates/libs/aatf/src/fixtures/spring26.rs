@@ -172,7 +172,7 @@ fn card_limits_and_tier_values_report_the_tiers_values() {
 /// goalkeepers alone: the built team's manlets rate 82. A regular
 /// manlet at the unbonused 77 is off the raised 82; a goalkeeper at 175
 /// (slot 11 to manlet, manlet 22 to tall, the quotas kept) is legal at
-/// 79 and at 74 reads as a regular manlet, off the raised 82; a silver
+/// 79 and at 74 is off his raised 79; a silver
 /// manlet, whom the map does not name, keeps his 88.
 #[test]
 fn the_red_manlet_bonus_is_for_regulars_and_goalkeepers() {
@@ -198,8 +198,7 @@ fn the_red_manlet_bonus_is_for_regulars_and_goalkeepers() {
         "{found:?}"
     );
     // A goalkeeper manlet (slot 11 to 175, a manlet to tall, quotas kept):
-    // legal at the bonused 79; at 74 no tier's expected reaches him — the
-    // bonus raises it too — and he reads as a regular manlet, off the 82.
+    // legal at the bonused 79, off it at 74.
     for rate in [79, 74] {
         let mut records = red_legal_records();
         records.player_mut(11).basic.height = 175;
@@ -220,7 +219,7 @@ fn the_red_manlet_bonus_is_for_regulars_and_goalkeepers() {
                         v.kind,
                         ViolationKind::Stat {
                             value: 74,
-                            target: 82,
+                            target: 79,
                             at_most: false,
                             ..
                         }

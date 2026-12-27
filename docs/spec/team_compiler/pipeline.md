@@ -634,11 +634,13 @@ independent parallel task (Red: `export_move.py`):
 
    An FMDL texture directory takes the same two short forms as a `.mtl`, so a member learns
    one spelling for both formats:
-   - `team_common_folder/<sub>` (any letter case, `<sub>` an optional `Common/` subfolder path
-     such as `Boots/` or `kitN/`) stands for
+   - `team_common_folder/<sub>` (`<sub>` an optional `Common/` subfolder path such as `Boots/`
+     or `kitN/`) stands for
      `/Assets/pes16/model/character/common/team_folder/<sub>sourceimages/`;
    - `common_folder/` stands for the game's own
      `/Assets/pes16/model/character/common/sourceimages/`.
+
+   Both are read in any letter case.
 
    `sourceimages/` is the folder Fox keeps every Common texture in, which the short forms leave
    out. Each export FMDL's short directories are read as their long forms the moment its
@@ -1335,7 +1337,7 @@ not a serial scheduling requirement.
   A variant set serves the export's kit numbers from its fallback (`kitF`, else the lowest
   variant with `kit_variant_missing`): copied into each gap on PES 15-17, written once under
   the reference's spelling on PES 18-21, where FoxDen loads it for a kit without a variant of
-  its own. Per-kit *model* sets collapse to one `face.xml` entry on pre-Fox or to the fallback
+  its own, unless the folder holds a file of that name, which then serves. Per-kit *model* sets collapse to one `face.xml` entry on pre-Fox or to the fallback
   on Fox (`kit_variant_model_left_out`), until the compiler builds the per-kit packages FoxDen
   reads. Rules and rationale: "Kit-dependent assets" in the [Unified model format
   spec](../model_format.md).
@@ -1362,7 +1364,9 @@ not a serial scheduling requirement.
   emits the fallback's converted bytes under each missing variant's name. On PES 18-21 the gaps get no copy: the fallback's bytes are emitted once under the
   reference's name (`pants_kitN.ftex`, a folder set's in its `kitN` folder), whatever numbers
   the export defines, none included, since FoxDen keeps a path whose variant for the kit picked
-  does not exist.
+  does not exist. A folder that holds a texture at that path already (a member's own
+  `pants_kitN.dds`, in any letter case) gets none, and no gap of the set is reported: a second
+  file of one path would stop the whole run.
 
   The set is found from the files, not from the models' references: a set exists only to be
   referenced, and reading every model's path table for the rare set

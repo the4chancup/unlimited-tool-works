@@ -319,8 +319,9 @@ fn the_strip_keeps_its_height_when_its_top_edge_is_dragged() {
     let mut w = open("strip_top_edge", PesVersion::Pes21);
     draw_empty(&mut w);
     let upgrade = widget_bounds(&mut w, "Upgrade");
-    // The panel's top edge runs just above the button's, inside the frame's margin.
-    let edge = egui::pos2(640.0, upgrade.y0 as f32 - 2.0);
+    // The panel's top edge runs 5 points above the button's; a panel that resizes takes a
+    // press up to 3 points from it.
+    let edge = egui::pos2(640.0, upgrade.y0 as f32 - 4.0);
     let dragged = edge - egui::vec2(0.0, 60.0);
     draw(&mut w, press(edge));
     draw(&mut w, vec![egui::Event::PointerMoved(dragged)]);

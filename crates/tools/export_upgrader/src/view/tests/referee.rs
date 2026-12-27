@@ -240,6 +240,10 @@ fn each_cell_s_window_gives_where_it_comes_from_and_goes() {
         assert_eq!(cell.title.as_deref(), Some(title));
         assert_eq!(paths(cell), (vec![from], Some(to), open), "{text}");
     }
+    let (from, to) = ("old_exports/refs Spring", "exports/refs Spring upgraded");
+    let label = &grid_row(&w, REFS).label;
+    let opens = Some(Open::Folder(export));
+    assert_eq!(paths(label), (vec![from], Some(to), opens), "the label");
 }
 
 // EU-GUI-17

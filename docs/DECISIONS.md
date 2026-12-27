@@ -23481,3 +23481,14 @@ kept 4ccEditor's rule that an id with the flag off is a leftover and becomes 0.
 Why: PES 17's and 18's Edit mode show the copied face with the flag off as with it on, so the id is the player's look. A compile gives a player such an id (his folder's `<id>.copy` link) and leaves the flag as it finds it, so the repair
 threw away what the member had just compiled. PES 15 and 16 were not looked at in game, and follow the same rule, since a face kept by mistake shows itself and one taken away doesn't.
 Plan: `plans/save_editor/README.md` "Database operations", the row on Fix database; SE-GUI-27.
+
+## 2026-12-27 — studio_core — F1 opens nothing while an update downloads
+Decision: while the update's dialog shows a download, F1 opens nothing. At its other stages (the offer, a failure, `Update ready`) the dialog still closes for the help. This narrows the entry of 2026-12-24 "F1 opens nothing under a tool's dialog".
+Why: the dialog stays up during a download so that a stray click can't hide it, and F1 hid it. The download went on with nothing to show it.
+Plan: `plans/core/gui.md` "Help window", "Opening"; ST-HELP-01.
+
+## 2026-12-27 — aatf — a registered goalkeeper is read as one whatever his rating
+Decision: in every ruleset with a tier for goalkeepers, the regular's `when` leaves registered goalkeepers out. Autumn 26, Spring 26, Autumn 25 and VGL26 now do as VGL27 has done since the entry of 2026-10-14.
+Why: a player who reaches no tier's target gets the last tier that takes him, so a goalkeeper rated under his own target was read as a regular: a member building him up saw a regular's cards allowed, and the goalkeeper's limit only once his stats were right.
+The cups' rules give a goalkeeper his own cards, whatever his stats.
+Plan: `spec/aatf_rules.md` "The official ruleset".

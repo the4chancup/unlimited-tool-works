@@ -1966,6 +1966,19 @@ fn an_fmdl_common_directory_naming_anything_but_team_folder_or_sourceimages_is_r
         &clean_model_naming_in("dummy_nrm.dds", "skin.dds", &dir("XXX")),
     );
     sandbox.write(&format!("{export}/Players/08 - D/legs.fmdl.common"), b"");
+    // The short forms' prefixes in another letter case: slot 09's are refused as they are in
+    // lowercase, and slot 10's is the game's own folder.
+    sandbox.write(
+        &format!("{export}/Players/09 - E/face_high.fmdl"),
+        &clean_model_naming_each(&[
+            ("team_kit.dds", "hair.dds", "Common/"),
+            ("dummy_nrm.dds", "skin.dds", "Common_Folder/797/"),
+        ]),
+    );
+    sandbox.write(
+        &format!("{export}/Players/10 - F/face_high.fmdl"),
+        &clean_model_naming_in("dummy_nrm.dds", "zero.dds", "Common_Folder/"),
+    );
     sandbox.complete(export);
 
     let dir_000 = dir("000");
@@ -1984,6 +1997,12 @@ fn an_fmdl_common_directory_naming_anything_but_team_folder_or_sourceimages_is_r
                 "Error fmdl_common_path_invalid [DropFolder] at Players/06 - B \
                  (model=face_high.fmdl, texture={dir_biz}hair.dds, directory={dir_biz})"
             ),
+            "Error fmdl_common_path_invalid [DropFolder] at Players/09 - E \
+             (model=face_high.fmdl, texture=Common/hair.dds, directory=Common/)"
+                .to_owned(),
+            "Error fmdl_common_path_invalid [DropFolder] at Players/09 - E \
+             (model=face_high.fmdl, texture=Common_Folder/797/skin.dds, directory=Common_Folder/797/)"
+                .to_owned(),
             format!(
                 "Error fmdl_common_path_invalid [DropFile] at Common/legs.fmdl \
                  (model=legs.fmdl, texture={dir_xxx}skin.dds, directory={dir_xxx})"

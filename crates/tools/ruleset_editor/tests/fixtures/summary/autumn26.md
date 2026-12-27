@@ -8,7 +8,7 @@ May sit below their target: attacking prowess, defensive prowess, injury resista
 - **Silver**: 2 per team; every stat 92; form 8, injury resistance 3, weak foot 4/4; 5 non-free cards, 3 free tricks; 1 A position.
 - **Bronze**: 2 per team; every stat 86; form 8, injury resistance 3, weak foot 4/4; 4 non-free cards, 2 free tricks; 1 A position.
 - **Goalkeeper**: counts as Regular, registered GK; every stat 77; form 4, injury resistance 1, weak foot 2/2; 2 non-free cards; 1 A position.
-- **Regular**: the rest of the squad; every stat 77; form 4, injury resistance 1, weak foot 2/2; 3 non-free cards, 2 free tricks; 1 A position.
+- **Regular**: the rest of the squad, except registered GK; every stat 77; form 4, injury resistance 1, weak foot 2/2; 3 non-free cards, 2 free tricks; 1 A position.
 
 ## Heights
 Brackets: Manlet up to 175, Mid 180, Tall 185, Giant 194, Giga 199 cm.

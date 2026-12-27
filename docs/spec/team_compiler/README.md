@@ -1468,7 +1468,9 @@ TC-MOD-103 GIVEN slot 05's boots.fmdl naming team_kit in
            THEN both times fmdl_common_path_invalid names slot 05's and slot 06's directories,
                 each text naming team_folder, the upgrader and a Midcup export, and drops their folders, names
                 Common/legs.fmdl's, which is dropped, slot 08's folder following it with
-                link_target_dropped, and no finding names slot 07's model; GIVEN instead
+                link_target_dropped, and no finding names slot 07's model; GIVEN slot 09's naming hair in
+                Common/ and skin in Common_Folder/797/, and slot 10's naming zero in Common_Folder/, THEN
+                it names both of slot 09's directories and nothing of slot 10's; GIVEN instead
                 Common/legs.fmdl naming skin in
                 /Assets/pes16/model/character/common/XXX/sourceimages/, WHEN the export is
                 compiled for PES 21 with pass_through on, THEN fmdl_common_path_invalid names
@@ -1941,12 +1943,13 @@ TC-XML-21  GIVEN slot 05's face_high.mtl naming common_folder/uni_pattern_nrm00.
 TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml naming
            common/team_folder/legs.model, slot 06's face_high.mtl naming
            common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds and
-           slot 08's naming common_folder/team_folder/hair.dds
-           WHEN the export is checked for PES 17, and slot 06's folder (a .model's) for PES 21
-           THEN xml_common_path_invalid names slot 05's path and mtl_common_path_invalid slot
-                06's, slot 07's and slot 08's, each text naming team_common_folder/, and the
-                four folders are dropped; on PES 21 mtl_common_path_invalid names slot 06's
-                path and drops his folder
+           slot 08's naming common_folder/team_folder/hair.dds, and Common/hair.dds, with a capital,
+           named by slot 09's face.xml and slot 10's face_high.mtl
+           WHEN the export is checked for PES 17, and slot 06's and slot 10's folders (a .model's) for PES 21
+           THEN xml_common_path_invalid names slot 05's and slot 09's paths and mtl_common_path_invalid
+                slot 06's, 07's, 08's and 10's, each text naming team_common_folder/, and the
+                six folders are dropped; on PES 21 mtl_common_path_invalid names slot 06's and slot
+                10's paths and drops their folders
 TC-XML-23  GIVEN a face.xml listing face_high.model alone, beside hair_high_win32.model,
            hair_d_win32.model and hair.mtl
            WHEN the export is compiled for PES 17
@@ -2348,7 +2351,10 @@ TC-CMN-26  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dd
                 pants_kitN.ftex, pants_kitF's conversion, and no pants_kit2, pants_kit3 or
                 pants_kitF file; GIVEN instead the link pants_kitN.dds.common in slot 05, with
                 pants_kit1.dds and pants_kitF.dds in Common/, THEN the team's common textures
-                hold pants_kit1.ftex and pants_kitN.ftex, pants_kitF's conversion
+                hold pants_kit1.ftex and pants_kitN.ftex, pants_kitF's conversion; GIVEN pants_kit1.dds and
+                the member's own pants_kitN.dds, of other bytes, in slot 05's folder and in Common/, beside
+                another team's export, THEN no kit_variant_missing is reported, each pants_kitN.ftex is the
+                member's file's conversion, and both teams are packed
 TC-CMN-27  GIVEN Kits/p1, p2 and p3, and slot 05 holding pants_kit1.model with pants_kit1.mtl
            and pants_kitF.model with pants_kitF.mtl
            WHEN the export is compiled for PES 17

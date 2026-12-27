@@ -129,7 +129,7 @@ pub enum LogicIdentity {
 /// version would read as modified.
 pub(crate) const LOGIC_VERSIONS: &[(u32, &str)] = &[(
     1,
-    "6a59b0cc84e368de3a890de4907fd6aedfe79608017d76f4a703bf61f6293a20",
+    "0f7496fba1a7a882f32edee5e076c372586c25b30e033510426e4850c0110add",
 )];
 
 /// `text`'s logic section: from the line starting `// ==== LOGIC` to

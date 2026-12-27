@@ -574,14 +574,24 @@ fn the_presentation_keys_write_and_skip_and_refuse_as_the_gated_motion() {
     star.presentation.star = Some(7);
     let mut attitude = AppearanceSettings::default();
     attitude.presentation.playing_attitude = Some(1);
-    for (appearance, name) in [(star, "star_rating"), (attitude, "playing_attitude")] {
-        let err = apply_appearance(&appearance, &mut player).expect_err("refused");
+    for (appearance, name) in [(&star, "star_rating"), (&attitude, "playing_attitude")] {
+        let err = apply_appearance(appearance, &mut player).expect_err("refused");
         match &err {
             SettingsError::NotInThisVersion { key } => assert_eq!(key, name),
             other => panic!("{other:?}"),
         }
         assert_eq!(player, before, "a refused write changes nothing");
     }
+
+    // PES 19 has the first field and not the second.
+    let mut player = find_player(
+        &payload(PesVersion::Pes19),
+        schema_for(PesVersion::Pes19),
+        70101,
+    );
+    apply_appearance(&star, &mut player).expect("PES 19 has the star rating");
+    assert_eq!(player.stats.star, Some(7));
+    apply_appearance(&attitude, &mut player).expect_err("and no playing attitude");
 }
 
 /// `apply_appearance` (Team TOML's write, which keeps a `Some` as authored)

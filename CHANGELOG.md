@@ -145,7 +145,8 @@
   again: rename it once in the game.
 - **Save editor**: PES 2019 shows a player's own name only when the save marks him as edited,
   and PLACEHOLDER otherwise. Importing a Team TOML file that changes a player's name or shirt
-  name now marks him, as renaming him in the game does. Copy/swap stats now leaves each
+  name now marks him, as renaming him in the game does, and so does a Make button that colors
+  his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
@@ -175,6 +176,8 @@
   packed under those names.
 - **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
   extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
+- **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
+  whole compile. It now serves the kits that have no texture of their own.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the
@@ -218,6 +221,9 @@
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
+- **Save editor**: with the 4cc Autumn 26, 4cc Spring 26 or /vg/ League 26 rules, a goalkeeper rated
+  below his target was checked as an outfield player, with an outfield player's cards. He is now
+  checked as a goalkeeper.
 - **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
   look in the save, so the game hid his body and showed no model in its place. His look in the
   save now stays as it was.

@@ -168,7 +168,9 @@ SE-GUI-09  GIVEN the official ruleset active
            WHEN Make Gold is clicked on a player
            THEN his fields hold the Gold tier's values as `aatf::apply_tier` sets them
                 (`spec/aatf_rules.md`), as one undoable edit, and check-aatf then reports no
-                violation of the Gold tier's targets for him; GIVEN the VTL11 ruleset active
+                violation of the Gold tier's targets for him; GIVEN a tier that gives his name
+                a colour THEN his edited flag is set too; GIVEN one that leaves his name as it
+                was THEN the flag stays as it was; GIVEN the VTL11 ruleset active
                 (bundled, `aatf/rulesets/vtl11.rhai`) THEN the quick actions are Make Gold,
                 Silver, Regular and Buffed in that order, no Bronze or Goalkeeper, and Make
                 Silver sets VTL11's Silver values (rate 89, not the official 92); WHEN 85 is

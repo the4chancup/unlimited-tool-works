@@ -56,7 +56,8 @@ Win32 original hurt the most):
   popover's top-right corner sits on the marker's bottom-left corner as it stood at the click,
   and there it stays while his X and Y change, so the fields' arrows stay under the pointer
   rather than moving off with the marker. A press outside the popover closes it, as Close
-  does.
+  and Escape do. An Escape that closes the position list or gives up a number being typed
+  does that alone.
 
   X (5 to 99) and Y (4 to 47: the game's movable range, `aatf_rules.md` "The illegal
   formation check", clause 2, which a drop's snap keeps to as well; 0 to 104 and 0 to 48, the
@@ -227,7 +228,7 @@ Win32 original hurt the most):
     mapping.
 
     The keeper's marker is drawn where the screen draws him, badge centre at canvas
-    (159.5, 358.5) on both (PES 2021's goal-area line, 7.5 above PES 2017's), not through the
+    (160, 358.5) on both (PES 2021's goal-area line, 7.5 above PES 2017's), not through the
     mapping, which would put his stored spot 15 px higher. That stored spot is (52, 3) in
     every one of the PES 2021 save's 1,890 formations, and the editor never moves it.
 
@@ -724,6 +725,11 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   him, so a drag meant only to move a player shows the swap before the release and can be
   steered off it onto the grass. The dragged marker's own spot is never the target: the drop
   hits the marker drawn on top among the others, so the mark and the release always agree.
+  With the pointer over no marker, the target is the outfield teammate he would stand on: one
+  within 8 units across and 2 up or down of the spot the held marker shows (the illegal
+  formation check's distance), the top one of several. We do not ask the pointer alone, because
+  a player held by the edge of his portrait then lands almost on a teammate, with no swap and no
+  mark, in a formation the check warns about.
   A row of the starting eleven or the bench held over a pitch player marks him with the same
   brackets, so the swap shows before the release there too. Where markers overlap, the
   marked one is the top one, which the drop lands on. Unlike a pitch drag's, this mark also

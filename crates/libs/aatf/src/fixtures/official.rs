@@ -1058,6 +1058,28 @@ fn red_manlet_bonus() {
         suggestions_for(&rules, &at_base, 3)
     );
     assert_eq!(problems(&rules, &red_legal_team()), vec![]);
+    // A goalkeeper manlet the same: slot 11 to 175, a manlet to tall, so
+    // the quotas keep.
+    for (rate, untaken) in [(77, true), (82, false)] {
+        let mut team = red_edited(11, |p| {
+            p.height = 175;
+            set_tier(p, rate, 4, 1);
+        });
+        let moved = player_mut(&mut team, 22);
+        moved.height = 185;
+        set_tier(moved, 77, 4, 1);
+        moved.weak_foot_usage = 2;
+        moved.weak_foot_accuracy = 2;
+        assert_eq!(problems(&rules, &team), vec![], "{rate}");
+        let bonus = ViolationKind::UnusedChoice {
+            special: "Red manlet bonus".to_string(),
+        };
+        assert_eq!(
+            suggestions_for(&rules, &team, 11).contains(&bonus),
+            untaken,
+            "{rate}"
+        );
+    }
     // At 79 the bonus is taken (79 is over the base 77) and not met:
     // every rating stat is off the raised target (17 of PES 15's 19
     // abilities; the prowess pair may sit below).

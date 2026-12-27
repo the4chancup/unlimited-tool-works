@@ -119,6 +119,144 @@ fn a_specials_weak_foot_limits_report_the_suggestion() {
     );
 }
 
+/// `fielded_only_at` reads where the player is fielded: thirteen
+/// specials, one a position, fire where `TeamView::fielded_only_at`
+/// holds and nowhere else.
+#[test]
+fn a_special_fires_through_fielded_only_at() {
+    let positions = || (0..13u8).map(Position);
+    let specials: Vec<String> = positions()
+        .map(|at| {
+            let at = at.label();
+            format!(
+                "#{{ label: \"{at}\", when: #{{ fielded_only_at: \"{at}\" }}, \
+                 then: #{{ forbid: \"x\" }} }}"
+            )
+        })
+        .collect();
+    let rules = probe(&specials.join(", "));
+    let team = TeamView::sample_team();
+    let found = problems(&rules, &team);
+    let mut nowhere = 0;
+    for p in &team.players {
+        let expected: Vec<&str> = positions()
+            .filter(|&at| team.fielded_only_at(p.slot, at))
+            .map(Position::label)
+            .collect();
+        let fired: Vec<&str> = found
+            .iter()
+            .filter(|v| v.slot == Some(p.slot))
+            .filter_map(|v| match &v.kind {
+                ViolationKind::Special { label, .. } => Some(label.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fired, expected, "slot {}", p.slot);
+        nowhere += u32::from(expected.is_empty());
+    }
+    assert!(
+        (1..23).contains(&nowhere),
+        "premise: some players are fielded at one position, some at several: {nowhere}"
+    );
+}
+
+/// With a few stats alone in `at_most`, the band and the sum are theirs:
+/// speed at 84 (77 + 7) warns, dribbling at 84 errs as an exact stat
+/// does, and the sum counts speed and stamina.
+#[test]
+fn the_band_and_the_sum_leave_exact_stats_out() {
+    let rules = rules(
+        "const RULESET = #{
+            schema: 1, name: \"x\",
+            universal: #{ max_skill_cards: 10 },
+            stats: #{ at_most: [\"speed\", \"stamina\"] },
+            tiers: [#{ id: \"regular\", label: \"Regular\", rate: 77,
+                        stat_warning: 7, total_within_targets: true }],
+        };",
+    );
+    let team = view_edited(3, |p| {
+        set_tier(p, 77, 4, 1);
+        for name in ["speed", "dribbling"] {
+            p.abilities[usize::from(stat(name).0)] = Some(84);
+        }
+    });
+    let found: Vec<Violation> = findings_at(&rules, &team, 3)
+        .into_iter()
+        .filter(|v| {
+            matches!(
+                v.kind,
+                ViolationKind::Stat { .. } | ViolationKind::StatTotal { .. }
+            )
+        })
+        .collect();
+    let off = |name: &str, at_most| ViolationKind::Stat {
+        stat: stat(name),
+        value: 84,
+        target: 77,
+        at_most,
+    };
+    assert_eq!(
+        found,
+        vec![
+            error(Some(3), off("dribbling", false)),
+            warning(3, off("speed", true)),
+            error(
+                Some(3),
+                ViolationKind::StatTotal {
+                    total: 84 + 77,
+                    limit: 2 * 77
+                }
+            ),
+        ]
+    );
+}
+
+/// A `Height` hint's ranges: an `up_to` bracket starts above the one
+/// before it, a bracket whose quota is 0 is left out, and one with no
+/// quota takes any number of players, so it has room even when no other
+/// bracket has.
+#[test]
+fn a_height_hint_reads_each_brackets_quota() {
+    let rules = |quotas: &str| {
+        rules(
+            &r#"const RULESET = #{
+                schema: 1, name: "x",
+                universal: #{ max_skill_cards: 10 },
+                tiers: [#{ id: "regular", label: "Regular", rate: 77 }],
+                heights: #{
+                    brackets: [
+                        #{ id: "small", label: "Small", up_to: 170 },
+                        #{ id: "mid", label: "Mid", up_to: 180 },
+                        #{ id: "tall", label: "Tall", exactly: [185, 189] },
+                        #{ id: "giant", label: "Giant", exactly: [199] },
+                    ],
+                    systems: [#{ id: "one", label: "One", quotas: #{ QUOTAS } }],
+                },
+            };"#
+            .replace("QUOTAS", quotas),
+        )
+    };
+    let team = view_edited(3, |p| p.height = 191);
+    let hint = |quotas| {
+        findings_at(&rules(quotas), &team, 3)
+            .into_iter()
+            .map(|v| v.kind)
+            .find(|kind| matches!(kind, ViolationKind::Height { .. }))
+    };
+    assert_eq!(
+        hint("small: 23, mid: 23, tall: 23, giant: 0"),
+        Some(no_bracket(
+            191,
+            &[(0, 170), (171, 180), (185, 185), (189, 189)],
+            true
+        ))
+    );
+    assert_eq!(
+        hint("small: 0, mid: 1, giant: 0"),
+        Some(no_bracket(191, &[(185, 185), (189, 189)], true))
+    );
+}
+
 /// `ranges`: each key's value within its inclusive range on the game's
 /// scale — a stat through `player.stat`, the six `PlayerValue` names
 /// through their accessors. A stat the version lacks fails its range.

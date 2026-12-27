@@ -4,7 +4,7 @@
 
 use export_grid::{Cell, ExportMap, MapBox, MapKind, MapLine, Place, Row, cell_places};
 
-use super::{FACE_EMPTY, KIT_COLORS, KIT_SHARED, kind_word};
+use super::{FACE_EMPTY, KIT_COLORS, KIT_SHARED};
 use crate::players::ItemKind;
 use crate::upgrade;
 
@@ -153,11 +153,11 @@ fn players(map: &mut ExportMap, row: &Row) {
                 .strip_prefix(&map.upgraded[folder].text)
                 .and_then(|rest| rest.split_once('/'))
             else {
-                add_note(&mut map.upgraded[folder], kind_word(kind));
+                add_note(&mut map.upgraded[folder], kind.word());
                 continue;
             };
             add_note(&mut map.upgraded[folder], link);
-            let name = link.strip_suffix(&format!(".{}", kind_word(kind)));
+            let name = link.strip_suffix(&format!(".{}", kind.word()));
             let name = name.unwrap_or(link);
             let shared = format!("{}/{name}", kind.shared_top());
             let shared = box_of(&mut map.upgraded, &shared, MapKind::Items, place);

@@ -1216,6 +1216,76 @@ fn a_kit_number_without_its_texture_variant_gets_the_fallback_written_as_kit_n()
 
 // TC-CMN-26
 #[test]
+fn a_texture_a_member_names_kit_n_is_the_fallback_and_every_export_is_packed() {
+    let sandbox = Sandbox::new("tex_kit_own_reference");
+    let export = "exports/co Midcup Reference";
+    let player = format!("{export}/Players/05 - A");
+    sandbox.write(
+        &format!("{player}/fcl_hair.fmdl"),
+        &hair_model_naming("pants_kitN.dds"),
+    );
+    // Two different images, in the player's folder and in `Common/`.
+    for folder in [&player, &format!("{export}/Common")] {
+        sandbox.write(
+            &format!("{folder}/pants_kit1.dds"),
+            &tracer_player_file("shirt.dds"),
+        );
+        sandbox.write(&format!("{folder}/pants_kitN.dds"), &tracer_kit());
+    }
+    for kit in ["p1", "p2"] {
+        sandbox.write(&format!("{export}/Kits/{kit}/kit.dds"), &tracer_kit());
+    }
+    sandbox.complete(export);
+    let other = "dbg Midcup Plain";
+    write_skin_player(
+        &sandbox,
+        other,
+        "05",
+        "skin.dds",
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(&format!("exports/{other}"));
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    // The file serves kit 2, so no gap is reported.
+    assert!(
+        !lines
+            .iter()
+            .any(|line| line.contains("kit_variant_missing")),
+        "{lines:#?}"
+    );
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let converted =
+        |dds: &[u8]| ftex::dds_to_ftex(dds, ftex::ColorSpace::Normal).expect("a plain DDS");
+    for folder in [
+        PLAYER_TEXTURES,
+        "Asset/model/character/common/714/sourceimages/#windx11",
+    ] {
+        assert_eq!(
+            entries[&format!("{folder}/pants_kitN.ftex")],
+            converted(&tracer_kit()),
+            "{folder}: the member's own file"
+        );
+        assert_eq!(
+            entries[&format!("{folder}/pants_kit1.ftex")],
+            converted(&tracer_player_file("shirt.dds")),
+            "{folder}"
+        );
+    }
+    assert!(
+        entries.contains_key(
+            "Asset/model/character/common/790/05 - A/sourceimages/#windx11/skin.ftex"
+        ),
+        "the other team's export is packed: {:?}",
+        entries.keys()
+    );
+}
+
+// TC-CMN-26
+#[test]
 fn a_kits_fallback_texture_is_written_as_kit_n_and_never_its_own_name() {
     let sandbox = Sandbox::new("tex_kit_fallback");
     let export = "exports/co Midcup Fallback";

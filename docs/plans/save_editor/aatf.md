@@ -61,7 +61,7 @@ What this editor adds on top of the lib:
     and its copied text included, puts them first);
   - then grouped per player under a line naming him;
   - then, while **Show suggestions** is on, under a `Suggestions` heading, the team's unused
-    allowances (`Unused` rows, `only 4 of 5 cards used`).
+    allowances (`Unused` rows, `4 of 5 non-free cards used`).
 
   A player's row tooltip is `Click to switch to this player`. A `Fielded position` row's is
   `Click to show him on the team's pitch` (its click opens his team's row on the preset it

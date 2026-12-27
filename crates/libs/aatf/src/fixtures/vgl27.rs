@@ -505,18 +505,19 @@ fn a_fluid_preset_fields_every_formation_under_the_a_rule() {
     );
 }
 
-/// Injury resistance is exact (the rules page, stricter than the
-/// checker's `>` test): a regular (slot 12) at 0, below the target 1,
-/// is off.
+/// Injury resistance is exact: a silver (slot 5) at 1, under his 2, and
+/// a regular (slot 12) at 2, over his 1, are off.
 #[test]
-fn a_non_medals_injury_resistance_is_exactly_one() {
-    assert_eq!(
-        problems(&rules(), &edited(12, |p| p.injury_resistance = 0)),
-        vec![error(
-            Some(12),
-            ViolationKind::InjuryResistance { value: 0, max: 1 }
-        )]
-    );
+fn injury_resistance_is_exact() {
+    for (slot, value, max) in [(5, 1, 2), (12, 2, 1)] {
+        assert_eq!(
+            problems(&rules(), &edited(slot, |p| p.injury_resistance = value)),
+            vec![error(
+                Some(slot),
+                ViolationKind::InjuryResistance { value, max }
+            )]
+        );
+    }
 }
 
 /// Heading is a non-free card in VGL27: a regular at his card limit (slot

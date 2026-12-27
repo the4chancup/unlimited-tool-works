@@ -15,7 +15,7 @@ use vtree::ScopePath;
 
 use crate::plan::roles::{ModelPackage, file_stem};
 use crate::texture_lookup;
-use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER};
+use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER, after_prefix};
 
 /// The team id the referees' content carries in game paths and FMDL texture paths
 /// (`common/999/Ref A/`). It is not a `TeamId`: no teams-list row has it, and nothing is
@@ -361,21 +361,17 @@ pub(crate) const FOX_COMMON_DIRECTORY: &str = "/Assets/pes16/model/character/com
 /// The directory an export FMDL's texture path names, with the `.mtl`'s two short
 /// forms read as their long forms, so a member learns one spelling for both formats
 /// (`spec/team_compiler/pipeline.md` "ID replacement"): `team_common_folder/<sub>`
-/// (any letter case, `<sub>` a `Common/` subfolder path or empty) stands for
+/// (`<sub>` a `Common/` subfolder path or empty) stands for
 /// `team_folder/<sub>sourceimages/` below `FOX_COMMON_DIRECTORY`, and `common_folder/`
-/// for `sourceimages/` below it, the game's own. The prefixes' letter case is the one
-/// `user_face_xml::reference` reads. Every rule that reads an export FMDL's texture
+/// for `sourceimages/` below it, the game's own, both prefixes in any letter case, as
+/// `user_face_xml::reference` reads them. Every rule that reads an export FMDL's texture
 /// table sees the long form alone; any other directory is returned unchanged, the
 /// short forms' own invalid spellings (`common_folder/jessie/`, `common/`) included.
 pub(crate) fn export_fmdl_directory(directory: &str) -> String {
-    if let Some(sub) = directory
-        .get(..TEAM_COMMON_FOLDER.len())
-        .filter(|prefix| prefix.eq_ignore_ascii_case(TEAM_COMMON_FOLDER))
-        .map(|_| &directory[TEAM_COMMON_FOLDER.len()..])
-    {
+    if let Some(sub) = after_prefix(directory, TEAM_COMMON_FOLDER) {
         return format!("{FOX_COMMON_DIRECTORY}{TEAM_FOLDER}/{sub}sourceimages/");
     }
-    if directory == COMMON_FOLDER {
+    if directory.eq_ignore_ascii_case(COMMON_FOLDER) {
         return format!("{FOX_COMMON_DIRECTORY}sourceimages/");
     }
     directory.to_owned()
@@ -910,6 +906,7 @@ mod tests {
             ("TEAM_COMMON_FOLDER/kitN/", "team_folder/kitN/sourceimages/"),
             ("Team_Common_Folder/a/b/", "team_folder/a/b/sourceimages/"),
             ("common_folder/", "sourceimages/"),
+            ("Common_Folder/", "sourceimages/"),
         ] {
             assert_eq!(
                 export_fmdl_directory(short),

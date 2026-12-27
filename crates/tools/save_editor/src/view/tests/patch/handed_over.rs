@@ -35,10 +35,11 @@ fn a_patch_handed_over_shows_in_its_panel_over_the_open_save() {
     view = tool.view;
     let lines = panel_lines(&mut window, &mut view);
     assert_eq!(
-        lines[..2],
+        lines[..3],
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03"
+            "Apply",
+            "patch.toml: team 714 /co/, player 03"
         ]
     );
     assert_eq!(lines[3..], table(&CO_ROWS));

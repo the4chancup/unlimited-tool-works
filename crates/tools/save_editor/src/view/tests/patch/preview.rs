@@ -14,8 +14,8 @@ fn the_preview_lists_each_changed_value_and_writes_nothing() {
 
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 714 /co/, players 03".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: team 714 /co/, player 03".to_owned(),
     ];
     expected.extend(table(&CO_ROWS));
     assert_eq!(panel_lines(&mut window, &mut view), expected);
@@ -71,8 +71,8 @@ fn a_team_the_save_lacks_is_a_warning_line_and_the_rest_previews() {
 
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 714 /co/, players 03".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: team 714 /co/, player 03".to_owned(),
         "Team 999 /zz/ is not in this save: its players are skipped.".to_owned(),
     ];
     expected.extend(table(&CO_ROWS));
@@ -101,8 +101,8 @@ fn a_patch_the_save_holds_no_player_of_shows_its_warnings_alone() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml",
             "Apply",
+            "patch.toml",
             "Team 999 /zz/ is not in this save: its players are skipped.",
         ]
     );
@@ -121,8 +121,8 @@ fn a_second_patch_opened_replaces_the_first_ones_preview() {
     );
     let path = previewed(&mut window, &mut view, &text);
     assert_eq!(
-        panel_lines(&mut window, &mut view)[1],
-        "patch.toml: team 714 /co/, players 03",
+        panel_lines(&mut window, &mut view)[2],
+        "patch.toml: team 714 /co/, player 03",
         "premise: the first patch previews"
     );
     let before = revision(&view);
@@ -158,8 +158,8 @@ fn a_second_patch_opened_replaces_the_first_ones_preview() {
 
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 718 /f/, players 01".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: team 718 /f/, player 01".to_owned(),
     ];
     expected.extend(table(&[
         ["PLACEHOLDER \u{b7} Corner kick", "1", "3"],
@@ -186,8 +186,8 @@ fn the_summary_lists_the_teams_that_apply_and_each_skip_is_a_line() {
 
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 714 /co/, players 03, 05; team 718 /f/, players 01".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: 2 teams, 3 players".to_owned(),
         format!(
             "Player {} is not in this save: skipped.",
             CO * 100 + missing
@@ -196,6 +196,23 @@ fn the_summary_lists_the_teams_that_apply_and_each_skip_is_a_line() {
     ];
     expected.extend(table(&TWO_TEAM_ROWS));
     assert_eq!(panel_lines(&mut window, &mut view), expected);
+}
+
+// One team's players are named by their places.
+// SE-GUI-18
+#[test]
+fn the_summary_names_the_places_of_one_teams_players() {
+    let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_one_team");
+    let text = patch_text(
+        PesVersion::Pes21,
+        ALLOCATION_SCHEME_VERSION,
+        vec![team(CO, "/co/", co_two_players(&view))],
+    );
+    previewed(&mut window, &mut view, &text);
+    assert_eq!(
+        panel_lines(&mut window, &mut view)[2],
+        "patch.toml: team 714 /co/, players 03, 05"
+    );
 }
 
 // SE-GUI-18
@@ -216,8 +233,8 @@ fn a_team_whose_every_patch_player_the_save_lacks_is_not_in_the_summary() {
 
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 718 /f/, players 01".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: team 718 /f/, player 01".to_owned(),
         format!(
             "Player {} is not in this save: skipped.",
             CO * 100 + missing
@@ -315,8 +332,8 @@ fn the_preview_follows_another_save_opened() {
     assert_eq!(view.panel, Some(Panel::Patch), "the panel stays open");
     let mut expected = vec![
         "Open patch\u{2026}".to_owned(),
-        "patch.toml: team 714 /co/, players 03".to_owned(),
         "Apply".to_owned(),
+        "patch.toml: team 714 /co/, player 03".to_owned(),
     ];
     expected.extend(table(&CO_ROWS));
     assert_eq!(panel_lines(&mut window, &mut view), expected);

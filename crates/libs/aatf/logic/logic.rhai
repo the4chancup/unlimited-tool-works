@@ -1201,9 +1201,9 @@ fn team_checks(team, system, read, failed) {
 }
 
 // The heights a player in no bracket could take under `system`, before his allowance, as
-// `#{ ranges, room }`: the ranges of each quota bracket (one whose quota is above 0) counting
-// fewer players than its quota, `room: true`; when none has room, every quota bracket's,
-// `room: false`; none without a system. A bracket counts the players read with a tier in it,
+// `#{ ranges, room }`: the ranges of each bracket counting fewer players than its quota, and of
+// each with no quota, which takes any number, `room: true`; when none has room, every bracket's
+// whose quota is above 0, `room: false`. A bracket counts the players read with a tier in it,
 // as `height_findings` does. An `up_to` bracket's range starts above the brackets before it,
 // or at 0 when it is the first; an `exactly` bracket gives one range per height. A bracket
 // with a quota of 0 is left out: no player may take it. `this` is the ruleset, `read` is
@@ -1224,14 +1224,14 @@ fn height_room(system, read) {
                 floor = max(floor, h);
             }
         }
-        let quota = num(quotas, bracket.id);
+        let quota = if bracket.id in quotas { quotas[bracket.id] } else { () };
         if quota == 0 { continue; }
         every += ranges;
         let count = 0;
         for r in read {
             if r.tier != () && r.profile.bracket == bracket.id { count += 1; }
         }
-        if count < quota { open += ranges; }
+        if quota == () || count < quota { open += ranges; }
     }
     if open.len() > 0 { #{ ranges: open, room: true } } else { #{ ranges: every, room: false } }
 }

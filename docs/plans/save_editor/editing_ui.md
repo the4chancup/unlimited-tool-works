@@ -846,8 +846,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
       by a second click (the captain belongs to the slot).
 
     4ccEditor's "Edited/created player" checkbox is not kept: the name and shirt name edits set
-    the flag, and the Team menu's Set edited flag covers a team, which is what a member sets it
-    for.
+    the flag, and so does a Make button whose tier recolours the name. The Team menu's Set edited
+    flag covers a team, which is what a member sets it for.
 - **Contents 1:1 with 4ccEditor's tabs**, which are the parity contract, but for stronger
   hand. 4ccEditor draws it on its Appearance tab; the player view draws it in General info,
   beside the gameplay values it is one of. Star rating and playing attitude, which affect no play,

@@ -15,6 +15,8 @@ use model_convert::ops::hand_split::{
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet};
 
+use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
+
 /// The format crates' far-vertex codes, both reported as `vertex_too_far_from_origin`.
 pub(crate) const FAR_VERTEX_CODES: [&str; 2] = [
     "fmdl_vertex_far_from_origin",
@@ -259,23 +261,20 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
 /// folder below the game's Fox common directory (`paths::FOX_COMMON_DIRECTORY`)
 /// other than `team_folder` or `sourceimages` (each matched in any letter case), a
 /// short directory with anything after `common_folder/` (`common_folder/jessie/`),
-/// and one starting `common/`, a CPK's root folder, each as the `.mtl`'s
-/// `user_face_xml::reference` reads them.
+/// and one starting `common/`, a CPK's root folder, each in any letter case, as the
+/// `.mtl`'s `user_face_xml::reference` reads them.
 fn texture_table(file: &FmdlFile) -> Result<TextureTable, String> {
     let mut seen_directories = BTreeSet::new();
     let mut seen_textures = BTreeSet::new();
     let mut seen_legacy = BTreeSet::new();
     let mut table = TextureTable::default();
     for path in fmdl::ops::paths::texture_paths(file).map_err(|error| error.to_string())? {
-        let invalid = match path
-            .directory
-            .strip_prefix(crate::user_face_xml::COMMON_FOLDER)
-        {
+        let invalid = match after_prefix(&path.directory, COMMON_FOLDER) {
             // `common_folder/` alone is the game's own, admitted by the folder check
             // below; anything after it is refused.
             Some(rest) if !rest.is_empty() => true,
             _ => {
-                path.directory.starts_with("common/")
+                after_prefix(&path.directory, CPK_ROOT).is_some()
                     || fox_common_folder_invalid(&crate::paths::export_fmdl_directory(
                         &path.directory,
                     ))

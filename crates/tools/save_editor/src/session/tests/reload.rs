@@ -215,6 +215,29 @@ fn a_reload_and_save_replays_the_move_and_keeps_the_games_change() {
     assert_no_unsaved_changes(&session);
 }
 
+// Two players moved, their team imported back, then a compile gives both a
+// new look: each keeps his own, since the trade is no longer one.
+#[test]
+fn a_reload_and_save_after_an_import_put_a_move_back_trades_nothing() {
+    let mut session = told_apart("reload_move_then_import");
+    let exported = session.export_team(701).unwrap();
+    session.move_player(701, 0, 1);
+    import_onto_701(&mut session, &exported);
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        file.player_mut(70101).unwrap().appearance.boots_id = 41;
+        file.player_mut(70102).unwrap().appearance.boots_id = 42;
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    for (id, name, boots) in [(70101, "P01", 41), (70102, "P02", 42)] {
+        let player = saved_player(&path, id);
+        assert_eq!(player.name, name, "{id}'s name");
+        assert_eq!(player.appearance.boots_id, boots, "{id}'s new look");
+    }
+}
+
 // Save as while the game runs: the opened file's bytes are unchanged,
 // the new path holds both sides' changes, and the session's file is the
 // new path.

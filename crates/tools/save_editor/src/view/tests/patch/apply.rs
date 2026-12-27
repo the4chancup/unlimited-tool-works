@@ -22,8 +22,8 @@ fn apply_is_one_undoable_edit_and_the_list_gives_way_to_the_applied_line() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "Applied. The changes stay unsaved until you click Save.",
         ]
     );
@@ -72,8 +72,8 @@ fn the_preview_follows_the_save_and_an_applied_patch_lists_nothing() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );
@@ -94,8 +94,8 @@ fn an_edit_after_apply_takes_the_applied_line_away() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );
@@ -162,8 +162,8 @@ fn a_patch_opened_after_an_apply_says_the_save_holds_it() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );

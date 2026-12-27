@@ -18,10 +18,11 @@ pub struct LevelSource<'a> {
 
 /// `texture` with hand-made levels, to convert as any texture. A level that one of `sources`
 /// gives is that source's image. With a source, every other level is made from the top one.
-/// With none, a DDS or FTEX keeps its own levels, and a raster texture's are made from its top
-/// one. `alpha` then fades the levels no source gives: from level 0 on, each one's alpha is
-/// multiplied by its value over 255, the last value standing for every smaller level. An empty
-/// `alpha` fades nothing.
+/// With none, a raster texture's are made from its top one, and so are those of a DDS or FTEX
+/// that holds only its top one when `alpha` holds several values; any other DDS or FTEX keeps
+/// its own levels. `alpha` then fades the levels no source gives: from level 0 on, each one's
+/// alpha is multiplied by its value over 255, the last value standing for every smaller level.
+/// An empty `alpha` fades nothing.
 ///
 /// # Errors
 ///
@@ -39,7 +40,7 @@ pub fn with_levels(
         texture.mips.truncate(1);
         texture.authored_mips = false;
     }
-    if !texture.authored_mips {
+    if !texture.authored_mips || (texture.mips.len() == 1 && alpha.len() > 1) {
         let below = mips::generate(texture.width, texture.height, &texture.mips[0]);
         texture
             .mips
@@ -147,6 +148,24 @@ mod tests {
         let green = flat(8, &[GREEN]);
         let mixed = with_levels(flat(4, &[RED]), &[source(1..=1, &green)], &[255, 0]).unwrap();
         assert_eq!(colors(&mixed), [RED, GREEN, [200, 0, 0, 0]]);
+    }
+
+    #[test]
+    fn a_list_of_several_values_makes_the_levels_a_one_level_dds_lacks() {
+        let one_level = || Decoded {
+            authored_mips: true,
+            ..flat(8, &[RED])
+        };
+        let alphas = |list: &[u8]| -> Vec<u8> {
+            let levels = with_levels(one_level(), &[], list).unwrap();
+            colors(&levels).iter().map(|color| color[3]).collect()
+        };
+        assert_eq!(alphas(&[255, 127, 0]), [255, 127, 0, 0]);
+        // One value fades what is there.
+        assert_eq!(alphas(&[127]), [127]);
+        // Two levels are the file's own, however many values the list holds.
+        let two = with_levels(flat(8, &[RED, YELLOW]), &[], &[255, 127, 0]).unwrap();
+        assert_eq!(colors(&two), [RED, [200, 200, 0, 127]]);
     }
 
     #[test]

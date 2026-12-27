@@ -14,7 +14,7 @@ use super::*;
 use crate::cells::{Checking, StateWords, Width};
 use crate::grid::show;
 use crate::rows::{
-    Columns, FixButton, GridButton, IdCell, Line, OpenButton, RowChoice, WindowLook,
+    Columns, FixButton, GridButton, IdCell, Line, OpenButton, RowChoice, RowMessage, WindowLook,
 };
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, wheel};
 
@@ -873,6 +873,39 @@ fn a_look_with_no_words_for_the_cause_leaves_its_line_out() {
     let (_, drawn) = scene.click(one);
     drawn.one("Blocked");
     assert!(!names_a_cause(&drawn), "the state's word alone");
+}
+
+// A row that is a message has no cell to say why its label is red, so the label's window says
+// it, unless a finding there does. A question in the warning colour is the row's alone.
+#[test]
+fn a_red_label_s_window_gives_its_row_s_message_when_no_finding_does() {
+    let message = |text: &str, tone| RowMessage {
+        text: text.to_owned(),
+        tone,
+        buttons: Vec::new(),
+    };
+    let (why, question) = ("The save holds no team named /a/", "Reassign the ID?");
+    let mut scene = Scene::new();
+    let body = vec![message(why, Tone::Error), message(question, Tone::Warning)];
+    scene.rows = vec![Row {
+        body: RowBody::Messages(body),
+        ..a_row()
+    }];
+    let label = scene.idle().one("/a/").center();
+    let (_, drawn) = scene.click(label);
+    assert!(shows(&drawn, "/a/"), "premise: the label's window");
+    let state = drawn.one("Checked").center();
+    let [_, said] = drawn.all(why)[..] else {
+        panic!("the row's and the window's: {:?}", drawn.all(why))
+    };
+    assert!(said.top() > state.y, "{said:?} under the state {state:?}");
+    assert_eq!(drawn.all(question).len(), 1, "the row's alone");
+
+    let code = finding("team_name_unknown", Severity::Error, folder("a"), &[]);
+    scene.rows[0].label.messages = vec![code];
+    let drawn = scene.idle();
+    drawn.one("team_name_unknown");
+    assert_eq!(drawn.all(why).len(), 1, "the finding says it there");
 }
 
 // TC-GUI-40
@@ -2037,14 +2070,12 @@ fn a_window_without_a_top_box_starts_its_body_at_the_state_line() {
     let drawn = scene.settled();
     let (_, drawn) = scene.click(drawn.one("01").center());
     let window = window_rect(&drawn);
-    // The bar's bottom: the window's 1 stroke, then its 22; the body starts
-    // BODY_MARGIN under it.
-    let bar_bottom = window.top() + 1.0 + BAR_HEIGHT + f32::from(BODY_MARGIN);
+    // The window's 1 stroke, its bar, the 3 between two items, then the body's margin.
+    let body_top = window.top() + 1.0 + BAR_HEIGHT + 3.0 + f32::from(BODY_MARGIN);
     let state = drawn.one("Checked");
     assert!(
-        state.top() < bar_bottom + BOX_HEIGHT,
-        "the state line is the body's first, less than the box's height under the bar: \
-         {state:?} under {bar_bottom:?}"
+        (state.top() - body_top).abs() <= 0.5,
+        "the state line is the body's first: {state:?} at {body_top}"
     );
     let boxed = drawn.shapes.iter().any(|shape| {
         matches!(
@@ -2074,15 +2105,34 @@ fn a_looks_words_name_the_states_and_rings() {
     };
     let mut scene = Scene::new();
     with_look(&mut scene, WORDS, true, OpenButton::CellFolder);
+    let ring = |text: &str, outline| Cell {
+        outline: Some(outline),
+        ..Cell::new(text, CellState::FullOk)
+    };
     scene.rows = vec![look_row(vec![
         Cell::new("p1", CellState::FullOk),
-        Cell {
-            outline: Some(Outline::Warning),
-            ..Cell::new("p2", CellState::FullOk)
-        },
-        Cell::new("p3", CellState::Unchecked),
+        ring("p2", Outline::Warning),
+        ring("p3", Outline::Error),
+        Cell::new("p4", CellState::Unchecked),
+        Cell::new("p5", CellState::Checking),
+        Cell::new("p6", CellState::PartialOk),
+        Cell::new("p7", CellState::Done),
+        Cell::new("p8", CellState::DoneWithWarnings),
+        Cell::new("p9", CellState::DoneWithErrors),
+        Cell::new("p0", CellState::Blocked),
     ])];
-    for (text, word) in [("p1", "Fine"), ("p2", "Mind"), ("p3", "Unread")] {
+    for (text, word) in [
+        ("p1", "Fine"),
+        ("p2", "Mind"),
+        ("p3", "Broken"),
+        ("p4", "Unread"),
+        ("p5", "Reading it"),
+        ("p6", "Half"),
+        ("p7", "Finished"),
+        ("p8", "Finished, warnings"),
+        ("p9", "Failed"),
+        ("p0", "Skipped"),
+    ] {
         let drawn = scene.settled();
         let (_, drawn) = scene.click(drawn.one(text).center());
         assert!(shows(&drawn, &format!("/t/ {text}")), "{text}'s window");

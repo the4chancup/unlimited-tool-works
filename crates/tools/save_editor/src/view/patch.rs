@@ -25,6 +25,7 @@ use team_widgets::violations::{SWITCH_TOOLTIP, SelectedPlayer};
 use crate::messages::TOOL_ID;
 use crate::session::journal;
 use crate::view::comparator::{self, OpenSaveDialog, Place};
+use crate::view::interchange::under_room;
 use crate::view::{Panel, SaveView, aatf_check, edit_settled, prompt, surrender_focus, terms};
 
 /// The Open patch dialog: `rfd` on `.toml` files.
@@ -68,9 +69,11 @@ pub(super) struct Patch {
 
 /// What the patch would change in the open save.
 struct Preview {
-    /// The summary line after the file's name: `team <id> <name>, players
-    /// <slots>` for each team with a player the patch writes, joined by
-    /// `; `.
+    /// The summary line after the file's name, what the patch writes: one
+    /// team by its players' places (`team 739 /o/, players 01, 09`), several
+    /// by their counts (`52 teams, 1183 players`), since a whole cup's
+    /// patch names every player of some fifty teams. Empty when the save
+    /// holds none of its players.
     teams: String,
     /// Whether the patch writes at least one player of this save: with
     /// none, the warning lines are the whole preview.
@@ -215,23 +218,35 @@ fn preview(file: &EditFile, patch: &AestheticsPatch) -> Result<Preview, PatchErr
             .map(|team| team.name.as_str())
             .expect("a summary's team is one of the patch's")
     };
-    let mut teams = Vec::new();
-    for &team in &summary.applied_teams {
-        // A cup player's id is his team's id × 100 + his slot.
-        let slots: Vec<String> = summary
-            .applied_players
-            .iter()
-            .filter(|&&player| player / 100 == team)
-            .map(|player| format!("{:02}", player % 100))
-            .collect();
-        if !slots.is_empty() {
-            teams.push(format!(
-                "team {team} {}, players {}",
+    let players = &summary.applied_players;
+    // A cup player's id is his team's id × 100 + his slot. A team none of
+    // whose players the save holds is not written.
+    let written: Vec<u32> = summary
+        .applied_teams
+        .iter()
+        .copied()
+        .filter(|team| players.iter().any(|player| player / 100 == *team))
+        .collect();
+    let noun = if players.len() == 1 {
+        "player"
+    } else {
+        "players"
+    };
+    let teams = match written[..] {
+        [] => String::new(),
+        [team] => {
+            let places: Vec<String> = players
+                .iter()
+                .map(|player| format!("{:02}", player % 100))
+                .collect();
+            format!(
+                "team {team} {}, {noun} {}",
                 team_name(team),
-                slots.join(", ")
-            ));
+                places.join(", ")
+            )
         }
-    }
+        _ => format!("{} teams, {} {noun}", written.len(), players.len()),
+    };
     let skips = summary
         .skipped
         .iter()
@@ -246,8 +261,8 @@ fn preview(file: &EditFile, patch: &AestheticsPatch) -> Result<Preview, PatchErr
         })
         .collect();
     Ok(Preview {
-        teams: teams.join("; "),
-        writes: !summary.applied_players.is_empty(),
+        teams,
+        writes: !players.is_empty(),
         skips,
         rows,
         layout: prompt::TableLayout::default(),
@@ -256,7 +271,7 @@ fn preview(file: &EditFile, patch: &AestheticsPatch) -> Result<Preview, PatchErr
 }
 
 /// The window for one frame, while it is the open panel and a save is open:
-/// the top row, the refusal or the skips, then the list. Once the edit has
+/// the buttons, the refusal or the summary, then the list. Once the edit has
 /// settled (`edit_settled`) the preview is brought to the save's revision
 /// before anything is drawn; while a drag or a text edit is in flight the
 /// held one stays drawn, and Apply recomputes it before it writes.
@@ -356,10 +371,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     }
 }
 
-/// The window's contents: `Open patch…`, then once a patch previews its
-/// summary and `Apply`; a refusal in the error colour in place of the
-/// rest; the skips in the warning colour; the table, or the weak line an
-/// empty one leaves when the patch writes a player of this save.
+/// The window's contents: `Open patch…`, beside it `Apply` once a patch
+/// previews, then its summary; a refusal in the error colour in place of
+/// the rest; the skips and the table in one scroll area, so the buttons
+/// stay in view however long the patch is; the weak line an empty table
+/// leaves when the patch writes a player of this save.
 fn contents(ui: &mut egui::Ui, patch: &mut Patch, unsaved: Option<u64>) -> Option<Action> {
     let mut action = None;
     // The preview, or the refusal's text after the path.
@@ -373,15 +389,14 @@ fn contents(ui: &mut egui::Ui, patch: &mut Patch, unsaved: Option<u64>) -> Optio
             )
         }),
     };
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         if ui.button("Open patch\u{2026}").clicked() {
             action = Some(Action::Open);
         }
-        if let Some((path, Ok(preview))) = &shown {
-            ui.weak(summary_line(path, preview));
-            if add_enabled(ui, !preview.rows.is_empty(), egui::Button::new("Apply")).clicked() {
-                action = Some(Action::Apply);
-            }
+        if let Some((_, Ok(preview))) = &shown
+            && add_enabled(ui, !preview.rows.is_empty(), egui::Button::new("Apply")).clicked()
+        {
+            action = Some(Action::Apply);
         }
     });
     match shown {
@@ -392,24 +407,23 @@ fn contents(ui: &mut egui::Ui, patch: &mut Patch, unsaved: Option<u64>) -> Optio
                 format!("{}: {error}", path.display()),
             );
         }
-        Some((_, Ok(preview))) => {
-            for skip in &preview.skips {
-                ui.colored_label(ui.visuals().warn_fg_color, skip);
-            }
-            if preview.rows.is_empty() {
-                // A patch writing no player of this save draws no weak
-                // line: its warnings say it all.
-                if preview.writes {
-                    ui.weak(
-                        if unsaved.is_some_and(|revision| patch.applied == Some(revision)) {
-                            "Applied. The changes stay unsaved until you click Save."
-                        } else {
-                            "The save already holds every value this patch writes."
-                        },
-                    );
+        Some((path, Ok(preview))) => {
+            ui.weak(summary_line(path, preview));
+            // A patch writing no player of this save draws no weak line:
+            // its warnings say it all.
+            let line = (preview.rows.is_empty() && preview.writes).then(|| {
+                if unsaved.is_some_and(|revision| patch.applied == Some(revision)) {
+                    "Applied. The changes stay unsaved until you click Save."
+                } else {
+                    "The save already holds every value this patch writes."
                 }
-            } else if let Some(player) = table(ui, preview) {
+            });
+            let under = under_room(ui, line);
+            if let Some(player) = list(ui, preview, under) {
                 action = Some(Action::Select(player));
+            }
+            if let Some(line) = line {
+                ui.weak(line);
             }
         }
     }
@@ -430,29 +444,48 @@ fn summary_line(path: &Path, preview: &Preview) -> String {
     }
 }
 
-/// The changes table in a scroll area as tall as its rows, up to the
-/// panel's remaining height, so a long patch scrolls inside the panel and a
-/// short one leaves no empty room under it (the height not shrunk, the
-/// panel grew some 200 points of blank under a five-row patch); the player
-/// whose Item cell was clicked.
-fn table(ui: &mut egui::Ui, preview: &mut Preview) -> Option<SelectedPlayer> {
+/// The skips, then the changes table, in one scroll area; the player whose
+/// Item cell was clicked. The area is as tall as its contents, up to the
+/// panel's remaining height less `under`, the height of the line below it:
+/// a long patch scrolls inside the panel, and a short one leaves no empty
+/// room under it (the height not shrunk, the panel grew some 200 points of
+/// blank under a five-row patch).
+fn list(ui: &mut egui::Ui, preview: &mut Preview, under: f32) -> Option<SelectedPlayer> {
+    if preview.skips.is_empty() && preview.rows.is_empty() {
+        return None;
+    }
     let tips: Vec<Option<&'static str>> = preview
         .rows
         .iter()
         .map(|row| row.select.map(|_| SWITCH_TOOLTIP))
         .collect();
+    let width = ui.available_width() - ui.spacing().scroll.allocated_width();
     egui::ScrollArea::both()
         .id_salt("save_editor_patch_rows")
         .auto_shrink([false, true])
+        .max_height((ui.available_height() - under).max(0.0))
         .show(ui, |ui| {
+            // The table scrolls sideways, so the area has no width of its
+            // own for a skip to wrap at.
+            if !preview.skips.is_empty() {
+                ui.scope(|ui| {
+                    ui.set_max_width(width);
+                    for skip in &preview.skips {
+                        ui.colored_label(ui.visuals().warn_fg_color, skip);
+                    }
+                });
+            }
+            if preview.rows.is_empty() {
+                return None;
+            }
             prompt::changes_table(
                 ui,
                 preview.rows.iter().map(|row| &row.cells),
                 Some(&tips),
                 &mut preview.layout,
             )
+            .clicked
         })
         .inner
-        .clicked
         .and_then(|index| preview.rows[index].select)
 }

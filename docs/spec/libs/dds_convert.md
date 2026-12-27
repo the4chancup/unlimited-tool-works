@@ -255,7 +255,8 @@ view, its logo, its kit's sock band and number glyphs ("Layout conversion" in th
 [pipeline spec](../team_compiler/pipeline.md)), and the Export upgrader's logo comparison.
 
 `with_levels` gives a decoded texture hand-made mip levels: other images in place of its smaller
-levels, or its levels faded by a list of alpha values. `Converter::convert_levels` caches a
+levels, or its levels faded by a list of alpha values, which makes the smaller levels first when
+the file holds none and the list has several values. `Converter::convert_levels` caches a
 texture with its level files.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs

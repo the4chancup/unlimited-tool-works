@@ -9,7 +9,7 @@
 use super::*;
 use crate::TeamCheck;
 
-/// The DBC7 data block, a test ruleset.
+/// The DBC7 data block.
 const DBC7: &str = include_str!("../../rulesets/dbc7.rhai");
 
 /// DBC7's rules loaded.

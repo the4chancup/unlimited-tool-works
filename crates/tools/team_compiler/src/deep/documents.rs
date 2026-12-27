@@ -68,9 +68,8 @@ fn face_diff_form(role: Option<PlayerFile>) -> Option<FaceDiffForm> {
 /// The face diff findings of the model folder at `folder` holding `files`, whose models are
 /// `models`, for the target `models` were computed for, over the files planning gives a face
 /// diff's role (`player_file`), each dropping
-/// the folder before any ID is planned for it. A second copy in a subfolder, which planning
-/// leaves out, is checked too: a broken file in the folder is worth its finding, whichever
-/// copy would be packed. A folder holding both forms gives its face diff twice:
+/// the folder before any ID is planned for it. A folder holding both forms gives its face diff
+/// twice:
 /// `xml_dif_conflict`, naming the `.xml`, and neither file is read. Otherwise each is read
 /// and checked, a `face_diff.bin` as it is and a `face_diff.xml` decoded, and one the game
 /// cannot read is `face_diff_invalid` with the reason. When `xml_dif` says a member's own
