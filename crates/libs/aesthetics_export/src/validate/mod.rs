@@ -302,6 +302,14 @@ impl ParsedAestheticsExport {
         // `Common/`, `Collars/`, the content findings, then the cascade
         // (dropped targets, orphaned shares).
         for (index, folder) in draft.players.iter().enumerate() {
+            // Left out of `players.txt`, it is ignored whole.
+            let scope = IssueScope::Folder(folder.path.clone());
+            if issues
+                .iter()
+                .any(|issue| issue.code == "player_unlisted" && issue.scope == scope)
+            {
+                continue;
+            }
             let own_ids = slot_map.player_ids(index, context.team_id);
             folders::check_player(draft, folder, &own_ids, context, &mut issues);
         }
@@ -429,23 +437,20 @@ impl ParsedAestheticsExport {
             // A shared folder keeps its files but the ones a content
             // finding drops, as a player folder does — and, as a kept
             // player's, loses a `.common` link whose target is absent
-            // (pass_through). On PES 15-17 its links stay unread: nothing
-            // resolves them, and they are `file_not_used` instead.
+            // (pass_through).
             let kept_folders = |drafts: &[crate::parse::FolderDraft]| {
                 drafts
                     .iter()
                     .filter(|folder| !dropped_folders.contains(&folder.path.fold_key()))
                     .map(|folder| {
                         let mut shared = folders::shared_model_folder(folder);
-                        if let pes_version::Engine::Fox = context.version.engine() {
-                            let resolved = links::without_dropped(
-                                links::shared_links(folder, draft),
-                                &dropped_files,
-                            );
-                            shared.files.retain(|file| {
-                                !links::common_target_absent(file, &resolved, context)
-                            });
-                        }
+                        let resolved = links::without_dropped(
+                            links::shared_links(folder, draft, context.version.engine()),
+                            &dropped_files,
+                        );
+                        shared
+                            .files
+                            .retain(|file| !links::common_target_absent(file, &resolved, context));
                         shared.files.retain(file_kept);
                         shared
                     })

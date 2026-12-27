@@ -166,7 +166,8 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
     assignment (`players_txt_invalid`, `File`-scoped).
 
   A folder named by a line counts as listed even when that line is dropped, so it gets no
-  `player_unlisted` on top; a line whose slot does not parse names no folder. A folder no
+  `player_unlisted` on top; a line whose slot does not parse names no folder. A folder with
+  `player_unlisted` gets no other finding, since it is ignored whole. A folder no
   remaining assignment maps is not compiled, and its links reference nothing: a shared folder
   counts as referenced only by an eligible, roster-mapped player (otherwise
   `shared_folder_orphaned`).
@@ -267,6 +268,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
 - **Drop order.** A folder's own findings come first, then `link_target_dropped` for each player
   or shared folder whose link target was dropped, then `shared_folder_orphaned` over the players
   still eligible and roster-mapped: a shared folder linked only by a dropped player is orphaned.
+  When a finding on the roster drops the export, none is, since who its players are is not known.
 - **Export findings of `validate`.** A stem with no token is `team_name_unknown` with an empty
   name, and an export holding no content-folder entry and no root `logo*` texture is
   `export_empty`, both `DropExport`.
@@ -286,7 +288,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
 - **Kits, portraits, logo.** A `kit_folder_invalid` folder gets no other finding: which
   allowlist its contents answer to is unknown (it may be a misspelled `all`), and it is dropped
   whole anyway. `all` counts as a slot for `kit_slot_duplicate`. `all/` textures follow a kit's
-  `kit` prefix rule (`kit_texture_name_invalid`). `kit_all_unused` (an `all/` no kit inherits;
+  `kit` prefix rule (`kit_texture_name_invalid`). `kit_all_unused` (an `all/` with no kit folder beside it;
   a `Full` export's mandatory empty `p1`/`g1` count as kits) changes nothing (`Keep`).
   `kit_textures_inherited` lists the inherited stems without their `kit_` prefix, alphabetically
   (`back, leg, name`). A kit's icon is the number in its one `icon_<N>` marker's name: one
@@ -423,7 +425,6 @@ pub struct KitsFolder {
                                              // with no surviving player kit gets an empty `Kits/p1`, one with
                                              // no surviving `g1` an empty `Kits/g1` (every team needs one of
                                              // each: `spec/team_compiler/pipeline.md` "Bins accumulation")
-    pub shared: Vec<FileDescriptor>,         // `all/` textures as found (each also appears, as Shared, in every kit lacking that stem)
 }
 
 pub struct KitFolder {

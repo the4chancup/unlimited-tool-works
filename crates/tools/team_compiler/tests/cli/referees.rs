@@ -319,6 +319,7 @@ fn a_refs_export_s_root_colors_txt_is_not_read_so_not_checked() {
             "Info fmdl_weights_not_normalized [Keep] at Players/Ref A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/Ref A (file=face_high.fmdl, count=1662)",
             "Info export_identified [Keep] (team=referees)",
+            "Warning file_not_used [Keep] (file=colors.txt)",
         ],
         "no color_entry_invalid: {lines:#?}"
     );
@@ -1862,6 +1863,7 @@ fn a_refs_export_s_kits_logo_portraits_and_collars_are_not_read() {
     sandbox.write(&format!("{REFS}/Kits/p1/config.toml"), b"not toml");
     sandbox.write(&format!("{REFS}/Kits/p1/kit.dds"), &tracer_kit());
     sandbox.write(&format!("{REFS}/logo.png"), b"junk");
+    sandbox.write(&format!("{REFS}/colors.txt"), b"junk");
     sandbox.write(&format!("{REFS}/Portraits/01.dds"), b"junk");
     sandbox.write(&format!("{REFS}/Players/Ref A/portrait.dds"), b"junk");
     sandbox.write(&format!("{REFS}/Collars/collar_12.fmdl"), b"junk");
@@ -1877,6 +1879,7 @@ fn a_refs_export_s_kits_logo_portraits_and_collars_are_not_read() {
             "Info export_identified [Keep] (team=referees)",
             "Warning file_not_used [Keep] (file=Kits/p1)",
             "Warning file_not_used [Keep] (file=logo.png)",
+            "Warning file_not_used [Keep] (file=colors.txt)",
             "Warning file_not_used [Keep] (file=Players/Ref A/portrait.dds)",
             "Warning file_not_used [Keep] (file=Portraits/01.dds)",
             "Warning file_not_used [Keep] (file=Collars/collar_12.fmdl)",

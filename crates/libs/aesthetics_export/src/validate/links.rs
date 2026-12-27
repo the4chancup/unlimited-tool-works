@@ -7,11 +7,12 @@
 
 use std::collections::BTreeSet;
 
+use pes_version::Engine;
 use vtree::ScopePath;
 
 use super::closest::closest;
 use super::folders::{alpha_claim, below_common, counts_as_link, fold, shared_folders, stem};
-use super::roster::SlotMap;
+use super::roster::{SlotMap, roster_drops_export};
 use crate::FileKind;
 use crate::conventions::{
     KitToken, SharedKind, classify, common_link_target, kit_path_token, kit_set_member,
@@ -157,15 +158,20 @@ pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&
 /// The `.common` links of a shared folder, resolved as `player_links` resolves a player
 /// folder's, since a shared folder's tree is laid out as a player folder's. They are the
 /// only links it holds: a `.face`, `.boots` or `.gloves` file there is
-/// `file_type_disallowed`, never a link.
+/// `file_type_disallowed`, never a link. None on PES 15-17, where they stay unread
+/// (`file_not_used`, the consumer's).
 pub(crate) fn shared_links(
     folder: &FolderDraft,
     draft: &AestheticsExportDraft,
+    engine: Engine,
 ) -> Vec<ResolvedLink> {
-    player_links(folder, draft)
-        .into_iter()
-        .filter(|link| matches!(link.kind, ResolvedLinkKind::Common(_)))
-        .collect()
+    match engine {
+        Engine::PreFox => Vec::new(),
+        Engine::Fox => player_links(folder, draft)
+            .into_iter()
+            .filter(|link| matches!(link.kind, ResolvedLinkKind::Common(_)))
+            .collect(),
+    }
 }
 
 /// `links` less the links a finding dropped (`dropped_files`, as `dropped_scopes` reads
@@ -303,7 +309,8 @@ fn first_drop(issues: &[ValidationIssue], key: &str) -> &'static str {
 /// to a dropped target (a `.common` link's: every `Common/` file it reaches, a kit set
 /// falling only with its last member) — the shared folders' `.common` links first, so
 /// the players linking a folder one drops follow in the same pass — then
-/// `shared_folder_orphaned` for shared folders no surviving player links.
+/// `shared_folder_orphaned` for shared folders no surviving player links, unless the
+/// roster drops the export.
 pub(crate) fn cascade(
     draft: &AestheticsExportDraft,
     slot_map: &SlotMap,
@@ -314,32 +321,30 @@ pub(crate) fn cascade(
     let mapped = slot_map.mapped();
 
     // A shared folder's `.common` link to a dropped `Common/` file takes the folder
-    // down. On PES 15-17 a shared folder's links stay unread (a link there is
-    // `file_not_used`, the consumer's), so none resolves one.
-    if let pes_version::Engine::Fox = context.version.engine() {
-        for kind in [SharedKind::Face, SharedKind::Boots, SharedKind::Gloves] {
-            for folder in shared_folders(draft, kind) {
-                if dropped_folders.contains(&folder.path.fold_key()) {
+    // down.
+    for kind in [SharedKind::Face, SharedKind::Boots, SharedKind::Gloves] {
+        for folder in shared_folders(draft, kind) {
+            if dropped_folders.contains(&folder.path.fold_key()) {
+                continue;
+            }
+            let links = shared_links(folder, draft, context.version.engine());
+            for link in without_dropped(links, &dropped_files) {
+                let Some(target) = &link.target else {
                     continue;
-                }
-                for link in without_dropped(shared_links(folder, draft), &dropped_files) {
-                    let Some(target) = &link.target else {
-                        continue;
-                    };
-                    let key = target.fold_key();
-                    if common_link_dropped(&draft.common, &link, &dropped_folders, &dropped_files) {
-                        issues.push(issue_in(
-                            context,
-                            "link_target_dropped",
-                            IssueScope::Folder(folder.path.clone()),
-                            vec![
-                                ("link", link.link_name.clone()),
-                                ("target", target.as_str().to_owned()),
-                                ("finding", first_drop(issues, &key).to_owned()),
-                            ],
-                            Disposition::DropFolder,
-                        ));
-                    }
+                };
+                let key = target.fold_key();
+                if common_link_dropped(&draft.common, &link, &dropped_folders, &dropped_files) {
+                    issues.push(issue_in(
+                        context,
+                        "link_target_dropped",
+                        IssueScope::Folder(folder.path.clone()),
+                        vec![
+                            ("link", link.link_name.clone()),
+                            ("target", target.as_str().to_owned()),
+                            ("finding", first_drop(issues, &key).to_owned()),
+                        ],
+                        Disposition::DropFolder,
+                    ));
                 }
             }
         }
@@ -379,6 +384,11 @@ pub(crate) fn cascade(
                 ));
             }
         }
+    }
+
+    // A roster that drops the export leaves it unknown who links a shared folder.
+    if issues.iter().any(roster_drops_export) {
+        return;
     }
 
     // Refresh the drops after the cascade: a shared folder no surviving

@@ -242,6 +242,9 @@
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
+- **Compiler**: a player folder that `players.txt` leaves out no longer brings errors about its own files.
+- **Compiler**: when `players.txt` can't be read, the shared boots, gloves and faces are no longer reported
+  as linked by no player.
 - **Save editor**: Live AATF's mark for a card that the rules require, or for an unused free card, now
   stands on the panel that shows the card. It could stand on Skills or Tricks instead.
 - **All tools**: picking an entry of a dropdown with the keyboard now closes the dropdown.

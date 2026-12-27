@@ -212,17 +212,13 @@ pub(crate) fn has_portrait(folder: &FolderDraft) -> bool {
     })
 }
 
-/// The `Kits/` folder, sanitized: one `KitFolder` per surviving kit, plus
-/// `all/`'s surviving textures as found.
+/// The `Kits/` folder, sanitized: one `KitFolder` per surviving kit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KitsFolder {
     /// One per kit folder; `all/` is not a kit. A `Full` team export with no surviving player
     /// kit gets an empty `Kits/p1`, one with no surviving `g1` an empty `Kits/g1` (every team
     /// needs one of each: `spec/team_compiler/pipeline.md` "Bins accumulation").
     pub kits: BTreeMap<kit_config::KitSlot, KitFolder>,
-    /// `all/` textures as found (each also appears, as `Shared`, in every kit
-    /// lacking that stem).
-    pub shared: Vec<FileDescriptor>,
 }
 
 /// The menu icon of a kit whose `icon_<N>` marker is absent or refused:
@@ -877,12 +873,9 @@ pub(crate) fn check_shared(
         }
     }
 
-    // On PES 18-21 its `.common` links are checked as a player's are; on PES 15-17 they
-    // stay unread (`file_not_used`, the consumer's), so nothing resolves them here.
-    if let pes_version::Engine::Fox = context.version.engine() {
-        let resolved = links::shared_links(folder, draft);
-        links::common_link_missing(&scope, &resolved, &draft.common, context, issues);
-    }
+    // Its `.common` links are checked as a player's are.
+    let resolved = links::shared_links(folder, draft, context.version.engine());
+    links::common_link_missing(&scope, &resolved, &draft.common, context, issues);
 
     // Texture stems collide per directory of the tree, as a player's: a texture `.common`
     // link claims its linked name in the folder holding it where the links count — on
@@ -898,9 +891,9 @@ pub(crate) fn check_shared(
     // name — nothing there can be a face anywhere else), and where the folder's
     // `.common` links are read (PES 18-21) a link standing for a model is named by its
     // target's stem: one rule, under each engine's model catalog's code.
-    let name_invalid = match context.version.engine() {
-        pes_version::Engine::Fox => "fmdl_name_invalid",
-        pes_version::Engine::PreFox => "model_name_invalid",
+    let (name_invalid, links_read) = match context.version.engine() {
+        pes_version::Engine::Fox => ("fmdl_name_invalid", true),
+        pes_version::Engine::PreFox => ("model_name_invalid", false),
     };
     for file in &folder.files {
         // The name the rule reads: the model's own, or a `.common` link's target's
@@ -908,9 +901,7 @@ pub(crate) fn check_shared(
         // the consumer's).
         let name = if matches!(file.kind, FileKind::Model(_)) {
             Some(file.path.name().to_owned())
-        } else if file.kind == FileKind::CommonLink
-            && matches!(context.version.engine(), pes_version::Engine::Fox)
-        {
+        } else if file.kind == FileKind::CommonLink && links_read {
             common_link_name(file.path.name())
                 .filter(|name| matches!(classify(name), FileKind::Model(_)))
         } else {

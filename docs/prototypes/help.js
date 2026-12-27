@@ -1347,7 +1347,7 @@ const BUILD_HELP = {
           "code": "common_file_disallowed",
           "effect": "With `strict_file_type_check` on, this is an Error and the file is left out. With it off, it is an Info and nothing is left out.",
           "severity": "Error or Info",
-          "when": "A file sits in `Common/` that is not model content (a model, `.mtl`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."
+          "when": "A file sits in `Common/` that is not model content (a model, `.mtl`, `materials.toml`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."
         },
         {
           "code": "player_layout_proto",
@@ -1491,7 +1491,7 @@ const BUILD_HELP = {
           "code": "kit_all_unused",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "`Kits/all/` is present but no kit folder inherits from it."
+          "when": "`Kits/all/` is present, but there is no kit folder to inherit from it."
         },
         {
           "code": "kit_textures_inherited",
@@ -2168,7 +2168,7 @@ const BUILD_HELP = {
           "code": "common_file_disallowed",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A file sits in `Common/` that is not model content (a model, `.mtl`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."
+          "when": "A file sits in `Common/` that is not model content (a model, `.mtl`, `materials.toml`, `.skl`, `.fclo`, `.xml`, `.bin`, texture or `.txt` note would be)."
         },
         {
           "code": "player_layout_proto",
@@ -2312,7 +2312,7 @@ const BUILD_HELP = {
           "code": "kit_all_unused",
           "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Warning",
-          "when": "`Kits/all/` is present but no kit folder inherits from it."
+          "when": "`Kits/all/` is present, but there is no kit folder to inherit from it."
         },
         {
           "code": "kit_textures_inherited",

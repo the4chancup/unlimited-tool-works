@@ -349,8 +349,8 @@ Phase 7).
 A refs export plans no colors record (its `colors.txt` is not read), no `team_colors_missing`,
 no kits and no patch entries of its own. This is because the game's referee hook loads slot
 NN's `k99NN`/`g99NN` by number, and the referees' kits are the template tree's (`referees.md`
-"Referee export processing"). So a refs export's kits, logo, portraits and collars are
-`file_not_used`.
+"Referee export processing"). So a refs export's kits, logo, portraits, collars and root
+`colors.txt` are `file_not_used`.
 
 Findings are observed in `check`'s and `compile`'s console output, one line per finding naming
 its code and scope. The compiled CPK's content is the parity test's (`testing.md`), not a
@@ -527,9 +527,10 @@ TC-ROS-02  GIVEN no players.txt and player folders "24 - C" and "Snuffy"
 TC-ROS-03  GIVEN no players.txt and player folders "05 - A" and "05 - B"
            WHEN the export is checked
            THEN player_number_duplicate is reported for each and both are dropped
-TC-ROS-04  GIVEN players.txt "03 snuffy", a folder "Snuffy" and a folder "15 - B"
+TC-ROS-04  GIVEN players.txt "03 snuffy", a folder "Snuffy" and a folder "15 - B" that holds a file
+           outside the allowlist
            WHEN the export is compiled
-           THEN Snuffy is player 03, and B reports player_unlisted and is not compiled
+           THEN Snuffy is player 03, and B reports player_unlisted alone and is not compiled
 TC-ROS-05  GIVEN players.txt listing one folder under slots 03 and 07
            WHEN the export is compiled
            THEN that folder is compiled for both slots
@@ -2639,7 +2640,7 @@ TC-REF-12  GIVEN a refs export with ref_marker.dds
 TC-REF-13  withdrawn: restated as TC-REF-21 (a referee with no face model gets the blank face)
 TC-REF-14  GIVEN a refs export whose root colors.txt holds a line that does not parse
            WHEN the export is checked
-           THEN no color_entry_invalid is reported
+           THEN no color_entry_invalid is reported, and file_not_used names the file
 TC-REF-15  GIVEN a refs export whose Common/refkit/ holds a texture.dds other than the template's
            WHEN it is compiled for PES 17
            THEN the referee CPK's common/999/refkit/texture.dds is the export's, and the
@@ -2691,7 +2692,7 @@ TC-REF-25  GIVEN a refs export holding Kits/p1 with kit.dds beside a mapped refe
            THEN file_not_used is reported naming Kits/p1 as a Warning, the referee CPK holds no
                 kit, its kits give no kit number to complete a referee's texture set against,
                 and the referee face compiles; file_not_used likewise names a refs export's
-                logo, portraits and collars (restates TC-REF-11)
+                logo, portraits, collars and root colors.txt (restates TC-REF-11)
 TC-REF-26  GIVEN a refs export whose Ref A, in slot 01, holds skin.dds alone; and one whose Ref A
                  holds the link skin.dds.common alone, the export's Common/ holding skin.dds
            WHEN each is checked, and compiled for PES 21

@@ -56,6 +56,19 @@ impl SlotMap {
     }
 }
 
+/// Whether `issue` is a finding on the roster that drops the export, whose players are then
+/// not all known.
+pub(crate) fn roster_drops_export(issue: &ValidationIssue) -> bool {
+    issue.disposition == Disposition::DropExport
+        && matches!(
+            issue.code,
+            "players_txt_missing"
+                | "players_txt_invalid"
+                | "players_txt_slot_duplicate"
+                | "source_read_failed"
+        )
+}
+
 /// A folder name's fold key for lookup.
 fn folder_key(name: &str) -> String {
     vtree::fold_name(name)
@@ -788,11 +801,16 @@ mod tests {
     #[test]
     fn an_unreadable_roster_reports_only_the_parse_issue() {
         // Parse's `players_txt_invalid` already drops the export; validate
-        // adds nothing on top (no `player_unlisted` for the folder).
+        // adds nothing on top (no `player_unlisted` for the folder, no
+        // `shared_folder_orphaned` for the shared folder it links).
         let report = report(
             "egg Midcup",
-            &[("players.txt", 7)],
-            &["Players/A"],
+            &[
+                ("players.txt", 7),
+                ("Players/A/Duo.boots", 0),
+                ("Boots/Duo/boots.fmdl", 10),
+            ],
+            &[],
             &[("players.txt", Ok(&b"\xff\xfe03 A"[..]))],
         );
         assert_eq!(
@@ -807,13 +825,75 @@ mod tests {
     }
 
     #[test]
+    fn a_roster_that_drops_the_export_leaves_no_shared_folder_orphaned() {
+        // A slot given twice, and a referee export with no roster: which
+        // players there are is not known, so neither is who links `Duo`.
+        for (name, roster, code) in [
+            (
+                "egg Midcup",
+                Some(&b"03 A\n03 B"[..]),
+                "players_txt_slot_duplicate",
+            ),
+            ("refs Cup", None, "players_txt_missing"),
+        ] {
+            let mut files = vec![("Players/B/Duo.boots", 0), ("Boots/Duo/boots.fmdl", 10)];
+            files.extend(roster.map(|_| ("players.txt", 9)));
+            let metadata: Vec<_> = roster
+                .map(|bytes| ("players.txt", Ok(bytes)))
+                .into_iter()
+                .collect();
+            let report = report(name, &files, &["Players/A"], &metadata);
+            let codes: Vec<&str> = report.issues.iter().map(|issue| issue.code).collect();
+            assert_eq!(codes, [code], "{name}");
+        }
+    }
+
+    #[test]
+    fn a_folder_the_roster_leaves_out_gets_no_finding_on_its_files() {
+        // One left out for its number, which the member means to have, does.
+        for (roster, path, codes) in [
+            (
+                Some(&b"03 A"[..]),
+                "Players/24 - B",
+                &["player_unlisted"][..],
+            ),
+            (
+                None,
+                "Players/24 - B",
+                &["player_folder_number_invalid", "file_type_disallowed"],
+            ),
+        ] {
+            let file = format!("{path}/notes.psd");
+            let mut files = vec![(file.as_str(), 9)];
+            files.extend(roster.map(|_| ("players.txt", 4)));
+            let metadata: Vec<_> = roster
+                .map(|bytes| ("players.txt", Ok(bytes)))
+                .into_iter()
+                .collect();
+            let report = report("egg Midcup", &files, &["Players/03 - A"], &metadata);
+            let scope = IssueScope::Folder(ScopePath::new(path).unwrap());
+            let on_it: Vec<&str> = report
+                .issues
+                .iter()
+                .filter(|issue| issue.scope == scope)
+                .map(|issue| issue.code)
+                .collect();
+            assert_eq!(on_it, codes);
+        }
+    }
+
+    #[test]
     fn a_roster_that_fails_to_read_reports_only_the_read_failure() {
         // As for an invalid roster: `source_read_failed` already drops the
-        // export, so no `player_unlisted` follows for the folder.
+        // export, so nothing follows for the folder or the one it links.
         let report = report(
             "egg Midcup",
-            &[("players.txt", 7)],
-            &["Players/A"],
+            &[
+                ("players.txt", 7),
+                ("Players/A/Duo.boots", 0),
+                ("Boots/Duo/boots.fmdl", 10),
+            ],
+            &[],
             &[("players.txt", Err("denied"))],
         );
         assert_eq!(

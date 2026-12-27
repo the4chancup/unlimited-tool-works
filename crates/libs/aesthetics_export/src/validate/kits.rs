@@ -162,7 +162,7 @@ pub(crate) fn check(
         .into_iter()
         .map(|(slot, folder)| (slot, kit_folder(folder, &shared, context, issues)))
         .collect();
-    KitsFolder { kits, shared }
+    KitsFolder { kits }
 }
 
 /// The empty kit folders a `Full` team export is compiled with where it has
@@ -236,21 +236,16 @@ fn kit_folder(
     }
     textures.sort_by(|a, b| a.stem.cmp(&b.stem));
     if !inherited.is_empty() {
-        inherited.sort();
-        let stems = inherited
+        let mut stems: Vec<&str> = inherited
             .iter()
-            .map(|stem| {
-                stem.strip_prefix("kit_")
-                    .unwrap_or(stem.as_str())
-                    .to_owned()
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
+            .map(|stem| stem.strip_prefix("kit_").unwrap_or(stem))
+            .collect();
+        stems.sort_unstable();
         issues.push(issue_in(
             context,
             "kit_textures_inherited",
             IssueScope::Folder(folder.path.clone()),
-            vec![("stems", stems)],
+            vec![("stems", stems.join(", "))],
             Disposition::Keep,
         ));
     }

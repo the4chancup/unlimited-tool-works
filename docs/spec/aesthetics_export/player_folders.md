@@ -678,7 +678,7 @@ what let one kit silently fall behind when the set was updated.
   installed: the export does not resend a number font it gave in its `Full` one, and the game
   finds it installed.
 - `all/` is not a kit. It has no cell, no `config.toml`, `colors.txt` or icon marker (such files
-  there are reported and ignored), and an `all/` no kit inherits is reported as unused (a `Full`
+  there are reported and ignored), and an `all/` with no kit folder beside it is reported as unused (a `Full`
   export's mandatory empty `p1`/`g1` still count as kits).
 
 A shared base config was considered and rejected. A kit folder without `config.toml` means "the

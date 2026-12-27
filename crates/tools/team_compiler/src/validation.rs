@@ -1353,7 +1353,8 @@ fn no_model_messages(
 /// shared boots or gloves folder's own as `xml_ignored_shared`: its output is one model or a
 /// `glove.xml`, which no face xml drives. Then `file_not_used` on the export for each
 /// `Common/` file of a kind no task reads, on PES 18-21 also every file below a subfolder, and
-/// for a refs export's kits, logo, portraits and collars (`referee_messages`).
+/// for a refs export's kits, logo, root `colors.txt`, portraits and collars
+/// (`referee_messages`).
 fn model_name_messages(
     resolved: &ResolvedAestheticsExport,
     version: PesVersion,
@@ -1426,9 +1427,10 @@ fn model_name_messages(
 }
 
 /// `file_not_used` on the export for each of the refs `export`'s kit folders, its logo files,
-/// its portraits (a mapped folder's, then `Portraits/`) and its `Collars/` files, each named by
-/// its export path: a referee has no kit slot, team logo or player id, so none of them has a
-/// place to go, the referees' kits being the template tree's, and planning keeps them out.
+/// its root `colors.txt`, its portraits (a mapped folder's, then `Portraits/`) and its
+/// `Collars/` files, each named by its export path: a referee has no kit slot, team record or
+/// player id, so none of them has a place to go, the referees' kits being the template tree's,
+/// and planning keeps them out.
 fn referee_messages(
     export: &ValidatedAestheticsExport,
     export_id: ExportId,
@@ -1445,8 +1447,14 @@ fn referee_messages(
         .filter_map(|folder| folder.portrait.as_ref())
         .chain(export.portraits.values())
         .map(|file| &file.path);
+    let colors = export.root.team_colors.iter().map(|file| &file.path);
     let collars = export.collars.iter().map(|file| &file.path);
-    for path in kits.chain(logo).chain(portraits).chain(collars) {
+    for path in kits
+        .chain(logo)
+        .chain(colors)
+        .chain(portraits)
+        .chain(collars)
+    {
         messages.push(export_file_not_used(export_id, path.as_str()));
     }
 }
