@@ -460,25 +460,66 @@ fn the_savefile_entry_stays_enabled_under_the_aesthetics_lock() {
     assert!(panel_drawn(&mut window, &mut view), "the panel opens");
 }
 
+/// The panel opened from the ownership line's link, the Appearance section open.
+fn open_panel_by_link(window: &mut Headless, view: &mut SaveView) {
+    let nodes = scroll_into_view(window, view, |node| {
+        node.role() == Role::Link && node.label() == Some(TITLE)
+    });
+    let link = nodes
+        .iter()
+        .find(|node| node.role() == Role::Link && node.label() == Some(TITLE))
+        .expect("the ownership line's link");
+    click(window, link, view);
+}
+
 // SE-GUI-22
 #[test]
 fn the_pre_fox_ownership_link_opens_the_panel() {
     let (mut view, mut window) = open_save(PesVersion::Pes17, "patch_ownership_link");
     view.aesthetics_from_exports = true;
     open_appearance(&mut window, &mut view);
-    let nodes = scroll_into_view(&mut window, &mut view, |node| {
-        node.role() == Role::Link && node.label() == Some(TITLE)
-    });
     assert!(!panel_drawn(&mut window, &mut view), "premise: closed");
-    let link = nodes
-        .iter()
-        .find(|node| node.role() == Role::Link && node.label() == Some(TITLE))
-        .expect("the ownership line's link");
-    click(&mut window, link, &mut view);
+    open_panel_by_link(&mut window, &mut view);
     assert!(
         panel_drawn(&mut window, &mut view),
         "the link opens the panel"
     );
+}
+
+// SE-GUI-18
+#[test]
+fn opening_the_panel_again_reads_its_file_again() {
+    let menu: fn(&mut Headless, &mut SaveView) = open_panel;
+    for (test, reopen) in [
+        ("patch_reread_menu", menu),
+        ("patch_reread_link", open_panel_by_link),
+    ] {
+        let (mut view, mut window) = open_save(PesVersion::Pes17, test);
+        view.aesthetics_from_exports = true;
+        open_appearance(&mut window, &mut view);
+        let renaming = |name: &str| {
+            let player = PatchPlayer {
+                name: Some(name.to_owned()),
+                ..bare()
+            };
+            patch_text(
+                PesVersion::Pes17,
+                ALLOCATION_SCHEME_VERSION,
+                vec![team(CO, "/co/", BTreeMap::from([(3, player)]))],
+            )
+        };
+        previewed(&mut window, &mut view, &renaming("FIRST"));
+        let first = panel_cell(&mut window, &mut view, "FIRST");
+        assert!(first.is_some(), "{test}: premise: the first is listed");
+
+        view.panel = None;
+        write_patch(&view, &renaming("SECOND"));
+        reopen(&mut window, &mut view);
+        let second = panel_cell(&mut window, &mut view, "SECOND");
+        assert!(second.is_some(), "{test}: the file as it is now");
+        let first = panel_cell(&mut window, &mut view, "FIRST");
+        assert!(first.is_none(), "{test}: nothing of the first");
+    }
 }
 
 #[test]

@@ -152,6 +152,15 @@ impl Patch {
         self.list_undrawn = true;
     }
 
+    /// Reads the last opened file again as the panel opens, since another
+    /// compile may have written it meanwhile. Before the first file it does
+    /// nothing.
+    pub(super) fn read_again(&mut self, recorder: &studio_core::Recorder) {
+        if let Some((path, _)) = &self.loaded {
+            self.load(path.clone(), recorder);
+        }
+    }
+
     /// Recomputes the preview when the open save is no longer at the
     /// revision it was computed for: once per change, not every frame.
     /// A refusal is recorded once per loaded file (`refusal_recorded`),

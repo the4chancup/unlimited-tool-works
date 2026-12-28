@@ -677,6 +677,48 @@ fn a_roster_write_under_the_window_moves_the_pick_with_the_slot() {
     );
 }
 
+// SE-GUI-78
+#[test]
+fn an_empty_slot_in_either_row_turns_copy_and_swap_off() {
+    for (test, emptied) in [
+        ("copy_window_no_source", &[0][..]),
+        ("copy_window_no_destination", &[1]),
+        ("copy_window_neither", &[0, 1]),
+    ] {
+        let path = fixture(PesVersion::Pes21, test);
+        let mut view = SaveView::new();
+        view.open(&path);
+        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        let second = player_entry(&view, 70102);
+        let nodes = open_window(&mut window, &mut view);
+        let destination = row_combos(&nodes, "Destination")[1];
+        pick_option(&mut window, &mut view, destination, &slot_label(&second, 1));
+        let nodes = draw(&mut window, &mut view);
+        for label in ["Copy", "Swap"] {
+            let button = node_labeled(&nodes, Role::Button, label);
+            assert!(!button.is_disabled(), "{test}: premise: {label} is on");
+        }
+
+        let session = view.session.as_mut().unwrap();
+        let mut team = session.file().team(701).unwrap().clone();
+        for &slot in emptied {
+            team.roster[slot].player_id = 0;
+        }
+        session.edit_team(1, team);
+
+        let nodes = draw(&mut window, &mut view);
+        for label in ["Copy", "Swap"] {
+            let button = node_labeled(&nodes, Role::Button, label);
+            assert!(button.is_disabled(), "{test}: {label}");
+            assert_eq!(
+                tooltip_containing(&mut window, &mut view, centre(button), "Pick a"),
+                Some("Pick a player in both rows".to_string()),
+                "{test}: {label}'s hover"
+            );
+        }
+    }
+}
+
 // Ctrl+C then Ctrl+V on the player list's rows under the open window
 // copy and paste as they do without it: A's stats land on B's row.
 #[test]
