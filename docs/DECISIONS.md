@@ -23634,3 +23634,11 @@ them. In 43, no mesh with the missing material can be seen: members hide the hea
 these meshes spans 0.54 mm, and the smallest real one with a missing material 10 mm.
 Not chosen: dropping those meshes, since a model often holds nothing else; and a Warning for them, because nothing is lost.
 Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A material that no `.mtl` defines, on a mesh nobody can see"; worklog `cupmats1`.
+
+## 2026-12-28 — team_compiler — a mesh limit is not checked on a model that is converted
+Decision (lead): the six `*_mesh_over_*_limit` findings are made only for a model that the compile packs in the format it is in: an FMDL
+for PES 18 to 21, a `.model` for PES 15 to 17. A model that is converted to the other format is not held to the limits of the one it comes in.
+Why: the conversion splits a mesh that is past a limit, so the game gets a model it can load. Checked before it, the limit left out 30 players of
+the Autumn Cup's exports and their qualifiers for PES 2019, 20 of them of one team. We do not split a model that is packed as it is, because
+the file is the member's; whether PES 2017 draws such a mesh whole is a look still to be made.
+Plan: `spec/team_compiler/messages.md`, the two rows on mesh limits; TC-CHK-10.

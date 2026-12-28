@@ -1043,19 +1043,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "fmdl_mesh_over_bone_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "fmdl_mesh_over_vertex_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "fmdl_mesh_over_face_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
@@ -1103,19 +1103,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_mesh_over_bone_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "model_mesh_over_vertex_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "model_mesh_over_face_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (

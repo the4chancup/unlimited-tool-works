@@ -1804,6 +1804,11 @@ TC-CHK-09  GIVEN Common/ holding legs.model and a legs.mtl with ztest 0, slot 05
            WHEN the export is compiled for PES 17
            THEN mtl_state_invalid is reported as passed through, no model_material_undefined
                 is reported, and slot 05's face CPK is written
+TC-CHK-10  GIVEN slot 05's boots.model holding a mesh of 21846 faces, one over the hard limit; and
+           another export whose slot 05 has a boots.fmdl with such a mesh
+           WHEN the first is checked and compiled for PES 21, the second for PES 17
+           THEN no mesh limit is reported, and the converted model in the CPK holds every face,
+                in meshes of at most 21845
 ```
 
 **Pre-Fox XML and MTL checks**

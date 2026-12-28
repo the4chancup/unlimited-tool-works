@@ -1059,19 +1059,19 @@ const BUILD_HELP = {
           "code": "fmdl_mesh_over_bone_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."
+          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_mesh_over_vertex_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."
+          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_mesh_over_face_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."
+          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_face_index_out_of_range",
@@ -1119,19 +1119,19 @@ const BUILD_HELP = {
           "code": "model_mesh_over_bone_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."
+          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."
         },
         {
           "code": "model_mesh_over_vertex_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."
+          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."
         },
         {
           "code": "model_mesh_over_face_limit",
           "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "A mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."
+          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."
         },
         {
           "code": "model_face_index_out_of_range",

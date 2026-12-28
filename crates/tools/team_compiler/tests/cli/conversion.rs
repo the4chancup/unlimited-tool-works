@@ -1001,6 +1001,98 @@ fn a_failed_package_of_a_written_folder_reports_done_with_errors_not_error() {
     );
 }
 
+/// One face more than a mesh may have, in either format.
+const OVER_THE_FACE_LIMIT: usize = 21_846;
+
+/// `faces` over and over, up to `OVER_THE_FACE_LIMIT`.
+fn over_the_face_limit(faces: &[[u16; 3]]) -> Vec<[u16; 3]> {
+    faces
+        .iter()
+        .copied()
+        .cycle()
+        .take(OVER_THE_FACE_LIMIT)
+        .collect()
+}
+
+/// The CPK's entries of the export `export` of `sandbox`, compiled for PES `version`: neither
+/// the compile nor `check` reports an Error, or a mesh past a limit.
+fn compiled_past_the_limit(
+    sandbox: &Sandbox,
+    version: u8,
+    export: &str,
+) -> BTreeMap<String, Vec<u8>> {
+    let (code, compiled, entries) = compiled_for(sandbox, version, "", export);
+    let check = sandbox.run(&pes_settings(sandbox, version), &["check"]);
+    let checked = check.messages();
+    assert_eq!(
+        (code, check.exit_code()),
+        (0, 0),
+        "{compiled:#?} {checked:#?}"
+    );
+    assert!(
+        compiled
+            .iter()
+            .chain(&checked)
+            .all(|line| !line.contains("_limit")),
+        "{compiled:#?} {checked:#?}"
+    );
+    entries
+}
+
+/// That a converted model's meshes, of `faces` faces each, hold every face of a mesh past the
+/// limit, none of them past it.
+fn assert_split(faces: &[usize]) {
+    assert_eq!(faces.iter().sum::<usize>(), OVER_THE_FACE_LIMIT);
+    assert!(
+        faces.iter().all(|&count| count < OVER_THE_FACE_LIMIT),
+        "{faces:?}"
+    );
+}
+
+// TC-CHK-10
+#[test]
+fn a_model_converted_for_pes_21_has_a_mesh_past_the_face_limit_split() {
+    let sandbox = Sandbox::new("conversion_over_limit_for_fox");
+    let export = "co Midcup Boots";
+    let dense = edited_card(|model| {
+        model.meshes[0].faces = over_the_face_limit(&model.meshes[0].faces);
+    });
+    write_boots_model(&sandbox, export, &dense);
+
+    let entries = compiled_past_the_limit(&sandbox, 21, export);
+
+    let package = fpk::FpkFile::read(&entries[BOOTS_FPK]).unwrap();
+    let file = fmdl::FmdlFile::read(package.get("boots.fmdl").unwrap()).unwrap();
+    let boots = fmdl::Model::from_file(&file).unwrap();
+    let faces: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_split(&faces);
+}
+
+// TC-CHK-10
+#[test]
+fn an_fmdl_converted_for_pes_17_has_a_mesh_past_the_face_limit_split() {
+    let sandbox = Sandbox::new("conversion_over_limit_for_pre_fox");
+    let export = "co Midcup Boots";
+    let file = fmdl::FmdlFile::read(&clean_model()).unwrap();
+    let mut model = fmdl::Model::from_file(&file).unwrap();
+    model.meshes.truncate(1);
+    for group in &mut model.mesh_groups {
+        group.meshes.retain(|&mesh| mesh == 0);
+    }
+    model.meshes[0].faces = over_the_face_limit(&model.meshes[0].faces);
+    let dense = model.to_file().unwrap().write();
+    sandbox.write(&format!("{}/boots.fmdl", slot_05(export)), &dense);
+
+    let entries = compiled_past_the_limit(&sandbox, 17, export);
+
+    let face = nested_entries(&entries[&face_cpk(5)]);
+    let packed = &face[&format!("{}oral_boots_win32.model", face_folder(5))];
+    let file = pes_model::format::PreFoxModel::read(packed).unwrap();
+    let boots = pes_model::model::Model::from_file(&file).unwrap();
+    let faces: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_split(&faces);
+}
+
 // TC-MOD-30
 #[test]
 fn a_model_with_a_far_vertex_drops_its_folder_on_pes_21() {

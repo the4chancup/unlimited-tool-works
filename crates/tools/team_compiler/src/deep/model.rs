@@ -14,6 +14,7 @@ use model_convert::ops::hand_split::{
 };
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet};
+use pes_version::Engine;
 
 use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
 
@@ -21,6 +22,17 @@ use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
 pub(crate) const FAR_VERTEX_CODES: [&str; 2] = [
     "fmdl_vertex_far_from_origin",
     "model_vertex_far_from_origin",
+];
+
+/// The format crates' codes for a mesh past a hard limit of its format. The conversion to the
+/// other format splits such a mesh, so they hold only for a model the game gets in its own.
+pub(super) const MESH_LIMIT_CODES: [&str; 6] = [
+    "fmdl_mesh_over_bone_limit",
+    "fmdl_mesh_over_vertex_limit",
+    "fmdl_mesh_over_face_limit",
+    "model_mesh_over_bone_limit",
+    "model_mesh_over_vertex_limit",
+    "model_mesh_over_face_limit",
 ];
 
 /// Which format crate checks a model or material set.
@@ -32,6 +44,18 @@ pub(super) enum ModelKind {
     PreFoxModel,
     /// A pre-Fox material set, checked by `pes_model`.
     Mtl,
+}
+
+impl ModelKind {
+    /// Whether a compile for `engine` converts such a model to that engine's format.
+    pub(super) fn is_converted_for(self, engine: Engine) -> bool {
+        match (self, engine) {
+            (ModelKind::Fmdl, Engine::PreFox) | (ModelKind::PreFoxModel, Engine::Fox) => true,
+            (ModelKind::Fmdl, Engine::Fox)
+            | (ModelKind::PreFoxModel, Engine::PreFox)
+            | (ModelKind::Mtl, Engine::Fox | Engine::PreFox) => false,
+        }
+    }
 }
 
 /// One rule a format crate's check fired on a file, or on a converted model in its target form
@@ -459,6 +483,17 @@ mod tests {
         glove_over_the_face_limit, mtl_texture, path, pre_fox_fixture, tracer_boots, tracer_file,
     };
     use crate::testing::{scratch, shrink};
+
+    #[test]
+    fn the_mesh_limit_codes_are_every_limit_the_format_crates_check() {
+        let fox = fmdl::check::CODES.iter().map(|(code, _)| *code);
+        let pre_fox = pes_model::check::CODES.iter().map(|(code, _)| *code);
+        let limits: Vec<&str> = fox
+            .chain(pre_fox)
+            .filter(|code| code.contains("_over_"))
+            .collect();
+        assert_eq!(limits, MESH_LIMIT_CODES);
+    }
 
     /// `code` on the folder `scope`: the file `file` does not parse, for `error`.
     fn broken(code: &'static str, scope: &str, file: &str, error: String) -> ContentFinding {
