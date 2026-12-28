@@ -207,6 +207,7 @@ mod tests {
             return;
         };
         let folders = both_documents(dirs.document_dir(), dirs.home_dir());
+        assert_eq!(documents_folders(), folders);
         for version in PesVersion::ALL {
             assert_eq!(
                 discover_savefiles(version),
