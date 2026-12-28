@@ -17,7 +17,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TryRecvError, bounded, unbounded};
-use export_grid::{Checking, Row};
+use export_grid::{Checking, IdCell, Row};
 use pipeline::{FolderChange, FolderWatch};
 use rayon::prelude::*;
 use studio_core::{Disposition, Message, Scope, ToolContext};
@@ -202,8 +202,9 @@ pub(crate) struct LiveCheck {
     /// and the row whose button or ID field asked for a check since. A run's start leaves it
     /// `entered`'s alone.
     reading: BTreeSet<String>,
-    /// The keys of the rows whose team's ID was entered since the last step: a run's start keeps
-    /// them in `reading`, or the cell would go back to `???`, as if the ID had been refused.
+    /// The keys of the rows whose team's ID was entered and that still read `???`, up to the end
+    /// of the check that this asked for: a run's start keeps them in `reading`, or the cell would
+    /// be a field again, as if the ID had been refused.
     entered: BTreeSet<String>,
     started: bool,
     /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
@@ -274,7 +275,7 @@ impl LiveCheck {
 
     /// Lets the check in flight go as a run starts: it would read beside the run, for results
     /// that the check at the run's end makes again. Its thread ends early, its steps no longer
-    /// taken, and no row is being checked, but for one whose ID was entered since the last step.
+    /// taken, and no row is being checked, but for one whose ID was entered and has not come yet.
     /// `reach` stays, for that later check to make up for this one.
     pub(crate) fn let_go(&mut self) {
         if let Some(running) = &mut self.running {
@@ -297,7 +298,8 @@ impl LiveCheck {
     }
 
     /// The rows drawn as being checked, as far as the steps taken have said. While a run goes
-    /// (`during_run`) no check does, and they are the ones marked since it started.
+    /// (`during_run`) no check does, and they are the ones whose ID was entered, during the run or
+    /// just before it ([`LiveCheck::let_go`]).
     pub(crate) fn checking(&self, during_run: bool) -> Checking<'_> {
         if during_run {
             return Checking::Rows(&self.reading);
@@ -398,7 +400,6 @@ impl LiveCheck {
             .collect();
         let mut last_layouts = std::mem::take(&mut self.layouts);
         self.reading.clear();
-        self.entered.clear();
         for export in exports {
             let (row, layout) = match export {
                 StepExport::Read(row, layout) => (*row, layout),
@@ -429,6 +430,11 @@ impl LiveCheck {
             }
             self.rows.push(row);
         }
+        self.entered.retain(|key| {
+            self.rows
+                .iter()
+                .any(|row| row.key == *key && matches!(row.id, Some(IdCell::Missing { .. })))
+        });
     }
 
     /// What has happened in the exports folder and the teams list, as of `now`, since the last

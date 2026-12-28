@@ -636,13 +636,13 @@ impl RunLog {
     /// Places all of the compile's cell events again through the row layouts of
     /// `check`, at each step of the check after the run ([`RunCells::place_again`]).
     pub(crate) fn place_cells_again(&mut self, check: &LiveCheck) {
-        self.run_cells.place_again(check.layouts());
+        self.run_cells.place_again(check.layouts(), check.rows());
     }
 
-    /// Leaves the cells to `check`, which has ended, but for the compile's outcomes and what
-    /// only the compile found ([`RunCells::check_ended`]).
-    pub(crate) fn check_ended(&mut self, check: &LiveCheck) {
-        self.run_cells.check_ended(check.rows());
+    /// The grid's check has ended, and places the compile's cell events no more
+    /// ([`RunCells::check_ended`]).
+    pub(crate) fn check_ended(&mut self) {
+        self.run_cells.check_ended();
     }
 
     /// Whether the run that ended keeps its cells' outcomes: it wrote files.

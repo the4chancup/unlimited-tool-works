@@ -38,8 +38,10 @@ fn a_message_and_its_button_end_before_the_last_column_and_a_cut_one_is_whole_on
     let long = ["The folder exports/co Midcup Map holds no players"; 5].join(", ");
     assert!(long.len() > 200, "premise");
     let short = "Old export format".to_owned();
+    // The grid stands beside a sidebar, so its columns don't start at the window's left.
+    let sidebar = 100.0;
     // The first cell a row without a second vertical line would hold.
-    let end = Layout::new(&COLUMNS).rules[1];
+    let end = sidebar + Layout::new(&COLUMNS).rules[1];
     for (text, buttons, cut) in [
         (&long, vec![], true),
         (&long, vec![plain_button("Upgrade")], true),
@@ -62,7 +64,15 @@ fn a_message_and_its_button_end_before_the_last_column_and_a_cut_one_is_whole_on
         window
             .ctx
             .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-        let mut frame = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
+        let mut frame = |events| {
+            window.frame(events, |ui| {
+                let mut pane = ui.max_rect();
+                pane.min.x += sidebar;
+                let pane = egui::UiBuilder::new().max_rect(pane);
+                ui.scope_builder(pane, |ui| plain(ui, &COLUMNS, &rows, false))
+                    .inner
+            })
+        };
         let drawn = frame(Vec::new());
         // Its node reads it whole, and stands where it is painted.
         let node = drawn.one(text);

@@ -649,8 +649,8 @@ The outcomes stay until the next compile starts. A check, the one the compile's 
 among them, draws them as they are rather than in the Checking colours. A check still going when a run starts is
 let go, since the one at the run's end reads the same exports again, and no row is drawn as being checked
 during the run but one just given its ID. A finding that the run and the check after it both give is the
-check's from then on, and leaves the cell once its file is mended; one that only the run gives stays with the
-outcomes. While the compile
+check's from then on, and leaves the cell once its file is mended, even while that check still reads the other
+exports; one that only the run gives stays with the outcomes. While the compile
 runs, its tasks are placed by the rows of the last check. The check after it places them again
 by its own, so an export copied in since, or a player folder added or given another slot, has its
 outcomes in its own cells once that check has read it. A run that puts

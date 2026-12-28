@@ -952,10 +952,9 @@ impl StudioTool for Tool {
     /// A check's rows reach the grid step by step ([`LiveCheck::poll`]), and only while no run
     /// is in flight, since the run may change what they describe. At each step the findings of
     /// the grid's rows replace the check's lines at the top of the log, and the last run's
-    /// outcomes are placed in the rows as they now are; at the check's end the run's findings
-    /// that the check gives too leave them ([`RunLog::check_ended`]). A refused check is the
-    /// check's one `Error - ` line there, and takes the rows only when the exports folder is
-    /// missing.
+    /// outcomes are placed in the rows as they now are, without the run's findings that the check
+    /// gives too ([`RunLog::place_cells_again`]). A refused check is the check's one `Error - `
+    /// line there, and takes the rows only when the exports folder is missing.
     ///
     /// The exports that changed are checked again once the exports folder or the teams list has
     /// changed and both have then been quiet for a second ([`LiveCheck::folder_change`]); until
@@ -1063,7 +1062,7 @@ impl StudioTool for Tool {
                 self.run_log.place_cells_again(&self.live_check);
             }
             Polled::Ended => {
-                self.run_log.check_ended(&self.live_check);
+                self.run_log.check_ended();
                 self.fire_autorun(ctx);
             }
             Polled::Refused(refusal) => {
