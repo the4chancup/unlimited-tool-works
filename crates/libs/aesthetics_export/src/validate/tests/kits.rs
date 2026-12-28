@@ -57,7 +57,11 @@ fn a_padded_kit_folder_name_still_claims_its_slot() {
 fn two_folders_of_one_slot_are_both_dropped() {
     let report = report(
         "egg Midcup",
-        &[("Kits/p1/kit.dds", 9), ("Kits/p1 - Lakers/kit.dds", 9)],
+        &[
+            ("Kits/p1/kit.dds", 9),
+            ("Kits/p2/kit.dds", 9),
+            ("Kits/p2 - Lakers/kit.dds", 9),
+        ],
         &[],
         &[],
     );
@@ -68,9 +72,14 @@ fn two_folders_of_one_slot_are_both_dropped() {
             ("kit_slot_duplicate", Disposition::DropFolder),
         ]
     );
-    assert_eq!(report.issues[0].scope, folder("Kits/p1"));
-    assert_eq!(report.issues[1].scope, folder("Kits/p1 - Lakers"));
-    assert!(report.validated.unwrap().kits.kits.is_empty());
+    assert_eq!(report.issues[0].scope, folder("Kits/p2"));
+    assert_eq!(report.issues[1].scope, folder("Kits/p2 - Lakers"));
+    let kits = report.validated.unwrap().kits.kits;
+    assert_eq!(
+        kits.keys().collect::<Vec<_>>(),
+        [&kit_config::KitSlot::P1],
+        "the other slot's folder stays"
+    );
 }
 
 // TC-KIT-03

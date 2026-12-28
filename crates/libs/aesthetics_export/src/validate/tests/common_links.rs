@@ -9,7 +9,9 @@ fn a_common_link_resolves_or_drops_the_player() {
             ("Common/torso.fmdl", 10),
             ("Players/01 - A/torso.fmdl.common", 0),
             ("Players/02 - B/torso.fmdl.common.txt", 0),
-            ("Players/03 - C/missing.fmdl.common", 0),
+            // A link that resolves, then one that does not.
+            ("Players/03 - C/torso.fmdl.common", 0),
+            ("Players/03 - C/wings.fmdl.common", 0),
         ],
         &[],
         &[],
@@ -21,7 +23,7 @@ fn a_common_link_resolves_or_drops_the_player() {
     assert_eq!(report.issues[0].scope, folder("Players/03 - C"));
     assert_eq!(
         report.issues[0].context,
-        link_path("missing.fmdl.common", "Common/missing.fmdl")
+        link_path("wings.fmdl.common", "Common/wings.fmdl")
     );
     let validated = report.validated.unwrap();
     assert_eq!(

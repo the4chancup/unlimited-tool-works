@@ -1200,6 +1200,29 @@ mod tests {
         }
     }
 
+    // A listed CPK deleted while a save is open takes its own portraits alone with it.
+    #[test]
+    fn a_deleted_cpk_leaves_the_other_ones_portraits() {
+        let kept = portrait_path(PesVersion::Pes21, 75823);
+        let gone = portrait_path(PesVersion::Pes21, 71405);
+        let folder = pes_folder(
+            "portraits_deleted",
+            &[
+                ("4cc_40_faces.cpk", &[(&kept, FACES)]),
+                ("4cc_66_midcup.cpk", &[(&gone, MIDCUP)]),
+            ],
+        );
+        let mut game = Game::open(&folder);
+        assert!(
+            game.image(PesVersion::Pes21, 71405).is_some(),
+            "premise: it was there"
+        );
+        fs::remove_file(folder.join("download/4cc_66_midcup.cpk")).unwrap();
+
+        assert!(game.image(PesVersion::Pes21, 71405).is_none());
+        assert!(game.image(PesVersion::Pes21, 75823).is_some());
+    }
+
     // A facepack copied in: read again, its portraits replace the one shown, which stays up
     // until then, and the placeholder of a player who had none.
     #[test]

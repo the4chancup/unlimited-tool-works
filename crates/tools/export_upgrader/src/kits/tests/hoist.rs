@@ -124,28 +124,19 @@ fn the_empty_g1_a_full_export_gains_counts_for_the_hoist() {
     );
 }
 
-// EU-KIT-20
-#[test]
-fn a_kit_of_textures_alone_keeps_them_all_in_its_folder() {
-    // Midcup: `p3` is a texture update, and all that it ships is what the
-    // two kits with a config hold too.
-    let plan = plan_full(
-        &[
-            "Kit Configs/XXX_DEF_1st_realUni.bin",
-            "Kit Configs/XXX_DEF_2nd_realUni.bin",
-            "Kit Textures/u0XXXp1_back.dds",
-            "Kit Textures/u0XXXp2_back.dds",
-            "Kit Textures/u0XXXp3_back.dds",
-        ],
-        &[
-            ("Kit Configs/XXX_DEF_1st_realUni.bin", CONFIG_1ST),
-            ("Kit Configs/XXX_DEF_2nd_realUni.bin", CONFIG_2ND),
-            ("Kit Textures/u0XXXp1_back.dds", b"back"),
-            ("Kit Textures/u0XXXp2_back.dds", b"back"),
-            ("Kit Textures/u0XXXp3_back.dds", b"back"),
-        ],
-        false,
-    );
+/// Checks that three kits of a Midcup export, `p1` and `p2` with one back between them and `p3`
+/// with the files of `third`, each keep their back in their own folder.
+fn check_three_kits_stay_apart(third: &[(&str, &[u8])]) {
+    let first_two: [(&str, &[u8]); 4] = [
+        ("Kit Configs/XXX_DEF_1st_realUni.bin", CONFIG_1ST),
+        ("Kit Configs/XXX_DEF_2nd_realUni.bin", CONFIG_2ND),
+        ("Kit Textures/u0XXXp1_back.dds", b"back"),
+        ("Kit Textures/u0XXXp2_back.dds", b"back"),
+    ];
+    let mut files = [&first_two[..], third].concat();
+    files.sort_unstable();
+    let listing: Vec<&str> = files.iter().map(|(path, _)| *path).collect();
+    let plan = plan(&listing, &files);
     assert_eq!(
         plan.copies,
         ["p1", "p2", "p3"].map(|kit| (
@@ -159,6 +150,22 @@ fn a_kit_of_textures_alone_keeps_them_all_in_its_folder() {
             .iter()
             .all(|m| m.code.code.as_ref() != "kit_texture_hoisted")
     );
+}
+
+// EU-KIT-20
+#[test]
+fn a_kit_of_textures_alone_keeps_them_all_in_its_folder() {
+    // `p3` is a texture update, and all that it ships is what the two kits
+    // with a config hold too.
+    check_three_kits_stay_apart(&[("Kit Textures/u0XXXp3_back.dds", b"back")]);
+}
+
+#[test]
+fn a_texture_that_the_third_kit_has_otherwise_stays_in_each_folder() {
+    check_three_kits_stay_apart(&[
+        ("Kit Configs/XXX_DEF_3rd_realUni.bin", CONFIG_2ND),
+        ("Kit Textures/u0XXXp3_back.dds", b"another"),
+    ]);
 }
 
 #[test]

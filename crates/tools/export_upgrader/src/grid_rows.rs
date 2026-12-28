@@ -1375,8 +1375,8 @@ mod tests {
     use crate::test_support::{complete_old, scratch};
 
     #[test]
-    fn a_warning_that_stops_the_export_is_ringed_as_an_error_is() {
-        let warning = |disposition| {
+    fn a_cell_is_ringed_by_its_worst_finding_a_warning_that_stops_the_export_as_an_error() {
+        let found = |(severity, disposition)| {
             let scope = Scope::Export {
                 export_id: messages::OUTPUT,
             };
@@ -1386,22 +1386,23 @@ mod tests {
                 disposition,
                 vec![],
             );
-            message.severity = Severity::Warning;
+            message.severity = severity;
             message
         };
-        for (disposition, outline) in [
-            (Disposition::Keep, Outline::Warning),
-            (Disposition::DropFolder, Outline::Error),
+        let info = (Severity::Info, Disposition::Keep);
+        let warning = (Severity::Warning, Disposition::Keep);
+        let stops = (Severity::Warning, Disposition::DropFolder);
+        for (findings, outline) in [
+            (vec![warning], Outline::Warning),
+            (vec![info, warning], Outline::Warning),
+            (vec![warning, info], Outline::Warning),
+            (vec![stops], Outline::Error),
+            (vec![warning, stops], Outline::Error),
+            (vec![stops, warning], Outline::Error),
         ] {
-            let cell = found_cell("05".to_owned(), vec![warning(disposition)]);
-            assert_eq!(cell.outline, Some(outline), "{disposition:?}");
-        }
-        for order in [
-            [Disposition::Keep, Disposition::DropFolder],
-            [Disposition::DropFolder, Disposition::Keep],
-        ] {
-            let cell = found_cell("05".to_owned(), order.map(warning).to_vec());
-            assert_eq!(cell.outline, Some(Outline::Error), "{order:?}");
+            let messages = findings.iter().copied().map(found).collect();
+            let cell = found_cell("05".to_owned(), messages);
+            assert_eq!(cell.outline, Some(outline), "{findings:?}");
         }
     }
 

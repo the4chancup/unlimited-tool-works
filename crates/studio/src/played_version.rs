@@ -104,9 +104,11 @@ mod tests {
             Some(PesVersion::Pes21)
         );
 
-        // Two folders, as when OneDrive holds Documents: the newest save of both.
+        // Two folders, as when OneDrive holds Documents: the newest save of both, and a
+        // version's older save never stands for it.
         let own = TestDir::new("played_version_second_folder");
         set_modified(&save_file(own.path(), PesVersion::Pes19), 400);
+        set_modified(&save_file(own.path(), PesVersion::Pes21), 50);
         let folders = [documents.to_path_buf(), own.path().to_path_buf()];
         for (pes21_modified, newest) in [(300, PesVersion::Pes19), (500, PesVersion::Pes21)] {
             set_modified(&pes21, pes21_modified);

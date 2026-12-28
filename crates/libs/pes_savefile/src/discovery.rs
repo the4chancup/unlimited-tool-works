@@ -384,6 +384,11 @@ mod tests {
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].path, p19b, "newest first");
         assert_eq!(found[1].path, p19a);
+        assert_eq!(
+            discover_savefiles_among(&[root.clone(), temp_dir("no_saves")], PesVersion::Pes19),
+            found,
+            "both saves of one folder among several"
+        );
 
         let found = discover_savefiles_in(&root, PesVersion::Pes20);
         assert_eq!(found.len(), 1, "the Steam ID64 account folder is found");
