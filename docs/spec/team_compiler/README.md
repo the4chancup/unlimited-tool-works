@@ -1557,6 +1557,16 @@ TC-MOD-111 GIVEN slot 05 holding the same two .model parts of its fcl_hair model
            WHEN the export is compiled for PES 21
            THEN one fcl_hair.fmdl is packed, fmdl_merged is reported for it once, and no
                 skl_merge_conflict
+TC-MOD-114 GIVEN slot 05 holding body.model with body.mtl and hat.model with hat.mtl, each .mtl
+           defining "card" with a texture of its own
+           WHEN the export is compiled for PES 21
+           THEN one fcl_hair.fmdl holds both meshes, body.model's drawn with "card" and its
+                texture, hat.model's with "card_2" and its own, and no merge_material_conflict is
+                reported; GIVEN instead both .mtl files naming one texture THEN both meshes are
+                drawn with "card"; GIVEN instead of body.model a body.fmdl that defines "card" its
+                own way THEN hat.model's is "card_2" all the same; GIVEN instead two bodies with
+                their hands, each a .model with a .mtl defining one name its own way THEN his
+                glove_l.fmdl and glove_r.fmdl hold the two materials too
 TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso), a boots
                  model and a glove, and no face
            WHEN it is compiled for PES 21 and for PES 17

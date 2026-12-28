@@ -11,7 +11,7 @@ use aesthetics_export::{FileKind, ModelFormat};
 use fmdl::format::SklBone;
 use fmdl::ops::merge::{MergeError, POSITION_TOLERANCE, merge};
 use fmdl::ops::paths::{TexturePath, rewrite_texture_paths};
-use fmdl::{FmdlFile, Model, SklFile};
+use fmdl::{FmdlFile, MaterialInstance, Model, SklFile};
 use model_convert::formats::fmdl::{fmdl_to_ir, ir_to_fmdl};
 use model_convert::ir::CanonicalModel;
 use model_convert::ops::hand_split::split_by_skeleton_group;
@@ -54,6 +54,9 @@ struct Part {
     /// The part's bytes, an FMDL: a `.model`'s converted, a member's FMDL as it is or moved
     /// onto the version's skeleton (`convert_part`).
     bytes: Vec<u8>,
+    /// Whether the part's source is a `.model`, whose materials the merge may rename
+    /// (`separate_materials`).
+    from_pre_fox: bool,
     /// The skeleton paired with the part: the `.skl` of its stem in its own source folder, or
     /// the one its conversion writes.
     skeleton: Option<Vec<u8>>,
@@ -167,6 +170,7 @@ pub(super) fn package(
                 source: source_path.clone(),
                 references_from: file.path.clone(),
                 bytes: take(files, file),
+                from_pre_fox: file.kind == FileKind::Model(ModelFormat::PesModel),
                 skeleton: skeletons.remove(&vtree::fold_name(file_stem(file.path.as_str()))),
                 textures,
             };
@@ -420,8 +424,8 @@ pub(super) fn package(
         }
         // Each part's paths are rewritten before the merge: which textures are a part's own
         // depends on where the part came from, and the merged model no longer tells its parts
-        // apart. One material two parts define over textures that now sit in different
-        // directories is the merge's `merge_material_conflict`, as intended.
+        // apart. So one material name over textures that now sit in different directories is
+        // two materials (`merge_parts`).
         let mut models = Vec::with_capacity(parts.len());
         for part in &parts {
             let places = match part.textures {
@@ -469,7 +473,8 @@ pub(super) fn package(
             [model] => model.write(),
             _ => {
                 let names = part_names(parts.iter().map(|part| &part.path), &folder.path);
-                let merged = merge_parts(&models, &names)?;
+                let from_pre_fox: Vec<bool> = parts.iter().map(|part| part.from_pre_fox).collect();
+                let merged = merge_parts(&models, &names, &from_pre_fox)?;
                 findings.push((Code::FmdlMerged, vec![("model", format!("{name}.fmdl"))]));
                 merged.write()
             }
@@ -767,6 +772,7 @@ fn parts_of(
                     source: part.source.clone(),
                     references_from: part.references_from.clone(),
                     bytes: bytes?,
+                    from_pre_fox: part.from_pre_fox,
                     skeleton: None,
                     textures: part.textures,
                 })
@@ -906,14 +912,56 @@ fn point_texture_below(path: &mut TexturePath, places: &[(&TexturePlace, &Textur
 
 /// `parts`, several models resolving to one allowed name with their texture paths rewritten,
 /// merged into one FMDL in the given order, `names` naming each as the task's other findings
-/// name it (`named_on_folder`).
-fn merge_parts(parts: &[FmdlFile], names: &[String]) -> Result<FmdlFile, TaskFailure> {
-    let models = parts
+/// name it (`named_on_folder`), `from_pre_fox` saying which come from a `.model`.
+fn merge_parts(
+    parts: &[FmdlFile],
+    names: &[String],
+    from_pre_fox: &[bool],
+) -> Result<FmdlFile, TaskFailure> {
+    let mut models = parts
         .iter()
         .map(Model::from_file)
         .collect::<Result<Vec<Model>, fmdl::FmdlError>>()?;
+    separate_materials(&mut models, from_pre_fox);
     let merged = merge(&models).map_err(|error| merge_failure(error, names))?;
     Ok(merged.to_file()?)
+}
+
+/// Renames each material of a part from a `.model` (`from_pre_fox`) whose name another part
+/// defines differently: `skin` becomes `skin_2`, or the first number after it whose name is free
+/// or defined alike. The games that read `.model` files draw each with its own `.mtl`, so two of
+/// a folder's `.mtl` files may well name different materials alike. A member's FMDL keeps its
+/// names, taken before any `.model`'s: two that disagree are the merge's
+/// `merge_material_conflict`.
+fn separate_materials(models: &mut [Model], from_pre_fox: &[bool]) {
+    let mut defined: HashMap<String, MaterialInstance> = HashMap::new();
+    for (model, _) in models
+        .iter()
+        .zip(from_pre_fox)
+        .filter(|(_, pre_fox)| !**pre_fox)
+    {
+        for material in &model.materials {
+            defined.insert(material.name.clone(), material.clone());
+        }
+    }
+    for (model, _) in models
+        .iter_mut()
+        .zip(from_pre_fox)
+        .filter(|(_, pre_fox)| **pre_fox)
+    {
+        for material in &mut model.materials {
+            let own_name = material.name.clone();
+            let mut number = 2;
+            while defined
+                .get(&material.name)
+                .is_some_and(|other| other != material)
+            {
+                material.name = format!("{own_name}_{number}");
+                number += 1;
+            }
+            defined.insert(material.name.clone(), material.clone());
+        }
+    }
 }
 
 /// The task failure `error` is, its `parts` context naming the models `merge` was given at
@@ -1222,6 +1270,7 @@ mod tests {
             source: ScopePath::new("Players/05 - A").unwrap(),
             references_from: ScopePath::new("Players/05 - A/boots.fmdl").unwrap(),
             bytes: Vec::new(),
+            from_pre_fox: false,
             skeleton,
             textures: PartTextures::Folder,
         }
@@ -1344,6 +1393,83 @@ mod tests {
                 .iter()
                 .any(|(key, value)| *key == "skeleton" && value == "differs")
         );
+    }
+
+    #[test]
+    fn only_a_pre_fox_part_s_material_takes_another_name_when_its_own_is_taken() {
+        /// A part: whether it comes from a `.model`, and its materials' names and shaders.
+        type PartMaterials<'a> = (bool, &'a [(&'a str, &'a str)]);
+        // The parts, then the names their materials have after it, part by part.
+        let cases: [(&[PartMaterials], &[&[&str]]); 6] = [
+            (
+                &[(true, &[("skin", "a")]), (true, &[("skin", "b")])],
+                &[&["skin"], &["skin_2"]],
+            ),
+            // One definition stays one material, the renamed one's too.
+            (
+                &[
+                    (true, &[("skin", "a")]),
+                    (true, &[("skin", "b")]),
+                    (true, &[("skin", "a")]),
+                    (true, &[("skin", "b")]),
+                    (true, &[("skin", "c")]),
+                ],
+                &[&["skin"], &["skin_2"], &["skin"], &["skin_2"], &["skin_3"]],
+            ),
+            // An FMDL keeps its names wherever it stands, and they are taken before any other's.
+            (
+                &[
+                    (true, &[("skin", "a")]),
+                    (false, &[("skin", "b"), ("skin_2", "b")]),
+                ],
+                &[&["skin_3"], &["skin", "skin_2"]],
+            ),
+            (
+                &[(false, &[("skin", "a")]), (false, &[("skin", "b")])],
+                &[&["skin"], &["skin"]],
+            ),
+            // The new name is one that a later material of the same part had.
+            (
+                &[
+                    (true, &[("skin", "a")]),
+                    (true, &[("skin", "b"), ("skin_2", "c")]),
+                ],
+                &[&["skin"], &["skin_2", "skin_2_2"]],
+            ),
+            (
+                &[(true, &[("skin", "a")]), (true, &[("hair", "b")])],
+                &[&["skin"], &["hair"]],
+            ),
+        ];
+        for (parts, named) in cases {
+            let mut models: Vec<Model> = parts
+                .iter()
+                .map(|(_, materials)| Model {
+                    bones: Vec::new(),
+                    materials: materials
+                        .iter()
+                        .map(|&(name, shader)| MaterialInstance {
+                            name: name.to_owned(),
+                            shader: shader.to_owned(),
+                            technique: String::new(),
+                            textures: Vec::new(),
+                            parameters: Vec::new(),
+                        })
+                        .collect(),
+                    meshes: Vec::new(),
+                    mesh_groups: Vec::new(),
+                    extensions: fmdl::Extensions::default(),
+                    bone_matrices: None,
+                })
+                .collect();
+            let from_pre_fox: Vec<bool> = parts.iter().map(|&(pre_fox, _)| pre_fox).collect();
+            separate_materials(&mut models, &from_pre_fox);
+            let names: Vec<Vec<&str>> = models
+                .iter()
+                .map(|model| model.materials.iter().map(|m| m.name.as_str()).collect())
+                .collect();
+            assert_eq!(names, named, "{parts:?}");
+        }
     }
 
     #[test]

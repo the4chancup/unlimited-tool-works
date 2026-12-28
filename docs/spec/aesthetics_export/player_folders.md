@@ -461,6 +461,13 @@ allowed output name are merged into that one model**, in alphabetical source-nam
 Parts may be in any supported source format (converted to FMDL first, then merged via the `fmdl`
 crate's mesh merging).
 
+A merged model has one material of each name. PES 2015 to 2017 draw each `.model` with its own
+`.mtl`, so two `.mtl` files of one folder can define a name such as `skin` in two ways. Where a
+part converted from a `.model` meets a name that another part defines differently, its material is
+renamed: `skin_2`, or the first number after it whose name is free or defined alike. An FMDL keeps
+its names. A member made it for the newer games, so two of them that disagree are more likely a
+mistake, and an error says so (`merge_material_conflict`).
+
 **Merging is Fox-only.** Fox model sets are closed (a face is a fixed list of FMDL names, and
 boots and gloves are separate ID'd folders with one model each: `boots`, `glove_l`, `glove_r`), so
 every extra part has to be merged into one of those. Pre-Fox needs none of it: the typed

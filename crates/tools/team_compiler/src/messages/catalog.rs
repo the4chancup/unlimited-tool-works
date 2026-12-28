@@ -301,7 +301,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "merge_material_conflict",
         CatalogSeverity::Error,
-        r#"Models merged into one define a material of the same name differently."#,
+        r#"Models merged into one define a material of the same name differently. In PES 2018 to 2021 only `.fmdl` files are refused for it, since a `.model`'s material is renamed instead."#,
         r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree."#,
     ),
     (

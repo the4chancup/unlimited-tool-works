@@ -2430,14 +2430,17 @@ fn a_common_env_dds_is_the_environment_map_a_common_fmdl_s_metal_material_names(
     assert!(environment == small_dds(), "env.dds is the Common one");
 }
 
-/// Slot 05's packed `fcl_hair.fmdl`, once it is seen to hold a material of each of
-/// `merged_models`' two parts: `rat` of `parts_rat.model`, `uni_shirts` of
-/// `uniform_rat.model`.
-fn both_rat_parts_merged(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
-    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
-    let package = fpk::FpkFile::read(&entries[face]).unwrap();
+/// Slot 05's packed `fcl_hair.fmdl`.
+fn hair_71405(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
+    let package = fpk::FpkFile::read(&entries[FACE_71405_FPK]).unwrap();
     let file = fmdl::FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
-    let model = fmdl::Model::from_file(&file).unwrap();
+    fmdl::Model::from_file(&file).unwrap()
+}
+
+/// `hair_71405`, once it is seen to hold a material of each of `merged_models`' two parts:
+/// `rat` of `parts_rat.model`, `uni_shirts` of `uniform_rat.model`.
+fn both_rat_parts_merged(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
+    let model = hair_71405(entries);
     let materials: Vec<&str> = model
         .materials
         .iter()
@@ -2503,6 +2506,110 @@ fn a_pre_fox_face_s_model_parts_merge_after_their_conversion_for_pes_21() {
         .parent
         .expect("sk_chest keeps its parent");
     assert_eq!(model.bones[parent].name, "sk_belly");
+}
+
+// TC-MOD-114
+#[test]
+fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_material() {
+    let export = "co Midcup Two Cards";
+    let hair = tracer_player_file("fcl_hair.fmdl");
+    let mut fmdl_card = fmdl::Model::from_file(&fmdl::FmdlFile::read(&hair).unwrap()).unwrap();
+    fmdl_card.materials[0].name = "card".to_owned();
+    let fmdl_card = fmdl_card.to_file().unwrap().write();
+    for (case, body, hat_texture, card_2) in [
+        ("two_textures", None, "hat", Some("hat.dds")),
+        ("one_texture", None, "body", None),
+        ("an_fmdl", Some(&fmdl_card), "hat", Some("hat.dds")),
+    ] {
+        let sandbox = Sandbox::new(&format!("conversion_two_cards_{case}"));
+        let player = slot_05(export);
+        match body {
+            Some(body) => sandbox.write(&format!("{player}/body.fmdl"), body),
+            None => {
+                sandbox.write(&format!("{player}/body.model"), &card_model());
+                sandbox.write(&format!("{player}/body.mtl"), &materials_naming("body"));
+            }
+        }
+        sandbox.write(&format!("{player}/hat.model"), &card_model());
+        sandbox.write(&format!("{player}/hat.mtl"), &materials_naming(hat_texture));
+        for texture in ["body", "hat"] {
+            sandbox.write(&format!("{player}/{texture}.dds"), &small_dds());
+        }
+
+        let (_, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+        assert!(
+            lines.iter().all(|line| !line.starts_with("Error")),
+            "{case}: {lines:#?}"
+        );
+        let model = hair_71405(&entries);
+        // Each mesh's material and the first texture it names, the parts in file-name order.
+        let drawn: Vec<(&str, &str)> = model
+            .meshes
+            .iter()
+            .map(|mesh| {
+                let material = &model.materials[mesh.material];
+                (
+                    material.name.as_str(),
+                    material.textures[0].1.file_name.as_str(),
+                )
+            })
+            .collect();
+        let (hat, body) = drawn.split_last().unwrap();
+        assert_eq!(
+            *hat,
+            card_2.map_or(("card", "body.dds"), |texture| ("card_2", texture)),
+            "{case}: {drawn:?}"
+        );
+        assert_eq!(body[0].0, "card", "{case}: {drawn:?}");
+        assert!(
+            body.iter().all(|(name, _)| *name != "card_2"),
+            "{case}: {drawn:?}"
+        );
+    }
+}
+
+// TC-MOD-114
+#[test]
+fn the_gloves_cut_from_two_model_bodies_keep_each_body_s_material() {
+    let export = "co Midcup Two Bodies";
+    let sandbox = Sandbox::new("conversion_two_bodies");
+    let player = slot_05(export);
+    let materials = String::from_utf8(hand_split_fixture("body.mtl")).unwrap();
+    let shadeless = materials.replace(r#"shader="Basic_C""#, r#"shader="Shadeless""#);
+    assert_ne!(
+        shadeless, materials,
+        "premise: the two define it differently"
+    );
+    for (name, materials) in [("body", materials), ("legs", shadeless)] {
+        sandbox.write(
+            &format!("{player}/{name}.model"),
+            &hand_split_fixture("body.model"),
+        );
+        sandbox.write(&format!("{player}/{name}.mtl"), materials.as_bytes());
+    }
+
+    let (_, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    let glove = "Asset/model/character/glove/g0625/#Win/glove.fpk";
+    for (package, model) in [
+        (FACE_71405_FPK, "fcl_hair.fmdl"),
+        (glove, "glove_l.fmdl"),
+        (glove, "glove_r.fmdl"),
+    ] {
+        let bytes = entries
+            .get(package)
+            .unwrap_or_else(|| panic!("{package}: {lines:#?}"));
+        let package = fpk::FpkFile::read(bytes).unwrap();
+        let file = fmdl::FmdlFile::read(package.get(model).unwrap()).unwrap();
+        let names: Vec<String> = fmdl::Model::from_file(&file)
+            .unwrap()
+            .materials
+            .into_iter()
+            .map(|material| material.name)
+            .collect();
+        assert_eq!(names, ["body_mat", "body_mat_2"], "{model}: {lines:#?}");
+    }
 }
 
 // TC-MOD-111
