@@ -2077,6 +2077,13 @@ TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a
            THEN the first two stand on the head and are bound to its bone sk_head, their vertices read
                 in that bone's frame; the two others without bones stand where their vertices are,
                 bound to no head; and the one with bones stands where they hold it
+TC-XML-37  GIVEN players each holding cap.model with a .mtl of one material, which a face.xml types:
+           three whose material names no DiffuseMap, on the shader Shirt_NB typed shirt, Pants_NB typed
+           pants_nocloth and Uniform typed uniform; one on Shirt_NB whose DiffuseMap is ./skin.dds;
+           and one on Basic_C that names no DiffuseMap
+           WHEN the export is compiled for PES 21
+           THEN the colour picture of the first three is the kit stand-in dummy_kit in the team's
+                Common folder, the fourth's is his own skin.dds, and the fifth has none
 ```
 
 **Kits**

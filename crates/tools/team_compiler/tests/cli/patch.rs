@@ -12,7 +12,7 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{pes_settings, pes21_settings, tracer_kit};
-use crate::fox_user_xml::set_defining;
+use crate::fox_user_xml::{set_defining, set_on_shader};
 use crate::models::conflicting_boots;
 use crate::prefox_faces::{card_model, materials_naming, materials_with_texture, small_dds};
 use crate::prefox_user_xml::face_xml;
@@ -567,6 +567,28 @@ fn a_missing_material_that_the_game_shows_as_the_kit_shows_the_kit() {
     assert_eq!(
         patched_stars(&sandbox, export),
         BTreeMap::from([(5, Some(7)), (6, Some(0)), (7, Some(0))])
+    );
+}
+
+// TC-SAV-23
+#[test]
+fn a_kit_material_with_no_colour_picture_shows_the_kit() {
+    let sandbox = Sandbox::new("patch_star_kit_material");
+    let export = "exports/co Midcup Star";
+    for (slot, coloured) in [(5, false), (6, true)] {
+        let player = format!("{export}/Players/{slot:02} - A");
+        write_rated_player(&sandbox, &player, "7", Some("fpc_on"));
+        write_star_textures(&sandbox, &player);
+        sandbox.write(&format!("{player}/cap.model"), &card_model());
+        sandbox.write(
+            &format!("{player}/cap.mtl"),
+            &set_on_shader("Shirt_NB", coloured),
+        );
+    }
+
+    assert_eq!(
+        patched_stars(&sandbox, export),
+        BTreeMap::from([(5, Some(7)), (6, Some(0))])
     );
 }
 

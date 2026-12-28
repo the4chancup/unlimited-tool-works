@@ -211,6 +211,13 @@ Rules:
   or generated for them, because the substitution logic now lives in the exes and is stable,
   unlike the earlier Sider-script era that made Red's kit-1 fallback copies necessary. New
   exports should use `kitN` for their own files.
+- **A kit material that names no picture.** PES 2015 to 2017 fill in the kit's picture themselves
+  on a material that has the shader of their shirts and collars (`Shirt_NB`), shorts (`Pants_NB`) or
+  socks (`Uniform`) and names no `DiffuseMap`, as in the game's own `uniform.mtl`. PES 2018 to
+  2021 don't, and draw such a material plain grey once it is converted, so the conversion gives it
+  the stand-in `dummy_kit`: the outfield player's, on a goalkeeper too. The shader tells such a
+  material, and not the model's type, because members give the game's shorts two types
+  (`pants_nocloth` and `pants_sub`).
 
 ---
 

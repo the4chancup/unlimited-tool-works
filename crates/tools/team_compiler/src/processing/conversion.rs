@@ -19,7 +19,7 @@ use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
-use crate::face_xml::{HEAD_TYPE, UndefinedLook};
+use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_filled_with_kit};
 use crate::messages::Code;
 use crate::paths;
 use crate::user_face_xml::TEAM_COMMON_FOLDER;
@@ -264,10 +264,16 @@ pub(super) fn model_for_fox(
     let _conversion_charge = ctx.budget.charge(bytes.len());
     let mut bundle = pre_fox_bundle(bytes, source.mtl, UndefinedLook::of(source.xml_type))
         .map_err(|error| failed(name, error))?;
-    if let NativeModelBundle::PreFox { model, .. } = &mut bundle
-        && source.xml_type == HEAD_TYPE
-    {
-        hang_on_head(model);
+    if let NativeModelBundle::PreFox { model, mtl } = &mut bundle {
+        // PES 2018 to 2021 draw a material with no colour picture plain grey.
+        for material in &mut mtl.materials {
+            if is_filled_with_kit(material) {
+                material.entries.push(colour(kit_stand_in()));
+            }
+        }
+        if source.xml_type == HEAD_TYPE {
+            hang_on_head(model);
+        }
     }
     let (converted, losses) = fox_written(name, bundle, ctx.version, materials)?;
     findings.extend(
@@ -356,11 +362,11 @@ pub(super) fn pre_fox_bundle(
     Ok(NativeModelBundle::PreFox { model, mtl })
 }
 
-/// A lit material `name` that shows on PES 18-21 what `look` says: the kit's stand-in, which the
-/// modded exes replace with the kit's picture, or the game's own white placeholder.
+/// A lit material `name` that shows on PES 18-21 what `look` says: the kit's stand-in, or the
+/// game's own white placeholder.
 fn undefined_material(name: &str, look: UndefinedLook) -> Material {
     let path = match look {
-        UndefinedLook::Kit => format!("{TEAM_COMMON_FOLDER}dummy_kit.dds"),
+        UndefinedLook::Kit => kit_stand_in(),
         UndefinedLook::White => {
             format!("{}sourceimages/dummy_bsm.dds", paths::FOX_COMMON_DIRECTORY)
         }
@@ -368,20 +374,30 @@ fn undefined_material(name: &str, look: UndefinedLook) -> Material {
     Material {
         name: name.to_owned(),
         shader: "Basic_C".to_owned(),
-        entries: vec![MaterialEntry::Sampler(Sampler {
-            name: "DiffuseMap".to_owned(),
-            path,
-            srgb: Some(true),
-            minfilter: None,
-            maxfilter: None,
-            magfilter: None,
-            mipfilter: None,
-            uaddr: None,
-            vaddr: None,
-            waddr: None,
-            maxaniso: None,
-        })],
+        entries: vec![colour(path)],
     }
+}
+
+/// The path of the kit's stand-in, which the modded exes replace with the kit's picture.
+fn kit_stand_in() -> String {
+    format!("{TEAM_COMMON_FOLDER}dummy_kit.dds")
+}
+
+/// The entry that gives a material the colour picture at `path`.
+fn colour(path: String) -> MaterialEntry {
+    MaterialEntry::Sampler(Sampler {
+        name: "DiffuseMap".to_owned(),
+        path,
+        srgb: Some(true),
+        minfilter: None,
+        maxfilter: None,
+        magfilter: None,
+        mipfilter: None,
+        uaddr: None,
+        vaddr: None,
+        waddr: None,
+        maxaniso: None,
+    })
 }
 
 /// The FMDL `bytes` read, with the `.skl` `skeleton` as its bind pose when there is one.

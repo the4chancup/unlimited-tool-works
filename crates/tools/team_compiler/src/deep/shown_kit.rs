@@ -1,6 +1,7 @@
 //! Which model folders show the team's kit: those holding a model that uses a texture the game
 //! changes with the kit picked (`spec/model_format.md` "Kit-dependent assets (`kitN`)"), or a
-//! material that the game shows as the kit because no `.mtl` defines it.
+//! material that the game shows as the kit because no `.mtl` defines it, or because it names no
+//! colour picture.
 //! Planning reads them for the star rating of a player whose body is hidden
 //! (`plan::patch::patch_team`).
 
@@ -30,8 +31,9 @@ fn follows_kit(path: &str) -> bool {
 }
 
 /// Whether a model of the folder `read`, its own or a `Common/` one it links, has a mesh using a
-/// texture that follows the kit, or a material that its `.mtl` does not define and that the game
-/// shows as the kit (`UndefinedLook`). `used_textures` are the texture paths of the folder's own
+/// texture that follows the kit, or a material that the game shows as the kit: one that its `.mtl`
+/// does not define (`UndefinedLook`) or that names no colour picture
+/// (`face_xml::is_filled_with_kit`). `used_textures` are the texture paths of the folder's own
 /// FMDLs, `pairings` its `.model`s with their `.mtl`s, and `materials` the materials of both.
 /// A file the pass did not read is in none of them. A linked FMDL counts on PES 18 to 21 alone:
 /// the earlier games store no star rating.
@@ -79,8 +81,10 @@ pub(super) fn shows_kit(
                     .into_iter()
                     .flatten()
                     .filter(|material| used.contains(material.name.as_str()))
-                    .flat_map(|material| &material.paths)
-                    .any(|path| follows_kit(path))
+                    .any(|material| {
+                        material.filled_with_kit
+                            || material.paths.iter().any(|path| follows_kit(path))
+                    })
             })
 }
 

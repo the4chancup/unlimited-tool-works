@@ -46,6 +46,23 @@ pub(crate) fn set_defining(material: &str, texture: &str) -> Vec<u8> {
         .into_bytes()
 }
 
+/// The card head's material set with its one material, `card`, on `shader`. It names the texture
+/// `./skin.dds` as its colour picture when `coloured`, and as its normal map otherwise.
+pub(crate) fn set_on_shader(shader: &str, coloured: bool) -> Vec<u8> {
+    let text = String::from_utf8(card_materials()).unwrap();
+    let (old_shader, sampler) = (r#"shader="Shadeless""#, r#"name="DiffuseMap""#);
+    assert!(
+        text.contains(old_shader) && text.contains(sampler),
+        "{text}"
+    );
+    let text = text.replace(old_shader, &format!(r#"shader="{shader}""#));
+    if coloured {
+        text.into_bytes()
+    } else {
+        text.replace(sampler, r#"name="NormalMap""#).into_bytes()
+    }
+}
+
 /// Completes the export and compiles it for PES 21: the exit code, the export's findings and
 /// the output CPK's entries, none when no CPK was written.
 fn compiled(sandbox: &Sandbox) -> (u8, Vec<String>, BTreeMap<String, Vec<u8>>) {
@@ -718,6 +735,55 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
             (vec!["kit".to_owned()], vec![texture.clone()]),
             "slot {slot}, {xml_type:?}"
         );
+    }
+}
+
+// TC-XML-37
+#[test]
+fn on_pes_21_a_kit_material_with_no_colour_picture_gets_the_kit_s_stand_in() {
+    let sandbox = Sandbox::new("fox_kit_material");
+    let kit = Some(format!("{COMMON}dummy_kit.dds"));
+    let own = Some(format!("{COMMON}skin.dds").replace("/714/", "/714/08 - A/"));
+    let cases = [
+        (5, "Shirt_NB", "shirt", false, &kit),
+        (6, "Pants_NB", "pants_nocloth", false, &kit),
+        (7, "Uniform", "uniform", false, &kit),
+        (8, "Shirt_NB", "shirt", true, &own),
+        (9, "Basic_C", "shirt", false, &None),
+    ];
+    for (slot, shader, xml_type, coloured, _) in cases {
+        let player = format!("Players/{slot:02} - A");
+        write(&sandbox, &format!("{player}/cap.model"), &card_model());
+        write(
+            &sandbox,
+            &format!("{player}/cap.mtl"),
+            &set_on_shader(shader, coloured),
+        );
+        write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+        let entry = format!(r#"type="{xml_type}" path="./cap.model" material="./cap.mtl""#);
+        write(
+            &sandbox,
+            &format!("{player}/face.xml"),
+            face_xml(&[&entry]).as_bytes(),
+        );
+    }
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(code, 0, "{findings:#?}");
+    for (slot, shader, _, _, expected) in cases {
+        let package = fpk::FpkFile::read(face_of(&entries, slot)).unwrap();
+        let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+        let model = Model::from_file(&file).unwrap();
+        let [material] = model.materials.as_slice() else {
+            panic!("one material: {:?}", model.materials)
+        };
+        let colour = material
+            .textures
+            .iter()
+            .find(|(sampler, _)| sampler == "Base_Tex_SRGB")
+            .map(|(_, texture)| format!("{}{}", texture.directory, texture.file_name));
+        assert_eq!(&colour, expected, "slot {slot}, {shader}");
     }
 }
 

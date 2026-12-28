@@ -9,6 +9,7 @@ use aesthetics_export::{
 };
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use pes_model::format::mtl::{Material, MaterialEntry};
 use pes_version::PesVersion;
 
 use crate::user_face_xml::Element;
@@ -109,6 +110,16 @@ impl UndefinedLook {
             _ => UndefinedLook::White,
         }
     }
+}
+
+/// Whether PES 2015 to 2017 fill `material` with the picture of the kit the player wears: it has a
+/// shader of the game's shirts and collars, shorts or socks, and names no colour picture, as the
+/// game's own (`uniform.mtl`).
+pub(crate) fn is_filled_with_kit(material: &Material) -> bool {
+    ["Shirt_NB", "Pants_NB", "Uniform"].contains(&material.shader.as_str())
+        && !material.entries.iter().any(|entry| {
+            matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap")
+        })
 }
 
 /// The `face.xml` type `xml_type` is written as for `version`: `uniform` is `uniform_sub` on

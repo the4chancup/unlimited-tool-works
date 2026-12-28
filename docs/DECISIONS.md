@@ -23659,3 +23659,14 @@ the name, or models named as boots, which go to the boots.
 Not chosen: converting the model as a lower level of detail, which is much work for a model that its players want unseen.
 Plan: moved to `spec/team_compiler/messages.md` "User-supplied `face.xml`"; `plans/team_compiler/pipeline.md` "3. Per-model-folder parallel
 steps (rayon)" edited; worklog `cuplevel`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a kit material that names no picture shows the kit
+Decision: when a `.model` is converted for PES 18 to 21, a material with the shader `Shirt_NB`, `Pants_NB` or `Uniform` that names no `DiffuseMap`
+gets the kit stand-in `dummy_kit` as its colour picture. Such a material counts for the star rating of a player with `fpc_on`.
+Why: PES 2017 fills in the kit there, as it does on its own uniform, whose materials name no picture either. PES 2019 draws the converted material plain
+grey, and shows the kit once the material names the kit's picture (both seen in game). In the Autumn 26 cup, 22 players of
+`/co/` and `/mlp/` have a model with such a material.
+Not chosen: the game's own material names (`uni_shirts`, `uni_socks`), which stay grey in PES 2019 on a player's own model; and the model's type in
+place of the shader, which would miss the shorts that three players wear under the types `pants_nocloth` and `pants_sub`.
+Not covered: a goalkeeper gets the outfield player's kit, as with a missing material.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 added, TC-SAV-23 widened; worklog `kitgrey`.

@@ -15,6 +15,7 @@ use model_convert::ops::hand_split::{
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet};
 
+use crate::face_xml::is_filled_with_kit;
 use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
 
 /// The format crates' far-vertex codes, both reported as `vertex_too_far_from_origin`.
@@ -161,6 +162,9 @@ pub(super) struct MaterialRead {
     /// (`pes_model::model::Model::seen_materials`): a `.mtl` may lack any other. `false` for a
     /// material set's.
     pub(super) seen: bool,
+    /// For a material set's, whether the game fills it with the kit
+    /// (`face_xml::is_filled_with_kit`). `false` for a model's.
+    pub(super) filled_with_kit: bool,
 }
 
 /// What `bytes`, read as `kind`, tells the deep pass (`ModelRead`), or the reader's error text
@@ -207,6 +211,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                     paths: Vec::new(),
                     mesh_used: model.meshes.iter().any(|mesh| mesh.material == index),
                     seen,
+                    filled_with_kit: false,
                 })
                 .collect();
             ModelRead {
@@ -419,6 +424,7 @@ fn fox_common_folder_invalid(directory: &str) -> bool {
 /// `material` of a material set as the deep pass keeps it: its name and every sampler's
 /// texture path, a path two samplers name included.
 fn material_read(material: Material) -> MaterialRead {
+    let filled_with_kit = is_filled_with_kit(&material);
     let paths = material
         .entries
         .into_iter()
@@ -432,6 +438,7 @@ fn material_read(material: Material) -> MaterialRead {
         paths,
         mesh_used: false,
         seen: false,
+        filled_with_kit,
     }
 }
 
