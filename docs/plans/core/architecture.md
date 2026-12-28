@@ -720,7 +720,8 @@ Compiler and the Export upgrader, then the rest as they are built.
 
   - A match puts the problem in what we write or in the game.
   - A mismatch puts it in a step the model took unrecorded or a model change the journal
-    reads differently.
+    reads differently, unless a recorded step before the write has no op to replay: a change of a
+    team, a roster or the tactics, or an applied aesthetics patch.
 
   A log alone cannot tell the two apart (the 0.0.2 Save editor tester's "placeholders and
   default stats", 2026-11-07: an in-game run reproduced the placeholders and not the stats,
@@ -754,9 +755,9 @@ Compiler and the Export upgrader, then the rest as they are built.
   not kept and is listed as not compared.
 
   A mismatch lists the fields that differ between the replayed save and the written one,
-  entry by entry (the comparator again), or, when every entry matches, the first differing
-  byte. The bundle's current state, once the dialog writes one, is compared last the same
-  way.
+  entry by entry (the comparator again), and the players that only one of them holds. When both
+  hold the same players and no field differs, it gives the first differing byte. The bundle's
+  current state, once the dialog writes one, is compared last the same way.
 
   **The exit code.** The command exits:
 

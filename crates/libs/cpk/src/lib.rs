@@ -421,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn crilayla_entry_decompresses_and_a_same_size_one_is_raw() {
+    fn crilayla_entry_decompresses_at_the_files_end_and_a_same_size_one_is_raw() {
         let packed: &[u8] = include_bytes!("../tests/fixtures/crilayla/settings_json.crilayla");
         let plain: &[u8] = include_bytes!("../tests/fixtures/crilayla/settings_json.bin");
         // Carries the CRILAYLA magic but is stored uncompressed.
@@ -444,22 +444,22 @@ mod tests {
                     UtfValue::String("settings.json".into()),
                     UtfValue::U32(packed.len() as u32),
                     UtfValue::U32(plain.len() as u32),
-                    UtfValue::U64(0x800),
+                    UtfValue::U64(0x1000),
                 ],
                 vec![
                     UtfValue::String(String::new()),
                     UtfValue::String("raw.bin".into()),
                     UtfValue::U32(raw.len() as u32),
                     UtfValue::U32(raw.len() as u32),
-                    UtfValue::U64(0x1000),
+                    UtfValue::U64(0x800),
                 ],
             ],
         );
         let bytes = place(&[
             (0, &header),
             (0x800, &toc),
-            (0x1000, packed),
-            (0x1800, &raw),
+            (0x1000, &raw),
+            (0x1800, packed),
         ]);
 
         let mut archive = open(&bytes);

@@ -17,7 +17,6 @@
 use super::*;
 use crate::ruleset::{Universal, WeightRule};
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
-use pes_savefile::model::tactics::TeamTactics;
 
 /// The Tag Team Cup 7 data block.
 const TTC7: &str = include_str!("../../rulesets/ttc7.rhai");
@@ -888,37 +887,19 @@ fn a_starter_is_fielded_only_at_his_a_positions_in_preset_1() {
 
 // ---- The team's settings and the universal rules
 
-/// Turns one of a team's automatic settings on.
-type TurnOn = fn(&mut TeamTactics);
-
 #[test]
 fn each_support_setting_must_be_off() {
-    let rules = rules();
-    let legal = legal_team();
-    let settings: [(&str, TurnOn); 5] = [
-        ("auto_substitution", |t| t.auto.substitution = Some(1)),
-        ("auto_offside_trap", |t| t.auto.offside_trap = Some(true)),
-        ("auto_preset_change", |t| t.auto.preset_change = Some(true)),
-        ("auto_attack_defence_levels", |t| {
-            t.auto.attack_defence_levels = Some(true);
-        }),
-        ("auto_lineup", |t| t.auto_lineup = Some(true)),
-    ];
-    for (setting, turn_on) in settings {
-        let mut team = legal.clone();
-        turn_on(&mut team.tactics);
-        assert_eq!(
-            problems(&rules, &team),
-            vec![error(
-                None,
-                ViolationKind::TeamSetting {
-                    label: "Support settings".to_string(),
-                    setting: setting.to_string(),
-                    wanted: false
-                }
-            )]
-        );
-    }
+    check_support_settings(
+        &rules(),
+        &legal_team(),
+        &[
+            "auto_substitution",
+            "auto_offside_trap",
+            "auto_preset_change",
+            "auto_attack_defence_levels",
+            "auto_lineup",
+        ],
+    );
 }
 
 /// The rules on every player and on the squad, whole: what each one checks,

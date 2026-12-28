@@ -23775,3 +23775,9 @@ Why: the conversion splits a mesh that is past a limit, so the game gets a model
 the Autumn Cup's exports and their qualifiers for PES 2019, 20 of them of one team. We do not split a model that is packed as it is, because
 the file is the member's; whether PES 2017 draws such a mesh whole is a look still to be made.
 Plan: `spec/team_compiler/messages.md`, the two rows on mesh limits; TC-CHK-10.
+## 2026-12-28 — aatf — VGL 26 and VGL 27 also want Auto Lineup Select off
+Decision: the two leagues' "Support settings" entry gains `auto_lineup: false`.
+Why: their rules pages ask for every support setting to be off, and the game keeps Auto Lineup Select in that menu, which is why Tag Team Cup 7's
+ruleset has the same check (2026-12-27). Of 827 different PES 2019 teams read from real saves, 46 have it on.
+Not chosen: turning the automatic attack and defence levels off as well, since the pages' next rule allows them at fixed values.
+Plan: none open; `spec/aatf_rules.md` "VGL26".

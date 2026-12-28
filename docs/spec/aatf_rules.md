@@ -764,7 +764,7 @@ from the VGL26 rules page and 4ccEditor-VGL's `vgl26` branch (tip `ad378d2`; `st
 | Cards | `tricks` (the rules page's twelve, Malicia included) free; Heading free for everyone (`free_cards`); non-free 9, 8, 8, 7, 6, goalkeeper 5; free COM 2 for medals, 1 for the rest; `a_positions` 2 (goalkeeper 1); the captain's Captaincy free and one extra card (`cards: 1` for `captain: true`) |
 | Injury resistance | exact: 2 for medals, 1 for the rest |
 | Universal | `fielded_at_a: [1]`; `max_skill_cards` 41, so no cap |
-| Team settings | no man marking; auto substitution, offside trap and preset change off; `forbidden_shapes: [[3, 4, 3]]` |
+| Team settings | no man marking; auto substitution, offside trap, preset change and Auto Lineup Select off; `forbidden_shapes: [[3, 4, 3]]` |
 | Suggestions | `cards`, `com`, `a_positions`, `weak_foot`, `free_cards` |
 
 Where the data reads differently from `aatf_single_vgl`, on purpose (the rules page is stricter):
@@ -783,8 +783,9 @@ The page's "medal and buffed players cannot be played as a goalkeeper at any tim
 preset 1 only (an outfielder cannot be rated A at GK, and preset 1 fields A positions alone):
 no condition reads the positions fielded in presets 2 and 3.
 
-The rules page's "support settings" are read as substitution, offside trap and preset change:
-its next rule allows auto attack/defence levels at fixed values, so that setting is left free.
+The rules page's "support settings" are read as substitution, offside trap, preset change and Auto
+Lineup Select, which stands in the game's Support Settings menu beside them: its next rule allows auto
+attack/defence levels at fixed values, so that setting is left free.
 The page's "switch preset tactic", which must be on, is not one of them. It is the tactics
 menu's option offering all three presets instead of one. The save holds it for each team from
 PES 19 on (`pes_savefile/model.md` "The tactics record"), and no ruleset checks it. `auto_preset_change` is the team's automatic preset

@@ -853,8 +853,7 @@ fn apply_text(
 /// is dropped with a `NotInThisVersion` note, a motion over `motion_top`
 /// takes the target's last, a face type
 /// over `face_type_cap` resets to 0, and a skin colour
-/// the target lacks becomes `light`, each with a `Capped` note, which carries
-/// the two values as the document writes them.
+/// the target lacks becomes `light`, each with a `Capped` note.
 /// Same-version documents write the values as stored, and a key the version
 /// lacks is the error `NotInThisVersion`.
 fn apply_appearance_table(
@@ -965,10 +964,9 @@ fn apply_appearance_table(
     Ok(())
 }
 
-/// The `Capped` note's form of a stored value: the document's own TOML
-/// text (`toml_form` — a label's quoted name, a one-based motion's shown
-/// number), or the bare number for a stored value the document could not
-/// write, which only a hand-built section can hold.
+/// The `Capped` note's form of a stored value: the TOML text an export writes
+/// for it (`toml_form`), or the bare number for a stored value no document
+/// can write, which only a hand-built section can hold.
 fn capped_form(key: SettingKey, value: u8) -> String {
     toml_form(key, value, true).map_or_else(|_| value.to_string(), |form| form.to_string())
 }

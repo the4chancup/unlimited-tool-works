@@ -30,10 +30,10 @@ markers) and nothing else. No earlier compile or installed save contributes to i
 - a player left out of the aesthetics patch because his models failed, whose save record stays as
   it was (`spec/team_compiler/pipeline.md` "Aesthetics patch").
 
-A compiled player is every player a kept player folder of a team export maps to, whatever his
-tasks' outcomes. A referee export's settings files reach no patch yet (worklog issue). A
-`settings.toml`'s and an `ingame_face.toml`'s findings, a referee export's included, are reported
-by `check` and `compile` alike.
+A compiled player is every player a kept player folder of a team export maps to, but for those
+left out because their models failed. A referee export's settings files reach no patch yet
+(worklog issue). A `settings.toml`'s and an `ingame_face.toml`'s findings, a referee export's
+included, are reported by `check` and `compile` alike.
 
 **An invalid `settings.toml` or `ingame_face.toml` keeps the player's installed look.**
 `settings_toml_invalid` and `ingame_face_toml_invalid` ignore the file. The patch holds no

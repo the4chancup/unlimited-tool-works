@@ -656,8 +656,8 @@ exclude_re = [
     # it do (`.cargo/extra_mutants.toml` holds the same reason for that line's insert).
     "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace \\+= with [-*]= in Tool::tick_reads",
     # export_upgrader: `pass_exports`' guard `count > self.passed`, as `>=`, also recomputes
-    # the rows at `count == passed` from the same inputs: the read's rows (a new read clears
-    # the run's keys first), the run's keys, and the written marks before `count`, each set
+    # the rows at `count == passed` from the same inputs: the read's rows (no read goes
+    # while a run does), the run's keys, and the written marks before `count`, each set
     # by an earlier event, since the upgrade sends each export's events in turn, from one
     # thread, on one channel (`upgrade::run`, `studio_core`'s `command_run.rs`). At 0 the
     # empty marks give back the read's rows, which the grid shows when no outcome rows are kept.

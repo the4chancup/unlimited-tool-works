@@ -540,10 +540,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    nearest the line by a point or two — `/omg/` VGL26, a downscale, 30 % to 32 %, and `/vrg/`
    VGL26, a variant, 53 % to 54 % — and no verdict changes:
 
-   - the 77 downscales score 0–30 %, far above codec noise, because authors downscaled with
+   - the 77 downscales scored 0–30 %, far above codec noise, because authors downscaled with
      nearest-neighbor or sharpening kernels, shifted or cut alpha edges differently, which the
      channel tolerance does not absorb;
-   - the 17 deliberate variants score 53–97 %: a different drawing, a recolored crest (`/pmmm/`
+   - the 17 deliberate variants scored 53–97 %: a different drawing, a recolored crest (`/pmmm/`
      VGL26), a crop (`/tf2g/` VGL26).
 
    40 % sits in the empty band, so neither mistake has a real pair behind it, and the one nearer

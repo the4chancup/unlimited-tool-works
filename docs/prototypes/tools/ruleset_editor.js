@@ -281,7 +281,7 @@ const VGL27 = {
   team_settings: [
     tset("No man marking", { man_marking: false }),
     tset("Support settings", { auto_substitution: false, auto_offside_trap: false,
-      auto_preset_change: false }),
+      auto_preset_change: false, auto_lineup: false }),
   ],
   suggestions: ["cards", "com", "a_positions", "weak_foot", "free_cards"],
   custom_checks: null,
@@ -352,7 +352,7 @@ const VGL26 = {
   team_settings: [
     tset("No man marking", { man_marking: false }),
     tset("Support settings", { auto_substitution: false, auto_offside_trap: false,
-      auto_preset_change: false }),
+      auto_preset_change: false, auto_lineup: false }),
     tset("No 3-4-3 formations", { forbidden_shapes: [[3, 4, 3]] }),
   ],
   suggestions: ["cards", "com", "a_positions", "weak_foot", "free_cards"],

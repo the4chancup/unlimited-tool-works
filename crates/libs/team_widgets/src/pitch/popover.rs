@@ -882,6 +882,43 @@ mod tests {
         }
     }
 
+    // Each press is a step, the repeats of a held key among them, which come
+    // several in one frame when frames are slow. A release is none, and
+    // neither is an arrow pressed with Ctrl.
+    #[test]
+    fn each_press_of_an_arrow_is_a_step_and_nothing_else_is() {
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        let mut window = Headless::sized(600.0, 450.0);
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        let mut view = TacticsView::default();
+        let index = 4;
+        open(&mut window, &mut tactics, &mut view, &roster, index);
+        let mut expected = tactics.clone();
+        expected.presets[0].formations[0].players[index].x += 2;
+        let events = [
+            (true, false, egui::Modifiers::NONE),
+            (true, true, egui::Modifiers::NONE),
+            (false, false, egui::Modifiers::NONE),
+            (true, false, egui::Modifiers::CTRL),
+        ]
+        .map(|(pressed, repeat, modifiers)| egui::Event::Key {
+            key: egui::Key::ArrowRight,
+            physical_key: None,
+            pressed,
+            repeat,
+            modifiers,
+        });
+        window.pitch(
+            PesVersion::Pes21,
+            &mut tactics,
+            &mut view,
+            &roster,
+            events.to_vec(),
+        );
+        assert_eq!(tactics, expected);
+    }
+
     // A key does what the stepper's button for that way does: nothing at
     // the range's end or past it, back to the end from past it, and
     // nothing for the keeper.

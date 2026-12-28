@@ -620,7 +620,8 @@ it is canonical 0x10 here and absent before PES 20.
 
 Three instructions take one of the team's own players as their target, its roster slot in the
 entry's `player`: `counter_target`, `defensive` and `anchoring` (`Instruction::takes_player`).
-Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
+Under `tight_marking` it is the slot of the opponent to mark, which the editor shows as "An
+opponent". Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
 
 ```rust
 /// `model/instruction.rs`. The canonical advanced instruction, in the reference editor's
@@ -703,7 +704,8 @@ pub enum ImportNote {
     /// A shirt number above the target's top, written as the top. In a document of another
     /// version also a motion above its top (the same), a face type above the target's cap (reset
     /// to 0, the 2.17f rule) and a skin colour the target lacks (reset to `"light"`). `from` and
-    /// `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    /// `to` are the TOML text an export writes for the value (`"custom"`, a one-based motion's
+    /// shown number), even where the document wrote a label as its number.
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },

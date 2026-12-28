@@ -422,8 +422,8 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_ignored_shared` | I | PES 15-17: a `face.xml` in a shared `Boots/` or `Gloves/` folder, whose output (one model, a `glove.xml`) no face xml drives (context: `file`) | xml ignored and not checked; the deep pass pairs every model of the folder as without an xml |
 | `xml_shared_face_conflict` | E | PES 15-17: a player folder holding a `face.xml` links a `Faces/` folder, whether or not that folder holds one: a face takes one xml (context: `file`, the player's xml; `link`, the shared folder's export path) | folder discarded (`DropFolder`, not pass-through-eligible) |
 | `face_diff_invalid` | E | `face_diff.xml` is not base64 text or a `<dif>` holding it, on PES 15-17 a `<dif>` of the member's own `face.xml` holds no valid base64 text, or the decoded bytes of either, or a `face_diff.bin`, are not a face diff (`spec/aesthetics_export/player_folders.md` "`face_diff.xml`"; context: the file, the reason) | folder discarded |
-| `mtl_material_duplicate` | E | material listed twice | folder discarded (a `Common/` `.mtl`: the file alone) |
-| `mtl_state_invalid` | E | `ztest` ≠ 1 / `blendmode` ∉ {0,1} / `alphablend` ∉ {0,1} | folder discarded (a `Common/` `.mtl`: the file alone) |
+| `mtl_material_duplicate` | E | material listed twice | folder discarded (a `Common/` `.mtl`: the file alone); pass-through-eligible (the file packs as it is) |
+| `mtl_state_invalid` | E | `ztest` ≠ 1 / `blendmode` ∉ {0,1} / `alphablend` ∉ {0,1} | folder discarded (a `Common/` `.mtl`: the file alone); pass-through-eligible (the file packs as it is) |
 | `mtl_blendmode_nonzero` | W | `blendmode` = 1 (works, not recommended) | none |
 | `mtl_state_missing` | I | state names absent, defaults used | none |
 | `mtl_state_nonrecommended` | I | `alphablend`/`zwrite` combination not recommended | none |
