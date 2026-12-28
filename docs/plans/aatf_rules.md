@@ -621,7 +621,7 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | No medal at 194 cm | a `forbid` special |
 | A goalkeeper of the 185 cm bracket stands at 189 | Autumn 26's two specials: 189 counts as 185, and 181 to 188 is an error |
 | Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special, with the A position in one of its own, for outfielders alone |
-| Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too |
+| Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too: on every stat or on none |
 | In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
 | Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, attack and defence levels, and Auto Lineup Select off |
 | A player's one Playing Style counts toward no card limit | nothing to check: unlike a COM Playing Style, it is no card |
@@ -636,7 +636,8 @@ doesn't read it. On "By Ability" the game picks the lineup in the manager's plac
 A height below 155 cm is refused too, as the page gives 155 to 174 cm as the lower heights a player may have. An age
 from 15 to 50 and a weight within the official editor's limits are checked as in Autumn 26, though the page names neither.
 
-Illegal formations are allowed, as in Autumn 26 and Divegrass Before Christmas 7, the other cups played on PES 2017.
+Illegal formations are allowed, as in Autumn 26 and Divegrass Before Christmas 7, the other cups played on PES 2017. The page
+doesn't say whether the cup is played on the patched game that keeps them, and we take it that it is.
 
 Nothing in a save shows the rest of the section: whether two teams share a player's name, and how the support settings
 may change after the deadline.

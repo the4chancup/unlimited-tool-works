@@ -213,6 +213,8 @@
   in its referee list. Those folders are left out with a warning.
 - **Save editor**: with a save open, moving a CPK into PES's `download` folder over one of the same name
   no longer fails with Windows saying that the file is open in another program.
+- **Save editor**: the **Apply aesthetics patch** panel now reads its patch again each time you open it.
+  If you had compiled again since picking the patch, it still listed and applied the old one.
 - **All tools**: on a PC where OneDrive holds the Documents folder, UTW now also finds the PES saves
   in the PC's own Documents folder. It looked only in OneDrive's. Where both hold a save, it takes
   the one changed last.
@@ -262,6 +264,8 @@
   underneath it, and pressing it while an update downloads no longer hides the download.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
+- **Save editor**: in **Copy/swap stats**, Copy and Swap are now gray while a row has no player, as after
+  an undo. They changed nothing then, but the window said that the stats were copied.
 - **Save editor**: another aesthetics patch opened after you scrolled the first now starts at the top of
   its list, where its warnings are. So do the notes of another team file you import, and the previews of
   **Generate settings.toml** and **Generate in-game face**.
