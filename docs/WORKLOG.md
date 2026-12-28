@@ -58,6 +58,7 @@ below, and only there: a copy kept here fell behind.
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
 - The mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
+- The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
 - What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -4561,7 +4562,8 @@ and no phase closes with one outstanding.
           clippy pass, 14 wrong versions are red (`.tmp/lead/cupmats2_checks.log`). It merges after `cut003` and `cupxml2`, with a changelog line
         - [/] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
           to `_e.md`; don't move that worktree). Parts a to c are ruled, 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupmats2_{a,b,c}_duck_rulings.md`): eight concerns accepted, and none changes what is compiled. Five are
-          sentences and comments that leave out a case or say what the program no longer does, two are test cases to add, and one is `xml_type_unknown`, which calls types seen in the game untested. Left: parts d and e, queued; then
+          sentences and comments that leave out a case or say what the program no longer does, two are test cases to add, and one is `xml_type_unknown`, which calls types seen in the game untested. Part d is ruled, 2026-12-29
+          (`S1cupmats2_d_duck_rulings.md` there): nothing accepted beyond those eight. Left: part e, whose last run is open; then
           one fix for all five and for `S1cuplevel`, on `sk/gamepics` once `S1hairhead` has ended there
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
@@ -6189,10 +6191,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **plurals** [after cut003] the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
-  - [ ] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
+  - [/] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
-    - [ ] on a branch of claude-config-share that Bonsai's lead merges: the `helium` skill and the general rules `delegation.md`, `process.md`, `scripts-and-git.md` and `autonomy.md`
+    - [x] the `helium` skill and the general rules `delegation.md`, `process.md`, `scripts-and-git.md`, `autonomy.md` and `test-data.md`: 2026-12-29, merged and installed by Bonsai's lead.
+      The title of `helium`'s M5 stays "A test must fail for its reason", since the prevention log and its script know the maxim by it
     - [ ] [after cut003] three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
       "A test gives an export only the files it is about", each changed with its quotes
   - [ ] 8.29 the text pass: every line a member reads reread against CONTRIBUTING's "That text
