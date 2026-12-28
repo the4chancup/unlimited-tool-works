@@ -2024,7 +2024,7 @@ const BUILD_HELP = {
           "code": "base_copy_beside_face",
           "effect": "His own face is kept and the copy is not written. To give him the copied face instead, take the face's files out of his folder in the upgraded export and add there an empty file named after the copied player's ID plus `.copy` (`7511.copy`).",
           "severity": "Warning",
-          "when": "In the save, a player who has a face of his own in the export copies another player's face, which the game showed over it."
+          "when": "In the save, a player who has a face of his own in the export also copies another player's face, and the game may have shown that one."
         },
         {
           "code": "base_copy_of_save_player",

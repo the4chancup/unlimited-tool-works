@@ -955,9 +955,9 @@ A census of 125 Fox saves on the maintainer's machine (2026-10-14,
 21 cup save, up to 117 on PES 19 and 988 on PES 18; counted are ids neither 0 nor the player's
 own.
 
-A compiled player whose export describes no face of his own (no face model, no
-`ingame_face.toml`) then shows the Placeholder face, as his export says, where the copy showed
-someone else's.
+A compiled player whose export gives him no face (no face model, no `ingame_face.toml`, no
+`.copy` link) then shows no head, because the compile packs a blank face for him, where the copy
+showed someone else's.
 
 A written name or shirt name sets the edited-player flag, as the Save editor's own name edit
 does: on PES 2019 a name edit shows in game only with that flag set, and alone it suffices (in

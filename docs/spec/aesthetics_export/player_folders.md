@@ -241,8 +241,8 @@ Each refusal is an Error that drops the player folder, as the other link rules d
   a teammate's id is a valid copy).
 
 The link counts directly in the player folder alone, as `settings.toml` and the markers do: a
-player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is anywhere in a
-referee export, since a referee has no record in the save to write it to.
+player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is in a referee's
+folder, since a referee has no record in the save to write it to.
 
 **A player who wears a copy gets no face folder**, as one with `ingame_face.toml` gets none, and
 every file of his goes where it goes under that marker (above): his other models into his boots,

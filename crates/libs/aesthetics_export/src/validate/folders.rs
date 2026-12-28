@@ -712,7 +712,7 @@ fn copy_links(
         .filter(|file| counts_as_copy_link(file, &folder.path, kind))
         .map(|file| file.path.name())
         .collect();
-    let Some(first) = links.first() else {
+    let Some((first, others)) = links.split_first() else {
         return;
     };
     let mut refuse = |code, issue_context| {
@@ -727,8 +727,11 @@ fn copy_links(
 
     // Two spellings of one id (`7511.copy` and `7511.copy.txt`) are one link. Two bad names
     // have no id to share.
-    let ids: BTreeSet<Option<u32>> = links.iter().map(|link| copy_link_id(link)).collect();
-    if ids.len() > 1 || (links.len() > 1 && ids.contains(&None)) {
+    let id = copy_link_id(first);
+    if others
+        .iter()
+        .any(|link| id.is_none() || copy_link_id(link) != id)
+    {
         refuse("copy_link_duplicate", vec![("links", links.join(", "))]);
     }
     if let Some(face) = own_face {

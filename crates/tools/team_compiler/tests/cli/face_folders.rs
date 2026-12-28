@@ -638,6 +638,7 @@ fn a_copy_link_builds_no_face_folder_and_sends_the_models_to_the_boots() {
         let entry = &linked.patch.teams[0].players[&5];
         assert_eq!(entry.base_copy_id, Some(101334), "PES {version}");
         assert_eq!(entry.boots_id, Some(625), "PES {version}");
+        assert_eq!(entry.gloves_id, Some(625), "PES {version}");
         assert!(entry.appearance.is_some(), "PES {version}");
 
         // His `settings.toml` refused: the copy and the IDs his models get are kept.
