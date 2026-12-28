@@ -236,8 +236,8 @@ savefile messages are new.
 | `static_bone_added` | I | an unskinned mesh was weighted to the `static` bone an FMDL needs (context: `model`; `mesh`, the index) | none |
 | `weight_clamped` | I | a weight lane above 1 was clamped to the FMDL weight's maximum (context: `model`; `mesh`, the index; `count`, the vertices clamped) | none |
 | `empty_mesh_bone_group_dropped` | I | a vertexless mesh's bone group was written empty, it skins nothing (context: `model`; `mesh`, the index; `count`, the group's size) | none |
-| `kit_variant_missing` | W | a folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 15-17 a model set its face's `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback; on the folder, once per set and number (context: `texture`, or `model` for a model set, the set's reference by its path below the folder (`pants_kitN`, `jessie/pants_kitN`, `kitN/armor_bsm`); `kit`, the number; `copied`, the lowest variant by the same path (`pants_kit1`, `jessie/pants_kit1`, `kit1/armor_bsm`)) | the lowest existing variant serves the gap: on PES 15-17 copied into it (for a model set, the files its entries name), on PES 18-21 written once under the reference's spelling, which FoxDen loads for a kit without a variant. Not reported there when the folder holds a texture of that very name (`pants_kitN.dds`, in any letter case), which then serves those kits |
-| `kit_variant_model_left_out` | W | per-kit model variants (`*_kit1`, `*_kit2`, …; a `*_kitF` joins the set as its fallback) where no `face.xml` names the set, the set's fallback (`kitF`, else the lowest variant) used and a file left out: on a Fox target, which has no model-path indirection, and on PES 15-17 in a shared `Boots/` or `Gloves/` folder's own output (one `boots.model`, one `glove.xml` listing every glove) and under `ingame_face.toml` or a `.copy` link (his boots and gloves hold parts, not entries); on the folder, once per set, a shared folder's only while a mapped player links it (planning's glTF drop removes the shared folders it leaves with no linking player, with no finding of their own: the drop's names the cause, and such a folder gets no id and no task) (context: `model`, the set's reference with the fallback's extension, `pants_kitN.fmdl` or `pants_kitN.model`; `used`, the fallback's file name, the target's format when both formats hold it) | fallback used, others ignored; a variant in the other engine's format converts, a `.model` with its `.mtl` |
+| `kit_variant_missing` | W | a folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 15-17 a model set of its own that its face's `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback; on the folder, once per set and number (context: `texture`, or `model` for a model set, the set's reference by its path below the folder (`pants_kitN`, `jessie/pants_kitN`, `kitN/armor_bsm`); `kit`, the number; `copied`, the lowest variant by the same path (`pants_kit1`, `jessie/pants_kit1`, `kit1/armor_bsm`)) | the lowest existing variant serves the gap: on PES 15-17 copied into it (for a model set, the files its entries name), on PES 18-21 written once under the reference's spelling, which FoxDen loads for a kit without a variant. Not reported there when the folder holds a texture of that very name (`pants_kitN.dds`, in any letter case), which then serves those kits |
+| `kit_variant_model_left_out` | W | per-kit model variants (`*_kit1`, `*_kit2`, …; a `*_kitF` joins the set as its fallback) where the game reads no `face.xml` naming the set, the set's fallback (`kitF`, else the lowest variant) used and a file left out: on a Fox target, which has no model-path indirection, and on PES 15-17 in a shared `Boots/` or `Gloves/` folder's own output (one `boots.model`, one `glove.xml` listing every glove) and under `ingame_face.toml` or a `.copy` link (his boots and gloves hold parts, not entries); on the folder, once per set (for a set of `Common/`, on each folder whose link or, on a Fox target, `face.xml` names it), a shared folder's only while a mapped player links it (planning's glTF drop removes the shared folders it leaves with no linking player, with no finding of their own: the drop's names the cause, and such a folder gets no id and no task) (context: `model`, the set's reference with the fallback's extension, `pants_kitN.fmdl` or `pants_kitN.model`; `used`, the fallback's file name, the target's format when both formats hold it) | fallback used, others ignored; a variant in the other engine's format converts, a `.model` with its `.mtl` |
 | `kit_variant_mtl_differs` | W | on PES 15-17 a per-kit model variant whose `.mtl` (the one its search finds) is not the one its set's `face.xml` entry implies for its kit number (the entry's `material` respelled for it, directory included); on the folder (context: `model`, the variant's file name; `mtl`, the `.mtl` its search finds as the `face.xml` would write it, `./materials.mtl`; `expected`, the one the entry implies, `./pants_kit2.mtl`) | model packed; the game finds no `.mtl` for that kit |
 | `common_link_missing` | E | a `.common` link (model, material file or texture) names a file missing from the Common folder (a `kitN` stem or directory in it standing for its set, `spec/model_format.md` "Kit-dependent assets") (context: the link file, whose name shows its kind, and the Common path looked for); on PES 18-21 a texture link is satisfied by an installed CPK holding the texture at the team's Common path (`pipeline.md` "Resolved decisions", "A texture a model names must exist") | folder discarded |
 | `fpc_conflict` | E | both `fpc_on` and `fpc_off` present in a player folder | folder discarded |
@@ -250,11 +250,11 @@ savefile messages are new.
 | `model_merged` | I | pre-Fox: several boots models merged into one `boots.model` and its `.mtl` (a shared boots folder holding several, or the boots parts of a player with `ingame_face.toml` or a `.copy` link, a combined boots link's model included), in the order `fmdl_merged`'s merge takes; the pre-Fox twin of `fmdl_merged` | none |
 | `model_merge_flags_conflict` | E | pre-Fox: merged parts' `.model` headers carry different `flags`, a field of unknown meaning (0 in every file but two Konami face-montage models), so the merge has no rule to combine them (context: `parts`, the two models) | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `model_hand_split` | I | a face model's vertices carry hand-skeleton (`skh_`) weights, so its hands were cut off at the wrist: on Fox into the player's gloves, on pre-Fox into `face.xml` entries of their own, `<stem>_glove_l` and `<stem>_glove_r`. On Fox this is also done to a `.model` named as gloves that has weights on finger bones and on a bone of the body that the hand skeletons lack (an elbow, a leg): its hands stay the player's gloves, and the rest joins his face (`pipeline.md` step 6 of "Per-export serial steps", `spec/model_conversion/hand_split.md` "Pipeline integration"; context: `model`, the model file, and `gloves`, the parts made: `glove_l`, `glove_r` or both). Reported by `compile`, where the model is compiled | none |
-| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models, or the one that defines it twice) | that package (face, boots or gloves) left out (`DropPart`); a shared folder's textures go in only with its models, which are one task, so the folder is left out (`DropFolder`); a player folder's other packages are still packed, and its textures with them, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
+| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models, or the one that defines it twice). In the first merge only FMDLs can: a part converted from a `.model` has its material renamed ("Common model links and model merging" in `spec/aesthetics_export/player_folders.md`) | that package (face, boots or gloves) left out (`DropPart`); a shared folder's textures go in only with its models, which are one task, so the folder is left out (`DropFolder`); a player folder's other packages are still packed, and its textures with them, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
 | `skl_merge_conflict` | E | merged parts have incompatible skeletons: a bone two of them share is not the same in both. In a Fox FMDL the bone's `world_position` differs by `3e-3` or more on a component, its parents have different names (a root beside a parent is no conflict), or, under one parent, its `local_position` differs by as much. In the parts' `.skl` files a translation or rotation component differs by as much, or the parents do in the same way; a part with no `.skl` counts as bringing the target version's body skeleton. The pre-Fox merge compares `.model` bone matrices within `1e-4` per component ("`pes_model::ops::merge`" in the Library crates spec). Also raised for a single part: a `.model` converted for PES 18-21 whose member `.skl` of the same stem is not, byte for byte, the skeleton the conversion writes for it (TC-MOD-89). Context: `bone`, or `skeleton` when the skeleton files differ; `parts`, the two models that disagree, or the one that repeats a bone's name or whose own `.skl` differs from the skeleton its conversion wrote | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `skl_no_slot` | W | Fox: a member's `.skl` paired with a model resolving to `face_high`/`hair_high`/`oral` (no skeleton slot exists for those; context: `file`, the `.skl`, or the `.common` link whose Common model it pairs with). The skeleton a conversion generates for a model of those roles or for a glove part is dropped with no finding (`pipeline.md` step 3 "Format conversion"): the member authored no file, and every converted face gets one | SKL ignored (no-op file) |
 | `face_file_not_used` | I | a face file (`face_diff.bin`, `face_diff.xml`, and on PES 18-21 `fcl_hair_sim.fclo`, which on PES 15-17 is the other engine's companion and reported by nothing; on PES 15-17 also a member's `face.xml` under `ingame_face.toml`) in a player folder with no face model (a link to a `Faces/` folder holding none gives none; on PES 15-17 a `face.xml` of its own gives it one), under `ingame_face.toml` or not, in a shared `Faces/` folder in the same case, or in a shared `Boots/` or `Gloves/` folder, which gives no face; a blank face folder always takes the bundled face diff (context: the file) | file not read |
-| `file_not_used` | W | a file a model folder admits that no package reads, planning giving it no role (`pipeline.md` "2. Per-export serial steps", the face-file paragraph): a `.skl` pairing no model, a `.common` link to a kind no role takes (on PES 15-17 a per-kit variant model's too, and any link in a shared folder, deferred until the cup next plays a pre-Fox version), a `materials.toml`, a `.xml`, `.bin` or `.fclo` under no face name, a `.txt` note; a texture of a folder that plans no package (one holding `ingame_face.toml`, a player's or a referee's, with textures and no model: no textures task is planned, `pipeline.md` step 3); a `Common/` file of a kind no task reads (`.fclo`, `.xml`, `.bin`, `materials.toml`, a `.txt` note); a refs export's kit folder, logo, portrait, collar file or root `colors.txt`, which have no referee to go to. Not reported: a model another representation of its stem beats and the other engine's companions (`pipeline.md` step 3 "Format conversion"), a left-out kit variant (`kit_variant_model_left_out`), a Fox `face.xml` (`xml_ignored_fox`), a Common model, `.mtl` or `.skl` directly in `Common/` no link or conversion takes (`Common/` is a library), and a file the structure pass already named (`file_type_disallowed`). Over mapped player folders, every shared folder, `Common/` and the refs export's root content, by `check` too (context: `file`, the file's path below the folder, or its export path on the export) | file not read (`Keep`) |
+| `file_not_used` | W | a file a model folder admits that no package reads, planning giving it no role (`pipeline.md` "2. Per-export serial steps", the face-file paragraph): a `.skl` pairing no model, a `.common` link to a kind no role takes (on PES 15-17 a per-kit variant model's too, and any link in a shared folder, deferred until the cup next plays a pre-Fox version), a `materials.toml`, a `.xml`, `.bin` or `.fclo` under no face name, a `.txt` note; a texture of a folder that plans no package (one holding `ingame_face.toml`, a player's or a referee's, with textures and no model: no textures task is planned, `pipeline.md` step 3); a `Common/` file of a kind no task reads (`.fclo`, `.xml`, `.bin`, `materials.toml`, a `.txt` note); a refs export's kit folder, logo, portrait, collar file or root `colors.txt`, which have no referee to go to. Not reported: a model another representation of its stem beats and the other engine's companions (`pipeline.md` step 3 "Format conversion"), a left-out kit variant (`kit_variant_model_left_out`), a Fox `face.xml` (followed, or reported as `xml_ignored_fox`), on Fox `hair_d_win32.model`, a Common model, `.mtl` or `.skl` directly in `Common/` no link or conversion takes (`Common/` is a library), and a file the structure pass already named (`file_type_disallowed`). Over mapped player folders, every shared folder, `Common/` and the refs export's root content, by `check` too (context: `file`, the file's path below the folder, or its export path on the export) | file not read (`Keep`) |
 | `ingame_face_explicit_face_model` | E | `ingame_face.toml` beside explicit face models (`face_high`/`hair_high`/`oral`, in any supported source format), a `.common` link to one, or a shared face link, which require the face folder the marker suppresses | player folder discarded (`DropFolder`) |
 | `ingame_face_marker_renamed` | E | a player folder holds `ingame_face` or `ingame_face.txt`, the in-game face marker's old name (context: the file) | file ignored (`DropFile`, not pass-through-eligible): it marks nothing and the folder compiles as one without it (a blank face package unless the folder gives a face or has a `.copy` link); renamed to `ingame_face.toml`, an empty file gives the game's default face |
 | `shared_texture_conflict` | E | two shared folders a player combines, of different packages, hold one texture path with different bytes, `_mip` files or `_mips_alpha` lists, a texture `.common` link standing there counting as differing from a file (the player's own copy wins over either, `shared_texture_overridden`) | the player folder left out (`DropFolder`); two copies alike in all three deduplicate |
@@ -321,10 +321,10 @@ alone, and the players linking a `Common/` one follow `link_target_dropped`.
 The `.mtl` checks (`mtl_material_duplicate`, `mtl_state_*`) are in "XML/MTL content checks"
 below. The deep pass runs them on every `.mtl` it reads: on PES 15-17 every one, on PES 18-21
 the one a selected `.model` or a Common `.model` link pairs with, in a model folder or in
-`Common/` (the `mtl_texture_not_found` row). It also reports `model_material_undefined` for
-each pre-Fox `.model` (or `.common` link to one) of a model folder, pairing it with the `.mtl`
-the face step's search finds (`spec/model_format.md` "Pre-Fox: the `.mtl` a `.model` uses"), so
-`check` reports it too.
+`Common/` (the `mtl_texture_not_found` row). It also reports `model_mtl_not_found` and
+`model_material_undefined` for each pre-Fox `.model` (or `.common` link to one) of a model folder,
+pairing it with the `.mtl` the face step's search finds (`spec/model_format.md` "Pre-Fox: the
+`.mtl` a `.model` uses"), so `check` reports them too.
 
 **Textures** (file-scoped):
 
@@ -393,7 +393,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `texture_mip_level_missing` | W | a file gives levels past the texture's smallest, or a `_mips_alpha` list holds more values than the levels the texture is written with (context: `file`; `smallest`, the last level's number) | those levels or values are ignored |
 | `texture_stem_conflict` | E | two or more image files with the same stem in one lookup namespace, whatever their extensions: one folder of a model folder's tree, the root or one subfolder (`hair.dds` beside `hair.png`, beside `hair_mips_alpha255-0.png`, whose stem is `hair` too, or beside a texture link `hair.png.common`, which counts as a file of its linked name; `hair.dds` beside `jessie/hair.dds` is no conflict, a model's texture name resolving nearest first, `spec/aesthetics_export/player_folders.md` "Subfolders"), `Common/` (`hair.dds` beside `hair.png`; each directory of `Common/` a namespace of its own), a kit folder, or `Kits/all/` (`kit.png` beside `kit.dds`; a kit's own file overriding an `all/` file of its stem is not a conflict), or `Portraits/` (`05.dds` beside `05 - Bob.png`, two files of one slot) | folder discarded (the model folder, or the kit; for `all/`, `all/` itself, so no kit inherits from it); in `Portraits/` and `Common/`, those files alone (a player linking a dropped Common file follows `link_target_dropped`) |
 
-**XML/MTL content checks** (pre-Fox, plus `face_diff.xml` in Fox)
+**XML/MTL content checks** (for PES 15-17; on PES 18-21 where a row or "User-supplied `face.xml`" says so)
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
@@ -406,28 +406,46 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_common_path_invalid` | E | a `path` or `material` below `model/character/uniform/common/` naming a folder there other than `team_folder`, the team's Common: a team ID or `XXX` (`…/common/797/`, the legacy spelling, which the Studio format does not have), another team's name (`…/common/o/`, `…/common/refs/`); one below `common_folder/` naming any folder (`common_folder/797/`, `common_folder/team_folder/`: the team's Common is the one folder `team_common_folder/`); or one starting `common/`, the CPK's root folder, which no reference names. The text says the team's Common is written `team_common_folder/`, and that an export upgraded before 0.0.2 is upgraded again from its original. A file directly below `common_folder/` or the long form is the game's own (`xml_path_unchecked`) | folder discarded |
 | `mtl_common_path_invalid` | E | `xml_common_path_invalid`'s rule for a `.mtl` sampler `path`, on every target: the spelling is the export's, so a `check` and a compile for either engine judge it alike | folder discarded (the `.mtl`'s folder; a `Common/` `.mtl`'s, the file alone on PES 15-17; on PES 18-21, which packs no `Common/` `.mtl` but converts it with the models of the folders that link it, each of those folders) |
 | `xml_oral_prefix_missing` | E | PES16 target: model file name starting with none of `face_high_`/`hair_high_`/`oral_` | folder discarded |
-| `xml_dif_conflict` | E | two sources for one datum in one folder: the xml carries a `<dif>` and the folder also has `face_diff.xml`, or, on either engine, the folder has both `face_diff.bin` and `face_diff.xml`. A `<dif>` beside a `face_diff.bin` is no conflict: it is the dual-engine layout of the current referee exports, the xml's `<dif>` going out on PES 15-17 (the `face_diff.bin` ignored there with no finding, as a file only the other engine reads) and the `face_diff.bin` on PES 18-21 (where the xml is `xml_ignored_fox`) | folder discarded |
+| `xml_dif_conflict` | E | two sources for one datum in one folder: on PES 15-17, the xml carries a `<dif>` and the folder also has `face_diff.xml`, or, on either engine, the folder has both `face_diff.bin` and `face_diff.xml`. A `<dif>` beside a `face_diff.bin` is no conflict: it is the dual-engine layout of the current referee exports, the xml's `<dif>` going out on PES 15-17 (the `face_diff.bin` ignored there with no finding, as a file only the other engine reads) and the `face_diff.bin` on PES 18-21 (where no xml's `<dif>` is read) | folder discarded |
 | `xml_element_unknown` | W | a child of `<config>` other than `<model>`/`<dif>` | kept verbatim |
 | `xml_attribute_unknown` | W | a `<model>` attribute other than `level`/`type`/`path`/`material`/`ratio` | kept verbatim |
 | `xml_type_unknown` | W | `type` not in the generated vocabulary (the type table plus `uniform_sub`) | kept verbatim |
-| `xml_level_lod` | I | `level` other than `0`: the model's LoD level; higher levels are uncommon but known to work | kept verbatim |
+| `xml_level_lod` | I | `level` other than `0`: the model's LoD level; higher levels are uncommon but known to work. On PES 18-21, only on a `.model` of the folder that no entry names at level 0, `hair_high_win32.model` aside (context: `file`, `level`) | kept verbatim on PES 15-17; on PES 18-21 file not emitted, nor read by the deep pass |
 | `xml_ratio_invalid` | W | `ratio` that is not a number | kept verbatim |
 | `xml_path_unchecked` | W | `path`/`material` in a form the compiler cannot resolve (`model/character/face/common/…` or any other game path): not verified to exist | kept as written, but a `common_folder/` path written in its long form |
 | `xml_face_neck_multiple` | W | more than one `face_neck` entry | kept verbatim |
-| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside | file not emitted, nor read by the deep pass; a `.mtl` the xml does not name is unread the same way, with no finding; the hair is packed whether or not the xml names it |
+| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside | file not emitted, nor read by the deep pass; on PES 15-17 a `.mtl` the xml does not name is unread the same way, with no finding; the hair is used whether or not the xml names it, but for `hair_d_win32.model` on PES 18-21, which is left out with no finding |
 | `xml_face_neck_added` | I | no `face_neck` entry among a face's models; the dummy entry was appended (Red's rule); not on a blank face | dummy model + mtl emitted |
 | `xml_uniform_pes15` | I | PES15 target: `type="uniform"` rewritten to `uniform_sub` (Red's rule) | rewritten |
-| `xml_ignored_fox` | I | a user `face.xml` in a folder compiled for a Fox target | xml ignored; models compile by the normal route |
+| `xml_ignored_fox` | I | PES 18-21: a user `face.xml` that chooses nothing: no `.model` to compile stands in its folder (neither the distant hair nor one beaten by another format of its stem counts), the folder is a shared `Boots/` or `Gloves/` one, or its player gets no face folder | xml ignored; models compile by the normal route |
 | `xml_ignored_shared` | I | PES 15-17: a `face.xml` in a shared `Boots/` or `Gloves/` folder, whose output (one model, a `glove.xml`) no face xml drives (context: `file`) | xml ignored and not checked; the deep pass pairs every model of the folder as without an xml |
 | `xml_shared_face_conflict` | E | PES 15-17: a player folder holding a `face.xml` links a `Faces/` folder, whether or not that folder holds one: a face takes one xml (context: `file`, the player's xml; `link`, the shared folder's export path) | folder discarded (`DropFolder`, not pass-through-eligible) |
-| `face_diff_invalid` | E | `face_diff.xml` is not base64 text or a `<dif>` holding it, a `<dif>` of the member's own `face.xml` holds no valid base64 text, or the decoded bytes of either, or a `face_diff.bin`, are not a face diff (`spec/aesthetics_export/player_folders.md` "`face_diff.xml`"; context: the file, the reason) | folder discarded |
+| `face_diff_invalid` | E | `face_diff.xml` is not base64 text or a `<dif>` holding it, on PES 15-17 a `<dif>` of the member's own `face.xml` holds no valid base64 text, or the decoded bytes of either, or a `face_diff.bin`, are not a face diff (`spec/aesthetics_export/player_folders.md` "`face_diff.xml`"; context: the file, the reason) | folder discarded |
 | `mtl_material_duplicate` | E | material listed twice | folder discarded (a `Common/` `.mtl`: the file alone) |
 | `mtl_state_invalid` | E | `ztest` ≠ 1 / `blendmode` ∉ {0,1} / `alphablend` ∉ {0,1} | folder discarded (a `Common/` `.mtl`: the file alone) |
 | `mtl_blendmode_nonzero` | W | `blendmode` = 1 (works, not recommended) | none |
 | `mtl_state_missing` | I | state names absent, defaults used | none |
 | `mtl_state_nonrecommended` | I | `alphablend`/`zwrite` combination not recommended | none |
 | `mtl_state_unknown` | I | a state name outside the seven the schema knows (`shadowcaster` in 18 of Konami's files) | kept verbatim |
-| `model_material_undefined` | E | a material name a `.model` uses has no entry in the `.mtl` it is paired with; the mesh would render with the game's fallback (context: the model, the `.mtl`, the undefined names in the model's order). Also a `.model` the search pairs with no `.mtl` (context: the model) | folder discarded; pass-through-eligible only when a `.mtl` was found (the file packs as it is), never when none was (the `face.xml` must name one) |
+| `model_mtl_not_found` | E | a `.model` for which no `.mtl` is found, or whose `face.xml` entry names one that the checks dropped (context: the model) | folder discarded, never passed through: the `face.xml` must name a `.mtl` |
+| `model_material_undefined` | W | a material name that a mesh one can see uses has no entry in the `.mtl` the `.model` is paired with (context: the model, the `.mtl`, the undefined names in the model's order) | none: "A material that the `.mtl` does not define" below |
+
+**A material that the `.mtl` does not define.** PES 2017 draws its meshes all the same: with the picture of the player's
+kit when `face.xml` types the model `shirt`, `collar` or `uniform`, and in plain white otherwise. Members of the Autumn 26
+cup played with such models, so we compile them, and do not leave the player out.
+
+- On PES 15 to 17 the model is packed as it is.
+- On PES 18 to 21 the conversion needs a definition for every name. It gives each missing one the lit shader (`Basic_C`)
+  and a texture that looks as in PES 2017: the kit stand-in `dummy_kit` (`spec/model_format.md` "Kit-dependent assets")
+  for the three types and for `uniform_sub`, PES 2015's name for `uniform`, and `dummy_bsm`, a plain white texture that
+  PES 2018 to 2021 all hold, for any other type. A model that no `face.xml` entry names has the type that its name gives it
+  on PES 15 to 17. The stand-in is the outfield player's, on a goalkeeper too.
+
+The Warning leaves out the names that only meshes nobody can see use. Members hide the head by putting in its place a
+model with one tiny triangle for each of the head's materials, often far below the pitch, beside a `.mtl` that is empty or
+belongs to another model. A mesh can be seen when it has at least one face, on any level of detail, and its vertices span a
+millimetre or more on some axis. The largest of those tiny meshes in the Autumn 26 exports spans 0.54 mm, and the smallest
+real mesh with a missing material 10 mm.
 
 Red's "no models from Common on PES16" check is intentionally **not** ported: the spec treats the
 PES16 exe as patched to load models from Common (the patch is made when the cup next plays PES
@@ -466,13 +484,45 @@ checks it carefully, and the severity line is drawn by evidence, not by taste:
   `face_neck` dummy appended when no entry has that type; `uniform` → `uniform_sub` on PES15.
   What a user writes for the compiler to fill in is filled in without a finding, as in a
   generated xml: the team ID in place of a Common path's `team_folder`, and the `<dif>`
-  block from `face_diff.xml` when the xml has none; `kitN` tokens pass through. On a Fox target
-  the xml is ignored with an info line and the folder's models compile by the normal route (Fox
-  has no `face.xml`). Also info, though not a rewrite: a `level` other than 0. It is the model's
-  LoD level, and higher levels are merely uncommon, not unverified (a value that has already made
-  the move from warning to known).
+  block from `face_diff.xml` when the xml has none; `kitN` tokens pass through. Also info,
+  though not a rewrite: a `level` other than 0. It is the model's LoD level, and higher levels are
+  merely uncommon, not unverified (a value that has already made the move from warning to known).
 
-Rules that follow from "the xml is the authority in its folder":
+**On PES 18 to 21** no game reads a `face.xml`, but the exports made for the older games keep in it
+which `.mtl` each model takes, and few of those files are named after the model. So the compiler
+follows it there for the folder's `.model` files, and writes none:
+
+- a `.model` that an entry names is converted with the `.mtl` the entry names, in place of the one
+  the search by name would find. One in a subfolder of `Common/` comes in with the textures beside
+  it, as a `.common` link would bring them. Where the entry has no `material`, or one that is a path
+  of the game's, the search finds it after all. A `.model` that no entry names is left out
+  (`xml_model_unlisted`), except `hair_high_win32.model`, which takes `hair.mtl` as it does on PES
+  15-17;
+- an entry at a `level` other than 0 brings nothing in. PES 2017 doesn't draw its model up close (seen in
+  Edit mode, as far as the camera goes), and players of the Autumn 26 cup hide their own face model that way,
+  while a converted model shows at every distance. So a `.model` that only such entries name is left
+  out (`xml_level_lod`), except `hair_high_win32.model` again, which PES 2017 loads by name all the same;
+- a `.model` without bones that its entry types `head` is bound to the head bone. The older games
+  hang such a model on the head and read its vertices in that bone's own frame, where x points up
+  and y back, so unbound it would lie at the player's feet. The models of the type in the Autumn 26
+  cups are all made so: hair, hats, a horn, whole heads. A model whose name gives the type
+  (`hat_model_type_head.model`) is bound too where no xml names it. No other type moves a model, and
+  one with bones stays where they hold it;
+- the Errors above drop the folder there too, since a file with one cannot be followed. The other
+  Warnings and Infos are not reported, because they are about the xml that is written. Nor is
+  anything about the `<dif>`: PES 18-21 take the face diff from the folder's own file;
+- a `.fmdl` carries its own materials, so the xml says nothing about it;
+- an entry that names a model of `Common/` (`team_common_folder/legs.model`) brings it in as a
+  `.common` link to it does, with the `.mtl` the entry names. One that names a kit's set of models
+  (`team_common_folder/pants_kitN.model`) brings in the set's fallback. A model that the folder also
+  has a link for is there once.
+
+`hair_d_win32.model` is compiled into nothing on PES 18-21, with an xml or without. It is the hair of
+the low-detail player whom PES 15-17 draw far from the camera, and it takes its material,
+`modD_phone`, from the game's own `hair_d.mtl`. The newer games have no model of that kind, and
+with a material of `hair.mtl` it would be drawn as a second hair over the first.
+
+On PES 15 to 17, these rules follow from "the xml is the authority in its folder":
 
 - filename typing is off: the suffix table is for generating an xml, and this folder has one;
 - `.common` model links are not needed (the xml names Common paths itself) and an unlisted one is
@@ -508,7 +558,9 @@ the fixtures (the pre-Fox tracer's Fumos folder: `./face_high_*.model` beside
   `Common/` from the folder's own name. It is written with `team_folder` replaced by the team's ID (999 for a refs
   export), the long form's prefix always. The rest of the reference:
   - `<name>` (`*` as `win32`) names a file directly in the export's `Common/`, case-folded, else
-    `xml_model_not_found`;
+    `xml_model_not_found`. A model's `kitN` name stands for its set, whose files are looked for by
+    the names the team's Common output packs them under, so `oral_parts_kitN_win32.model` finds
+    `Common/parts_kit1.model`;
   - `<subfolder>/<name>` (`team_common_folder/refkit/oral_arm_*.model`, `<subfolder>` at any
     depth) names a file in that subfolder of `Common/`, which the team's Common output packs at
     its own path (`pipeline.md` "Common"), and in a refs export a file of the referee
@@ -586,8 +638,12 @@ the task when the dummy is appended, since two files cannot share a name. No exp
 resolve to a file.
 
 The hand auto-split does not apply to such a folder: the xml says what the face loads, and a
-split would add glove entries the member did not write. A folder holding a `face.xml` has a face,
-whatever models it holds (an xml naming only Common models is one), so its face files are used.
+split would add glove entries the member did not write. On PES 15 to 17 a folder holding a
+`face.xml` has a face, whatever models it holds (an xml naming only Common models is one), so its
+face files are used.
+
+On PES 18 to 21 each xml speaks for the models of its own folder alone, so a player who links a
+`Faces/` folder may hold one too. The next three paragraphs are PES 15 to 17's.
 
 A `Faces/` folder's `face.xml` is the xml of every face linking the folder. The deep pass
 checks it in the shared folder's own pass as a member's own (its `./` references naming the
@@ -608,8 +664,8 @@ leave no rule for which one speaks, so his is `xml_shared_face_conflict` and the
 discarded, whether or not the shared folder has one. With neither, the face's xml is generated
 as usual.
 
-A `Boots/` or `Gloves/` folder's `face.xml` is ignored on PES 15-17 as on Fox
-(`xml_ignored_shared`): its output is one model or a `glove.xml`, which no face xml drives.
+A `Boots/` or `Gloves/` folder's `face.xml` is ignored on PES 15-17 (`xml_ignored_shared`) as on
+PES 18-21 (`xml_ignored_fox`): its output is one model or a `glove.xml`, which no face xml drives.
 
 Texture existence is checked **deep**, not shallow: `pes_model` parses the `.model` files and knows
 which MTL material each mesh actually binds, so a missing texture on a mesh-used material is a

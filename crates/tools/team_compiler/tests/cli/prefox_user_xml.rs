@@ -1,8 +1,7 @@
 //! A player folder's own `face.xml` (`spec/team_compiler/messages.md` "User-supplied `face.xml`"):
 //! read and checked by `check` for PES 2015 to 2017, its errors dropping the folder, and
 //! written back by `compile` with only the files it names packed, the hair the game loads by
-//! name beside them; ignored for PES 2018 to 2021,
-//! whose `compile` builds the folder as without it.
+//! name beside them. What it does on PES 2018 to 2021 is in `fox_user_xml`.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -14,7 +13,8 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings, tracer_kit};
-use crate::conversion::edited_card;
+use crate::conversion::{card_of, edited_card};
+use crate::fox_user_xml::set_defining;
 use crate::models::{face_diff_fixture, template};
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, common_output, compile_pes17, complete_pes17, entries_under,
@@ -24,11 +24,11 @@ use crate::prefox_faces::{
 use crate::{clean_model, findings_of};
 
 /// `/co/`'s identity line.
-const IDENTIFIED: &str = "Info export_identified [Keep] (team=/co/, id=714)";
+pub(crate) const IDENTIFIED: &str = "Info export_identified [Keep] (team=/co/, id=714)";
 
 /// Writes the player folder `folder` of the export `export` holding the card head's model as
 /// `<stem>.model`, its `.mtl` naming `skin.dds`, that texture, and the `face.xml` `xml`.
-fn write_folder(sandbox: &Sandbox, export: &str, folder: &str, stem: &str, xml: &str) {
+pub(crate) fn write_folder(sandbox: &Sandbox, export: &str, folder: &str, stem: &str, xml: &str) {
     let player = format!("exports/{export}/Players/{folder}");
     sandbox.write(&format!("{player}/{stem}.model"), &card_model());
     sandbox.write(&format!("{player}/{stem}.mtl"), &card_materials());
@@ -37,7 +37,7 @@ fn write_folder(sandbox: &Sandbox, export: &str, folder: &str, stem: &str, xml: 
 }
 
 /// The `face.xml` listing `entries`, each a `<model>`'s attributes.
-fn face_xml(entries: &[&str]) -> String {
+pub(crate) fn face_xml(entries: &[&str]) -> String {
     let models: String = entries
         .iter()
         .map(|attributes| format!("   <model level=\"0\" {attributes}/>\n"))
@@ -46,7 +46,8 @@ fn face_xml(entries: &[&str]) -> String {
 }
 
 /// The `face_high` entry, which names its two files.
-const FACE_HIGH: &str = r#"type="face_neck" path="./face_high.model" material="./face_high.mtl""#;
+pub(crate) const FACE_HIGH: &str =
+    r#"type="face_neck" path="./face_high.model" material="./face_high.mtl""#;
 
 // TC-XML-03
 #[test]
@@ -151,17 +152,7 @@ fn a_dif_in_the_xml_beside_a_face_diff_bin_is_each_engine_s_own() {
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let lines = run.messages();
-    let findings = findings_of(&lines, export);
-    assert!(
-        findings.contains(&"Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)"),
-        "{lines:#?}"
-    );
-    assert!(
-        findings
-            .iter()
-            .all(|line| !line.contains("xml_dif_conflict") && !line.contains("face_diff.bin")),
-        "{lines:#?}"
-    );
+    assert_eq!(findings_of(&lines, export), CLEAN, "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     let face = fpk::FpkFile::read(&entries["Asset/model/character/face/real/71405/#Win/face.fpk"])
         .unwrap();
@@ -198,7 +189,7 @@ fn on_pes_17_a_face_diff_bin_the_xml_s_dif_replaces_is_not_checked() {
 
 // TC-XML-12
 #[test]
-fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_drops_the_folder() {
+fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_is_a_warning() {
     let sandbox = Sandbox::new("user_xml_common_undefined");
     let export = "co Midcup Xml";
     let legs = r#"type="parts" path="team_common_folder/legs.model" material="./legs.mtl""#;
@@ -230,67 +221,15 @@ fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_drops_
     assert_eq!(
         findings_of(&lines, export),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=Common/legs.model, mtl=legs.mtl, materials=card)",
+            "Warning model_material_undefined [Keep] at Players/05 - A (file=Common/legs.model, mtl=legs.mtl, materials=card)",
             IDENTIFIED,
             "Info team_colors_missing [Keep] ()",
         ],
         "{lines:#?}"
     );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(!entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
-}
-
-// TC-XML-06
-#[test]
-fn on_pes_21_the_xml_is_ignored_and_the_folder_compiles_as_without_it() {
-    let compiled = |name: &str, with_xml: bool| {
-        let sandbox = Sandbox::new(name);
-        let player = "exports/co Midcup Xml/Players/05 - A";
-        sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
-        if with_xml {
-            sandbox.write(
-                &format!("{player}/face.xml"),
-                face_xml(&[r#"type="face_neck" path="./face_high.model""#]).as_bytes(),
-            );
-        }
-        sandbox.complete("exports/co Midcup Xml");
-        let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-        let lines = run.messages();
-        assert_eq!(run.exit_code(), 0, "{lines:#?}");
-        let findings: Vec<String> = findings_of(&lines, "co Midcup Xml")
-            .into_iter()
-            .map(str::to_owned)
-            .collect();
-        (
-            findings,
-            cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk")),
-        )
-    };
-
-    let (with_findings, with_entries) = compiled("user_xml_fox", true);
-    let (without_findings, without_entries) = compiled("user_xml_fox_without", false);
-
-    assert_eq!(
-        with_findings,
-        [
-            IDENTIFIED,
-            "Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)",
-            "Info team_colors_missing [Keep] ()",
-        ]
-    );
-    assert_eq!(
-        without_findings,
-        [IDENTIFIED, "Info team_colors_missing [Keep] ()"]
-    );
-    assert!(
-        with_entries
-            .keys()
-            .any(|path| path.contains("face/real/71405")),
-        "{:?}",
-        with_entries.keys()
-    );
-    assert_eq!(with_entries, without_entries);
+    assert!(entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
 }
 
 // TC-XML-09
@@ -1339,6 +1278,69 @@ fn a_kit_reference_packs_every_variant_of_its_model_and_mtl_sets_under_their_own
     );
 }
 
+/// Writes the export `export` of TC-XML-32: `Common/parts_kit2.model` and
+/// `Common/parts_kit3.model`, of 2 and 3 faces and one material, `cloth`, and slot 05 holding
+/// `face_high`, the `parts.mtl` that defines `cloth`, and the `face.xml` that gives the set that
+/// file.
+pub(crate) fn write_common_kit_set(sandbox: &Sandbox, export: &str) {
+    write_folder(
+        sandbox,
+        export,
+        "05 - A",
+        "face_high",
+        &face_xml(&[
+            FACE_HIGH,
+            r#"type="parts" path="team_common_folder/oral_parts_kitN_win32.model" material="./parts.mtl""#,
+        ]),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Players/05 - A/parts.mtl"),
+        &set_defining("cloth", "skin"),
+    );
+    for faces in [2, 3] {
+        sandbox.write(
+            &format!("exports/{export}/Common/parts_kit{faces}.model"),
+            &card_of(faces, "cloth"),
+        );
+    }
+    for kit in 1..=3 {
+        sandbox.write(
+            &format!("exports/{export}/Kits/p{kit}/kit.dds"),
+            &tracer_kit(),
+        );
+    }
+}
+
+// TC-XML-32
+#[test]
+fn an_entry_that_names_a_kit_s_set_in_common_finds_it_and_the_set_is_not_completed() {
+    let sandbox = Sandbox::new("user_xml_common_kit_set");
+    let export = "co Midcup Xml";
+    write_common_kit_set(&sandbox, export);
+    let kits = (1..=3).map(|kit| format!("Info kit_config_generated [Keep] at Kits/p{kit} ()"));
+    let findings: Vec<String> = CLEAN.map(str::to_owned).into_iter().chain(kits).collect();
+    let findings: Vec<&str> = findings.iter().map(String::as_str).collect();
+
+    let entries = compile_pes17(&sandbox, export, &findings);
+
+    assert_eq!(
+        ordered_entries(&slot_05_face(&entries)["face.xml"]),
+        owned_entries(&[
+            ("face_neck", "./face_high.model", "./face_high.mtl"),
+            (
+                "parts",
+                "model/character/uniform/common/714/oral_parts_kitN_*.model",
+                "./parts.mtl"
+            ),
+        ])
+    );
+    let common = common_output(&entries);
+    assert_eq!(
+        common.keys().copied().collect::<Vec<_>>(),
+        ["oral_parts_kit2_win32.model", "oral_parts_kit3_win32.model"]
+    );
+}
+
 /// Compiles slot 05 holding `face_high` and the per-kit set `pants_kit1` and `pants_kit2`
 /// (two different models, their `.mtl` files naming different textures), with the `face.xml`
 /// naming `face_high` and the `<model>` attributes `pants`, against the kit folders `Kits/p1`
@@ -1853,24 +1855,15 @@ fn a_folder_other_than_team_folder_after_common_is_refused_on_every_target() {
         "Error mtl_common_path_invalid [DropFolder] at Players/06 - B (file=face_high.mtl, attribute=path, value=common_folder/797/hair.dds)",
         "Error mtl_common_path_invalid [DropFolder] at Players/07 - C (file=face_high.mtl, attribute=path, value=model/character/uniform/common/o/env.dds)",
     ];
-    let expected_17: Vec<&str> = [
+    let expected: Vec<&str> = [
         "Error xml_common_path_invalid [DropFolder] at Players/05 - A (attribute=path, value=model/character/uniform/common/XXX/legs.model)",
     ]
     .into_iter()
     .chain(mtls)
     .chain([IDENTIFIED])
     .collect();
-    // A `face.xml` is ignored on Fox (`xml_ignored_fox`); the `.mtl` rule applies on
-    // every target all the same.
-    let expected_21: Vec<&str> = mtls
-        .into_iter()
-        .chain([IDENTIFIED])
-        .chain(["Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)"])
-        .collect();
-    for (version, settings, expected) in [
-        (17, pes17(&sandbox), expected_17),
-        (21, pes21_settings(&sandbox), expected_21),
-    ] {
+    // The spelling is the export's, so both rules apply on every target.
+    for (version, settings) in [(17, pes17(&sandbox)), (21, pes21_settings(&sandbox))] {
         let run = sandbox.run(&settings, &["check"]);
 
         let lines = run.messages();
@@ -2018,18 +2011,18 @@ fn a_reference_starting_common_is_refused_as_the_archive_s_root_folder() {
     );
     assert_eq!(run.exit_code(), 1);
 
-    // On PES 21 the `face.xml` is ignored and only slot 06's and slot 10's `.mtl`, their
-    // `.model`'s, are read: the rule judges them all the same.
+    // On PES 21 the two xmls are judged the same, before any other file is read. Of the `.mtl`
+    // files, only those that a `.model` takes are read.
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
     let lines = run.messages();
     assert_eq!(
         findings_of(&lines, export),
         [
+            "Error xml_common_path_invalid [DropFolder] at Players/05 - A (attribute=path, value=common/team_folder/legs.model)",
+            "Error xml_common_path_invalid [DropFolder] at Players/09 - E (attribute=material, value=Common/hair.dds)",
             "Error mtl_common_path_invalid [DropFolder] at Players/06 - B (file=face_high.mtl, attribute=path, value=common/team_folder/hair.dds)",
             "Error mtl_common_path_invalid [DropFolder] at Players/10 - F (file=face_high.mtl, attribute=path, value=Common/hair.dds)",
             IDENTIFIED,
-            "Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)",
-            "Info xml_ignored_fox [Keep] at Players/09 - E (file=face.xml)",
         ],
         "{lines:#?}"
     );

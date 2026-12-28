@@ -612,7 +612,7 @@ check on record), or **Records disagree** (the repository states two different t
   listing's order, and finding nothing, it named a missing `materials.mtl` in the xml — a file
   the game cannot load.
 - **Ours:** takes an exact `materials.mtl`, then any `.mtl`, in case-folded name order;
-  finding nothing is `model_material_undefined` (Error) instead of a broken reference.
+  finding nothing is `model_mtl_not_found` (Error) instead of a broken reference.
 - **Why:** an exact name and a defined order give the same answer on every real export and
   one a member can predict; a name the game cannot load is an Error's subject.
 - **Evidence:** both searches, run over the file names of the 633 real face folders that hold

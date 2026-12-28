@@ -34,10 +34,11 @@ use crate::bins::shared_ids::SharedIds;
 use crate::bins::{KitMenu, Rgb};
 use crate::check::live::rows::pictured_files;
 use crate::cli::RunInputs;
-use crate::deep;
+use crate::deep::{self, FollowedXmls};
 use crate::kit_variants::texture_variant_messages;
 use crate::messages::{Code, issue_message, tool_message};
 use crate::model_textures::model_texture_messages;
+use crate::mtl_search::XmlMaterials;
 use crate::picture;
 use crate::plan::collars::export_collar;
 use crate::plan::ids::{
@@ -47,9 +48,9 @@ use crate::plan::item_rows::{check_gloves_id, conflicting_id_keys};
 use crate::plan::mapped_players;
 use crate::plan::patch::patch_names;
 use crate::plan::roles::{
-    FolderModels, ModelPackage, PlayerFile, combined_folders, common_skeleton, file_stem,
-    is_read_common_file, is_user_face_xml, linked_common_files, part_source_models,
-    plans_a_package, player_file, role_position, shared_folders,
+    FolderModels, ModelPackage, PlayerFile, below_common, combined_folders, common_skeleton,
+    file_stem, is_read_common_file, is_user_face_xml, linked_common_files, part_source_models,
+    plans_a_package, player_file, role_position, selected_common_model, shared_folders,
 };
 use crate::processing::{DEFAULT_ICON, listed_colors};
 use crate::reader::{self, ContentSource, ExportSource, Route, Routed, SourceKind, SourceRevision};
@@ -103,6 +104,10 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// What the members' `face.xml` files say of the materials of their folders' models on PES 18-21
+    /// (`deep::FollowedXmls::materials`), which planning gives the tasks converting them; empty
+    /// on PES 15-17 and when the deep pass did not run. Read only beside `resolved`.
+    pub(crate) xml_materials: XmlMaterials,
     /// The export paths of the model folders the deep pass found showing the team's kit
     /// (`deep::ContentPass::shows_kit`), which planning reads for the star rating of a player
     /// whose body is hidden; empty when the deep pass did not run. Read only beside `resolved`.
@@ -488,6 +493,21 @@ fn check_source(
         context,
         installed_stems,
     } = structure_pass(inputs, installed, parsed);
+    // The members' `face.xml` files choose on PES 18-21 what the deep pass reads, so they are
+    // followed first, and it runs on the export without what they leave out.
+    let FollowedXmls {
+        findings: mut content_findings,
+        materials: xml_materials,
+        followed: followed_xmls,
+        links,
+    } = match &report.validated {
+        Some(validated) => deep::follow_xmls(validated, &content, inputs.common.pes_version),
+        None => FollowedXmls::default(),
+    };
+    if !content_findings.is_empty() || !links.is_empty() {
+        FollowedXmls::add_links(links, &mut report.parsed.draft);
+        report = report.with_content_findings(content_findings.clone(), &context);
+    }
     // The deep pass reads only what the structure pass kept; its findings derive the report
     // again, so they drop, cascade and pass through as the structure pass's own do.
     let mut hand_weighted = BTreeSet::new();
@@ -502,6 +522,7 @@ fn check_source(
             validated,
             &content,
             inputs.common.pes_version,
+            &xml_materials,
             installed_stems.clone(),
             context.pass_through,
         );
@@ -513,7 +534,10 @@ fn check_source(
         vram = Some(inputs.made_sizes.settled(pass.vram));
         used_textures = pass.used_textures;
         if !pass.findings.is_empty() {
-            report = report.with_content_findings(pass.findings, &context);
+            // The report is derived from the parsed export each time, so the xmls' findings go in
+            // again: without them the files they drop would be back.
+            content_findings.extend(pass.findings);
+            report = report.with_content_findings(content_findings, &context);
         }
     }
     let team_colors = report
@@ -546,6 +570,7 @@ fn check_source(
             version,
             export_id,
             &hand_weighted,
+            &followed_xmls,
         ));
         messages.extend(model_texture_messages(
             &resolved,
@@ -616,6 +641,7 @@ fn check_source(
         notes,
         hand_weighted,
         metal_models,
+        xml_materials,
         shows_kit,
         collar: None,
         settings,
@@ -760,6 +786,7 @@ fn unfilled(source: ExportSource) -> CheckedSource {
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        xml_materials: XmlMaterials::new(),
         shows_kit: BTreeSet::new(),
         collar: None,
         settings: BTreeMap::new(),
@@ -1348,8 +1375,10 @@ fn no_model_messages(
 /// are `roles::player_file`'s, so a finding never disagrees with the routing: for a player
 /// with no face folder a model the hair would take is the boots', and no fallback. A pre-Fox
 /// target types a model by its name, so it reports neither the fallback nor `skl_no_slot`. A
-/// Fox target reports a folder's own `face.xml` (directly in it) as `xml_ignored_fox`: Fox has no
-/// `face.xml`, and the folder's models compile as without it. A pre-Fox target reports a
+/// Fox target reports a folder's own `face.xml` (directly in it) as `xml_ignored_fox` unless it is
+/// among `followed_xmls` (`deep::follow_xmls`): it chooses nothing, and the folder's models compile
+/// as without it. A link that stands for an entry of such an xml is among them too, and has no
+/// finding. A pre-Fox target reports a
 /// shared boots or gloves folder's own as `xml_ignored_shared`: its output is one model or a
 /// `glove.xml`, which no face xml drives. Then `file_not_used` on the export for each
 /// `Common/` file of a kind no task reads, on PES 18-21 also every file below a subfolder, and
@@ -1360,6 +1389,7 @@ fn model_name_messages(
     version: PesVersion,
     export_id: ExportId,
     hand_weighted: &BTreeSet<ScopePath>,
+    followed_xmls: &BTreeSet<ScopePath>,
 ) -> Vec<Message> {
     let engine = version.engine();
     let export = &resolved.export;
@@ -1376,15 +1406,15 @@ fn model_name_messages(
             &combined,
             engine,
         );
-        file_role_messages(
+        messages.extend(file_role_messages(
             &folder.path,
             &folder.files,
             &models,
             plans_a_package(export, folder, engine, hand_weighted),
             &export.common,
+            followed_xmls,
             export_id,
-            &mut messages,
-        );
+        ));
     }
     // Validation drops a shared folder no mapped player links, so every shared folder here is
     // one some player's package is assembled from or one compiled on its own, which holds a
@@ -1392,15 +1422,15 @@ fn model_name_messages(
     // deep pass reads them: players combining it may each leave out other variants.
     for (kind, folder) in shared_folders(export) {
         let models = FolderModels::of_shared(&folder.path, &folder.files, kind, engine);
-        file_role_messages(
+        messages.extend(file_role_messages(
             &folder.path,
             &folder.files,
             &models,
             true,
             &export.common,
+            followed_xmls,
             export_id,
-            &mut messages,
-        );
+        ));
     }
     // `Common/` is a library: a model, `.mtl` or `.skl` no link or conversion takes is no
     // mistake, a texture is the Common textures task's and a glTF planning's
@@ -1474,19 +1504,24 @@ fn export_file_not_used(export_id: ExportId, path: &str) -> Message {
 /// are `models`, for the target `models` were computed for, in file order; `plans_package`
 /// says whether planning gives the folder a package task (`plans_a_package`), without which
 /// its textures and texture links are `file_not_used`; `common` is the export's `Common/`
-/// files, where a `.common` link's model and skeleton are.
+/// files, where a `.common` link's model and skeleton are; a file among `followed_xmls`, a
+/// `face.xml` or a link that stands for an entry of one, has no finding.
 fn file_role_messages(
     path: &ScopePath,
     files: &[FileDescriptor],
     models: &FolderModels,
     plans_package: bool,
     common: &[FileDescriptor],
+    followed_xmls: &BTreeSet<ScopePath>,
     export_id: ExportId,
-    messages: &mut Vec<Message>,
-) {
+) -> Vec<Message> {
+    let mut messages = Vec::new();
     for file in files {
+        if followed_xmls.contains(&file.path) {
+            continue;
+        }
         let name = file.path.name();
-        // Fox has no `face.xml`: a member's own has no role there, and is ignored. Pre-Fox
+        // Fox has no `face.xml`: one that chooses none of the folder's models is ignored. Pre-Fox
         // ignores a shared boots or gloves folder's: its output is one model or a `glove.xml`,
         // which no face xml drives.
         let ignored_xml = match models.engine() {
@@ -1536,7 +1571,8 @@ fn file_role_messages(
                     }
                     Code::FmdlFclHairFallback
                 } else if common_link_target(&file.path, path)
-                    .and_then(|target| common_skeleton(common, &target))
+                    .and_then(|target| selected_common_model(common, &target, models.engine()))
+                    .and_then(|model| common_skeleton(common, below_common(&model.path)))
                     .is_some()
                 {
                     Code::SklNoSlot
@@ -1611,12 +1647,13 @@ fn file_role_messages(
             ));
         }
     }
+    messages
 }
 
 /// Whether `file` of the model folder at `path`, which has no role among `models`, is left
-/// unread for a reason that needs no `file_not_used`: a model another representation of its
-/// stem beats (TC-MOD-26); on PES 15-17 a Fox file the target has no counterpart for, an FMDL
-/// with no role, a `.skl` no converted FMDL pairs or a `.fclo`; a file the structure
+/// unread for a reason that needs no `file_not_used`: a model compiled into nothing
+/// (`FolderModels::passed_over`); on PES 15-17 a Fox file the target has no counterpart for, an
+/// FMDL with no role, a `.skl` no converted FMDL pairs or a `.fclo`; a file the structure
 /// pass names when it is out of place (`file_type_disallowed`): a marker, a shared folder or
 /// `.copy` link, a metadata or no-kind file that is no `.txt` note (one is model content now), or
 /// one outside the places a model folder admits a file with a role (`roles::role_position`).
@@ -1641,7 +1678,7 @@ fn unread_for_a_known_reason(
         ) || (matches!(file.kind, FileKind::Metadata(_) | FileKind::Other)
             && !is_txt_note(file.path.name()))
             || !role_position(path, file);
-    models.beaten(file) || other_engine_companion || named_by_the_structure_pass
+    models.passed_over(path, file) || other_engine_companion || named_by_the_structure_pass
 }
 
 /// `export_identified` naming the team and its id, or the referees.
@@ -1712,10 +1749,23 @@ mod tests {
             .collect()
     }
 
-    /// `model_name_messages` over `export` for `version`, each as one line: severity, code,
-    /// disposition, folder (none for a finding on the export) and context.
+    /// `model_name_messages` over `export` for `version`, no `face.xml` followed, each as one
+    /// line: severity, code, disposition, folder (none for a finding on the export) and context.
     fn names(export: &ResolvedAestheticsExport, version: PesVersion) -> Vec<String> {
-        model_name_messages(export, version, ExportId(2), &BTreeSet::new())
+        names_following(export, version, &[])
+    }
+
+    /// `names` with the `face.xml` files at the export paths `followed` followed.
+    fn names_following(
+        export: &ResolvedAestheticsExport,
+        version: PesVersion,
+        followed: &[&str],
+    ) -> Vec<String> {
+        let followed = followed
+            .iter()
+            .map(|path| ScopePath::new(path).unwrap())
+            .collect();
+        model_name_messages(export, version, ExportId(2), &BTreeSet::new(), &followed)
             .into_iter()
             .map(line)
             .collect()
@@ -1820,18 +1870,25 @@ mod tests {
             ("Common/face_high.fmdl", 1),
             ("Common/face_high.skl", 1),
             ("Common/oral.fmdl", 1),
+            ("Players/03 - A/oral_kitN.fmdl.common", 0),
+            ("Common/oral_kit2.fmdl", 1),
+            ("Common/oral_kit2.skl", 1),
         ];
         let export = resolved("co Midcup Names", &files, &[], None);
-        // `legs` is hair content by its name; `face_high` has no slot for Common's skeleton,
-        // and `oral` has none to report.
+        // `legs` is hair content by its name; `face_high` and the model of the set `oral_kitN`
+        // have no slot for Common's skeleton, and `oral` has none to report.
         assert_eq!(
             names(&export, PesVersion::Pes21),
             [
                 "Warning skl_no_slot [Keep] at Players/03 - A (file=face_high.fmdl.common)",
                 "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=legs.fmdl.common)",
+                "Warning skl_no_slot [Keep] at Players/03 - A (file=oral_kitN.fmdl.common)",
             ]
         );
-        assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
+        assert_eq!(
+            names(&export, PesVersion::Pes17),
+            ["Warning file_not_used [Keep] at Players/03 - A (file=oral_kitN.fmdl.common)"]
+        );
     }
 
     #[test]
@@ -1925,7 +1982,7 @@ mod tests {
     }
 
     #[test]
-    fn a_shared_folder_s_own_face_xml_is_ignored_on_fox_and_in_boots_or_gloves_on_pre_fox() {
+    fn a_shared_boots_or_gloves_folder_s_face_xml_is_ignored_and_a_followed_one_is_not_reported() {
         let files = [
             ("Players/05 - A/Round.face", 0),
             ("Players/05 - A/Crocs.boots", 0),
@@ -1943,12 +2000,10 @@ mod tests {
             names(&export, PesVersion::Pes17),
             ["Info xml_ignored_shared [Keep] at Boots/Crocs (file=face.xml)"]
         );
+        // On Fox the deep pass follows the shared face's, for its `.model`.
         assert_eq!(
-            names(&export, PesVersion::Pes21),
-            [
-                "Info xml_ignored_fox [Keep] at Faces/Round (file=face.xml)",
-                "Info xml_ignored_fox [Keep] at Boots/Crocs (file=face.xml)",
-            ]
+            names_following(&export, PesVersion::Pes21, &["Faces/Round/face.xml"]),
+            ["Info xml_ignored_fox [Keep] at Boots/Crocs (file=face.xml)"]
         );
     }
 
@@ -2373,6 +2428,7 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            xml_materials: XmlMaterials::new(),
             shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),
@@ -2442,6 +2498,7 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            xml_materials: XmlMaterials::new(),
             shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),

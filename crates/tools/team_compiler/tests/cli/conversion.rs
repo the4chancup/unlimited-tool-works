@@ -447,7 +447,7 @@ fn slot_05(export: &str) -> String {
 /// `extra` settings appended), `exports/<name>` completed for it first: the run's exit code,
 /// the lines of the export `name`, and the output CPK's entries, none when the run wrote no
 /// CPK.
-fn compiled_for(
+pub(crate) fn compiled_for(
     sandbox: &Sandbox,
     version: u8,
     extra: &str,
@@ -473,6 +473,16 @@ fn compiled_for(
 /// The card head's face model with `edit` applied to its parsed form, written back.
 pub(crate) fn edited_card(edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
     edited_model(&card_model(), edit)
+}
+
+/// The card head cut to its first `faces` faces, its one material renamed `material`: a kit's
+/// version of a model, told from another by its number of faces.
+pub(crate) fn card_of(faces: usize, material: &str) -> Vec<u8> {
+    edited_card(|model| {
+        assert!(faces < model.meshes[0].faces.len(), "{faces}");
+        model.meshes[0].faces.truncate(faces);
+        model.materials = vec![material.to_owned()];
+    })
 }
 
 /// The `.model` `bytes` with `edit` applied to its parsed form, written back.
@@ -744,6 +754,152 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
                 "common/render/symbol/player/71405.dds",
             ],
             "pass_through {pass_through}"
+        );
+    }
+}
+
+/// A triangle `width` metres wide, 50 m below the pitch, on the bone and the UV map of the
+/// card head's mesh `card` and on the material at `material`.
+fn low_triangle(
+    card: &pes_model::model::Mesh,
+    width: f32,
+    material: usize,
+) -> pes_model::model::Mesh {
+    let mut vertices = card.vertices.clone();
+    vertices.positions = vec![[0.0, -50.0, 0.0], [width, -50.0, 0.0], [0.0, -50.0, width]];
+    for column in [
+        &mut vertices.normals,
+        &mut vertices.tangents,
+        &mut vertices.bitangents,
+    ]
+    .into_iter()
+    .flatten()
+    {
+        column.truncate(3);
+    }
+    if let Some(colors) = &mut vertices.colors {
+        colors.truncate(3);
+    }
+    for map in &mut vertices.uvs {
+        map.truncate(3);
+    }
+    if let Some(indices) = &mut vertices.bone_indices {
+        indices.truncate(3);
+    }
+    if let Some(weights) = &mut vertices.bone_weights {
+        weights.truncate(3);
+    }
+    pes_model::model::Mesh {
+        vertices,
+        faces: vec![[0, 1, 2]],
+        material,
+        ..card.clone()
+    }
+}
+
+/// The card head on "skin", with a triangle `width` metres wide on "eye" (`low_triangle`) and
+/// the card's own vertices with no face on "lash".
+fn card_with_triangle(width: f32) -> Vec<u8> {
+    edited_card(|model| {
+        model.materials = ["skin", "eye", "lash"].map(str::to_owned).to_vec();
+        let card = model.meshes[0].clone();
+        let mut faceless = card.clone();
+        faceless.faces.clear();
+        faceless.material = 2;
+        model.meshes.push(low_triangle(&card, width, 1));
+        model.meshes.push(faceless);
+    })
+}
+
+/// The card head's material set defining "skin" alone, with no texture, so that nothing in it
+/// is pointed when it is packed.
+fn skin_materials() -> Vec<u8> {
+    let text = String::from_utf8(card_materials()).unwrap();
+    let named = text.replace(r#"name="card""#, r#"name="skin""#);
+    let skin: String = named
+        .split_inclusive('\n')
+        .filter(|line| !line.contains("<sampler"))
+        .collect();
+    assert_ne!(skin, named, "the set held a sampler");
+    skin.into_bytes()
+}
+
+/// Writes slot 05 holding `model` as `face_high.model` and `skin_materials` as its `.mtl`.
+fn write_skin_face(sandbox: &Sandbox, export: &str, model: &[u8]) {
+    let player = slot_05(export);
+    sandbox.write(&format!("{player}/face_high.model"), model);
+    sandbox.write(&format!("{player}/face_high.mtl"), &skin_materials());
+}
+
+/// The face package of slot 05 of team 714 on PES 21.
+const FACE_71405_FPK: &str = "Asset/model/character/face/real/71405/#Win/face.fpk";
+
+// TC-XML-29
+#[test]
+fn a_model_with_missing_materials_is_compiled_and_only_one_that_can_be_seen_is_reported() {
+    let export = "co Midcup Small";
+    let eye = "Warning model_material_undefined [Keep] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=eye)";
+    let faceless =
+        "Warning model_mesh_empty [Keep] at Players/05 - A (file=face_high.model, count=1)";
+    for (name, width, reported) in [
+        ("conversion_tiny_mesh", 0.0005, &[faceless][..]),
+        ("conversion_small_mesh", 0.002, &[faceless, eye]),
+    ] {
+        let source = card_with_triangle(width);
+        let compiled = |version: u8| {
+            let sandbox = Sandbox::new(&format!("{name}_{version}"));
+            write_skin_face(&sandbox, export, &source);
+            let (code, lines, entries) = compiled_for(&sandbox, version, "", export);
+            let found: Vec<&String> = lines
+                .iter()
+                .filter(|line| !line.starts_with("Info"))
+                .collect();
+            assert_eq!(found, reported, "{name}, PES {version}");
+            assert_eq!(code, 0, "{name}, PES {version}");
+            entries
+        };
+
+        let entries = compiled(17);
+        let face = nested_entries(&entries[&face_cpk(5)]);
+        let folder = face_folder(5);
+        assert!(
+            face[&format!("{folder}oral_face_high_win32.model")] == source,
+            "{name}"
+        );
+        assert!(
+            face[&format!("{folder}face_high.mtl")] == skin_materials(),
+            "{name}"
+        );
+
+        let entries = compiled(21);
+        // Every face of the source, the triangle's included, and the material each is drawn with.
+        assert_eq!(
+            fmdl_faces(&entries, FACE_71405_FPK, "face_high.fmdl"),
+            model_faces_fox_winding(&source),
+            "{name}"
+        );
+        let package = fpk::FpkFile::read(&entries[FACE_71405_FPK]).unwrap();
+        let file = fmdl::FmdlFile::read(package.get("face_high.fmdl").unwrap()).unwrap();
+        let model = fmdl::Model::from_file(&file).unwrap();
+        let drawn: Vec<(&str, &str, usize)> = model
+            .meshes
+            .iter()
+            .filter(|mesh| !mesh.faces.is_empty())
+            .map(|mesh| {
+                let material = &model.materials[mesh.material];
+                let (name, shader) = (material.name.as_str(), material.shader.as_str());
+                (name, shader, mesh.faces.len())
+            })
+            .collect();
+        let card_faces = model_faces_fox_winding(&card_model()).len();
+        // `skin` is unlit in the `.mtl`; `eye`, which the `.mtl` lacks, is lit.
+        assert_eq!(
+            drawn,
+            [
+                ("skin", "fox3dfw_constant_srgb_ndr_solid", card_faces),
+                ("eye", "fox3ddf_blin", 1)
+            ],
+            "{name}"
         );
     }
 }
@@ -2247,14 +2403,17 @@ fn a_common_env_dds_is_the_environment_map_a_common_fmdl_s_metal_material_names(
     assert!(environment == small_dds(), "env.dds is the Common one");
 }
 
-/// Slot 05's packed `fcl_hair.fmdl`, once it is seen to hold a material of each of
-/// `merged_models`' two parts: `rat` of `parts_rat.model`, `uni_shirts` of
-/// `uniform_rat.model`.
-fn both_rat_parts_merged(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
-    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
-    let package = fpk::FpkFile::read(&entries[face]).unwrap();
+/// Slot 05's packed `fcl_hair.fmdl`.
+fn hair_71405(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
+    let package = fpk::FpkFile::read(&entries[FACE_71405_FPK]).unwrap();
     let file = fmdl::FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
-    let model = fmdl::Model::from_file(&file).unwrap();
+    fmdl::Model::from_file(&file).unwrap()
+}
+
+/// `hair_71405`, once it is seen to hold a material of each of `merged_models`' two parts:
+/// `rat` of `parts_rat.model`, `uni_shirts` of `uniform_rat.model`.
+fn both_rat_parts_merged(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
+    let model = hair_71405(entries);
     let materials: Vec<&str> = model
         .materials
         .iter()
@@ -2320,6 +2479,110 @@ fn a_pre_fox_face_s_model_parts_merge_after_their_conversion_for_pes_21() {
         .parent
         .expect("sk_chest keeps its parent");
     assert_eq!(model.bones[parent].name, "sk_belly");
+}
+
+// TC-MOD-114
+#[test]
+fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_material() {
+    let export = "co Midcup Two Cards";
+    let hair = tracer_player_file("fcl_hair.fmdl");
+    let mut fmdl_card = fmdl::Model::from_file(&fmdl::FmdlFile::read(&hair).unwrap()).unwrap();
+    fmdl_card.materials[0].name = "card".to_owned();
+    let fmdl_card = fmdl_card.to_file().unwrap().write();
+    for (case, body, hat_texture, card_2) in [
+        ("two_textures", None, "hat", Some("hat.dds")),
+        ("one_texture", None, "body", None),
+        ("an_fmdl", Some(&fmdl_card), "hat", Some("hat.dds")),
+    ] {
+        let sandbox = Sandbox::new(&format!("conversion_two_cards_{case}"));
+        let player = slot_05(export);
+        match body {
+            Some(body) => sandbox.write(&format!("{player}/body.fmdl"), body),
+            None => {
+                sandbox.write(&format!("{player}/body.model"), &card_model());
+                sandbox.write(&format!("{player}/body.mtl"), &materials_naming("body"));
+            }
+        }
+        sandbox.write(&format!("{player}/hat.model"), &card_model());
+        sandbox.write(&format!("{player}/hat.mtl"), &materials_naming(hat_texture));
+        for texture in ["body", "hat"] {
+            sandbox.write(&format!("{player}/{texture}.dds"), &small_dds());
+        }
+
+        let (_, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+        assert!(
+            lines.iter().all(|line| !line.starts_with("Error")),
+            "{case}: {lines:#?}"
+        );
+        let model = hair_71405(&entries);
+        // Each mesh's material and the first texture it names, the parts in file-name order.
+        let drawn: Vec<(&str, &str)> = model
+            .meshes
+            .iter()
+            .map(|mesh| {
+                let material = &model.materials[mesh.material];
+                (
+                    material.name.as_str(),
+                    material.textures[0].1.file_name.as_str(),
+                )
+            })
+            .collect();
+        let (hat, body) = drawn.split_last().unwrap();
+        assert_eq!(
+            *hat,
+            card_2.map_or(("card", "body.dds"), |texture| ("card_2", texture)),
+            "{case}: {drawn:?}"
+        );
+        assert_eq!(body[0].0, "card", "{case}: {drawn:?}");
+        assert!(
+            body.iter().all(|(name, _)| *name != "card_2"),
+            "{case}: {drawn:?}"
+        );
+    }
+}
+
+// TC-MOD-114
+#[test]
+fn the_gloves_cut_from_two_model_bodies_keep_each_body_s_material() {
+    let export = "co Midcup Two Bodies";
+    let sandbox = Sandbox::new("conversion_two_bodies");
+    let player = slot_05(export);
+    let materials = String::from_utf8(hand_split_fixture("body.mtl")).unwrap();
+    let shadeless = materials.replace(r#"shader="Basic_C""#, r#"shader="Shadeless""#);
+    assert_ne!(
+        shadeless, materials,
+        "premise: the two define it differently"
+    );
+    for (name, materials) in [("body", materials), ("legs", shadeless)] {
+        sandbox.write(
+            &format!("{player}/{name}.model"),
+            &hand_split_fixture("body.model"),
+        );
+        sandbox.write(&format!("{player}/{name}.mtl"), materials.as_bytes());
+    }
+
+    let (_, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    let glove = "Asset/model/character/glove/g0625/#Win/glove.fpk";
+    for (package, model) in [
+        (FACE_71405_FPK, "fcl_hair.fmdl"),
+        (glove, "glove_l.fmdl"),
+        (glove, "glove_r.fmdl"),
+    ] {
+        let bytes = entries
+            .get(package)
+            .unwrap_or_else(|| panic!("{package}: {lines:#?}"));
+        let package = fpk::FpkFile::read(bytes).unwrap();
+        let file = fmdl::FmdlFile::read(package.get(model).unwrap()).unwrap();
+        let names: Vec<String> = fmdl::Model::from_file(&file)
+            .unwrap()
+            .materials
+            .into_iter()
+            .map(|material| material.name)
+            .collect();
+        assert_eq!(names, ["body_mat", "body_mat_2"], "{model}: {lines:#?}");
+    }
 }
 
 // TC-MOD-111

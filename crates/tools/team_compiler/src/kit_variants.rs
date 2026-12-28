@@ -60,9 +60,9 @@ pub(crate) fn kit_numbers(export: &ValidatedAestheticsExport) -> Vec<u8> {
         .collect()
 }
 
-/// Per-kit model files of one part (`pants_kit1.fmdl`, `pants_kit2.model`): where no `face.xml`
-/// names the set, nothing switches models with the kit, so only the set's fallback — its
-/// `kitF` file, else its lowest variant — is compiled.
+/// Per-kit model files of one part (`pants_kit1.fmdl`, `pants_kit2.model`): where the game reads
+/// no `face.xml` naming the set, nothing switches models with the kit, so only the set's
+/// fallback — its `kitF` file, else its lowest variant — is compiled.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct ModelVariantSet {
     /// The set's reference with the fallback's extension, as `kit_variant_model_left_out`

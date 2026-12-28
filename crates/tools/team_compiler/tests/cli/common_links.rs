@@ -15,13 +15,13 @@ use crate::compile::{
     compiled_players, cpk_entries, pass_through_settings, pes21_settings, pixels_cut_dds,
     tracer_kit, tracer_player_file,
 };
-use crate::conversion::HOME_714_05;
+use crate::conversion::{HOME_714_05, card_of, compiled_for, fmdl_faces, model_faces_fox_winding};
 use crate::models::{body_skl, face_package, package_names};
 use crate::patch::read_patch;
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, compile_pes17, complete_pes17, entries_under, face_cpk,
-    face_folder, materials_naming, materials_with_texture, nested_entries, pes17, pre_fox_fixture,
-    sampler_paths, small_dds, write_slot_05_face,
+    face_folder, materials_naming, materials_with_texture, nested_entries, ordered_entries, pes17,
+    pre_fox_fixture, sampler_paths, small_dds, write_slot_05_face,
 };
 use crate::textures::texture_fixture;
 use crate::{
@@ -2153,9 +2153,11 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
     // one path reported once, a `dummy_` stem holding a token in its own folder, which
     // the upgrader respells there, `team_common_folder/u0714p1.dds`, refused, and two
     // game-supplied textures in a `Common/` subfolder so named, which it leaves. Its
-    // `face.xml`, which PES 17 alone reads, names `team_common_folder/u0714p1.model`:
-    // the token in it is refused there, and `Common/` holding no such model makes it
-    // `xml_model_not_found` beside it. Slot 07's face names `./kitN.dds`, the Studio
+    // `face.xml` names `team_common_folder/u0714p1.model`:
+    // the token in it is refused, and `Common/` holding no such model makes it
+    // `xml_model_not_found` beside it. That Error drops the folder before its `.mtl`'s paths
+    // are looked up, so slot 10 holds the same `.model` and `.mtl` with no xml, for the
+    // paths' own findings. Slot 07's face names `./kitN.dds`, the Studio
     // token, with its `kit1` and `kit2` variants beside it, which no finding names.
     sandbox.write(
         &format!("{export}/Players/05 - A/face_high.fmdl"),
@@ -2181,10 +2183,6 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
             "/Assets/pes16/model/character/face/real/00000/sourceimages/",
         ),
     );
-    sandbox.write(
-        &format!("{export}/Players/06 - B/face_high.model"),
-        &card_model(),
-    );
     let mtl = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl"))
         .unwrap()
         .replace(
@@ -2198,10 +2196,11 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
         );
     assert_eq!(mtl.matches("./u0714g1.dds").count(), 2);
     assert!(mtl.contains("team_common_folder/u0714p1/dummy_nrm.dds"));
-    sandbox.write(
-        &format!("{export}/Players/06 - B/face_high.mtl"),
-        mtl.as_bytes(),
-    );
+    for player in ["06 - B", "10 - F"] {
+        let player = format!("{export}/Players/{player}");
+        sandbox.write(&format!("{player}/face_high.model"), &card_model());
+        sandbox.write(&format!("{player}/face_high.mtl"), mtl.as_bytes());
+    }
     sandbox.write(
         &format!("{export}/Players/06 - B/face.xml"),
         br#"<?xml version="1.0" encoding="UTF-8"?>
@@ -2256,52 +2255,45 @@ fn a_path_holding_the_legacy_kit_token_is_refused() {
     );
     sandbox.complete(export);
 
-    let refused = [
+    let slot_05 = [
         "Error kit_token_old [DropFolder] at Players/05 - A \
          (file=face_high.fmdl, reference=team_common_folder/u0XXXp1.dds)",
         "Error kit_token_old [DropFolder] at Players/05 - A \
          (file=face_high.fmdl, reference=/Assets/pes16/model/character/face/real/00000/sourceimages/u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=./u0714g1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=./dummy_u0714p1.dds)",
-        "Error kit_token_old [DropFolder] at Players/06 - B \
-         (file=face_high.mtl, reference=team_common_folder/u0714p1.dds)",
-        "Error kit_token_old [DropFolder] at Players/09 - E \
-         (file=face_high.fmdl, reference=./u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/09 - E \
-         (file=face_high.fmdl, reference=/Assets/pes16/model/character/common/Team_Folder/sourceimages/u0714p1.dds)",
-        "Info export_identified [Keep] (team=/co/, id=714)",
     ];
-    // On PES 17 the `face.xml`'s Error drops the folder, so nothing looks the `.mtl`'s
-    // paths up, `kit_token_old`'s included: the xml's own findings stand for the folder.
-    let prefox = [
-        "Error kit_token_old [DropFolder] at Players/05 - A \
-         (file=face_high.fmdl, reference=team_common_folder/u0XXXp1.dds)",
-        "Error kit_token_old [DropFolder] at Players/05 - A \
-         (file=face_high.fmdl, reference=/Assets/pes16/model/character/face/real/00000/sourceimages/u0XXXp1.dds)",
+    let slot_06 = [
         "Error xml_model_not_found [DropFolder] at Players/06 - B \
          (attribute=path, value=team_common_folder/u0714p1.model)",
         "Error kit_token_old [DropFolder] at Players/06 - B \
          (file=face.xml, reference=team_common_folder/u0714p1.model)",
+    ];
+    let others = [
         "Error kit_token_old [DropFolder] at Players/09 - E \
          (file=face_high.fmdl, reference=./u0XXXp1.dds)",
         "Error kit_token_old [DropFolder] at Players/09 - E \
          (file=face_high.fmdl, reference=/Assets/pes16/model/character/common/Team_Folder/sourceimages/u0714p1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=./u0714g1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=./dummy_u0714p1.dds)",
+        "Error kit_token_old [DropFolder] at Players/10 - F \
+         (file=face_high.mtl, reference=team_common_folder/u0714p1.dds)",
         "Info export_identified [Keep] (team=/co/, id=714)",
     ];
-    // PES 21 reads no shared folder's `face.xml`, and builds its `.model` as a hair part.
-    let fox_face = [
-        "Info xml_ignored_fox [Keep] at Faces/Round (file=face.xml)",
-        "Info fmdl_fcl_hair_fallback [Keep] at Faces/Round (file=u0XXXp1.model)",
-    ];
+    // PES 21 reads the xmls before any other file, and builds the shared folder's `.model` as
+    // a hair part.
+    let fox_face = ["Info fmdl_fcl_hair_fallback [Keep] at Faces/Round (file=u0XXXp1.model)"];
     for (settings, version, expected) in [
         (
             pes21_settings(&sandbox),
             21,
-            [&refused[..], &fox_face[..]].concat(),
+            [&slot_06[..], &slot_05[..], &others[..], &fox_face[..]].concat(),
         ),
-        (pes17(&sandbox), 17, prefox.to_vec()),
+        (
+            pes17(&sandbox),
+            17,
+            [&slot_05[..], &slot_06[..], &others[..]].concat(),
+        ),
     ] {
         let run = sandbox.run(&settings, &["check"]);
 
@@ -3040,7 +3032,7 @@ fn a_common_mtl_no_search_reads_is_not_checked_on_pes_21() {
     assert_eq!(
         findings_of(&lines, "co Midcup Boots"),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=boots.model)",
+            "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=boots.model)",
             format!(
                 "Error mtl_broken [DropFile] at Common/boots.mtl (file=boots.mtl, error={error})"
             )
@@ -3114,12 +3106,13 @@ fn a_common_mtl_a_link_s_search_falls_back_to_is_checked_on_pes_21() {
     assert_eq!(
         findings_of(&lines, "co Midcup Legs"),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=legs.model.common, mtl=Common/materials.mtl, materials=card)",
+            "Warning model_material_undefined [Keep] at Players/05 - A (file=legs.model.common, mtl=Common/materials.mtl, materials=card)",
             format!(
                 "Error mtl_broken [DropFile] at Common/legs.mtl (file=legs.mtl, error={error})"
             )
             .as_str(),
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=legs.model.common)",
         ],
         "{lines:#?}"
     );
@@ -3688,10 +3681,170 @@ fn a_dropped_common_model_draws_no_undefined_material_finding() {
     assert!(
         findings
             .iter()
-            .all(|line| !line.contains("model_material_undefined")),
+            .all(|line| !line.contains("model_mtl_not_found")),
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+/// The kits, each with its number of faces (`card_of`), of the model set `pants` that the
+/// tests of a linked set write in `Common/`.
+const PANTS: [(&str, usize); 2] = [("kit1", 1), ("kit2", 2)];
+
+/// Writes in the `Common/` of `export` the model `<stem>_<kit>.model` for each of `variants`,
+/// with `<stem>.mtl` and the texture it names.
+fn write_common_set(sandbox: &Sandbox, export: &str, stem: &str, variants: &[(&str, usize)]) {
+    let common = format!("exports/{export}/Common");
+    for &(kit, faces) in variants {
+        sandbox.write(
+            &format!("{common}/{stem}_{kit}.model"),
+            &card_of(faces, "card"),
+        );
+    }
+    sandbox.write(&format!("{common}/{stem}.mtl"), &card_materials());
+    sandbox.write(&format!("{common}/skin.dds"), &small_dds());
+}
+
+// TC-CMN-37
+#[test]
+fn on_pes_21_a_link_to_a_kit_s_set_of_models_brings_the_set_s_fallback_alone() {
+    let export = "co Midcup Kits";
+    for (name, fallback, used, faces) in [
+        ("cmn_kit_models", None, "pants_kit1.model", 1),
+        ("cmn_kit_models_f", Some(("kitF", 3)), "pants_kitF.model", 3),
+    ] {
+        let sandbox = Sandbox::new(name);
+        let variants: Vec<(&str, usize)> = PANTS.into_iter().chain(fallback).collect();
+        write_common_set(&sandbox, export, "pants", &variants);
+        for slot in ["05 - A", "06 - B"] {
+            let player = format!("exports/{export}/Players/{slot}");
+            sandbox.write(&format!("{player}/face_high.model"), &card_model());
+            sandbox.write(&format!("{player}/face_high.mtl"), &card_materials());
+            sandbox.write(&format!("{player}/skin.dds"), &small_dds());
+            sandbox.write(&format!("{player}/pants_kitN.model.common"), b"");
+        }
+
+        let (code, findings, entries) = compiled_for(&sandbox, 21, "", export);
+
+        let left_out = |player: &str| {
+            format!(
+                "Warning kit_variant_model_left_out [Keep] at Players/{player} \
+                 (model=pants_kitN.model, used={used})"
+            )
+        };
+        assert_eq!(
+            findings,
+            [
+                "Info export_identified [Keep] (team=/co/, id=714)",
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=pants_kitN.model.common)",
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/06 - B (file=pants_kitN.model.common)",
+                "Info team_colors_missing [Keep] ()",
+                left_out("05 - A").as_str(),
+                left_out("06 - B").as_str(),
+            ],
+            "{name}"
+        );
+        assert_eq!(code, 0, "{name}");
+        for slot in ["05", "06"] {
+            let face = format!("Asset/model/character/face/real/714{slot}/#Win/face.fpk");
+            assert_eq!(
+                fmdl_faces(&entries, &face, "fcl_hair.fmdl"),
+                model_faces_fox_winding(&card_of(faces, "card")),
+                "{name}: {slot}"
+            );
+        }
+    }
+}
+
+// TC-CMN-37
+#[test]
+fn on_pes_17_a_link_to_a_kit_s_set_of_models_gives_no_model_and_its_player_is_packed() {
+    let sandbox = Sandbox::new("cmn_kit_models_17");
+    let export = "co Midcup Kits";
+    write_common_set(&sandbox, export, "pants", &PANTS);
+    for slot in ["05 - A", "06 - B"] {
+        let player = format!("exports/{export}/Players/{slot}");
+        sandbox.write(&format!("{player}/face_high.model"), &card_model());
+        sandbox.write(&format!("{player}/face_high.mtl"), &card_materials());
+        sandbox.write(&format!("{player}/skin.dds"), &small_dds());
+        sandbox.write(&format!("{player}/pants_kitN.model.common"), b"");
+    }
+
+    let entries = compile_pes17(
+        &sandbox,
+        export,
+        &[
+            CLEAN[0],
+            "Warning file_not_used [Keep] at Players/05 - A (file=pants_kitN.model.common)",
+            "Warning file_not_used [Keep] at Players/06 - B (file=pants_kitN.model.common)",
+            CLEAN[1],
+        ],
+    );
+
+    for slot in [5, 6] {
+        let face = nested_entries(&entries[&face_cpk(slot)]);
+        let xml = &face[&format!("{}face.xml", face_folder(slot))];
+        let listed: Vec<String> = ordered_entries(xml)
+            .into_iter()
+            .map(|(_, path, _)| path)
+            .collect();
+        assert_eq!(listed, ["./oral_face_high_*.model"], "{slot}");
+        assert!(
+            face.keys().all(|path| !path.contains("pants")),
+            "{:?}",
+            face.keys()
+        );
+    }
+}
+
+// TC-CMN-37
+#[test]
+fn a_shared_folder_s_or_a_marked_player_s_link_to_a_kit_s_set_brings_the_fallback_to_the_boots() {
+    let sandbox = Sandbox::new("cmn_kit_models_boots");
+    let export = "co Midcup Kits";
+    write_common_set(&sandbox, export, "pants", &PANTS);
+    write_common_set(&sandbox, export, "boots", &[("kit2", 4), ("kit3", 5)]);
+    // Slot 05 wears the shared boots, whose folder holds the link. Slot 06 has no face, so what
+    // his link brings is a part of his boots.
+    let root = format!("exports/{export}");
+    sandbox.write(
+        &format!("{root}/Players/05 - A/face_high.fmdl"),
+        &clean_model(),
+    );
+    sandbox.write(&format!("{root}/Players/05 - A/Crocs.boots"), b"");
+    sandbox.write(&format!("{root}/Boots/Crocs/boots_kitN.model.common"), b"");
+    sandbox.write(&format!("{root}/Players/06 - B/ingame_face.toml"), b"");
+    sandbox.write(
+        &format!("{root}/Players/06 - B/pants_kitN.model.common"),
+        b"",
+    );
+
+    let (code, findings, entries) = compiled_for(&sandbox, 21, "", export);
+
+    let left_out: Vec<&String> = findings
+        .iter()
+        .filter(|line| !line.starts_with("Info"))
+        .collect();
+    assert_eq!(
+        left_out,
+        [
+            "Warning kit_variant_model_left_out [Keep] at Players/06 - B (model=pants_kitN.model, used=pants_kit1.model)",
+            "Warning kit_variant_model_left_out [Keep] at Boots/Crocs (model=boots_kitN.model, used=boots_kit2.model)",
+        ],
+        "{findings:#?}"
+    );
+    assert_eq!(code, 0);
+    for (boots, faces) in [("k0625", 4), ("k0626", 1)] {
+        assert_eq!(
+            fmdl_faces(
+                &entries,
+                &format!("Asset/model/character/boots/{boots}/#Win/boots.fpk"),
+                "boots.fmdl"
+            ),
+            model_faces_fox_winding(&card_of(faces, "card")),
+            "{boots}"
+        );
+    }
 }
 
 // TC-MOD-103, TC-MOD-106, TC-MOD-107

@@ -60,8 +60,10 @@ side, so the export could not set them and the Save editor left them outside the
 is where a member looks at a kit's colours while picking one. A player with FPC on shows none of the
 kit there unless a model he wears, his own or a linked folder's, uses a texture that follows the
 kit: a path holding a `kitN` token, or a `team_kit` stand-in (`spec/model_format.md` "Kit-dependent
-assets"). When none does, the compiler writes his star rating as 0 whatever his `star_rating` key
-says, so a teammate whose kit shows is more likely to stand there. A minus sign keeps the value for such a player:
+assets"). A material that the game shows as the kit because the `.mtl` does not define it
+(`spec/team_compiler/messages.md` "XML/MTL content checks") counts too. When none does, the
+compiler writes his star rating as 0 whatever his `star_rating` key says, so a teammate whose
+kit shows is more likely to stand there. A minus sign keeps the value for such a player:
 `star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special
 occasions. A player with a `<id>.copy` link keeps his rating with no minus: he wears the face of a
 player who can be the game's own or another export's, so the compiler cannot tell whether it shows

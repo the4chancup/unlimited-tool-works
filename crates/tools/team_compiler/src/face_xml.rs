@@ -9,6 +9,7 @@ use aesthetics_export::{
 };
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use pes_model::format::mtl::{Material, MaterialEntry};
 use pes_version::PesVersion;
 
 use crate::user_face_xml::Element;
@@ -76,7 +77,7 @@ pub(crate) fn xml_type(stem: &str) -> String {
         None => NATIVE_TYPES
             .into_iter()
             .find(|native| ends_with_name(stem, native))
-            .unwrap_or("parts"),
+            .unwrap_or(DEFAULT_TYPE),
     };
     xml_type.to_owned()
 }
@@ -88,6 +89,58 @@ pub(crate) fn xml_type(stem: &str) -> String {
 pub(crate) fn is_generated_type(xml_type: &str) -> bool {
     NATIVE_TYPES.contains(&xml_type)
         || ["gloveL", "gloveR", "handL", "handR", "uniform_sub"].contains(&xml_type)
+}
+
+/// What the game draws on a mesh whose material no `.mtl` defines, as PES 2017 does
+/// (`spec/team_compiler/messages.md` "Message catalog").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UndefinedLook {
+    /// The picture of the kit the player wears.
+    Kit,
+    /// Plain white.
+    White,
+}
+
+impl UndefinedLook {
+    /// The look on a model that a `face.xml` types `xml_type`.
+    pub(crate) fn of(xml_type: &str) -> UndefinedLook {
+        match xml_type {
+            // `uniform_sub` is PES 2015's name for `uniform` (`version_type`).
+            "shirt" | "collar" | "uniform" | "uniform_sub" => UndefinedLook::Kit,
+            _ => UndefinedLook::White,
+        }
+    }
+}
+
+/// Whether PES 2015 to 2017 draw the picture of the kit the player wears on a material with the
+/// shader `shader`, on a model that a `face.xml` types `xml_type`: the shader is one of the game's
+/// own uniform (`uniform.mtl`), and the type one of clothes. The game then ignores the colour
+/// picture that the material names, if any.
+pub(crate) fn is_drawn_as_kit(shader: &str, xml_type: &str) -> bool {
+    // Not `UndefinedLook`'s types: what the game draws on shorts whose material no `.mtl` defines
+    // is not known.
+    ["Shirt_NB", "Pants_NB", "Uniform", "Sleeve"].contains(&shader)
+        && [
+            "shirt",
+            "collar",
+            "uniform",
+            "uniform_sub",
+            "pants_nocloth",
+            "pants_sub",
+            "sleeve_sub",
+        ]
+        .contains(&xml_type)
+}
+
+/// Whether PES 2015 to 2017 fill `material` with the skin of the player: it has the shader of the
+/// game's arms and legs, and names no colour picture.
+pub(crate) fn is_filled_with_skin(material: &Material) -> bool {
+    material.shader == "Skin_New" && !material.entries.iter().any(is_colour)
+}
+
+/// Whether `entry` names its material's colour picture.
+pub(crate) fn is_colour(entry: &MaterialEntry) -> bool {
+    matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap")
 }
 
 /// The `face.xml` type `xml_type` is written as for `version`: `uniform` is `uniform_sub` on
@@ -105,6 +158,13 @@ pub(crate) fn version_type(version: PesVersion, xml_type: &str) -> &str {
         | PesVersion::Pes21 => xml_type,
     }
 }
+
+/// The `face.xml` type of a model whose name gives none.
+pub(crate) const DEFAULT_TYPE: &str = "parts";
+
+/// The `face.xml` type of a model that hangs on the player's head: PES 15 to 17 read the vertices
+/// of one without bones in the head bone's own frame, whose axes are not the player's.
+pub(crate) const HEAD_TYPE: &str = "head";
 
 /// What precedes a type the `face.xml` table does not know, in a model's name
 /// (`cape_model_type_cape`).
@@ -145,6 +205,24 @@ pub(crate) fn packed_model_name(stem: &str) -> String {
         WIN32_SUFFIX
     };
     format!("{prefix}{lower}{suffix}.model")
+}
+
+/// `stem` without the affixes that `packed_model_name` adds, in any letter case, each taken off
+/// when the stem carries it (`oral_parts_kitN_win32` gives `parts_kitN`): two stems are packed
+/// under one name when this gives the same for both, letter case aside.
+pub(crate) fn unpacked_stem(stem: &str) -> &str {
+    let lower = stem.to_ascii_lowercase();
+    let start = if lower.starts_with(ORAL_PREFIX) {
+        ORAL_PREFIX.len()
+    } else {
+        0
+    };
+    let end = if lower[start..].ends_with(WIN32_SUFFIX) {
+        stem.len() - WIN32_SUFFIX.len()
+    } else {
+        stem.len()
+    };
+    &stem[start..end]
 }
 
 /// The `path` attribute naming the model packed as `packed_name` in `directory`, `/`-terminated
@@ -360,6 +438,20 @@ mod tests {
         assert_eq!(packed_model_name("Face_High"), "oral_face_high_win32.model");
         assert_eq!(packed_model_name("oral_hat_win32"), "oral_hat_win32.model");
         assert_eq!(packed_model_name("oral_hat"), "oral_hat_win32.model");
+    }
+
+    #[test]
+    fn an_unpacked_stem_has_neither_affix_and_keeps_its_letter_case() {
+        for (stem, expected) in [
+            ("oral_Parts_kitN_win32", "Parts_kitN"),
+            ("ORAL_hat", "hat"),
+            ("hat_Win32", "hat"),
+            ("hat", "hat"),
+            // Too short to carry both.
+            ("oral_win32", "win32"),
+        ] {
+            assert_eq!(unpacked_stem(stem), expected, "{stem}");
+        }
     }
 
     #[test]

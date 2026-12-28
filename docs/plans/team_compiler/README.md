@@ -790,6 +790,12 @@ TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, wit
                 is written as a texture of its own; GIVEN body_mip0.png beside the target, THEN texture_mip_invalid
                 is reported on it; GIVEN a link to body_mips_alpha255-0.png with a green body_mip1.png beside it,
                 THEN jessie/body's level 1 is green
+TC-TEX-30  GIVEN a DXT5 kit.dds of 2048x2048 that declares 12 levels, with data for the first 10 and
+                5 bytes after them, and slot 05 holding a DXT5 portrait.dds of 128x128 that declares 8,
+                with data for the first 6 and 5 bytes after them
+           WHEN the export is checked, and compiled for PES 17 and for PES 21
+           THEN no finding names either texture, the kit's goes out with 10 levels, and the portrait as it is
+                under a header of 6
 ```
 
 **8.48 scope.** The star rating of a player whose kit does not show
@@ -805,7 +811,13 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
            WHEN it is compiled for PES 21
            THEN the aesthetics patch gives 71405 and 71412 the star rating 0 and the other six 7;
            GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
-                that uses it, linked from his folder, THEN his star rating is 7 too
+                that uses it, linked from his folder, THEN his star rating is 7 too; GIVEN instead a
+                .model whose face.xml types it shirt and whose .mtl does not define its material, THEN
+                it is 7, and 0 when the type is parts or the .mtl defines the material with skin.dds;
+                GIVEN instead a .model whose material is on the shader Shirt_NB, THEN it is 7 when a
+                face.xml types it shirt, whether the material names no DiffuseMap or skin.dds, and 0
+                when the type is parts, even beside a model typed shirt that uses another material of
+                the same .mtl, on Basic_C
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

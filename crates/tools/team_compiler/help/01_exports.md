@@ -133,7 +133,8 @@ have the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF
 
 A `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for
 `body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes
-before one in the player's folder.
+before one in the player's folder. A material of the model that the `.mtl` does not define gives a
+warning, and shows as plain white or as the player's kit.
 
 **Models made for the other games**
 
@@ -154,6 +155,13 @@ player folder can hold its own instead, and only the models and `.mtl` files it 
 used. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are
 packed whether or not the xml lists them, because the game loads them by name. The xml names a
 file of the folder as `./body.model`.
+
+PES 2018 to 2021 have no `face.xml`, but the Compiler follows yours for them too: it converts only the
+`.model` files that the xml names, in the folder or in `Common`, each with the `.mtl` that its entry
+names. `hair_high_win32.model` and `hair.mtl` are used here too when the xml doesn't list them. The
+`.fmdl` files of the folder are compiled as they would be without the xml. `hair_d_win32.model` is left
+out, because it is the hair of a player seen from far away, and those versions have no such model. So
+is a model that the xml lists only at a `level` other than 0, which PES 2017 doesn't show up close.
 
 **Kits**
 

@@ -127,6 +127,7 @@ fn checked_source(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        xml_materials: BTreeMap::new(),
         shows_kit: BTreeSet::new(),
         collar: None,
         settings: BTreeMap::new(),

@@ -180,7 +180,8 @@ Rules:
 **What this replaces.** Two older ways of getting "the kit texture" onto a model existed:
 
 - The pre-Fox `uniform` model type in `face.xml`, which makes the game ignore the material's diffuse
-  path and use the active kit texture plus the kit config's pattern normal map. It is a native game
+  path and use the active kit texture plus the kit config's pattern normal map, on a material with one of
+  the kit's shaders ("A kit material on a model of clothes", below). It is a native game
   feature and stays available on pre-Fox targets through the model-name suffix (a model whose
   name's suffix is `uniform` gets the type; the suffix table in the Aesthetics export spec's "Model
   names"); it has no Fox counterpart and is not part of the cross-engine format.
@@ -210,6 +211,22 @@ Rules:
   or generated for them, because the substitution logic now lives in the exes and is stable,
   unlike the earlier Sider-script era that made Red's kit-1 fallback copies necessary. New
   exports should use `kitN` for their own files.
+- **A kit material on a model of clothes.** PES 2015 to 2017 draw the kit's picture themselves on a
+  material when both of these hold, whether or not it names a `DiffuseMap` of its own:
+  - its shader is one of their own uniform's (`uniform.mtl`): `Shirt_NB` (shirts and collars),
+    `Pants_NB` (shorts), `Uniform` (socks) or `Sleeve`;
+  - its model's type is one of clothes: `shirt`, `collar`, `uniform` (`uniform_sub` on PES 2015),
+    `pants_nocloth`, `pants_sub` or `sleeve_sub`.
+
+  On a model of another type, such as `parts`, the material shows the picture it names, or plain
+  grey without one. PES 2018 to 2021 never draw the kit by themselves, so where both hold, the
+  conversion gives the material the stand-in `dummy_kit` as its colour picture, in place of any
+  other: the outfield player's, on a goalkeeper too.
+- **A skin material that names no picture.** PES 2015 to 2017 also fill in the player's skin on a
+  material with the shader `Skin_New` and no `DiffuseMap`, such as a pair of hands. The conversion
+  gives it the game's picture of the default skin colour, Light (`skin_color_1_bsm`, laid out as PES
+  2017's `skin_bsm_1`). We don't pick the picture by the player's own colour, because players of
+  several colours can share a gloves folder.
 
 ---
 
@@ -266,8 +283,10 @@ Pre-Fox `.model.common` links bring their own materials through the `.mtl` searc
 reads a name-matched `.mtl` beside the link first (a local override), then Common, then the
 link's folder, then the model folder.
 
-**Pre-Fox: the `.mtl` a `.model` uses.** Each `.model` uses exactly one `.mtl`, the first this
-search finds, and the generated `face.xml` names it. The search looks in a list of folders in
+**Pre-Fox: the `.mtl` a `.model` uses.** Each `.model` uses exactly one `.mtl`. Where the compiler
+follows a folder's own `face.xml`, on any version, it is the one that the model's entry names
+(`team_compiler/messages.md` "User-supplied `face.xml`"). Where no entry names one, it is the first
+this search finds, and a generated `face.xml` names it. The search looks in a list of folders in
 turn, and in each folder for three kinds of `.mtl` in turn:
 
 1. a **name-matched** one: its stem, case folded, starts or ends the model's stem (`body.mtl` for
@@ -292,8 +311,7 @@ player folder of its own, `aesthetics_export/player_folders.md` "Subfolders"):
   really is: `Common/jessie/` for `jessie/legs.model.common`, a link mirroring `Common/`'s
   tree), then the link's folder, then the model folder, each for all three kinds.
 
-A model the search finds no `.mtl` for has every material undefined, which is
-`model_material_undefined` (E).
+A model the search finds no `.mtl` for is `model_mtl_not_found` (E).
 
 This is Red's `find_mtl_file` (`xml_editing.py`), with two differences that change nothing for a
 real export:
@@ -429,6 +447,16 @@ are dropped for that engine (`material_texture_unused`, I):
 | `reflection_mask` | `GlassReflectionMask_Tex_LIN` | - | none |
 | `detail_material` | - | `DetailMaterialMap` | none |
 | `detail_normal` | - | `DetailNormalMap` | none |
+
+A `.mtl` may also name a picture of PES 15 to 17's own (`model/character/body/skin_nrm.dds`), and
+PES 18 to 21 have no file at that path. When such a model is converted for them, a file of that name
+in the model's own folder is taken, as for any other path. Without one:
+
+- the eyelashes (`face/common/face_eyelash.dds`) become PES 18 to 21's own, `face_eyelash_alp`, which
+  is laid out alike;
+- a `NormalMap` or `SpecularMap` becomes the family's default. We don't take PES 18 to 21's file of the
+  same name instead, because it can be drawn for another model, as the skin's and the socks' are;
+- any other picture keeps its path as written.
 
 The one set of **reserved stems** a toml may name without a file behind them is the kit
 stand-in, the `team_kit*` and `team_gk_kit*` family, substituted by the modded exes (see

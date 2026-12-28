@@ -131,6 +131,102 @@ fn helpers() {
 }
 
 #[test]
+fn a_material_is_seen_when_a_mesh_with_a_face_and_a_millimetre_s_span_uses_its_name() {
+    // Each mesh keeps the card's stored bounds, which do not describe its own vertices.
+    let card = Model::from_file(&PreFoxModel::read(CARD).unwrap()).unwrap();
+    let mesh = |material: usize, positions: [[f32; 3]; 3]| {
+        let mut mesh = card.meshes[0].clone();
+        mesh.vertices.positions = positions.to_vec();
+        mesh.faces = vec![[0, 1, 2]];
+        mesh.lower_lods = Vec::new();
+        mesh.material = material;
+        mesh
+    };
+    // A triangle in the horizontal plane, its two short sides `size` metres long.
+    let triangle = |material: usize, size: f32, [x, y, z]: [f32; 3]| {
+        mesh(material, [[x, y, z], [x + size, y, z], [x, y, z + size]])
+    };
+    let origin = [0.0; 3];
+    let long_on = |axis: usize| {
+        let mut positions = [origin; 3];
+        positions[1][axis] = 1.0;
+        positions[2][axis] = 2.0;
+        mesh(0, positions)
+    };
+    let mut only_lower = triangle(0, 2.0, origin);
+    only_lower.lower_lods = vec![Vec::new(), std::mem::take(&mut only_lower.faces)];
+    let mut faceless = triangle(0, 2.0, origin);
+    faceless.faces.clear();
+    faceless.lower_lods = vec![Vec::new()];
+
+    for (what, materials, meshes, seen) in [
+        (
+            "half a millimetre",
+            vec!["a"],
+            vec![triangle(0, 0.0005, origin)],
+            vec![false],
+        ),
+        (
+            "exactly a millimetre",
+            vec!["a"],
+            vec![triangle(0, 0.001, origin)],
+            vec![true],
+        ),
+        ("long on x", vec!["a"], vec![long_on(0)], vec![true]),
+        ("long on y", vec!["a"], vec![long_on(1)], vec![true]),
+        ("long on z", vec!["a"], vec![long_on(2)], vec![true]),
+        (
+            "a face on a lower level alone",
+            vec!["a"],
+            vec![only_lower],
+            vec![true],
+        ),
+        ("no face at all", vec!["a"], vec![faceless], vec![false]),
+        (
+            "large, far from the origin",
+            vec!["a"],
+            vec![triangle(0, 2.0, [500.0, 0.0, 500.0])],
+            vec![true],
+        ),
+        (
+            "tiny, a kilometre down",
+            vec!["a"],
+            vec![triangle(0, 0.0005, [0.0, -1000.0, 0.0])],
+            vec![false],
+        ),
+        (
+            "a large mesh, then a tiny one",
+            vec!["a"],
+            vec![triangle(0, 2.0, origin), triangle(0, 0.0005, origin)],
+            vec![true],
+        ),
+        (
+            "a tiny mesh, then a large one",
+            vec!["a"],
+            vec![triangle(0, 0.0005, origin), triangle(0, 2.0, origin)],
+            vec![true],
+        ),
+        (
+            "a name no mesh uses",
+            vec!["a", "b"],
+            vec![triangle(1, 2.0, origin)],
+            vec![false, true],
+        ),
+        (
+            "a name listed twice",
+            vec!["a", "a"],
+            vec![triangle(0, 0.0005, origin), triangle(1, 2.0, origin)],
+            vec![true, true],
+        ),
+    ] {
+        let mut model = card.clone();
+        model.materials = materials.into_iter().map(str::to_owned).collect();
+        model.meshes = meshes;
+        assert_eq!(model.seen_materials(), seen, "{what}");
+    }
+}
+
+#[test]
 fn written_layout_facts() {
     let cap = Model::from_file(&PreFoxModel::read(CAP).unwrap()).unwrap();
     let file = cap.to_file().unwrap();

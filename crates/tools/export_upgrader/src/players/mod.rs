@@ -23,7 +23,7 @@ use pes_version::Engine;
 use studio_core::{Disposition, Message, Scope};
 use vtree::ScopePath;
 
-use crate::kit_magic::{Spelling, respell};
+use crate::kit_magic::respell_output;
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
 use crate::roster::{Roster, RosteredPlayer};
 
@@ -145,11 +145,11 @@ pub(crate) fn clean_folder_name(name: &str) -> Option<String> {
 }
 
 /// A player-folder-relative path as the output writes it, folded: the kit
-/// magic's `Name` respelling, then `vtree::fold_name` — what the merge's
+/// magic's [`respell_output`], then `vtree::fold_name` — what the merge's
 /// clash check and dedupe compare, so two spellings of one kit texture
 /// meet as the one file they become.
 pub(crate) fn written_folded(relative: &str) -> String {
-    vtree::fold_name(&respell(relative, Spelling::Name))
+    vtree::fold_name(&respell_output(relative))
 }
 
 /// One slot's player folder as `player_folders` builds it: the face folder's files

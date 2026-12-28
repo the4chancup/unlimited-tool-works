@@ -23,9 +23,10 @@ use vtree::ScopePath;
 
 use crate::deep::relative;
 use crate::face_xml;
-use crate::kit_variants::model_variant_sets;
+use crate::kit_variants::{fallback, member_kit, model_variant_sets};
 use crate::mip_levels;
 use crate::plan::mapped_players;
+use crate::user_face_xml::DISTANT_HAIR;
 
 /// The kit texture stems `compile` builds: first the five the kit config names, in the order
 /// of its texture-name fields, then the two maps the games read by name convention alone,
@@ -321,7 +322,7 @@ pub(crate) enum PlayerFile {
     SlotlessSkeleton,
     /// A per-kit model other than its set's fallback (`pants_kit2.fmdl` or
     /// `pants_kit2.model` beside `pants_kit1.fmdl`, or any variant beside `pants_kitF`)
-    /// where no `face.xml` names the set (on Fox;
+    /// where the game reads no `face.xml` naming the set (on Fox;
     /// on pre-Fox under `ingame_face` and in a shared boots or gloves folder,
     /// `leaves_out_kit_variants`): nothing can switch models with the kit, so planning reports
     /// `kit_variant_model_left_out` and the file is never read
@@ -387,7 +388,8 @@ pub(crate) enum PlayerFile {
     /// own name with its texture paths pointed at the player's common folder, and the
     /// `face.xml` names it for each model whose search finds it (`mtl_search::mtl_for`). On Fox
     /// it is packed nowhere: a Models task converting a `.model` reads the folder's `.mtl`
-    /// files (`TaskKind::files`) and gives the model the one its search finds, so one beside
+    /// files (`TaskKind::files`) and gives the model its own (`mtl_search::fox_mtl_for`), so one
+    /// beside
     /// only FMDLs, a `.model` an FMDL beats included, is read by nothing. Planning gives a
     /// `Common/` `.mtl` this role too when a Common `.model` a link brings in takes it, on Fox
     /// and on pre-Fox under `ingame_face` (`ModelFolder::roles`).
@@ -536,7 +538,7 @@ pub(crate) fn below_common(path: &ScopePath) -> &str {
 /// Whether a target of `engine` reads the `Common/` file at `path` at all. On PES 15-17 every
 /// directory of `Common/` is a Common folder of its own, packed at its own path, so any file
 /// is read. On PES 18-21 a file directly in `Common/` is, and below a subfolder only one of
-/// `linked` (`linked_common_files`), since Fox reaches Common through links alone.
+/// `linked` (`linked_common_files`), since Fox reaches a subfolder through links alone.
 pub(crate) fn is_read_common_file(
     path: &ScopePath,
     engine: Engine,
@@ -555,9 +557,9 @@ pub(crate) fn is_read_common_file(
 ///
 /// A link mirrors `Common/`'s tree (`spec/model_format.md` "Link files"). It reaches the file
 /// it names when it takes a role (`common_link_target`); on Fox, `player_file` gives a role
-/// only to a link to a model, a `.mtl` or a texture. When a texture link's `kitN` stem or
-/// directory names a set, it reaches every member of the set beside the file of its own name
-/// (`common_link_files`), and the directory of each then counts as linked.
+/// only to a link to a model, a `.mtl` or a texture. A link that names a kit set reaches every
+/// member of it beside the file of its own name (`common_link_files`), those of a model set that
+/// are left out included: they are read as `Common/`'s direct files are.
 ///
 /// A link naming a model also reaches the files that travel with it in its directory: the
 /// models of its stem in any format (the target selects one, `selected_common_model`), the
@@ -698,14 +700,45 @@ fn linked_common_of(
 
 /// The file of `common` (the export's `Common/` files) a `.common` link's target `below`
 /// below `Common/` (`body.fmdl` directly in it, `jessie/body.fmdl` in its subfolder
-/// `jessie/`) names, matched as validation matches it (`common_link_files`'s first, the
-/// representative): the file at that path for a non-texture target, the kit set's
-/// representative for a texture one.
+/// `jessie/`) names, matched as validation matches it: `common_link_files`'s first, a kit
+/// set's representative.
 pub(crate) fn common_file<'a>(
     common: &'a [FileDescriptor],
     below: &str,
 ) -> Option<&'a FileDescriptor> {
     common_link_files(common, below).first().copied()
+}
+
+/// The file of `common` that a link to a model at `below` below `Common/` stands for where one
+/// model serves every kit: the file at that path, or for a kit set its fallback
+/// (`kit_variants::fallback`), its `kitF` file when it has one. `common_file` gives the set's
+/// lowest variant instead.
+pub(crate) fn common_fallback<'a>(
+    common: &'a [FileDescriptor],
+    below: &str,
+) -> Option<&'a FileDescriptor> {
+    let files = common_link_files(common, below);
+    let kit = |file: &&FileDescriptor| {
+        kit_token(file_stem(file.path.name())).and_then(|(token, _)| member_kit(token))
+    };
+    fallback(&files, kit).map(|index| files[index])
+}
+
+/// The `.mtl` files of `common` that `link`, a file of the model folder at `folder`, stands for:
+/// the one a `.mtl.common` link names, or every member of the kit set it names, the lowest
+/// variant first. Empty for any other file.
+pub(crate) fn linked_common_mtls<'a>(
+    link: &FileDescriptor,
+    folder: &ScopePath,
+    common: &'a [FileDescriptor],
+) -> Vec<&'a FileDescriptor> {
+    if link.kind != FileKind::CommonLink {
+        return Vec::new();
+    }
+    common_link_target(&link.path, folder)
+        .filter(|linked| classify(linked) == FileKind::Mtl)
+        .map(|linked| common_link_files(common, &linked))
+        .unwrap_or_default()
 }
 
 /// The path below `Common/` of the texture `below` names (`PlayerFile::CommonTexture`'s,
@@ -748,27 +781,25 @@ pub(crate) fn common_skeleton<'a>(
 
 /// The Common model a `.common` link to the model at `linked` below `Common/`
 /// (`common_link_target`) loads on a target of `engine`, among `common` (the export's `Common/`
-/// files): the file at that path, found as validation found it, unless a model of its stem
-/// beside it in the target's own format beats it: selection is per stem, target-native first,
-/// so a `.model` beats an FMDL on pre-Fox and an FMDL a `.model` on Fox. Such a link loads the
-/// target's own model, found by the linked path stem, and the beaten one is ignored as a
-/// player folder's beaten model is. `None` when `common` holds no file at the path.
+/// files): the file at that path, or a kit set's fallback (`common_fallback`), unless a model of
+/// its stem beside it in the target's own format beats it: selection is per stem, target-native
+/// first, so a `.model` beats an FMDL on pre-Fox and an FMDL a `.model` on Fox. Such a link loads
+/// the target's own model, and the beaten one is ignored as a player folder's beaten model is.
+/// `None` when the link finds nothing in `common`.
 pub(crate) fn selected_common_model<'a>(
     common: &'a [FileDescriptor],
     linked: &str,
     engine: Engine,
 ) -> Option<&'a FileDescriptor> {
-    let named = common_file(common, linked)?;
-    let beaten = other_format(engine);
-    let native_extension = match engine {
-        Engine::Fox => "fmdl",
-        Engine::PreFox => "model",
-    };
-    if named.kind != FileKind::Model(beaten) {
+    let named = common_fallback(common, linked)?;
+    if named.kind != FileKind::Model(other_format(engine)) {
         return Some(named);
     }
-    let native = format!("{}.{native_extension}", file_stem(linked));
-    Some(common_file(common, &native).unwrap_or(named))
+    let native = FileKind::Model(native_format(engine));
+    let beating = common
+        .iter()
+        .find(|file| file.kind == native && directory_stem(file) == directory_stem(named));
+    Some(beating.unwrap_or(named))
 }
 
 /// Whether `file`, a model among `common` (the export's `Common/` files), is the one a target
@@ -834,9 +865,10 @@ pub(crate) fn role_position(folder: &ScopePath, file: &FileDescriptor) -> bool {
 /// Whether `file` of the folder at `folder` is a member's own `face.xml`: named so in any case,
 /// where a face's files go (`role_position`). Pre-Fox reads a
 /// player folder's and a shared face folder's (`PlayerFile::FaceXml`), the latter the xml of
-/// each face linking it; Fox has no `face.xml` and ignores it (`xml_ignored_fox`). A shared
-/// boots or gloves folder's is ignored on pre-Fox too (`xml_ignored_shared`): its output is one
-/// model or a `glove.xml`, which no face xml drives.
+/// each face linking it. On Fox it packs nothing, so it has no role, and the deep pass follows it
+/// for the folder's `.model` files (`deep::followed_xml`) or it is ignored (`xml_ignored_fox`). A
+/// shared boots or gloves folder's is ignored on pre-Fox too (`xml_ignored_shared`): its output
+/// is one model or a `glove.xml`, which no face xml drives.
 pub(crate) fn is_user_face_xml(folder: &ScopePath, file: &FileDescriptor) -> bool {
     file.kind == FileKind::Xml
         && file.path.name().eq_ignore_ascii_case("face.xml")
@@ -929,7 +961,7 @@ pub(crate) struct FolderModels {
     /// either, and no `.skl` pairs with a glove.
     slotless_stems: Vec<String>,
     /// The export paths of its per-kit models other than their set's fallback (the `kitF`
-    /// file, else the lowest variant), where no `face.xml` names the set
+    /// file, else the lowest variant), where the game reads no `face.xml` naming the set
     /// (`leaves_out_kit_variants`: on Fox; on pre-Fox under `ingame_face` and in a shared boots
     /// or gloves folder): they are not models of the folder
     /// (`PlayerFile::LeftOutKitVariant`), no skeleton pairs with one and none makes a face.
@@ -1067,9 +1099,10 @@ impl FolderModels {
                 }
             }
             let file_name = file.path.name();
-            // A `.model` an FMDL or a glTF of its path stem beats is no model of the folder's.
-            let converted =
-                file.kind == FileKind::Model(ModelFormat::PesModel) && !models.beaten(file);
+            // A `.model` passed over (an FMDL or a glTF of its path stem beats it, or it is the
+            // distant hair) is no model of the folder's.
+            let converted = file.kind == FileKind::Model(ModelFormat::PesModel)
+                && !models.passed_over(folder, file);
             let (model_name, local) =
                 if file.kind == FileKind::Model(ModelFormat::Fmdl) || converted {
                     (file_name.to_owned(), true)
@@ -1149,6 +1182,22 @@ impl FolderModels {
                 native_beside || self.gltf_stems.contains(&stem)
             }
         }
+    }
+
+    /// Whether the model `file` of the folder at `folder` is compiled into nothing, with no
+    /// finding: one another representation of its stem beats (`beaten`), or on PES 18-21 the
+    /// distant hair (`DISTANT_HAIR`) directly in a player or a shared face folder. In a
+    /// subfolder that name says nothing, and the model is an ordinary one, as on PES 15-17
+    /// (`loaded_by_name`).
+    pub(crate) fn passed_over(&self, folder: &ScopePath, file: &FileDescriptor) -> bool {
+        let distant_hair = match self.engine {
+            Engine::Fox => {
+                !self.is_shared_boots_or_gloves()
+                    && relative(&file.path, folder).eq_ignore_ascii_case(DISTANT_HAIR)
+            }
+            Engine::PreFox => false,
+        };
+        distant_hair || self.beaten(file)
     }
 
     /// The models of a player folder linking a shared face that gives a face (its own models
@@ -1349,8 +1398,8 @@ fn model_stems(folder: &ScopePath, files: &[FileDescriptor], format: ModelFormat
 
 /// Whether the per-kit model sets of a folder (`kit_variants::model_variant_sets`) are left out
 /// but for their fallback — the `kitF` file, else the lowest variant — on a target of `engine`
-/// (`kit_variant_model_left_out`): where
-/// no `face.xml` names the set. That is every folder on Fox, which has no model-path
+/// (`kit_variant_model_left_out`): where the game
+/// reads no `face.xml` naming the set. That is every folder on Fox, which has no model-path
 /// indirection; on pre-Fox a player folder holding `ingame_face` (his boots and gloves hold
 /// parts, every one worn at once) and a shared boots or gloves folder of kind `shared` (one
 /// `boots.model` merging every model, one `glove.xml` listing every glove), never a face, a
@@ -1388,10 +1437,11 @@ pub(crate) fn other_format(engine: Engine) -> ModelFormat {
 
 /// `player_file` on Fox, for `file`: a `.model` with no `.fmdl` or glTF of its path stem beside
 /// it takes the role an FMDL of its name would, the Models task converting it with the `.mtl`
-/// its search finds, every `.mtl` is a material set such a conversion may read
+/// its folder's `face.xml` names or its search finds (`mtl_search::fox_mtl_for`), every `.mtl` is
+/// a material set such a conversion may read
 /// (`PlayerFile::Material`), and so is the Common `.mtl` a `.mtl.common` link stands for
 /// (`PlayerFile::CommonMaterial`), and a glTF with no `.fmdl` of its path stem beside it is
-/// `PlayerFile::UnsupportedGltf`. A model `FolderModels::beaten` names has no role. A shared
+/// `PlayerFile::UnsupportedGltf`. A model `FolderModels::passed_over` names has no role. A shared
 /// folder's `.common` links take the roles a player folder's take (`FolderModels::shared`).
 fn fox_file(
     folder: &ScopePath,
@@ -1405,7 +1455,7 @@ fn fox_file(
         // A left-out kit variant is one only where it would be a model: a file planning gives no
         // role keeps none.
         FileKind::Model(ModelFormat::Fmdl | ModelFormat::PesModel) => {
-            if models.beaten(file) {
+            if models.passed_over(folder, file) {
                 return None;
             }
             let (package, name) = model_role(stem, models.ingame_face);
@@ -1577,9 +1627,10 @@ fn pre_fox_part(stem: &str) -> PlayerFile {
 /// `ingame_face` (`ingame_face` set) such a link stands for the Common model as a part of his
 /// own instead, copied in or converted (`pre_fox_part`), since no `face.xml` names the Common
 /// path. A link to a `.mtl` is a material link, a link to a texture stands for its path below
-/// `Common/`, as on Fox. A link to a per-kit model has none yet, with the marker or without:
-/// the Common models task, which packs the linked model, would have to list its set, and as a
-/// part every variant would be worn at once. A link to anything else has none.
+/// `Common/`, as on Fox. A link to a per-kit model or to a set of them has none yet, with the
+/// marker or without, so the face's `face.xml` gets no entry for it. The Common models task packs
+/// the models all the same, for a member's own `face.xml` to name. A link to anything else has
+/// none.
 fn pre_fox_link(
     folder: &ScopePath,
     file: &FileDescriptor,
@@ -1979,6 +2030,29 @@ mod tests {
             loaded_on(&model, "Legs.model", Engine::Fox).as_deref(),
             Some("Common/legs.model")
         );
+        // A kit set gives its fallback: its `kitF` model, else its lowest variant, in either
+        // format, a member in both formats in the target's.
+        let sets = files(&[
+            "Common/pants_kit3.model",
+            "Common/pants_kit2.model",
+            "Common/pants_kit2.fmdl",
+            "Common/hat_kit1.fmdl",
+            "Common/hat_kitF.fmdl",
+            "Common/hat_kitF.model",
+        ]);
+        for (linked, engine, expected) in [
+            ("pants_kitN.model", Engine::Fox, "Common/pants_kit2.fmdl"),
+            ("pants_kitN.fmdl", Engine::PreFox, "Common/pants_kit2.model"),
+            ("pants_kit3.model", Engine::Fox, "Common/pants_kit3.model"),
+            ("hat_kitN.fmdl", Engine::Fox, "Common/hat_kitF.fmdl"),
+            ("hat_kitN.fmdl", Engine::PreFox, "Common/hat_kitF.model"),
+        ] {
+            assert_eq!(
+                loaded_on(&sets, linked, engine).as_deref(),
+                Some(expected),
+                "{linked}, {engine:?}"
+            );
+        }
         // The model a target selects for its stem is the only one of the two read.
         let selected = |engine| {
             both.iter()
@@ -2990,10 +3064,13 @@ mod tests {
             engine_roles(&["pants_kit1.model", "boots_kit1.model"], Engine::PreFox),
             [pre_fox_model("parts"), pre_fox_model("parts")]
         );
-        // Behind a link no `face.xml` entry names the set: the link has no role.
-        assert_eq!(link_role("pants_kit1.model.common", false), None);
-        // Nor is it a part under `ingame_face`: every variant would be worn at once.
-        assert_eq!(link_role("boots_kit1.model.common", true), None);
+        // Behind a link no `face.xml` entry names the set: a link to a variant or to the set has
+        // no role, under `ingame_face` or not.
+        for link in ["pants_kit1.model.common", "boots_kitN.model.common"] {
+            for ingame_face in [false, true] {
+                assert_eq!(link_role(link, ingame_face), None, "{link}, {ingame_face}");
+            }
+        }
         // Nor under `ingame_face`, his boots holding parts: the lowest variant is a part, the
         // others are left out.
         let names = ["boots_kit1.model", "boots_kit2.model"];
@@ -4022,6 +4099,39 @@ mod tests {
             .iter()
             .map(|path| (*path).to_owned())
             .collect()
+        );
+    }
+
+    #[test]
+    fn a_model_link_naming_a_kit_set_reaches_every_member_with_what_travels_with_it() {
+        let (export, _) = resolved_with_issues(
+            "co Midcup Link",
+            &[
+                ("Players/03 - A/face_high.fmdl", 1),
+                ("Players/03 - A/jessie/pants_kitN.fmdl.common", 0),
+                ("Common/jessie/pants_kit1.fmdl", 1),
+                ("Common/jessie/pants_kit2.model", 1),
+                ("Common/jessie/pants_kit2.skl", 1),
+                ("Common/jessie/pants.mtl", 1),
+                ("Common/jessie/skin.dds", 1),
+                ("Common/jessie/hat_kit1.fmdl", 1),
+            ],
+            &[],
+            None,
+        );
+        let linked: Vec<String> = linked_common_files(&export.export)
+            .iter()
+            .map(|path| path.as_str().to_owned())
+            .collect();
+        assert_eq!(
+            linked,
+            [
+                "Common/jessie/pants.mtl",
+                "Common/jessie/pants_kit1.fmdl",
+                "Common/jessie/pants_kit2.model",
+                "Common/jessie/pants_kit2.skl",
+                "Common/jessie/skin.dds",
+            ]
         );
     }
 
