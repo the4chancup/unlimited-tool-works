@@ -58,7 +58,6 @@ below, and only there: a copy kept here fell behind.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
-- Two faults of the Save editor's windows (`winfaults`): fixed, on a branch that merges before 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -12663,7 +12662,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
       answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start had a run of their own the same day, on `83199631e`: their one changed program
       line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). `hidecheck` passed the same day. What is left are the maintainer's yes on the changelog, the version and the tag
-    - It takes the two fixes of `winfaults` (the maintainer, 2026-12-28), whose changelog lines are in. After their merge the gates run again, with a mutation run over the lines they change
+    - It holds the two fixes of `winfaults` (the maintainer, 2026-12-28), with their changelog lines. Since their merge the gates are to run again, with a mutation run over the lines they change
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
@@ -13431,19 +13430,19 @@ points there.
   (`.tmp/lead/perturb_readback_writes.log`), and it refused on this session's own record. It is in use on this PC, and in claude-config-share's `main` (`a3becdc`), merged by the
   cycle's lead, whose repository it is (`SHAREBRANCH`)
   - [-] **S1writeover** dropped 2026-12-28: the hook had its one free round on 2026-12-24, and a later change to such a tool owes none unless it gave a wrong result in real use
-- [/] **winfaults** 2026-12-28 (`6922ff91a` on `sk/winfaults`, from main), by the lead: two faults of the Save editor's windows, found by the way in a trial of the cycle's lead. The crate's 1,677
-  tests pass, and seven wrong versions are red (`.tmp/lead/winfaults_checks.log`, `winfaults_perturb.log`). Too small for a free round. It ships in 0.0.3 (the maintainer, 2026-12-28), so it
-  merges before the cut. Before the merge, the window's greyed buttons are captured in the build beside their draft, and the card `copy-swap-empty-slot` gets the pictures.
+- [x] **winfaults** 2026-12-28 (`6922ff91a`, merge `318e01209`), by the lead: two faults of the Save editor's windows, found by the way in a trial of the cycle's lead. The crate's 1,677
+  tests pass, and seven wrong versions are red (`.tmp/lead/winfaults_checks.log`, `winfaults_perturb.log`). Too small for a free round. It ships in 0.0.3 (the maintainer, 2026-12-28). The window's
+  buttons, greyed and not, were captured in the build beside their draft (`.tmp/lead/copyempty_look/`), and the card `copy-swap-empty-slot` shows them. The tooltip wasn't hovered: a test reads it.
   The trial's other entries (`.tmp/lead/win_walk/`) were weighed on 2026-12-28 and get no fix: those on the Generate dialog that would matter are mended
   already, and the rest last half a second, are cosmetic, or are so on purpose. Two that were listed here first turned out to be no faults (`outputseen`, `readlost`)
-  - [/] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
+  - [x] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
     and Swap can still be clicked. They write nothing, and the line says that the stats were copied. With both slots empty they are off, but the tooltip says that both are the same player. 0.0.2 has it too.
     The fix: both off unless each slot holds a player, with a tooltip of its own for an empty slot
   - [x] **readlost** 2026-12-28, no fault: in `read_alone` (`reads.rs`) a pick of Full or Midcup would take the place of a read of every export that waits its turn. No pick can come then: while
     such a read runs or waits, the grid greys every row's list, and closes one that was open (`export_grid`, `grid.rs`)
   - [x] **outputseen** 2026-12-28, no fault: an upgraded folder put in the exports folder by hand leaves its row Ready until Upgrade is clicked, as the plan has it. The click looks for every
     export's folder first, so the row then says that its folder exists, and the export stays out of the run
-  - [/] **patchstale** the Save editor's Apply aesthetics patch panel (`view/patch.rs`, `load`) reads the file once, when it is picked. When a compile writes that patch again, the panel, left
+  - [x] **patchstale** the Save editor's Apply aesthetics patch panel (`view/patch.rs`, `load`) reads the file once, when it is picked. When a compile writes that patch again, the panel, left
     open or opened again from its button, still shows and applies the old one, and nothing says so. A patch that the Compiler hands over is read afresh. The fix: the panel reads its file
     again each time it is opened. One left open keeps its list, which is what Apply writes
 - [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which

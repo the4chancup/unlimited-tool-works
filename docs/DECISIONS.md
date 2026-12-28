@@ -23664,3 +23664,10 @@ when picked, so after another compile it listed and applied the old one.
 Not chosen: watching the patch's file while the panel is open. A compile made in the window hands its patch over afresh, and a panel left open
 applies exactly the list it shows.
 Plan: `save_editor/editing_ui.md`, the Copy/swap stats bullets; `save_editor/aesthetics.md` "Apply aesthetics patch"; SE-GUI-78 and SE-GUI-18.
+
+## 2026-12-28 — aatf — Tag Team Cup 7's ruleset settles what its page leaves open, without asking the organizer (maintainer)
+Decision: the +6 of a player at 175 cm or below goes on every stat or on none. Six players stand at 185 cm and five at 180, by the page's table.
+The cup is taken to be played on the patched PES 2017, so illegal formations are allowed. 0.0.3 does not wait for the organizer.
+Why: the page says "a +6 bonus to all stats", which is clear enough, and its table's total height fits the table's own counts alone. The game's
+version is an assumption, which stands for now: the page doesn't name one.
+Plan: `aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules"; the ruleset itself does not change.
