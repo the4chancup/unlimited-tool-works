@@ -44,11 +44,12 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
-- Tests for wrong versions that passed unnoticed (`slicegaps`), and PES 2017's overalls read in the game (`foot17`).
+- The free review rounds (`LOWSWE`), Tier 1's first.
+- PES 2017's overalls read in the game (`foot17`): their rows go into the tests.
 
 **Started, paused**
 
-- The review rounds. The free ones (`LOWSWE`) start again when no look runs in the game. The paid ones go one at a time: Neon's over the libraries (`libs`) and
+- The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 (`cupxmllook`) waits for the mutation run to end; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
@@ -56,6 +57,7 @@ below, and only there: a copy kept here fell behind.
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
+- Tests for mistakes that no test would have caught (`slicegaps`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -4399,9 +4401,14 @@ and no phase closes with one outstanding.
           Five wrong versions are red (`.tmp/lead/cupxml2_checks.log`). It merges after `cut003` and `cupkitlinks`
         - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
           that worktree)
-        - [ ] **cuplevel** [after cupxml1] the entries at a level other than 0, and the types that a model's name does not say. Four of `/fit/`'s players
-          have one entry each, for a face model of their own at `level="4"`, which PES 2019 would draw at every distance. PES 2017 does the same in Edit mode, as far as its
-          camera goes: one of the four, beside himself with the entry at level 0, looks alike (2026-12-28, `cupxmllook`'s pictures, players 20 and 21). Ready to be built
+        - [ ] **cuplevel** the entries at a level other than 0, and those whose type says another place than the model's name.
+          The level, to be built: four of `/fit/`'s players hide their own face model by listing it at `level="4"`. PES 2017 then draws it neither near nor as far as Edit mode's
+            camera goes, while at level 0 its neck shows in the collar (`cupxmllook`'s pictures, players 20 and 21, read by the lead). For PES 18 to 21 the Compiler takes such an entry like any
+            other, so the neck would show there. The model is to be left out instead, as `hair_d_win32.model` is. Tier 1, with a free round
+          The type, nothing to build but one sentence to take out of the plan once `cupmats2` is merged, which rewrites that section: "An entry's type will also decide between the
+            gloves, the boots and the face" (`plans/team_compiler/pipeline.md`). Most of these entries are hands that the name doesn't say are hands, such as `oral_lefthand_win32.model` typed `gloveL`. On PES 18 to 21 the Compiler already moves
+            the hands of any face model to the gloves (`model_hand_split`), as it did for `/co/`'s players 05 and 06 and `/u/`'s 02. Nearly all the others are models named as boots
+            and typed as face parts, which go to the boots: `cupxmllook` shows one of them in PES 2019 (`PAIR B`)
         - [/] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
           `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
@@ -4474,9 +4481,12 @@ and no phase closes with one outstanding.
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
         `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
         (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
-        (`run17/findings.md` beside that log, player 19). Next: the same export there with `/xs/`'s own types in the CPK's `glove.xml`, to see whether the types are the cause. The
+        (`run17/findings.md` beside that log, player 19). Next: the same export there with `/xs/`'s own types in the CPK's `glove.xml`, to see whether the types are the cause. That
+        look is prepared (`.tmp/lead/ingame_gloves17/`: the CPK, the save and `brief_gloves17.md`), and waits behind the review queue, because it concerns one player on PES 2017 alone. The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. PES 2019 is still to look at, with `cupxmllook`
-      - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
+      - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
+        the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
+        851 `/trash/`, stays out: an Invitational number is one event's, and the saves on this PC give that one to a dozen teams (`.tmp/lead/cuplist_census.log`)
       `/k/`'s qualifiers export is refused rightly: its player 10 wears boots 900, which no folder has, and one boots folder is left without a wearer.
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
@@ -5763,8 +5773,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
-      - [ ] **vgllineup** the VGL26 and VGL27 rulesets don't check Auto Lineup Select either, though their pages want every support setting off, as Tag
-        Team Cup 7's does (`ttc7lineup`). After 0.0.3
+      - [/] **vgllineup** 2026-12-28 (`f8548b176` on `sk/untriaged15`, which merges after `cut003`, with a changelog line), by the lead: the VGL26 and VGL27 rulesets also check that
+        Auto Lineup Select is off, as Tag Team Cup 7's does (`ttc7lineup`), since their pages want every support setting off. No free round, being a small change
+        to a check: the paid one over the rulesets reads it before 0.1.0
     - [x] **teamlooks** 2026-12-24, in game, on PES 21: one change on each of eleven teams (`.tmp/lead/ingame_teamlooks/run/findings.md`), the saved file then
       compared with the one before, byte by byte (`rawdiff.txt` in the folder above), and the values counted over 224 saves (`team_census.txt`). Auto Lineup
       Select has two choices, the bytes before the banner texts hold each banner's number, and every stadium setting has its bits, in
@@ -13395,15 +13406,16 @@ points there.
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
-- [~] **slicegaps** 2026-12-28, on `sk/untriaged15`, which merges after `cut003`: wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
+- [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
   a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
-  (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now. Three have none: the game's own pitch drawn when a listed CPK's can't be read,
-  which harms nobody, and two pairs of abilities swapped in PES 2017's table of overalls, which only the game can tell (`foot17`)
+  (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Three have none: the game's own pitch drawn when a listed CPK's can't be read,
+  which harms nobody, and two pairs of abilities swapped in PES 2017's table of overalls, which only the game could tell (`foot17`)
   - [ ] **hidecheck** [before cut003's tag] on the release candidate itself: its window and its help show neither the Compiler nor the Export upgrader, and `--gui` refuses both. The
     tests run a `-dev` build, which hides nothing, so they can't tell whether the list of hidden tools reaches the window and the help. Read in `main.rs` on 2026-12-28, it does
   - [~] **foot17** 2026-12-28, a look in PES 2017 (`.tmp/lead/ingame_foot17/`): ten players with their abilities far apart, their overalls read in the game, as `foot21` did for PES 2021. Which ability each row of
-    PES 2017's table reads was checked so for four abilities alone. The others rest on the rows' weights, which are nearly those of PES 2021's table
-- [/] **loopgaps** 2026-12-28, on `sk/untriaged15`: five loops that no test told from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each:
+    PES 2017's table reads was checked so for four abilities alone. The others rested on the rows' weights, which are nearly those of PES 2021's table. The game shows for all ten what our
+    table gives, read twice each (`run/findings.md` there), so the Save editor needs no fix before `cut003`. The ten join the tests' rows on `sk/untriaged15`
+- [/] **loopgaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, with `slicegaps`): five loops that no test told from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each:
   a third kit whose texture differs from the first two's (`export_upgrader/src/kits/mod.rs`, the texture that goes to `Kits/all/`), a cell with an Info before a Warning (`grid_rows.rs`,
   `outline_of`), a folder with a good `.common` link before a missing one (`aesthetics_export`, `validate/links.rs`), two folders of one kit slot after another slot's (`validate/kits.rs`),
   and a folder with two stray files (`parse/mod.rs`)
@@ -13577,7 +13589,7 @@ points there.
     round over 0.0.3's readme (`S1hidewin`, part d) found three real faults, two of them instructions that the rewrite had lost
   - [/] **FEWREV/bonsai** the same rules for every project, handed to Bonsai's lead on 2026-12-28 (`.tmp/lead/bonsai_requests.md`). Its next version brings the
     answer, with a fix of the VPS driver's cleanup (`VPSTMP`), and asks for a `tend driver deploy`
-- [/] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
+- [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
   as they are, and the other 40 run as full rounds of three from 23:23

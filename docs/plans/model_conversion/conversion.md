@@ -15,8 +15,7 @@ joint hierarchy and bind data, applying the inverse coordinate/local-to-model-sp
 
 ### A face made for the other engine
 
-The two engines animate eyes differently, so a face model and its diff are made for one engine
-(`.tmp/topics/face_diff/findings.md`, the 2026-10-19 Sopdog section):
+The two engines animate eyes differently, so a face model and its diff are made for one engine:
 
 - Pre-Fox blinks with the lower eyelid too and assumes the eyes half closed, so its diff says
   how far to open and close them.
