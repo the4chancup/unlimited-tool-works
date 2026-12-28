@@ -12759,8 +12759,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
-    windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
-    maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
+    windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). On 2026-12-29 the
+    section had its three readings as a whole, after line by line ones alone. It waits for the maintainer's yes on the text, on its order and on two small lines (the card `changelog-003`);
+    a line that lands before the cut is named there
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`). `sk/libfixes2` merges after it.
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is

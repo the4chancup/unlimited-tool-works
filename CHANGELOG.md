@@ -9,20 +9,23 @@
   open, the status bar now says that it is not officially supported.
 - **Export upgrader and Compiler**: the legacy mode that kept an old export's boots and gloves
   IDs is gone, with the upgrader's `--legacy-ids` option, which `quick_upgrade.bat` no longer
-  passes. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
-  exports: it warns about the file as about any unknown one, and gives their boots and gloves
-  its own IDs. Delete the file from your exports.
-- **Compiler, Save editor and Export upgrader**: these keys now take a value's name
-  (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
-  lookup: in `settings.toml`, `skin_color`, the two wrist tape colors, `spectacles`,
-  `spectacles_color` and `gloves_color`; in `ingame_face.toml`, `iris_color`,
-  `eyebrow_style` and the hair's `accessory_color` and `pes15_type`. Files that still hold a number are refused:
-  write the name the file's comment gives that number, in quotes and with `_` for each space, leaving
-  out a note in brackets and everything from a `;` on (`2 rectangle half frame` becomes
-  `"rectangle_half_frame"`, `0 none (skinhead, special)` becomes `"none"`, and `4
-  dreadlocks; PES 15 only` becomes `"dreadlocks"`). `aesthetics_patch.toml` files
-  the Compiler wrote before this release are refused too: compile the export again for a new
-  one. Team TOML files write the names too, and still import a number.
+  passes. The Compiler no longer reads the `legacy_ids.toml` files that mode wrote into upgraded
+  exports: it warns about them as about any unknown file, and gives the exports' boots and gloves
+  IDs of its own. Delete those files from your exports.
+- **Compiler, Save editor and Export upgrader**: some settings now take a name
+  (`spectacles = "oval_half_frame"`), no longer a number, so you can read the files without
+  looking the numbers up. In `settings.toml` they are `skin_color`, the two wrist tape colors,
+  `spectacles`, `spectacles_color` and `gloves_color`. In `ingame_face.toml` they are `iris_color`,
+  `eyebrow_style` and the hair's `accessory_color` and `pes15_type`.
+  Files that still hold a number for one of them are refused. To update a file, replace the number
+  with the name that the file's own comment gives it, in quotes and with `_` for each space:
+  `2 rectangle half frame` becomes `"rectangle_half_frame"`. Leave out notes in brackets and
+  everything from a `;` on: `0 none (skinhead, special)` becomes `"none"`, and
+  `4 dreadlocks; PES 15 only` becomes `"dreadlocks"`.
+- **Compiler and Save editor**: `aesthetics_patch.toml` files that the Compiler wrote before this
+  release are refused, because they hold those numbers too. Compile the export again for a new one.
+- **Save editor**: Team TOML files now write those settings by name too. Files with numbers still
+  import.
 - **Save editor and Ruleset editor**: /vt/ League 10 is no longer a built-in ruleset or a
   template. If you had it picked, the Save editor falls back to 4cc Autumn 26 with a notice:
   pick your cup's ruleset again in the dropdown.
@@ -51,10 +54,10 @@
   colors.
 - **Compiler**: player folders, portraits and kit folders can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
-- **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
-  images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
-  now fades the ones made from it (`body_mips_alpha255-255-127-0.png`), so a model can show or
-  hide with the camera's distance.
+- **Compiler**: you can now supply the smaller copies of a texture that the game draws from farther
+  away, as images beside it (`body_mip2.png`). You can also fade the copies the Compiler makes, with a
+  list of values in the texture's name (`body_mips_alpha255-255-127-0.png`), so that a model shows
+  or hides depending on the camera's distance.
 - **Compiler**: players can now wear another player's face. Put an empty file named after the other
   player's ID (`7511.copy`) in the folder of the one who wears it.
 - **Export upgrader**: players who wear another player's face in the save now keep it: the
@@ -66,7 +69,7 @@
   now take about a tenth of a second, where they took about two.
 - **All tools**: UTW now keeps a record of the five times it was opened before the current
   one, with the saves opened and written each time. Report a problem's new box `Include earlier sessions` adds
-  them to the file, for a problem that began before UTW was last opened, such as a crash.
+  that record to the file, for problems that began before UTW was last opened, such as a crash.
 - **Save editor**: added the **Squad** screen, beside **Gameplan**, which shows a whole team in
   one table you can edit like a spreadsheet.
 - **Save editor**: several players can now be selected and their stats edited together. The
@@ -146,8 +149,8 @@
   his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
-- **Save editor**: the list of a whole cup's aesthetics patch, and that of its unsaved changes, could
-  freeze the window for several seconds. They now open faster.
+- **Save editor**: the list of a whole cup's aesthetics patch, and the list of unsaved changes once you
+  apply it, could freeze the window for several seconds. They now open faster.
 - **Compiler**: referees with no face model, whose body model brings their head, showed the
   game's own referee head floating over it. They now get an empty face, as team players in the
   same case do.
@@ -158,9 +161,9 @@
 - **Compiler**: compiles that deploy stopped with `dpfilelist_outdated` when `DpFileList.bin`
   didn't list the referees CPK, even with the referees export disabled by a `NO_USE` file. That
   export is now left out entirely while it is disabled.
-- **Compiler**: the DpFileList upgrade left some CPKs of an older DLC out of the game: midcups with files
-  in them, while empty ones kept the official names, and the CPKs then named `base`, `base2` and
-  `stockkit`. They now get an official name, in place of an empty CPK if need be.
+- **Compiler**: the DpFileList upgrade left some CPKs of older DLCs out of the game: midcups with files
+  in them, because empty ones held the official names, and the CPKs that older DLCs call `base`,
+  `base2` and `stockkit`. They now all get an official name, taken from an empty CPK if need be.
 - **Compiler**: on PES 2018 to 2021, faces, boots and gloves made of several
   `.model` files were left out with `skl_merge_conflict` in most exports holding any, because
   the converted files disagreed by rounding errors or by a bone one file left without its
@@ -183,14 +186,11 @@
   the Savefile menu, `Output rosters to TSV…`, `Save formation pictures for a range of teams…` and
   `Multi-team AATF…` are now gray on such saves, with the reason in their tooltips.
 - **Save editor**: in a window larger than the default, the screens spread their columns and
-  stretched their panels across it. They now keep their default layout, centred, while the
+  stretched their panels across it. They now keep their default layout, centered, while the
   player list shows more rows and the Live AATF panel takes the whole width.
 - **Ruleset editor**: in a window larger than the default, the toolbar, the bottom bar and the
-  form stretched across it. They now keep their default width, centred. With Show preview
-  on, the bars still span the window and the form stands centred beside the preview at its
-  default width, or fills the space left when that space is narrower.
-  The preview now stands at the window's right edge, wide enough for the data block's 100
-  columns, and can no longer be resized.
+  form stretched across it. They now keep their default width, centered. The preview
+  now stands at the window's right edge and can no longer be resized.
 - **All tools**: when the PES folder setting holds a file's path, such as the game's exe, the
   tooltip of the sidebar's PES version box now says that it is not a folder, no longer that the
   folder is missing.
@@ -275,8 +275,8 @@
   it on that line. It added a second line for it, without the comment that gives its range.
 - **Save editor**: the File menu, when it is long but fits the window, no longer shows a scroll bar
   for a moment as it opens, which moved its shortcuts to the right.
-- **Save editor**: the Player menu's help no longer says **Show default body** shows a player
-  his own model hides: that control keeps the model's boots ID too.
+- **Save editor**: the Player menu's help no longer says that **Show default body** shows a player
+  hidden by his own model. It doesn't, because it leaves him the model's boots ID.
 - **Save editor**: in the unsaved changes list, clicking a changed shirt number now goes to the player
   who wears it, no longer to his team.
 - **Save editor**: `Save formation pictures for a range of teams…` no longer writes one picture over another
@@ -298,7 +298,7 @@
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **All tools**: the title bar of the window in front, such as Help or the Save editor's
-  Comparator, now takes the lists' colour, no longer grey.
+  Comparator, now has the same color as the lists, no longer gray.
 - **Save editor**: PES 2017 Texports now carry the 4cc clover as their thumbnail, in place of
   the game's own picture.
 - **Save editor and Ruleset editor**: the cards no free allowance covers are now called
