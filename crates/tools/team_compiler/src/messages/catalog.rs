@@ -463,8 +463,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_level_lod",
         CatalogSeverity::Info,
-        r#"In PES 2015 to 2017, a member's `face.xml` gives a `level` (the model's level of detail) other than 0. Higher levels are uncommon but known to work."#,
-        r#"Kept as written."#,
+        r#"A member's `face.xml` gives a model a `level` (its level of detail) other than 0. This is uncommon but known to work: PES 2017 doesn't show such a model up close."#,
+        r#"In PES 2015 to 2017, the entry is kept as written. In PES 2018 to 2021, which would show the model at every distance, it is left out unless another entry names it with `level="0"`. `hair_high_win32.model` is kept either way."#,
     ),
     (
         "xml_ratio_invalid",

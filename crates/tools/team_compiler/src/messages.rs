@@ -296,8 +296,9 @@ pub(crate) enum Code {
     /// PES 2015 to 2017: a `type` of a member's own `face.xml` that the compiler never generates,
     /// so not verified in the game: kept as written.
     XmlTypeUnknown,
-    /// PES 2015 to 2017: a `level` other than 0 in a member's own `face.xml`: the model's level
-    /// of detail, uncommon but known to work; kept as written.
+    /// A `level` other than 0 in a member's own `face.xml`: the model's level of detail, uncommon
+    /// but known to work. PES 2015 to 2017: kept as written. PES 2018 to 2021: on a `.model` of
+    /// the folder that only such entries name, which is not compiled (`deep::follow_xmls`).
     XmlLevelLod,
     /// PES 2015 to 2017: a `ratio` of a member's own `face.xml` that is not a number: kept as
     /// written.

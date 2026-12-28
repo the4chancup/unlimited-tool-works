@@ -68,8 +68,7 @@ guidance, not a compile blocker.
 What exists of this is in `spec/team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)".
 
 **A member's `face.xml` on PES 18 to 21.** The file chooses the folder's own `.model` files and their `.mtl` there
-(`spec/team_compiler/messages.md` "User-supplied `face.xml`"). An entry's type will also decide between the gloves, the boots and the face where
-the model's name says another place (47 entries, such as `glovel_xeno.model` typed `gloveL`).
+(`spec/team_compiler/messages.md` "User-supplied `face.xml`").
 
 We follow the xml in the Compiler, and do not have the Export upgrader rename the `.mtl` files after the models: one file often serves several
 models of a folder, so it would become several copies, which a member would then have to edit together.

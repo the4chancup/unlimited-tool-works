@@ -64,6 +64,12 @@ impl ModelElement {
             .find(|(attribute, _)| attribute == name)
             .map(|(_, value)| value.as_str())
     }
+
+    /// The element's `level` when it is another than `0`, the level of detail that the game
+    /// draws up close.
+    pub(crate) fn other_level(&self) -> Option<&str> {
+        self.attribute("level").filter(|level| *level != "0")
+    }
 }
 
 /// An element the compiler does not know, as written: its name, attributes in source order,
@@ -631,9 +637,7 @@ fn model_findings(
             vec![("type", xml_type.to_owned())],
         ));
     }
-    if let Some(level) = model.attribute("level")
-        && level != "0"
-    {
+    if let Some(level) = model.other_level() {
         findings.push(kept(Code::XmlLevelLod, vec![("level", level.to_owned())]));
     }
     if let Some(ratio) = model.attribute("ratio")

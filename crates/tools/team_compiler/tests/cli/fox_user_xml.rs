@@ -667,7 +667,7 @@ fn on_pes_21_an_xml_that_chooses_nothing_is_ignored_and_its_folder_compiles_as_w
 fn on_pes_21_an_xml_s_errors_drop_its_folder_and_its_dif_and_warnings_say_nothing() {
     let sandbox = Sandbox::new("fox_xml_errors");
     let empty_dif = format!("<config><model level=\"0\" {FACE_HIGH}/><dif></dif></config>");
-    let odd = r#"<config><model level="1" glow="1" type="cape" path="./face_high.model" material="./face_high.mtl"/></config>"#;
+    let odd = r#"<config><model level="0" glow="1" type="cape" path="./face_high.model" material="./face_high.mtl"/></config>"#;
     let absent = face_xml(&[FACE_HIGH, r#"type="parts" path="./hat.model""#]);
     for (folder, xml) in [
         ("05 - A", absent.as_str()),
@@ -711,6 +711,56 @@ fn on_pes_21_an_xml_s_errors_drop_its_folder_and_its_dif_and_warnings_say_nothin
             "{slot}"
         );
     }
+}
+
+// TC-XML-35
+#[test]
+fn on_pes_21_a_model_named_only_at_another_level_is_left_out_and_the_hair_stays() {
+    let sandbox = Sandbox::new("fox_xml_level");
+    let hidden = format!("<config><model level=\"4\" {FACE_HIGH}/></config>");
+    let shown = format!(
+        "<config><model level=\"4\" {FACE_HIGH}/><model level=\"0\" {FACE_HIGH}/>\
+         <model level=\"4\" type=\"parts\" path=\"team_common_folder/legs.model\" material=\"./face_high.mtl\"/></config>"
+    );
+    for (folder, xml) in [("05 - A", &hidden), ("06 - B", &shown)] {
+        write_folder(&sandbox, EXPORT, folder, "face_high", xml);
+        let player = format!("Players/{folder}");
+        write(
+            &sandbox,
+            &format!("{player}/hair_high_win32.model"),
+            &card_binding("strand"),
+        );
+        write(
+            &sandbox,
+            &format!("{player}/hair.mtl"),
+            &set_defining("strand", "skin"),
+        );
+    }
+    write(&sandbox, "Common/legs.model", &card_model());
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(
+        findings,
+        [
+            "Info xml_level_lod [DropFile] at Players/05 - A/face_high.model (file=face_high.model, level=4)",
+            IDENTIFIED,
+            NO_COLORS,
+        ]
+    );
+    assert_eq!(code, 0);
+    assert_eq!(
+        package_names(face_of(&entries, 5)),
+        ["face_diff.bin", "hair_high.fmdl"]
+    );
+    assert_eq!(
+        converted(face_of(&entries, 5), "hair_high.fmdl", &[]).0,
+        ["strand"]
+    );
+    assert_eq!(
+        package_names(face_of(&entries, 6)),
+        ["face_diff.bin", "face_high.fmdl", "hair_high.fmdl"]
+    );
 }
 
 // TC-XML-28

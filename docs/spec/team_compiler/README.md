@@ -1991,7 +1991,7 @@ TC-XML-26  GIVEN slot 05 holding face_high.fmdl and a face.xml, slot 06 holding 
                 boots are Crocs's
 TC-XML-27  GIVEN slot 05's face.xml naming a ./hat.model that his folder lacks, slot 06's that is
            not well-formed XML, slot 07's with an empty <dif>, beside a face_diff.bin, and slot
-           08's with a <model> attribute "glow", a type "cape" and level="1", each folder holding
+           08's with a <model> attribute "glow" and a type "cape", each folder holding
            the face_high.model and face_high.mtl its xml names
            WHEN the export is compiled for PES 21
            THEN xml_model_not_found and xml_broken leave slots 05 and 06 out; slot 07's face.fpk
@@ -2057,6 +2057,13 @@ TC-XML-34  GIVEN players holding a .model on a material its .mtl does not define
                 a face.xml names that model, and that material names the kit
                 stand-in dummy_kit in the team's Common folder for the types shirt, collar and uniform and
                 for the body_uniform.model that no xml names, and the game's dummy_bsm for the others
+TC-XML-35  GIVEN slots 05 and 06 each holding face_high.model, face_high.mtl, hair_high_win32.model and
+           hair.mtl, slot 05's face.xml naming ./face_high.model at level="4" alone, and slot 06's
+           naming it at level="4" and at level="0", and team_common_folder/legs.model, a file of
+           Common/, at level="4"
+           WHEN the export is compiled for PES 21
+           THEN slot 05's face holds his hair and no face_high.model, which xml_level_lod names; slot
+                06's holds both, and nothing of legs.model
 ```
 
 **Kits**

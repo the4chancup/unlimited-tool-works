@@ -410,7 +410,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_element_unknown` | W | a child of `<config>` other than `<model>`/`<dif>` | kept verbatim |
 | `xml_attribute_unknown` | W | a `<model>` attribute other than `level`/`type`/`path`/`material`/`ratio` | kept verbatim |
 | `xml_type_unknown` | W | `type` not in the generated vocabulary (the type table plus `uniform_sub`) | kept verbatim |
-| `xml_level_lod` | I | `level` other than `0`: the model's LoD level; higher levels are uncommon but known to work | kept verbatim |
+| `xml_level_lod` | I | `level` other than `0`: the model's LoD level; higher levels are uncommon but known to work. On PES 18-21, only on a `.model` of the folder that no entry names at level 0, `hair_high_win32.model` aside (context: `file`, `level`) | kept verbatim on PES 15-17; on PES 18-21 file not emitted, nor read by the deep pass |
 | `xml_ratio_invalid` | W | `ratio` that is not a number | kept verbatim |
 | `xml_path_unchecked` | W | `path`/`material` in a form the compiler cannot resolve (`model/character/face/common/…` or any other game path): not verified to exist | kept as written, but a `common_folder/` path written in its long form |
 | `xml_face_neck_multiple` | W | more than one `face_neck` entry | kept verbatim |
@@ -497,8 +497,12 @@ follows it there for the folder's `.model` files, and writes none:
   game's, the search finds it after all. A `.model` that no entry names is left out
   (`xml_model_unlisted`), except `hair_high_win32.model`, which takes `hair.mtl` as it does on PES
   15-17;
-- the Errors above drop the folder there too, since a file with one cannot be followed. The
-  Warnings and the Infos are not reported, because they are about the xml that is written. Nor is
+- an entry at a `level` other than 0 brings nothing in. PES 2017 doesn't draw its model up close (seen in
+  Edit mode, as far as the camera goes), and players of the Autumn 26 cup hide their own face model that way,
+  while a converted model shows at every distance. So a `.model` that only such entries name is left
+  out (`xml_level_lod`), except `hair_high_win32.model` again, which PES 2017 loads by name all the same;
+- the Errors above drop the folder there too, since a file with one cannot be followed. The other
+  Warnings and Infos are not reported, because they are about the xml that is written. Nor is
   anything about the `<dif>`: PES 18-21 take the face diff from the folder's own file;
 - a `.fmdl` carries its own materials, so the xml says nothing about it;
 - an entry that names a model of `Common/` (`team_common_folder/legs.model`) brings it in as a

@@ -2,8 +2,8 @@
 //! `face.xml`"). Those games read no such file, but an export made for the older ones says in it
 //! which `.mtl` each model takes, so the compiler follows it for the `.model` files of its
 //! folder, and for the models of `Common/` that it names. It is read once, before the rest of the
-//! deep pass, which runs on the export without the models that no entry names, and with a
-//! `.common` link for each entry that names a model of `Common/`, or a kit set of them.
+//! deep pass, which runs on the export without the models that it leaves out, and with a
+//! `.common` link for each entry that brings in a model of `Common/`, or a kit set of them.
 
 use std::collections::BTreeSet;
 
@@ -33,8 +33,9 @@ use crate::user_face_xml::{
 /// What the `face.xml` files of one export say on PES 18 to 21 (`follow_xmls`).
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct FollowedXmls {
-    /// The Errors of each xml, which drop its folder, and `xml_model_unlisted` on each `.model`
-    /// that no entry of its folder's xml names, which drops that file.
+    /// The Errors of each xml, which drop its folder, and one finding on each `.model` that the
+    /// xml of its folder leaves out, which drops that file: `xml_model_unlisted` when no entry
+    /// names it, `xml_level_lod` when only entries at a `level` other than 0 do.
     pub(crate) findings: Vec<ContentFinding>,
     /// What the entries say of the materials of the models they name.
     pub(crate) materials: XmlMaterials,
@@ -75,7 +76,7 @@ impl FollowedXmls {
 /// so one in a folder with none is ignored even when it names a model of `Common/`.
 /// Each speaks for its own folder alone, a player's beside the one of the face he links.
 ///
-/// The findings are only those that choose what is compiled. The Warnings and the Infos of an
+/// The findings are only those that choose what is compiled. The other Warnings and Infos of an
 /// xml are about the file that PES 15 to 17 get, and none is written here.
 pub(crate) fn follow_xmls(
     export: &ValidatedAestheticsExport,
@@ -156,28 +157,32 @@ pub(crate) fn follow_xmls(
 /// that load it by name (`loaded_by_name`), and takes `hair.mtl` then. A model with no `.mtl` here
 /// is left to the search by name (`mtl_search::fox_mtl_for`). Then the link of each entry naming a
 /// model of `Common/`, or a kit set of them, with its `.mtl` (`follow_common`).
+///
+/// An entry at a `level` other than 0 brings nothing in, because PES 2017 does not draw its model
+/// up close, while a converted model shows at every distance. A model that only such entries name
+/// is `xml_level_lod`.
 fn follow_entries(
     xml: &UserFaceXml,
     models: &[&FileDescriptor],
     files: &FaceFiles,
     found: &mut FollowedXmls,
 ) {
-    let entries: Vec<&ModelElement> = xml
+    let (entries, at_other_levels): (Vec<&ModelElement>, Vec<&ModelElement>) = xml
         .children
         .iter()
         .filter_map(|child| match child {
             Child::Model(entry) => Some(entry),
             Child::Dif(_) | Child::Other(_) => None,
         })
-        .collect();
+        .partition(|entry| entry.other_level().is_none());
     for model in models {
         let below = relative(&model.path, files.folder);
-        let entry = entries.iter().find(|entry| {
+        let names_it = |entry: &&&ModelElement| {
             entry
                 .attribute("path")
                 .is_some_and(|path| names_file(path, &below))
-        });
-        let (material, undefined) = match entry {
+        };
+        let (material, undefined) = match entries.iter().find(names_it) {
             Some(entry) => (
                 entry
                     .attribute("material")
@@ -189,10 +194,20 @@ fn follow_entries(
                 UndefinedLook::White,
             ),
             None => {
+                let level = at_other_levels
+                    .iter()
+                    .find(names_it)
+                    .and_then(|entry| entry.other_level());
+                let code = match level {
+                    Some(_) => Code::XmlLevelLod,
+                    None => Code::XmlModelUnlisted,
+                };
+                let mut context = vec![("file", below)];
+                context.extend(level.map(|level| ("level", level.to_owned())));
                 found.findings.push(ContentFinding {
-                    code: Code::XmlModelUnlisted.as_str(),
+                    code: code.as_str(),
                     scope: IssueScope::File(model.path.clone()),
-                    context: vec![("file", below)],
+                    context,
                     disposition: Disposition::DropFile,
                     pass_through_eligible: false,
                 });
@@ -504,6 +519,63 @@ mod tests {
                     "Players/06 - B/hair_high_win32.model",
                     "Players/06 - B/wig.mtl"
                 ),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_entry_at_a_level_other_than_0_brings_nothing_in() {
+        let temp = scratch("follow_levels");
+        let mut files = junk(&[
+            "Players/05 - A/face_high_win32.model",
+            "Players/05 - A/hat.model",
+            "Players/05 - A/hair_high_win32.model",
+            "Players/05 - A/hair.mtl",
+            "Players/05 - A/far.mtl",
+            "Players/05 - A/near.mtl",
+            "Common/legs.model",
+        ]);
+        let models: String = [
+            ("4", "./face_high_*.model", "./near.mtl"),
+            // Named at both levels: the entry at 0 has the say, wherever it stands.
+            ("1", "./hat.model", "./far.mtl"),
+            ("0", "./hat.model", "./near.mtl"),
+            // The game loads the hair by its name all the same.
+            ("4", "./hair_high_*.model", "./far.mtl"),
+            ("4", "team_common_folder/legs.model", "./near.mtl"),
+        ]
+        .iter()
+        .map(|(level, path, material)| {
+            format!(r#"<model level="{level}" type="parts" path="{path}" material="{material}"/>"#)
+        })
+        .collect();
+        files.push((
+            "Players/05 - A/face.xml",
+            format!("<config>{models}</config>").into_bytes(),
+        ));
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(
+            lines(&found),
+            ["xml_level_lod [DropFile] Players/05 - A/face_high_win32.model"]
+        );
+        assert_eq!(
+            found.findings[0].context,
+            [
+                ("file", "face_high_win32.model".to_owned()),
+                ("level", "4".to_owned())
+            ]
+        );
+        assert_eq!(found.links, []);
+        assert_eq!(
+            pairs(&found),
+            [
+                (
+                    "Players/05 - A/hair_high_win32.model",
+                    "Players/05 - A/hair.mtl"
+                ),
+                ("Players/05 - A/hat.model", "Players/05 - A/near.mtl"),
             ]
         );
     }
