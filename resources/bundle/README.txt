@@ -26,6 +26,8 @@ Getting started
 3. If your PES is not in its usual folder, click the gear at the bottom of the sidebar and set
    "PES folder" to the folder that holds the PES exe. If you change PES later, pick the new one
    in "PES version" there.
+4. If you organize a cup, read "For a cup's organizer", further down, before you run either
+   .bat file.
 
 The ? button above the gear opens the help, which has a chapter on each tool.
 
@@ -119,10 +121,13 @@ user folder" when UTW.exe first opened.
 2. Work in this order:
 
    - import the managers' .ted files into the cup's save, in the Save editor or in the game's
-     Edit mode, which leaves the team names for you to rewrite. Then save, and close UTW.exe;
+     Edit mode. The game's import doesn't keep the team names, so type them again there, because
+     the upgrade finds each team by its name. Then save, and close UTW.exe;
    - drag that save onto quick_upgrade.bat to upgrade the old exports;
    - in settings.toml, change savefile_path = "auto" to that save's path, between single quotes:
-     savefile_path = 'D:\My cup\EDIT00000000';
+
+         savefile_path = 'D:\My cup\EDIT00000000'
+
    - double-click quick_compile.bat. It writes the players' looks into that save.
 
    If the report says team_name_unknown, the Compiler's list of teams lacks that team. This
@@ -146,7 +151,9 @@ user folder" when UTW.exe first opened.
    Send out the save again with the new CPK, because the players' looks are in the save.
 
 4. Before the save goes out, open it in the Save editor, pick the cup's rules in the list left of
-   Live AATF, and check every team with Multi-team AATF, in the Savefile menu.
+   Live AATF, and check every team with Multi-team AATF, in the Savefile menu. It starts on the
+   save's first team alone, so pick the cup's first team in its first Teams box and the last one
+   in the second.
 
 
 If something goes wrong

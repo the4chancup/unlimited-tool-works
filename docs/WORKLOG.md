@@ -12540,10 +12540,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     their settings and `--gui compiler compile`; the two launchers of 0.0.2 back, without `--legacy-ids`, which is gone; the readme and the help. An
     Opus sidekick's, reviewed whole by the lead
     - [~] **S1hidewin** the free round over it and `version` (Tier 2), in four parts (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin_a.md` to `_d.md`;
-      don't move that worktree). Part a, the sidebar and the settings, is ruled but for what its last run may still add: three accepted, none on a real
-      input (`.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md`), and fixed with `pitchkeys2`. Part b, the start and the help, runs. Part c, the
-      launchers and the release script, was stopped on 2026-12-28 after its first run: they are the ones from before the windows were opened,
-      line for line, and its five concerns were all on what 0.0.2 shipped. Part d, the readme and the other texts, runs
+      don't move that worktree), ruled in `.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md` but for what the last runs of parts b and d may still add.
+      Part a, the sidebar and the settings: three accepted, none on a real input, fixed with `pitchkeys2`. Part b, the start and the help: none
+      accepted. Part c, the launchers and the release script, was stopped on 2026-12-28 after its first run: they are the ones from before the
+      windows were opened, line for line, and its five concerns were all on what 0.0.2 shipped. Part d, the readme and the other texts: four
+      accepted, three of them on what an organizer types or checks, two of which 0.0.2's readme had right. They are fixed, and texts get no second round
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
