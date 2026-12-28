@@ -23673,7 +23673,8 @@ Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 a
 
 ## 2026-12-28 — team_compiler — on PES 18 to 21, the older games' own eyelashes, normal maps and specular maps are replaced
 Decision: when a `.model` is converted for PES 18 to 21, the older games' eyelashes become the newer games' `face_eyelash_alp`, and a normal or
-specular map of the older games' own gives way to the neutral one (`dummy_nrm`, `dummy_srm`) that a material without a map gets.
+specular map of the older games' own gives way to the neutral one (`dummy_nrm`, `dummy_srm`) that a material without a map gets. A file of the
+picture's name in the player's folder still comes first, as it did: `/o/` has such files.
 Why: PES 18 to 21 have no file at the old paths. In the Autumn 26 cup, 102 folders name the old eyelashes, and 13 to 32 folders each an old map of the face, the skin,
 the kit or the boots. Side by side, the new lashes have the old ones' layout. A map of the same name need not: the skin's and the socks', the two compared, are
 drawn for other models.

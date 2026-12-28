@@ -10,8 +10,8 @@ use std::iter;
 use aesthetics_export::{FileKind, ModelFormat};
 use fmdl::format::SklBone;
 use fmdl::ops::merge::{MergeError, POSITION_TOLERANCE, merge};
-use fmdl::ops::paths::{TexturePath, rewrite_texture_paths};
-use fmdl::{FmdlFile, MaterialInstance, Model, SklFile};
+use fmdl::ops::paths::{TexturePath, rewrite_texture_paths, texture_paths};
+use fmdl::{FmdlError, FmdlFile, MaterialInstance, Model, SklFile};
 use model_convert::formats::fmdl::{fmdl_to_ir, ir_to_fmdl};
 use model_convert::ir::CanonicalModel;
 use model_convert::ops::hand_split::split_by_skeleton_group;
@@ -34,7 +34,7 @@ use crate::plan::roles::{
     is_common_file, skeleton_slot,
 };
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
-use crate::user_face_xml::{Reference, UNIFORM_COMMON, reference};
+use crate::user_face_xml::{Reference, UNIFORM_COMMON, after_prefix, reference};
 
 /// One model of the package: a part of the output model its allowed name names, from the
 /// folder's own files, a combined shared folder's, or the export's `Common/` folder through a
@@ -475,6 +475,9 @@ pub(super) fn package(
                     None => point_texture(path, &places, &common_home, &team_segment),
                 }
             })?;
+            if part.from_pre_fox {
+                replace_game_pictures(&mut model)?;
+            }
             models.push(model);
         }
         let bytes = match models.as_slice() {
@@ -877,6 +880,40 @@ fn point_texture(
         }
     };
     path.directory = directory.unwrap_or_else(|| team_directory(&path.directory, team_segment));
+}
+
+/// Replaces the pictures of PES 15 to 17's own that `file`, a `.model` converted, still names once
+/// the export's have been looked for (`point_texture`): PES 18 to 21 have no file at those paths.
+/// The eyelashes' has a counterpart there, laid out alike. A normal or specular map has none, since
+/// one of the same name can be drawn for another model, and gives way to the game's neutral one.
+fn replace_game_pictures(file: &mut FmdlFile) -> Result<(), FmdlError> {
+    let is_pre_fox = |directory: &str| after_prefix(directory, "model/").is_some();
+    if !texture_paths(file)?
+        .iter()
+        .any(|path| is_pre_fox(&path.directory))
+    {
+        return Ok(());
+    }
+    let mut model = Model::from_file(file)?;
+    for material in &mut model.materials {
+        for (sampler, texture) in &mut material.textures {
+            if !is_pre_fox(&texture.directory) {
+                continue;
+            }
+            let replacement = match sampler.as_str() {
+                "NormalMap_Tex_NRM" => "dummy_nrm.dds",
+                "SpecularMap_Tex_LIN" => "dummy_srm.dds",
+                _ if texture.file_name.eq_ignore_ascii_case("face_eyelash.dds") => {
+                    "face_eyelash_alp.dds"
+                }
+                _ => continue,
+            };
+            texture.file_name = replacement.to_owned();
+            texture.directory = format!("{}sourceimages/", paths::FOX_COMMON_DIRECTORY);
+        }
+    }
+    *file = model.to_file()?;
+    Ok(())
 }
 
 /// `directory` with its team's folder segment replaced by `team_segment` (`/714/`): `000`,

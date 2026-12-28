@@ -802,7 +802,8 @@ fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<Strin
 fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_export_s_stay() {
     let sandbox = Sandbox::new("fox_game_pictures");
     let game = |name: &str| format!("/Assets/pes16/model/character/common/sourceimages/{name}");
-    let own = format!("{COMMON}skin.dds").replace("/714/", "/714/06 - A/");
+    let [own, held] = ["06", "08"]
+        .map(|slot| format!("{COMMON}skin.dds").replace("/714/", &format!("/714/{slot} - A/")));
     let cloth = format!("{COMMON}cloth.dds");
     let skin = "model/character/body/skin_bsm_1.dds";
     // Each player's colour, normal and specular maps, as his `.mtl` and as the FMDL name them.
@@ -833,6 +834,15 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
                 "model/character/uniform/common/team_folder/cloth.dds",
             ],
             [skin.to_owned(), cloth.clone(), cloth],
+        ),
+        (
+            8,
+            [
+                "./skin.dds",
+                "model/character/uniform/common/skin.dds",
+                "model/character/body/skin.dds",
+            ],
+            [held.clone(), held.clone(), held],
         ),
     ];
     write(&sandbox, "Common/cloth.dds", &small_dds());

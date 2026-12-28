@@ -2088,12 +2088,14 @@ TC-XML-38  GIVEN players each holding cap.model with a .mtl of one material on B
                 pictures of the game's own, model/character/face/common/face_eyelash.dds as its
                 DiffuseMap, model/character/body/skin_nrm.dds as its NormalMap and
                 common_folder/specular.dds as its SpecularMap; slot 06's names his own skin.dds as all
-                three; and slot 07's names the game's model/character/body/skin_bsm_1.dds as its
-                DiffuseMap and cloth.dds of the export's Common/ as the two others, in either spelling
+                three; slot 07's names the game's model/character/body/skin_bsm_1.dds as its
+                DiffuseMap and cloth.dds of the export's Common/ as the two others, in either spelling;
+                and slot 08's names his own skin.dds as its DiffuseMap, and a skin.dds of the game's as
+                the two others
            WHEN the export is compiled for PES 21
            THEN slot 05's material names the game's face_eyelash_alp, dummy_nrm and dummy_srm; slot 06's
-                his own skin.dds three times; and slot 07's the skin as written and the team's
-                cloth.dds twice
+                his own skin.dds three times; slot 07's the skin as written and the team's cloth.dds
+                twice; and slot 08's his own skin.dds three times
 ```
 
 **Kits**
