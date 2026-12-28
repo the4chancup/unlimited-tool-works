@@ -51,7 +51,7 @@ below, and only there: a copy kept here fell behind.
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found waits (`hairwhite`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found (`hairwhite`, `headhung`, `kitgrey`, `skingrey`) waits for the next look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4400,7 +4400,8 @@ and no phase closes with one outstanding.
         - [/] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree). Parts a and c are ruled (2026-12-28, `.tmp/lead/lowswe_rulings/S1cupxml1_a_duck_rulings.md` and `_c`), two accepted
           in each: three wrong facts in texts, and a crash of the whole compile, which no real export meets. Parts b, d and e are ruled too (`_bde` there): texts, comments and
-          four tests that passed on wrong code, and nothing that changes what a real export gives, so the free loop ends here. All fixes are `cupreview`'s. Left: the last lines of two runs that had not closed
+          four tests that passed on wrong code, and nothing that changes what a real export gives, so the free loop ends here. All fixes are `cupreview`'s. Left: the ends of two runs, d's, which still goes,
+          and b's, which hung on a reply for half an hour and was ended: it is taken up again after the PES 2017 look
         - [/] **cupxml2** 2026-12-28 (`7cf309a42` on `sk/cupxml2`, from `cupkitlinks`), by the lead: a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brought it in, so the
           player lacks a body, hands, limbs or his kit there. 44 players of three teams of the cup have such an entry (18 of `/an/`, 16 of `/u/`, 10 of
           `/vm/`), all at level 0, and each has a model of his own in his folder too, so his xml is followed already (`.tmp/lead/common_entries.py` and
@@ -4434,7 +4435,8 @@ and no phase closes with one outstanding.
           wrong versions are red (`.tmp/lead/hairwhite_checks.log`). It merges after `cut003` and `cupreview`. Left:
           - [ ] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
             parts out there too, and nobody has seen it do so. A player with that one value changed is in the prepared PES 2017 look (`.tmp/lead/ingame_look17b/`); if his hair shows no strips there, the condition on the `alpharef` goes. The review queue is paused for that look since 15:03
-          - [ ] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`'s
+          - [/] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey` and `skingrey`: sixteen players, their export compiled, the test save and the brief ready
+            (`.tmp/lead/ingame_look19b/`). It runs after the PES 2017 look, and is compiled again first if `hairzero` changes the program
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
@@ -4445,12 +4447,16 @@ and no phase closes with one outstanding.
           them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
           and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
           is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. Left: to see it in PES 2019 (`hairlook`), and the round `S1hairhead`. The PES 2017 look (`.tmp/lead/ingame_look17b/`) shows `/mu/`'s two as well
-        - [ ] **skingrey** [before 1.0.0] a model of the player's own whose material is the game's skin (shader `Skin_New`) comes out grey in PES 2019, where PES 2017 shows it as skin: the hands of
-          `run19/both_19.png`, and it seems the limbs of `both_14.png`. The conversion has no such family and says so, with the Warning `material_family_approximated`. In the trial's upgraded exports of
-          the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. The hands' material
-          names no colour texture, since PES 2017 gives it the player's skin. PES 2021 does the same for its own arms and hands, whose material is named `arm_mat`: it binds one of `arm_1_bsm` to `arm_6_bsm`,
-          by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). Whether it does so for a player's own model is not known. To try in the look `hairlook`, on the hands of player 19: the material
-          named `arm_mat`, and the texture `arm_1_bsm` named in the file
+        - [/] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
+          (`.tmp/lead/skingrey/kit_pairs.png`, PES 2017 on the left). Its material names no colour picture, because PES 2017 fills in the kit, and the converted material then has no place for a colour. PES 2019's own shorts and
+          socks have one, on a placeholder that the game replaces. In the cup it is 23 players of `/co/`, `/g/` and `/mlp/`, and the socks of one gloves folder of `/xs/` (`.tmp/lead/skingrey/kit_count.py`). The look's report had seen the grey, and left it
+          out because its brief said that kits were no part of the look. Two ways to mend it: the kit stand-in (`team_kit`), which Sider or FoxDen replaces, or the game's own material name (`uni_shirts`, `uni_socks`), if
+          the game fills in the kit by it on a player's own model too. The look `hairlook` tries the name, on both players with a red and gold kit (`.tmp/lead/ingame_look19b/`). Sider replaces the stand-in in a match alone, so there the
+          kit's picture itself takes its place. It also shows how the socks come out, since PES 2017 has them elsewhere on that picture
+        - [/] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
+          placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
+          one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands are prepared for the same look, on players
+          with black skin, so that a skin the game put there can be told from a picture named in the file
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -4467,7 +4473,8 @@ and no phase closes with one outstanding.
         branch at its end. So far `S1cupfix1`'s and `S1cupxml1_a`'s: a wrapped texture that ends right after a whole level no longer keeps a header that states more of them (PES 15 to 17),
         and seven texts are put right. 3,290 tests and clippy pass over the four crates, five wrong versions are red (`.tmp/lead/cupreview_checks.log`). And `S1cupxml1_c`'s: a `.mtl` that a `face.xml` names in a subfolder
         of `Common/` comes in by itself on PES 18 to 21, where the compile could crash when another player's link had led to it (`.tmp/lead/cupreview4_checks.log`). No real export has such a
-        file, so whether that fix stays is on the questions page (`common-subfolder-mtl`), and the branch waits for the answer. It merges after `cut003` and `cuplevel`
+        file, so whether that fix stays is on the questions page (`common-subfolder-mtl`), and the branch waits for the answer. Last, the texts and the four tests of `S1cupxml1_b`, `_d` and `_e` (`17ef4962a`): 2,377 tests and
+        clippy pass, four wrong versions are red (`.tmp/lead/cupreview5_checks.log`). It is merged into `sk/headhung` (`80b48cef4`), whose own checks pass again (`.tmp/lead/headhung_merge_verify.log`). It merges after `cut003` and `cuplevel`
       - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
@@ -13459,9 +13466,9 @@ points there.
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
 - [/] **FIRSTKIND** a new kind of extra mutant, `first`, which ends a `for` loop after its first item: the kind that found the gaps of `loopgaps`. The cycle's lead reports that the
-  maintainer accepted it, for changed lines only, so runs over whole crates leave it out. Version 0.9.11 of the cycle, which knows the kind, is out since
-  2026-12-28, but the move waits for 0.9.12, which is close, so that the driver restarts once. In this order: `bonsai.version` to 0.9.12; both of the driver's lanes restarted, by the steps of the
-  cycle's document on mutation runs; then the merge of `sk/firstkind`, after `cut003`. After some weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
+  maintainer accepted it, for changed lines only, so runs over whole crates leave it out. Version 0.9.12 of the cycle, which knows the kind, is out since
+  2026-12-28. The driver's lanes are held since 15:44 that day, to finish what they run. In this order, once both are idle: `bonsai.version` to 0.9.12; both of the driver's lanes restarted, by the steps of the
+  cycle's document on mutation runs; then, after `cut003`, the commit of `bonsai.version` and the merge of `sk/firstkind`, since `main` stays as it was gated until then. After some weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
   - [x] **list** 2026-12-28, by the lead, on `sk/firstkind` (`3caa850f1`): `crates/dev/extra_mutants` lists the kind, with its tests and its text in `CONTRIBUTING.md` "Mutation runs". Five wrong
     versions are red (`.tmp/lead/perturb_firstkind.log`), and over every crate it lists 2,151 loops, each row in the shape that the cycle reads. The 559 loops of `fmdl`, `pes_savefile`, `aatf` and
     `aesthetics_export`, planted all at once, compile. No round is owed: tier 3, a later change
