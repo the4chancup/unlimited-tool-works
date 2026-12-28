@@ -2142,6 +2142,10 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
         before_c,
         "the CLI-only tool has no section in the settings menu"
     );
+    assert!(
+        has_text(&nodes, "A settings body") && !has_text(&nodes, "B settings body"),
+        "the section opened is the active tool's, C counted among the tools or not"
+    );
 
     // Its help chapter lacks its topic on the window, and a jump to that topic opens the
     // chapter's first; A's chapter keeps its own.

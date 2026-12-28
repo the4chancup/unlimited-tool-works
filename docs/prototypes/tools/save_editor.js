@@ -7923,7 +7923,7 @@ function stepOpenSlot(key) {
   if (s.position === "GK" || (by < 0 ? s[axis] <= min : s[axis] >= max)) return;
   edit("formation " + axis.toUpperCase(), () => {
     s[axis] = within([min, max], s[axis] + by);
-    s.position = ruledPosition(t, f, i, s.x, s.y, s.position); });
+    s.position = ruledPosition(t, f, i, s.x, s.y, s.position); }, true);
   render();
 }
 function slotPopover(t) {
@@ -7946,7 +7946,7 @@ function slotPopover(t) {
     const title = keeper ? "The goalkeeper's spot is fixed" : "";
     const set = n => {
       edit("formation " + label, () => {
-        put(n); s.position = ruledPosition(t, f, i, s.x, s.y, s.position); });
+        put(n); s.position = ruledPosition(t, f, i, s.x, s.y, s.position); }, true);
       render(); };
     return h("span", {}, label + " ", h("span", { class: "spin" },
       arrow("⏴", () => set(Math.min(max, Math.max(min, v - 1))), keeper || v <= min, title),

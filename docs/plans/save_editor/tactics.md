@@ -73,9 +73,9 @@ Win32 original hurt the most):
   While the popover is open, the keyboard's arrow keys step X and Y as well, each key the way it
   points on the pitch: Left and Right step X, Up and Down step Y, Up being towards the opponents' goal. A key
   does nothing where the arrow button for that way is disabled, and a run of presses is one undo
-  step. The keys go elsewhere while a number of the popover is being typed, its position list is
-  open, or a dialog or a floating window (Help) has the keyboard. Once the popover is closed, Up
-  and Down walk the player list again.
+  step. The keys go elsewhere while one of the popover's controls has the keyboard (a number being
+  typed, a button reached with Tab), its position list is open, or a dialog or a floating window
+  (Help) has the keyboard. Once the popover is closed, Up and Down walk the player list again.
 
   The number and its two arrows are joined into one box as wide as the number box was (52
   points: each arrow 12, the number 28, room for `104`), so the popover is no wider

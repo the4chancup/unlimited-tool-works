@@ -596,7 +596,7 @@ struct ListedCpk {
 
 impl ListedCpk {
     /// Whether another file has taken its place, in which the index's entries would point at
-    /// other bytes. One that cannot be looked at has not: opening it gives the reason.
+    /// other bytes. `false` when its size and date can't be read: opening it then says why.
     fn replaced(&self) -> bool {
         fs::metadata(&self.path)
             .and_then(|found| stamp(&found))
@@ -604,7 +604,7 @@ impl ListedCpk {
     }
 }
 
-/// The size and date a file is told from its replacement by.
+/// The size and date that tell a file from the one that replaces it.
 fn stamp(metadata: &fs::Metadata) -> std::io::Result<(u64, SystemTime)> {
     Ok((metadata.len(), metadata.modified()?))
 }
@@ -1157,17 +1157,21 @@ mod tests {
 
     // A CPK replaced since the index was read, by one that only its size or only its date tells
     // from it: the next portrait asked for comes from where the new CPK holds it, not from the
-    // old one's place, where another player's now stands.
+    // old one's place, where another player's now stands. A CPK listed before it stays as it was.
     #[test]
     fn a_replaced_cpk_is_read_by_its_own_table() {
         let first = portrait_path(PesVersion::Pes21, 71405);
         let second = portrait_path(PesVersion::Pes21, 75823);
+        let other = portrait_path(PesVersion::Pes21, 70123);
         let old: [(&str, &[u8]); 2] = [(&second, FACES), (&first, MIDCUP)];
         let new: [(&str, &[u8]); 2] = [(&first, MIDCUP), (&second, FACES)];
         for (told_by, old, days_newer) in [("size", &old[..1], 0), ("date", &old[..], 1)] {
             let folder = pes_folder(
                 &format!("portraits_replaced_{told_by}"),
-                &[("4cc_40_faces.cpk", old)],
+                &[
+                    ("4cc_30_other.cpk", &[(&other, FACES)]),
+                    ("4cc_40_faces.cpk", old),
+                ],
             );
             let mut game = Game::open(&folder);
             let place = |game: &Game| game.entries[&second].1.offset;

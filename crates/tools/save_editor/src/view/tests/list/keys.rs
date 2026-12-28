@@ -1273,13 +1273,18 @@ fn a_run_of_arrow_keys_on_the_pitch_is_one_undo_step() {
         );
         draw(&mut window, &mut view);
     }
-    let moved: Vec<(u8, u8)> = before
+    let moved = before
         .iter()
         .zip(&players(&view))
-        .filter(|(was, is)| was != is)
-        .map(|(was, is)| (is.x - was.x, is.y - was.y))
-        .collect();
-    assert_eq!(moved, [(3, 0)], "one player, three steps to the right");
+        .position(|(was, is)| was != is)
+        .expect("a player moved");
+    let mut expected = before;
+    expected[moved].x += 3;
+    assert_eq!(
+        players(&view),
+        expected,
+        "one player, three steps to the right"
+    );
     assert!(
         view.tactics.popover_area().is_some(),
         "his popover stays open"

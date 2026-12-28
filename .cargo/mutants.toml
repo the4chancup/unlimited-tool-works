@@ -542,6 +542,12 @@ exclude_re = [
     # typed value as it is typed, so no edit is left behind. Pinned by column: the
     # function's other `!` stay measured.
     "team_widgets/src/pitch/popover\\.rs:\\d+:16: delete ! in close_on_outside_press",
+    # `step_by_keys` asks whether there is room before it steps, and `step_number`
+    # (studio_core/src/widgets/wheel.rs:334-345) gives the same answer at each boundary: it
+    # returns at once for no steps, and at the range's end it clamps to the value already
+    # there. The other sides, a stored value past the range, stay measured.
+    "team_widgets/src/pitch/popover\\.rs:\\d+:\\d+: replace < with <= in step_by_keys",
+    "team_widgets/src/pitch/popover\\.rs:\\d+:\\d+: replace > with >= in step_by_keys",
     # `cards_used` allocates the tier chip `galley.size() + chip.total_margin().sum()`, and
     # `allocate_ui_with_layout` advances the row by the rect the chip's frame uses, not the
     # size asked: `+` -> `-` only narrows the request (the margin is 4 across, 0 down), so the

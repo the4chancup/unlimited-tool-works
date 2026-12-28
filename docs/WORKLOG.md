@@ -45,8 +45,9 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the merge of models whose `.mtl` files name different materials alike (`cupmerge`).
+- Release 0.0.3 (`REL003`), the next one: built, its last free reviews running (`S1hidewin`).
+- What the first trial on the Autumn Cup's exports found (`cupexports`): links to a kit's models in `Common/` (`cupkitlinks`). The fixes before it
+  (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`) wait on their branches for 0.0.3's cut.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -4382,11 +4383,15 @@ and no phase closes with one outstanding.
         - [/] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's, reviewed whole by the lead and committed on
           `sk/cupxml1` on 2026-12-28 (`8839004f9`). 2,349 tests and clippy pass (`.tmp/lead/cupxml1_checks.log`). For PES 2019 the Autumn exports leave
           out 87 folders and not 181 any more. Merged after `cut003` and `cupfix1`, with a changelog line
-        - [~] **cupmerge** (`sk/cupmerge`, from `cupmats1`'s commit, in `4cc-studio-temp/sk_a3mipsfix`) what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
+        - [/] **cupmerge** what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder can define one
           name differently, and the merge for PES 18 to 21 refuses it (`merge_material_conflict`), so 13 players lose their face, /mlp/ 01 and 15 and
           /o/ 20 among them, who had one before, with one `.mtl` for all their models. PES 2017 loads each model with its own. So a converted model's material
-          gets a name of its own at the merge when another part defines that name differently. Before 0.1.0, since it would be a step back for those three
-        - [ ] **S1cupmerge** [after cupmerge] the free round over it (Tier 1: the models in a CPK)
+          gets a name of its own at the merge when another part defines that name differently. Before 0.1.0, since it would be a step back for those three.
+          Written by the lead, committed on `sk/cupmerge` on 2026-12-28 (`64b92ef88`, from `cupmats1`'s commit). 2,355 tests and clippy pass, five wrong versions are red
+          (`.tmp/lead/cupmerge_checks.log`). On the real exports for PES 2019 all 26 refusals are gone, and no other Error came in their place
+          (`.tmp/lead/cupmerge_trial.log`). Merged after `cut003` and `cupmats1`, with a changelog line
+        - [ ] **S1cupmerge** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_n1checks/.tmp/S1cupmerge.md`; don't move
+          that worktree)
         - [ ] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), queued in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree)
         - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
@@ -4407,11 +4412,16 @@ and no phase closes with one outstanding.
         blocks. The cup was played with them, so the levels that are whole should be kept
       - [/] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
         `kitS_kitF`, which nothing in `Common/` is, where it means `kitS_kitN`. Eight players, and the whole export is refused
-      - [ ] **cupkitlinks** [after cupxml/cupxml1] a model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) can't be used through a link
+      - [~] **cupkitlinks** (an Opus sidekick, `sk/cupkitlinks` from `cupmerge`'s commit, in `4cc-studio-temp/sk_a3mipsfix`; brief
+        `.tmp/lead/brief_cupkitlinks.md`) a model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) can't be used through a link
         named `kitS_kitN.model.common`: a link finds a kit's versions for textures only. Eight of `/cgl/`'s players use one, so their export is still
         refused once `cuplinks` has given the link its right name. 18 of `/an/`'s name such a model in their `face.xml` and are left out
-        (`xml_model_not_found`). Three places have to learn it: the check of the links, the `face.xml` that the Compiler writes, and the reading of a
-        member's own. The scenario EU-MDL-46 and its test wait in `.tmp/lead/cupkitlinks_eu_mdl_46.md`
+        (`xml_model_not_found`). PES 18 to 21 get the set's fallback, and a member's own `face.xml` can name such a set on every version. The entry that
+        the Compiler would write for a link on PES 15 to 17 stays put off, as the specification says, until the cup next plays one of those games
+      - [ ] **S1cupkitlinks** [after cupkitlinks] the free round over it (Tier 1: exports and the models in a CPK)
+      - [ ] **kitgaps** waits for the maintainer's answer on the card `model-for-some-kits`: a model that a player has for some kits only. On PES 15 to 17 the
+        Compiler copies the lowest one for the others, by the decision of 2026-10-09. The cup's exports hold two such gaps that look meant, both under a
+        `face.xml` the member wrote: `/an/`'s `tank` (kit 5 alone, 18 players) and the `uniform` of `/vr/`'s slot 11 (kits 1 and 3)
       - [/] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
         clean the name, as it does for a player's
       - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
@@ -12540,14 +12550,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **hidewin** 2026-12-27 (`96c27c4d6`, merge `b96522876`), the two windows shown only in a `-dev` build (ST-SIDE-12 and ST-SIDE-13), with
     their settings and `--gui compiler compile`; the two launchers of 0.0.2 back, without `--legacy-ids`, which is gone; the readme and the help. An
     Opus sidekick's, reviewed whole by the lead
-    - [ ] **S1hidewin** the free round over it and `version` (Tier 2), queued among the first in four parts
-      (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin_a.md` to `_d.md`; don't move that worktree)
+    - [~] **S1hidewin** the free round over it and `version` (Tier 2), in four parts (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin_a.md` to `_d.md`;
+      don't move that worktree). Part a, the sidebar and the settings, is ruled but for what its last run may still add: three accepted, none on a real
+      input (`.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md`), and fixed with `pitchkeys2`. The other three run or are queued
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
     - [/] **S1cpkheld** the free round over it (Tier 2): ruled on 2026-12-28 but for what its last run may still add (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`;
-      don't move that worktree). Three accepted, none changing what a member gets, so the loop ends
-    - [x] **cpkheld2** 2026-12-28: its fixes: a test of a CPK replaced by one of the same size, and two comments. The gates run on them once that last run has ended
+      don't move that worktree). Four accepted, none changing what a member gets, so the loop ends
+    - [x] **cpkheld2** 2026-12-28: its fixes: a test of a CPK replaced by one of the same size, a CPK listed before it in that test (with `pitchkeys2`),
+      and the comments. The gates run on them once that last run has ended
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [ ] **foot21** [after S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
@@ -12575,8 +12587,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/unofficialfix_checks.log`)
   - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
-    - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
-      (`4cc-studio-temp/review_scripts/.tmp/S1pitchkeys.md`; don't move that worktree)
+    - [/] **S1pitchkeys** the free round over it and the notice's short form (Tier 2): three concerns accepted, none on a real input, so its loop ends
+      (`.tmp/lead/lowswe_rulings/S1pitchkeys_duck_rulings.md`). One of its runs is still open and may add to them (`4cc-studio-temp/review_scripts`;
+      don't move that worktree)
+    - [x] **pitchkeys2** 2026-12-28, what it asks for: a test that a number being typed takes the keys itself, one undo step for a run in the draft, a
+      clause of the plan. 2,911 tests and clippy pass over the crates changed, seven wrong versions are red (`.tmp/lead/pitchkeys2_checks.log`,
+      `pitchkeys3_checks.log`, `perturb_pitchkeys4.py`)
     - [x] **look** 2026-12-27, in the built window (`.tmp/lead/look003/`): three presses right and two up moved a player of /3/ on PES 2021 from
       30, 24 to 33, 26, and one Ctrl+Z took him back; Down held stops at Y 4, and his position follows; the player list stays where it was. Presses
       more than a second apart are each a step of undo, as with the arrow buttons. The shorter notice shows in both themes, and its card has
@@ -13576,6 +13592,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged14** 2026-12-28, by the lead: aatf, export_grid, ruleset_editor and team_widgets, whose runs ended on 2026-12-27. Of six
+    survivors, three are loops that never end, and three, in the pitch's arrow keys, change nothing (two exclusions). All four are recorded
   - [x] **untriaged1** 2026-12-22, by the lead, the crates with fewest survivors: aatf, aesthetics_export, cpk,
     export_grid, extra_mutants, fmdl, fox2, pes_savefile, studio_core, teams_list, vtree. Nine tests added or
     widened, code no caller reaches removed from two crates (cpk, extra_mutants), and four exclusions. The

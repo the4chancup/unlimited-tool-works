@@ -967,19 +967,21 @@ mod tests {
     }
 
     // The arrow keys leave him alone with his popover closed, and while
-    // something else has the keyboard: the Position list, a number being
-    // typed, a dialog, a floating window such as Help.
+    // something else has the keyboard: the Position list, a dialog, a
+    // floating window such as Help. A number being typed takes them itself:
+    // Up in the X box raises X, where it would raise Y without the box.
     #[test]
     fn the_arrow_keys_wait_while_something_else_has_the_keyboard() {
         let rows = fixture_rows(PesVersion::Pes21);
         let roster = roster_rows(&rows);
-        for (held, moves) in [
-            ("nothing", true),
-            ("his popover closed", false),
-            ("the Position list", false),
-            ("a number being typed", false),
-            ("a dialog", false),
-            ("a floating window", false),
+        for (held, key, moved) in [
+            ("nothing", egui::Key::ArrowRight, (1, 0)),
+            ("his popover closed", egui::Key::ArrowRight, (0, 0)),
+            ("the Position list", egui::Key::ArrowRight, (0, 0)),
+            ("a number being typed", egui::Key::ArrowRight, (0, 0)),
+            ("a number being typed", egui::Key::ArrowUp, (1, 0)),
+            ("a dialog", egui::Key::ArrowRight, (0, 0)),
+            ("a floating window", egui::Key::ArrowRight, (0, 0)),
         ] {
             let mut window = Headless::sized(600.0, 450.0);
             let mut tactics = fixture_tactics(PesVersion::Pes21);
@@ -1005,7 +1007,7 @@ mod tests {
             let before = tactics.clone();
             // Drawn once without the key: what is in front is known from
             // the frame before.
-            for events in [vec![], vec![press(egui::Key::ArrowRight)]] {
+            for events in [vec![], vec![press(key)]] {
                 window.frame(events, |ui| {
                     crate::pitch::pitch(
                         ui,
@@ -1034,7 +1036,10 @@ mod tests {
                 held != "his popover closed",
                 "premise: {held}"
             );
-            assert_eq!(tactics != before, moves, "{held}");
+            let mut expected = before;
+            let slot = &mut expected.presets[0].formations[0].players[4];
+            (slot.x, slot.y) = (slot.x + moved.0, slot.y + moved.1);
+            assert_eq!(tactics, expected, "{held}, {key:?}");
         }
     }
 

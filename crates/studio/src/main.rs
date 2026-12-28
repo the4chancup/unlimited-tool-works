@@ -52,8 +52,8 @@ use crate::played_version::first_run_version;
 
 /// The suite's whole registry as data, in sidebar order. The shell lists after the
 /// registered tools every entry whose id no
-/// registered tool has, grayed as the roadmap. A registered tool's entry repeats what its
-/// `icon()` returns.
+/// registered tool has or only a CLI-only one, grayed as the roadmap. A registered tool's
+/// entry repeats what its `icon()` returns.
 const PLANNED: [PlannedTool; 14] = [
     PlannedTool {
         id: "compiler",
