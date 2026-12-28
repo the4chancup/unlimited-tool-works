@@ -13338,6 +13338,9 @@ points there.
   local run and left one review's findings file empty, rebuilt since. Windows recorded no crash, no planned restart and no hardware error, and
   the network was down for four minutes after it, so a power cut is likely but not proven (`.tmp/lead/restart_why.txt`). If it was none, the power supply is
   the first thing to check. It waits for the maintainer's answer (questions page, `pc-stop-december-25`)
+- [x] **VERIFYPERT** 2026-12-28, with this line's commit, by the lead, an idea of the cycle's lead: `just verify-slice` takes `--perturb <list>`, a slice's
+  wrong versions, and runs them last. The lead had written a script by hand for most slices because the recipe left that step out. Five wrong versions
+  are red, and the tests pass on Windows and Linux. A tool that gave no wrong result, so no review round
 - [x] **TRANSCRIPTMEM** 2026-12-28, by the lead: the PC was down to 174 MB of free memory at 05:03, with three builds and a game running. The lead's watcher and
   overseer each loaded the session's whole transcript, which was 1.6 GB by then. The watcher did so every two minutes. Both now read only what they need,
   with tests, and the watcher holds 16 MB. The fix is in the tools shared between projects, and their lead was told
