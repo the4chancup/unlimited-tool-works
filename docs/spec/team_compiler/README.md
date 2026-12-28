@@ -2016,9 +2016,10 @@ TC-XML-30  GIVEN slot 05 holding hat.model, a hat.mtl defining none of its mater
            no link of his folder names
            WHEN the export is compiled for PES 21
            THEN the face is hat.model with cloth.mtl's materials, whose texture is in the team's
-                Common output; GIVEN instead a hat.mtl defining them all and a cloth.mtl that is no
-                material set THEN mtl_broken names Common/cloth.mtl, model_mtl_not_found names
-                hat.model, and his folder is dropped
+                Common output; GIVEN instead cloth.mtl and its texture in Common/sub/, and the
+                face.xml naming it there, THEN the same; GIVEN instead a hat.mtl defining them
+                all and a cloth.mtl that is no material set THEN mtl_broken names
+                Common/cloth.mtl, model_mtl_not_found names hat.model, and his folder is dropped
 TC-XML-31  GIVEN slot 05 holding pants_kitF.model, pants_kit2.model, a .mtl of each one's name, and a
            face.xml naming ./pants_kitN.model with ./pants_kitN.mtl
            WHEN the export is compiled for PES 21

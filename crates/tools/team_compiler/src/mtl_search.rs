@@ -101,10 +101,9 @@ pub(crate) fn undefined_look(
 /// The `.mtl` that `model` is converted with on PES 18 to 21: the one `named` gives it, else the
 /// one the search finds (`mtl_for`, whose parameters these are).
 ///
-/// `None` when the file `named` gives is not among `files` or `common`: a broken `Common/` one
-/// that the deep pass dropped, or one below a `Common/` subfolder that no link reaches. The
-/// search is no way out of that: it would convert the model with other materials than the
-/// member's, and say nothing.
+/// `None` when the file `named` gives is not among `files` or `common`, the deep pass having
+/// dropped a broken `Common/` one. The search is no way out of that: it would convert the model
+/// with other materials than the member's, and say nothing.
 pub(crate) fn fox_mtl_for<'a>(
     model: &ScopePath,
     folder: &ScopePath,

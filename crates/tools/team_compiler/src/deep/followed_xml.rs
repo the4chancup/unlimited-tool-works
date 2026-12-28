@@ -3,7 +3,8 @@
 //! which `.mtl` each model takes, so the compiler follows it for the `.model` files of its
 //! folder, and for the models of `Common/` that it names. It is read once, before the rest of the
 //! deep pass, which runs on the export without the models that it leaves out, and with a
-//! `.common` link for each entry that brings in a model of `Common/`, or a kit set of them.
+//! `.common` link for each entry that brings in a model of `Common/`, or a kit set of them, or
+//! takes a `.mtl` from a subfolder of `Common/`.
 
 use std::collections::BTreeSet;
 
@@ -20,7 +21,8 @@ use crate::face_xml::UndefinedLook;
 use crate::messages::Code;
 use crate::mtl_search::{XmlMaterial, XmlMaterials};
 use crate::plan::roles::{
-    FolderModels, below_common, file_stem, is_user_face_xml, role_files, selected_common_model,
+    FolderModels, below_common, file_stem, is_common_file, is_direct_root_folder_file,
+    is_user_face_xml, role_files, selected_common_model,
 };
 use crate::reader::ContentSource;
 use crate::templates;
@@ -43,8 +45,9 @@ pub(crate) struct FollowedXmls {
     /// `links`: the files that get no note on their name.
     pub(crate) followed: BTreeSet<ScopePath>,
     /// The `.common` links that stand for the entries naming a model of `Common/`, or a kit set of
-    /// them, each with the path of its xml's folder (`common_link`). No file of the export is
-    /// behind one: `add_links` puts them among the folder's files.
+    /// them (`common_link`), or a `.mtl` below one of its subfolders (`link_mtl`), each with the
+    /// path of its xml's folder. No file of the export is behind one: `add_links` puts them among
+    /// the folder's files.
     pub(crate) links: Vec<(ScopePath, FileDescriptor)>,
 }
 
@@ -214,6 +217,9 @@ fn follow_entries(
                 continue;
             }
         };
+        if let Some(material) = material {
+            link_mtl(material, files, found);
+        }
         let said = XmlMaterial {
             mtl: material.map(|material| material.path.clone()),
             undefined,
@@ -221,6 +227,41 @@ fn follow_entries(
         found.materials.insert(model.path.clone(), said);
     }
     follow_common(&entries, files, found);
+}
+
+/// Adds to `found` a link to `mtl`, which an entry of the xml of the folder whose files are `files`
+/// names, when it lies below a subfolder of `Common/`: the games read such a file, and the textures
+/// beside it, only where a link reaches it (`plan::roles::linked_common_files`).
+fn link_mtl(mtl: &FileDescriptor, files: &FaceFiles, found: &mut FollowedXmls) {
+    if !is_common_file(&mtl.path) || is_direct_root_folder_file(&mtl.path) {
+        return;
+    }
+    let link = link_to(below_common(&mtl.path), files);
+    if !files.own.iter().any(|file| file.path == link) {
+        add_link(link, files, found);
+    }
+}
+
+/// The path of a `.common` link in the folder of `files` to `below`, a path below `Common/`.
+fn link_to(below: &str, files: &FaceFiles) -> ScopePath {
+    ScopePath::new(&format!("{}/{below}.common", files.folder.as_str()))
+        .expect("a folder's path and a path below `Common/` make a path")
+}
+
+/// Adds `link` to the links of `found`, once, as one of the folder of `files`. An entry says what
+/// it stands for, and there is no file to rename, so it gets none of the notes on a file's name.
+fn add_link(link: ScopePath, files: &FaceFiles, found: &mut FollowedXmls) {
+    if found.followed.insert(link.clone()) {
+        found.links.push((
+            files.folder.clone(),
+            FileDescriptor {
+                path: link.clone(),
+                source: link,
+                size: 0,
+                kind: FileKind::CommonLink,
+            },
+        ));
+    }
 }
 
 /// How the type of `entry` shows a material that its `.mtl` does not define.
@@ -258,18 +299,7 @@ fn follow_common(entries: &[&ModelElement], files: &FaceFiles, found: &mut Follo
             Some((link, _)) => link.clone(),
             None => {
                 links.push((link.clone(), &model.path));
-                // The entry says where the model goes, and there is no file to rename, so the
-                // link gets none of the notes on a model's name.
-                found.followed.insert(link.clone());
-                found.links.push((
-                    files.folder.clone(),
-                    FileDescriptor {
-                        path: link.clone(),
-                        source: link.clone(),
-                        size: 0,
-                        kind: FileKind::CommonLink,
-                    },
-                ));
+                add_link(link.clone(), files, found);
                 link
             }
         };
@@ -281,8 +311,9 @@ fn follow_common(entries: &[&ModelElement], files: &FaceFiles, found: &mut Follo
             undefined: look_of(entry),
         });
         // The first entry that names a `.mtl` for the model gives it.
-        if said.mtl.is_none() {
-            said.mtl = material.map(|material| material.path.clone());
+        if let (None, Some(material)) = (&said.mtl, material) {
+            said.mtl = Some(material.path.clone());
+            link_mtl(material, files, found);
         }
     }
 }
@@ -305,9 +336,7 @@ fn common_link<'a>(
         Some((KitToken::Variant(_) | KitToken::Fallback, _)) | None => below.to_owned(),
     };
     let model = selected_common_model(files.common, &linked, Engine::Fox)?;
-    let link = ScopePath::new(&format!("{}/{linked}.common", files.folder.as_str()))
-        .expect("a folder's path and a path below `Common/` make a path");
-    Some((link, model))
+    Some((link_to(&linked, files), model))
 }
 
 /// The `.mtl` that the `material` of an entry gives the model at `below`, its path below the
@@ -622,6 +651,67 @@ mod tests {
                     "Players/05 - A/pants_kit2.mtl"
                 ),
                 ("Players/05 - A/socks_kit3.model", "Common/cloth_kit3.mtl"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_mtl_below_a_common_subfolder_gets_one_link_in_each_folder_whose_model_takes_it() {
+        let temp = scratch("follow_common_mtl");
+        let mut files = junk(&[
+            "Players/05 - A/hat.model",
+            "Players/05 - A/scarf.model",
+            "Players/05 - A/cape.model",
+            "Players/05 - A/z.mtl",
+            "Players/06 - B/hat.model",
+            "Players/07 - C/hat.model",
+            "Common/jessie/cloth.mtl",
+            "Common/jessie/other.mtl",
+            "Common/cloth.mtl",
+            "Common/legs.model",
+        ]);
+        let below = "team_common_folder/jessie/cloth.mtl";
+        let legs = "team_common_folder/legs.model";
+        files.extend([
+            (
+                "Players/05 - A/face.xml",
+                xml(&[
+                    ("./hat.model", below),
+                    ("./scarf.model", below),
+                    ("./cape.model", "team_common_folder/cloth.mtl"),
+                    // The model has the `.mtl` of its first entry.
+                    (legs, "./z.mtl"),
+                    (legs, "team_common_folder/jessie/other.mtl"),
+                ]),
+            ),
+            (
+                "Players/06 - B/face.xml",
+                xml(&[
+                    ("./hat.model", below),
+                    (legs, "team_common_folder/jessie/other.mtl"),
+                ]),
+            ),
+            // A link of his own brings it in.
+            ("Players/07 - C/jessie/cloth.mtl.common", Vec::new()),
+            ("Players/07 - C/face.xml", xml(&[("./hat.model", below)])),
+        ]);
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(lines(&found), Vec::<String>::new());
+        let links: Vec<&str> = found
+            .links
+            .iter()
+            .map(|(_, link)| link.path.as_str())
+            .collect();
+        assert_eq!(
+            links,
+            [
+                "Players/05 - A/jessie/cloth.mtl.common",
+                "Players/05 - A/legs.model.common",
+                "Players/06 - B/jessie/cloth.mtl.common",
+                "Players/06 - B/legs.model.common",
+                "Players/06 - B/jessie/other.mtl.common",
             ]
         );
     }
