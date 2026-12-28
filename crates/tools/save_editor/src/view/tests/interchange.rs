@@ -1227,6 +1227,43 @@ fn a_file_of_only_what_the_save_cannot_hold_does_not_say_the_team_holds_it() {
     );
 }
 
+// PES 2017 stores a shirt number up to 255. Once the import has written that
+// in place of 420, a file of PES 2017 itself changes nothing more, and still
+// asks for a number that the team does not hold.
+// SE-GUI-16
+#[test]
+fn a_number_brought_down_is_not_said_to_be_held_once_applied() {
+    let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_capped_held", CO);
+    assert_ne!(
+        team_entry(&view, CO).roster[0].number,
+        255,
+        "premise: the number changes"
+    );
+    picked(
+        &mut window,
+        &mut view,
+        "number.toml",
+        b"pes_version = 17\n\n[players.01]\nshirt_number = 420\n",
+    );
+    apply(&mut window, &mut view);
+    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(team_entry(&view, CO).roster[0].number, 255);
+
+    open_note_groups(&mut window, &mut view);
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.iter().any(|line| line.contains("420 \u{2192} 255")),
+        "{lines:#?}"
+    );
+    assert_eq!(
+        lines.last().map(String::as_str),
+        Some(HOLDS_ALL_IT_CAN),
+        "{lines:#?}"
+    );
+}
+
 // The game reads no target byte of an instruction that has no target. So a
 // file whose other byte is all it differs by changes nothing, over what
 // the save was opened with, over an instruction picked since, and over one

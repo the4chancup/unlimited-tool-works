@@ -10562,9 +10562,9 @@ function interchangePanel() {
   }
   // The changes are said to stay unsaved once there are changes (P75), as the
   // patch panel says it after Apply: under the team the file went onto, until
-  // the next change or Save.
+  // the next change or Save, and only while no section is ticked that was not applied.
   const a = S.ix.applied;
-  if (a && a.team === t.id && a.at === snapshot() && dirty())
+  if (a && a.team === t.id && a.at === snapshot() && dirty() && unchanged)
     c.append(h("div", { class: "row" }, "Applied " + a.label + ". The changes stay unsaved until you click Save."));
   else if (unchanged)
     c.append(h("div", { class: "row" }, ixWarnings(d).length

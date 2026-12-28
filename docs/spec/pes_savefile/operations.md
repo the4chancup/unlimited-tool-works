@@ -251,7 +251,7 @@ pub fn face_hash(face: &IngameFace) -> FaceHash;
 /// `ops/compare.rs`. Every difference between two players of the same version: the schema's
 /// stored fields (the player record's, plus the 15/16 appearance record's) through the model,
 /// the two texts, the known ingame-face bits, and the run's measured-unused bits as one row.
-/// `Err` only when a gated field the schema stores is `None` on either side (an entry not
+/// `Err` when a gated field the schema stores is `None` on either side (an entry not
 /// read from a save of this version).
 pub fn compare_players(
     a: &PlayerEntry, b: &PlayerEntry, schema: &VersionSchema,
@@ -1126,8 +1126,8 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
 
   No real `.4cct` exists on this machine. The fixture is transcribed from the reference's write
   walk over the PES 19 fixture save's team 713 (provenance in the fixtures README), and the
-  test's evidence is that the Rust reader's `TeamTactics` equals the schema codec's for that
-  team.
+  test's evidence is that the Rust reader's tactics equal the schema codec's for that team, in all
+  that a `.4cct` holds.
 
 ### Texport (read + write)
 
