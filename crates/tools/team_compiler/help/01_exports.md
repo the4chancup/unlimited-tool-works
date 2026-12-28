@@ -48,7 +48,8 @@ A model's name says which part of the player it is:
 
 - boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);
 - gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;
-- the face: any other name.
+- the face: any other name, or the boots when the folder holds an `ingame_face.toml` or a `.copy`
+  link.
 
 On PES 2018 to 2021 several models for one part are merged into one, so the materials they have in
 common must be the same in all of them, and so must their bones.
@@ -60,9 +61,9 @@ the player's folder.
 
 **A player with no face model**
 
-He shows no head in the game, because his body model is expected to bring one. For the head the
-game builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an
-empty one gives the game's default face.
+Unless he has another player's face (below), he shows no head in the game, because his body model is
+expected to bring one. For the head the game builds itself, add an `ingame_face.toml` to his folder.
+It sets his face, hair and iris, and an empty one gives the game's default face.
 
 **A player with another player's face**
 

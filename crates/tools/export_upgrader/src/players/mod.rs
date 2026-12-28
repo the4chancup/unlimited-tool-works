@@ -179,8 +179,7 @@ struct PlayerFolder {
     /// has no old `ingame_face` marker, which asked for the in-game face
     /// whatever else the folder held.
     own_face: bool,
-    /// The `ingame_face.toml` marker file to write, unless he gets a `.copy`
-    /// link.
+    /// His kept face folder holds the old `ingame_face` marker.
     marker: bool,
     /// The `fpc_on` marker to write: a worn boots or gloves folder holding
     /// no model hides the player's boots or hands (step 3).
@@ -481,7 +480,8 @@ pub(crate) fn player_folders(
         let link = roster
             .and_then(|roster| roster.get(*nn))
             .and_then(|rostered| copy_link(*nn, rostered, player.own_face, &mut plan));
-        let ingame_face = player.marker && link.is_none();
+        // A player whom only his boots or gloves folder made has no face to show either.
+        let ingame_face = (player.marker || !player.has_face) && link.is_none();
         if let Some(link) = link {
             plan.markers.push(format!("{folder}/{link}"));
         }
@@ -1245,9 +1245,6 @@ fn item_folders(
         if modelless {
             for &nn in &wearers {
                 let player = players.entry(nn).or_insert_with(PlayerFolder::new);
-                // As for a worn folder's wearer: no kept face folder still
-                // means `ingame_face.toml`.
-                player.marker = player.marker || !player.has_face;
                 player.fpc_on = true;
                 match kind {
                     ItemKind::Boots => player.boots_folder = true,
@@ -1260,9 +1257,6 @@ fn item_folders(
         }
         for &nn in &wearers {
             let player = players.entry(nn).or_insert_with(PlayerFolder::new);
-            // A wearer with no kept face folder still gets the
-            // `ingame_face.toml` marker file.
-            player.marker = player.marker || !player.has_face;
             match kind {
                 ItemKind::Boots => {
                     player.boots_name_part = name_part.clone();

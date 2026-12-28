@@ -134,12 +134,13 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `ingame_face.toml`, since a stray boots/gloves folder is exactly the ingame-face case. Either
    player gets a `.copy` link in its place when his record copies another player's face (step 8).
 
-   An empty face folder is never that case. It is how a player with an FBM removes the
+   An empty face folder never gets that marker. It is how a player with an FBM removes the
    placeholder face, as part of the FPC system (Red packs an empty face package for it, so the
    player's own face never shows). It migrates to nothing of its own: its player folder is
    written as any face folder's is, holding no face file and no marker (its `settings.toml`
    alone when the player wears nothing custom), and the compiler writes the blank face for a
-   player folder with no face model (`spec/team_compiler/pipeline.md` step 1). The upgrader only
+   player folder with no face model (`spec/team_compiler/pipeline.md` step 1). Where his record copies
+   another player's face, his folder gets the `.copy` link all the same, and no blank face then. The upgrader only
    has to see it, which a listing of files alone does not; the real PMMM, GIG VGL26 exports
    hold 18 and 10 such folders.
 
@@ -949,10 +950,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    We take any other ID as it is, even a leftover one for which the game has no face. The game shows that player
    with his own face, but nothing in the save tells a leftover from a real copy.
 
-   - A player with a face of his own keeps it and gets no link. The game showed the copy over that
-     face, so the cup never saw it, and `base_copy_beside_face` (W: his face folder, the copied ID)
-     tells the member rather than choosing for them in silence. A face of his own is a model of any name
-     in his face folder, since the old compile packed the whole folder as his face, or a
+   - A player with a face of his own keeps it and gets no link. A real copy was shown over that face, so
+     the cup never saw it, while a leftover one was not. `base_copy_beside_face` (W: his face folder, the
+     copied ID) tells the member rather than choosing for them in silence. A face of his own is a model of
+     any name in his face folder, since the old compile packed the whole folder as his face, or a
      `face.xml`, which can name models of `Common/`.
    - A face folder holding the old `ingame_face` marker is no face of his own, whatever else it
      holds: the marker asked for the in-game face, over which the game drew the copy. He gets the
