@@ -267,7 +267,7 @@ whether the legend is folded or not:
   - an FTEX takes its levels' unpacked size, which its level records hold: its levels are
     zlib-packed on disk, and the game unpacks them into the block-compressed texture;
   - a DDS or an FTEX with a `_mips_alpha` list or `_mip` files counts as any other, although the
-    compile compresses it again with all its levels, which can take more;
+    texture that the compile writes can take more, in another format or with more levels;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
     DDS the compile makes of it, with its mips: always DXT5 for a normal map, a portrait or a

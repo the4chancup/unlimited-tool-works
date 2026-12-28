@@ -792,8 +792,8 @@ TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, wit
            THEN the written jessie/body texture's level 2 is green, arms_mip2.png is not packed, and no level file
                 is written as a texture of its own; GIVEN body_mip0.png beside the target, THEN texture_mip_invalid
                 is reported on it; GIVEN a link to body_mips_alpha255-0.png with a green body_mip1.png beside it,
-                THEN jessie/body's level 1 is green; GIVEN the player's own body.png of the same bytes as
-                Common/jessie/'s THEN his own level 2 is not green
+                THEN jessie/body's level 1 is green, and a model that names ./jessie/body finds it; GIVEN the
+                player's own body.png of the same bytes as Common/jessie/'s THEN his own level 2 is not green
 ```
 
 **8.48 scope.** The star rating of a player whose kit does not show

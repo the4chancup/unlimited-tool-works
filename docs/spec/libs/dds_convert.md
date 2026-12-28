@@ -256,7 +256,9 @@ view, its logo, its kit's sock band and number glyphs ("Layout conversion" in th
 
 `Converter::convert_levels` gives a texture hand-made mip levels: other images in place of its
 smaller levels, or its levels faded by a list of alpha values, which makes the smaller levels
-first when the file holds none and the list has several values. An image given for a level is
+first when the file holds none and the list has several values. Once an image gives one level, every
+level that no image gives is made from the top one, and the smaller levels that the file held are
+dropped. The file's own blocks are never passed through. An image given for a level is
 resized by the same filter with each channel on its own, not on premultiplied colour, because a
 normal map's alpha can hold a direction, which must not weigh on the other channels. A BC5 texture
 stays a normal map whatever role the target gives, and no normal map is faded.
@@ -465,7 +467,8 @@ of times with minor edits to one or two files. Carrying the cache across runs is
 - The cache key includes the source content hash and every output-affecting conversion choice:
   target codec/container, texture role and channel swizzle, and mip/color-space settings, all
   decided by the target: the key is the source hash, the source format and the target. The
-  source hash is computed at materialization and reused. DXT5 color data and DXT5nm normal data
+  source hash is computed at materialization and reused; `convert_levels` makes one of its own, over
+  the level files and the alpha list too. DXT5 color data and DXT5nm normal data
   must not alias merely because they share a codec.
 - Cache misses fall through to the normal decode → mipmap → encode path, or, for a source
   whose blocks the target keeps, to the passthrough, which rewraps them without a decode.

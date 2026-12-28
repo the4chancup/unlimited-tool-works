@@ -220,32 +220,33 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension: the texture `below` names under a name with an alpha list (`alpha_claim`),
-/// else the one nearest by its letters. A texture of a kit set gives its set's name
-/// (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since no link names it
-/// (`common_link_files`).
+/// its extension: the one that differs from it by an alpha list alone (`alpha_claim`), given,
+/// changed or taken away, else the one nearest by its letters. A texture of a kit set gives its
+/// set's name (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since no
+/// link names it (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
-    let missing = fold(below);
-    let listed = common.iter().find(|file| {
-        file.kind == FileKind::Texture && fold(&alpha_claim(&below_common(file))) == missing
-    });
-    if let Some(file) = listed.filter(|_| !names_kit_fallback(below)) {
-        return Some(format!("Common/{}", below_common(file)));
-    }
     let (_, extension) = below.rsplit_once('.')?;
-    let names = common.iter().flat_map(|file| {
-        let path = below_common(file);
-        match kit_path_token(&path).filter(|_| file.kind == FileKind::Texture) {
-            Some((KitToken::Fallback, set)) => vec![set],
-            Some((_, set)) => vec![set, path],
-            None => vec![path],
-        }
-    });
-    let candidates = names.filter(|path| {
-        path.rsplit_once('.')
-            .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
-    });
-    closest(below, candidates).map(|found| format!("Common/{found}"))
+    let names: Vec<String> = common
+        .iter()
+        .flat_map(|file| {
+            let path = below_common(file);
+            match kit_path_token(&path).filter(|_| file.kind == FileKind::Texture) {
+                Some((KitToken::Fallback, set)) => vec![set],
+                Some((_, set)) => vec![set, path],
+                None => vec![path],
+            }
+        })
+        .filter(|path| {
+            path.rsplit_once('.')
+                .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
+        })
+        .collect();
+    let without_list = fold(&alpha_claim(below));
+    let renamed = names
+        .iter()
+        .find(|name| fold(&alpha_claim(name)) == without_list);
+    let found = renamed.cloned().or_else(|| closest(below, &names))?;
+    Some(format!("Common/{found}"))
 }
 
 /// Whether `file` is one of `resolved`'s `.common` links whose target is absent

@@ -84,14 +84,15 @@ Principles:
 - **A failed name lookup names the nearest existing name**, in a `closest` context field:
   - `link_target_missing`: a shared folder of the link's kind;
   - `players_txt_target_missing`: a player folder;
-  - `common_link_missing`: the missing texture when `Common/` holds it with a `_mips_alpha` list in
-    its name, else a `Common/` file of the same extension, a kit set's texture by its own
+  - `common_link_missing`: the missing texture itself, when only the `_mips_alpha` list in its name
+    differs, else a `Common/` file of the same extension. A kit set's texture goes by its own
     name (`pants_kit1.dds`) or the set's (`pants_kitN.dds`);
   - `kit_folder_invalid`: `p1` to `p9`, `g1` or `all`;
   - `file_type_disallowed`: the marker that the file misspells, which is `fpc_on`, `fpc_off` or
     `ingame_face.toml` directly in a player folder, and `pre-fox` or `fox` directly in a kit folder.
 
-  One character in three may differ, counted on the longer name; past that there is no field. The
+  One character in three may differ, counted on the longer name; past that there is no field. A
+  texture whose `_mips_alpha` list alone differs is proposed whatever that list's length. The
   finding and its drop stay: a wrong guess compiled silently would be worse than the miss. The window
   and the log print the field as it is (`closest=Crocs`), so the texts of the first four end by saying
   what it is. `file_type_disallowed`'s does not: a misspelled marker is one case of the many it covers.

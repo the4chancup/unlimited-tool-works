@@ -134,6 +134,31 @@ fn a_missing_common_texture_with_an_alpha_list_is_proposed_before_a_nearer_name(
             "jessie/body.png",
             Some("Jessie/Body_Mips_Alpha255-0.PNG"),
         ),
+        // The list was changed, and a texture of nearly the same name has the old one.
+        (
+            &[
+                "jessie/arm_l_mips_alpha255-0.png",
+                "jessie/arm_r_mips_alpha255-127-0.png",
+            ],
+            "jessie/arm_r_mips_alpha255-0.png",
+            Some("jessie/arm_r_mips_alpha255-127-0.png"),
+        ),
+        // The list was taken away.
+        (
+            &["jessie/arm_l_mips_alpha255-0.png", "jessie/arm_r.png"],
+            "jessie/arm_r_mips_alpha255-0.png",
+            Some("jessie/arm_r.png"),
+        ),
+        // Every file of a kit set was given the list.
+        (
+            &[
+                "kit1/armor_mip1.png",
+                "kit1/armor_mips_alpha255-0.png",
+                "kit2/armor_mips_alpha255-0.png",
+            ],
+            "kitN/armor.png",
+            Some("kitN/armor_mips_alpha255-0.png"),
+        ),
         // No link names a `kitF` texture, with a list or without.
         (&["pants_kitF_mips_alpha255-0.png"], "pants_kitF.png", None),
     ] {
