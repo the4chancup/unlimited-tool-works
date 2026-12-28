@@ -268,14 +268,19 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
 /// - `Browse…`, which picks another save;
 /// - `Upgrade without the save`, the switch. Ticked, it greys the field and
 ///   Browse, and the field, its text kept, is not red;
-/// - the weak `into` and the exports folder's path, cut before the toggle when
-///   it is too long, and then whole in its tooltip;
+/// - the weak `into` and the exports folder's path, the one a run in flight
+///   writes into, cut before the toggle when it is too long, and then whole in
+///   its tooltip;
 /// - the toggle of the two looks ([`LOOKS`]).
 ///
 /// A run greys the field, Browse and the switch. Returns whether Browse was
 /// clicked.
 fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool) -> bool {
-    let path = exports_folder(ctx);
+    let path = if running {
+        tool.run_output.clone()
+    } else {
+        exports_folder(ctx)
+    };
     let path_text = path.display().to_string();
     let missing: Vec<&str> = if tool.loose {
         Vec::new()

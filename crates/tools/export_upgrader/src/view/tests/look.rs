@@ -214,14 +214,23 @@ fn a_pick_in_a_block_s_head_reads_the_export_as_that_type() {
 #[test]
 fn a_block_s_button_acts_for_its_export() {
     let mut w = open_unpicked("look_move");
-    let export = w.root.join("old_exports/co Full Spring");
-    fs::create_dir_all(export.join("Players/05 - A")).unwrap();
-    fs::write(export.join("Players/05 - A/settings.toml"), b"").unwrap();
-    let before = tree(&export);
+    w.tool.look = Some(super::Look::Files);
+    let old_exports = w.root.join("old_exports");
+    let [above, clicked] = ["co Full Autumn", "co Full Spring"].map(|name| {
+        let player = old_exports.join(name).join("Players/05 - A");
+        fs::create_dir_all(&player).unwrap();
+        fs::write(player.join("settings.toml"), format!("# {name}")).unwrap();
+        tree(&old_exports.join(name))
+    });
     let nodes = read(&mut w);
     assert!(all(&nodes, "Old export").len() <= 1, "no message as a box");
-    click(&mut w, button(&nodes, "Move to exports"));
-    assert_eq!(tree(&w.root.join("exports/co Full Spring")), before);
+    let mut buttons = all(&nodes, "Move to exports");
+    assert_eq!(buttons.len(), 2, "premise: each block has the button");
+    buttons.sort_by(|a, b| centre(a).y.total_cmp(&centre(b).y));
+    click(&mut w, buttons[1]);
+    assert_eq!(tree(&w.root.join("exports/co Full Spring")), clicked);
+    assert!(!w.root.join("exports/co Full Autumn").exists());
+    assert_eq!(tree(&old_exports.join("co Full Autumn")), above);
 }
 
 // A referee export needs no save, so it is read while the teams' exports are not.

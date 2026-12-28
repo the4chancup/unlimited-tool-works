@@ -138,6 +138,40 @@ fn with_output(text: &str, kind: NoticeKind, root: &Path) -> Notice {
     }
 }
 
+// TC-GUI-51
+#[test]
+fn open_output_opens_the_folder_the_compile_wrote_into() {
+    let temp = crate::testing::scratch("view_end_notice_output_changed");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), "");
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    let mut tool = Tool::new();
+    tool.run_log = RunLog::in_flight_running(&ctx, move |ctx, _| {
+        released.recv().expect("the test releases the compile");
+        emit(ctx, started(1, "egg Midcup Tracer"));
+        emit(ctx, run_complete(3, 0));
+        Ok(0)
+    });
+
+    let mut table = ctx.tool_settings(TOOL_ID);
+    table.insert("output_folder_path".to_owned(), "elsewhere".into());
+    ctx.set_tool_settings(TOOL_ID, table);
+    assert_eq!(
+        crate::cli::output_folder(&ctx).ok(),
+        Some(temp.path().join("elsewhere")),
+        "premise: the setting has changed"
+    );
+    release.send(()).unwrap();
+    to_the_end(&mut tool, &ctx);
+    assert_eq!(
+        notices(&requests),
+        [with_output(
+            "Compiled 1 export",
+            NoticeKind::Success,
+            temp.path()
+        )]
+    );
+}
+
 // The first start asks for no folder, so a game installed elsewhere ends here.
 // TC-GUI-51
 #[test]

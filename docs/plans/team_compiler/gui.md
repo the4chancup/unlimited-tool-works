@@ -826,10 +826,10 @@ A single primary action:
   would be confused with the shell's status bar.)
 
   A compile also ends with a notice, for the member who went to another tool or window meanwhile:
-  `Compiled 48 exports`, whose **Open output** opens the output folder. The count leaves out the
-  exports skipped whole. With none left, the notice is `No export compiled: check the log`, and for a
-  compile that stopped before its end, `The compile failed: check the log`, both in the error
-  colour with no action. The two differ because a compile that stopped at the save leaves its
+  `Compiled 48 exports`, whose **Open output** opens the folder that the compile wrote into. The count
+  leaves out the exports skipped whole. With none left, the notice is `No export compiled: check the
+  log`, and for a compile that stopped before its end, `The compile failed: check the log`, both in the
+  error colour with no action. The two differ because a compile that stopped at the save leaves its
   CPKs in the output folder. A compile that went through but could not install (the PES folder not
   found, its `DpFileList.bin` missing, `download/` not writable, or the old CPK in use, by the running
   game most likely) says `Compiled 48 exports, but not into the game: check the log`. It is in the error

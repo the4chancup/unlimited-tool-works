@@ -593,9 +593,9 @@ impl Tool {
         ctx.notify(Notice {
             text,
             kind,
-            action: cli::output_folder(ctx).ok().map(|folder| NoticeAction {
+            action: self.run_log.output_folder().map(|folder| NoticeAction {
                 label: "Open output".to_owned(),
-                effect: ActionEffect::OpenFolder(folder),
+                effect: ActionEffect::OpenFolder(folder.to_owned()),
             }),
         });
     }

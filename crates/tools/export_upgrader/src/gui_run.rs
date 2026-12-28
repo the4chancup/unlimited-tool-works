@@ -609,6 +609,7 @@ impl Tool {
         self.outcome_rows = None;
         self.run_line = None;
         self.run_started = Instant::now();
+        self.run_output = exports_folder(ctx);
         let cancel = Arc::clone(&self.cancel);
         self.run = Some(CommandRun::start(ctx, move |ctx| command(ctx, &cancel)));
     }
@@ -801,7 +802,7 @@ impl Tool {
             kind: NoticeKind::Success,
             action: Some(NoticeAction {
                 label: "Open exports folder".to_owned(),
-                effect: ActionEffect::OpenFolder(exports_folder(ctx)),
+                effect: ActionEffect::OpenFolder(self.run_output.clone()),
             }),
         });
     }
