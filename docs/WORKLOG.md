@@ -57,7 +57,7 @@ below, and only there: a copy kept here fell behind.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
-- The survivors of `studio_core`'s last whole-crate mutation run (`core1228`), answered but not yet recorded so, and the mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
+- The mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
 - What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -3794,12 +3794,12 @@ and no phase closes with one outstanding.
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
   (the help window's 17, the sidebar's 15, the status bar's 11). Some repeat survivors that
   `mutccb771` already gave to a review round's fix slice
-  - [/] **core1228** the eight survivors of the crate's next whole run, at `7892c8ea`, which ended on 2026-12-28 at 14:11. One is a gap: the test of a touchpad's sideways drift over a control moved
+  - [x] **core1228** 2026-12-28: the eight survivors of the crate's next whole run, at `7892c8ea`, which ended on 2026-12-28 at 14:11. One is a gap: the test of a touchpad's sideways drift over a control moved
     the pane towards the edge where it stands already, so it could not fail. It drifts the other way now (`51f5f8775`, on `sk/untriaged15`, which merges after `cut003`). The status bar's mark has its test
     since `742abd738`. The other six need nothing: two are left out by `.cargo/mutants.toml` since `f3a8bf58f`, three are the Linux arms of `pes_process.rs` and `redact.rs`, drawn by this PC's shards, and one only
-    loops for ever, which counts as caught. The one listed as untested, `probe` of `pes_process.rs`, does not compile on Windows, and the cycle files such a mutant as untested, so
-    `tend mutants_diff --checked studio_core` refuses the run. The cycle's lead confirmed the fault on 2026-12-28, and version 0.9.12 of the cycle brings the fix. What is left is that command, once
-    they have said how the run kept here is recorded. Until then `mutants.rolling/studio_core/` stays as it is
+    loops for ever, which counts as caught. A ninth, `probe` of `pes_process.rs`, was listed as untested because it does not compile on Windows: a fault of the cycle, which its lead confirmed
+    and version 0.9.12 mends. So that the run could be recorded as answered, its `result.json` was edited to what the mended driver makes of the same files, as that lead worked out
+    (`.tmp/lead/refile_core1228.py`; the original stands beside it, `studio_core_result_7892c8ea.original.json`)
   - [x] **sort** 2026-12-18: each survivor's bucket with its evidence, by two searches on a free
     model, then ruled by the lead, who read each exclusion's reason in the code
     (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
@@ -4422,13 +4422,19 @@ and no phase closes with one outstanding.
           Prepared on 2026-12-28 with `cupdif`, `cupgloves` and `cuplevel`: 21 players on one test team, compiled from one export for PES 2019 and for PES 2017, with no Error in either.
           The reference pictures are taken in PES 2017 (`.tmp/lead/ingame_cup19/run17/findings.md`), and `run19/findings.md` beside them compares (the lead read the pictures of players 4 to 8, 11, 12, 15 and
           19). Both hair players have their hair, near and as far as Edit mode's camera goes, and `cuplevel`'s two players look as on PES 2017. In the match no close picture of either hair player was taken.
-          The paired models, the bodies and the renamed files show each part once. What is wrong is `hairwhite`, and `cupgloves` has its answer for this game. The kits are white there, so
+          The paired models, the bodies and the renamed files show each part once, but player 13's hair lies at his feet (`headhung`). `hairwhite` is wrong too, and `cupgloves` has its answer for this game. The kits are white there, so
           a kit's picture on a model of the player's own was not compared. The live save and the CPK slot are back, their hashes read again by the lead
         - [ ] **hairwhite** [before 1.0.0] the converted hair of `/g/`'s slot 15 is white at the sides and the back in PES 2019, where PES 2017 shows it light brown
           (`.tmp/lead/ingame_cup19/run19/both_11.png`). Its `hair.mtl` uses the `Hair` shader. The cause is not looked for yet
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
           folder, which come out grey (`skingrey`)
+        - [ ] **headhung** [before 1.0.0] a model that `face.xml` types `head` lies on the ground between the player's feet in PES 2019, where PES 2017 shows it on his head: the hair of `/out/`'s test player 13
+          (`.tmp/lead/ingame_cup19/run19/both_13.png`), which that look's report had missed. Such a model has no bone, and its heights are counted from the head (-0.15 to 0.17 m for that hair), so the game
+          must be hanging it there because of the type. The conversion gives it the `static` bone, as any model without bones, and it stays where the model is placed. In the two cups' 359 files, 15
+          entries have the type, 11 of them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. 13 of the 15 models are placed so; `/mu/`'s two stand at the height of a
+          head already, and how PES 2017 draws them is not known. No other type has such models (`.tmp/lead/type_census.py`, `type_bounds.txt`, `type_table.py`). So a type does decide something, though
+          `cuplevel` took that out of the plan. To build: on PES 18 to 21, a model without bones that an entry types `head` is bound to the head bone, moved to where it rests
         - [ ] **skingrey** [before 1.0.0] a model of the player's own whose material is the game's skin (shader `Skin_New`) comes out grey in PES 2019, where PES 2017 shows it as skin: the hands of
           `run19/both_19.png`, and it seems the limbs of `both_14.png`. The conversion has no such family and says so, with the Warning `material_family_approximated`. In the trial's upgraded exports of
           the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. To find out how
@@ -12676,7 +12682,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start had a run of their own the same day, on `83199631e`: their one changed program
       line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). `hidecheck` passed the same day. What is left are the maintainer's yes on the changelog, the version and the tag
     - It holds the two fixes of `winfaults` (the maintainer, 2026-12-28), with their changelog lines. The gates passed again on `35ad7cc4c`, which has them, on Windows and on the VPS
-      (`.tmp/process/pipeline_20261228_1402.log`). A mutation run over the lines they change is under way (`.tmp/process/mutants_20261228_1402.log`)
+      (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
+      So only the maintainer's yes on the changelog is left before the version and the tag
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
@@ -13439,9 +13446,8 @@ points there.
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
 - [/] **FIRSTKIND** a new kind of extra mutant, `first`, which ends a `for` loop after its first item: the kind that found the gaps of `loopgaps`. The cycle's lead reports that the
   maintainer accepted it, for changed lines only, so runs over whole crates leave it out. Version 0.9.11 of the cycle, which knows the kind, is out since
-  2026-12-28, but the move waits for 0.9.12, which `core1228` needs too, so that the driver restarts once. In this order: `bonsai.version` to 0.9.12, once the mutation run of `cut003` has ended,
-  since the restart would start it over; both of the driver's lanes restarted, by the steps of the cycle's document on mutation runs; then the merge of `sk/firstkind`, after `cut003`. After some
-  weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
+  2026-12-28, but the move waits for 0.9.12, which is close, so that the driver restarts once. In this order: `bonsai.version` to 0.9.12; both of the driver's lanes restarted, by the steps of the
+  cycle's document on mutation runs; then the merge of `sk/firstkind`, after `cut003`. After some weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
   - [x] **list** 2026-12-28, by the lead, on `sk/firstkind` (`3caa850f1`): `crates/dev/extra_mutants` lists the kind, with its tests and its text in `CONTRIBUTING.md` "Mutation runs". Five wrong
     versions are red (`.tmp/lead/perturb_firstkind.log`), and over every crate it lists 2,151 loops, each row in the shape that the cycle reads. The 559 loops of `fmdl`, `pes_savefile`, `aatf` and
     `aesthetics_export`, planted all at once, compile. No round is owed: tier 3, a later change
