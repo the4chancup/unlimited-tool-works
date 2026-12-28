@@ -1,6 +1,6 @@
 use super::*;
 
-// SE-GUI-16
+// SE-GUI-68
 #[test]
 fn a_file_of_another_version_lists_its_notes_in_words() {
     let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_notes", CO);

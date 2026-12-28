@@ -909,10 +909,12 @@ SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
                 holding Wing-Back, which PES 17 lacks, is picked; then the PES 19 squad file
                 `pes19_squad.4ccs`; and, on a PES 21 save's team 701, whose players fill slots
                 01 to 23, a file naming players 24 and 25
-           THEN the first's notes hold the line `Preset 1 attacking instructions: Wing-Back`;
-                the second's group `Goal celebration 1 motion · 23 players`, opened, lists
-                each player's slot, name and value change (`01`, his name, `127 → 122`); the
-                third's notes are one group, `Empty roster slot · 2 players`; each group stands
+           THEN the first's notes stand under `Import notes (PES 2021 file onto a PES 2017 save)`,
+                each group of players counting as many as the command line's import warns of,
+                and hold the line `Preset 1 attacking instructions: Wing-Back`; the second's
+                group `Goal celebration 1 motion · 23 players`, opened, lists each player's
+                slot, name and value change (`01`, his name, `127 → 122`); the third's notes
+                are one group, `Empty roster slot · 2 players`; each group stands
                 under its code's heading, the headings but Skipped's naming the save's version,
                 coming in the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
                 `Changed to fit …`, whatever order the file gives them, each heading's hover
