@@ -499,7 +499,7 @@ theirs due 2027-01-17.
 still run on the command line and through `quick_compile.bat` and `quick_upgrade.bat`, which work as 0.0.2's did. The
 windows show only in a build whose version ends in `-dev`, a build made for trying them included. We do not cut 0.0.3
 from a branch without them, because every later fix would then be made twice. That condition is taken out before 0.1.0
-is cut, and the launchers, the readme and the README go back to what they were with it.
+is cut, and the launchers, the bundle's `README.txt` and the repository's `README.md` go back to what they were with it.
 
 In a build that hides them:
 
@@ -518,8 +518,7 @@ they describe before it, and `CHANGELOG.md` cannot hold them, because the help's
   each kit, marks the ones with errors or warnings while you edit the files, and compiles them with a click.
   `quick_compile.bat` now opens it and compiles there, and no longer writes `compile_log.txt`.
 - **Export upgrader**: now has a window too, where you pick the save, choose Full or Midcup for each export and see what
-  its folders become. `quick_upgrade.bat` is gone: an update leaves the old one in your folder, where it no longer works,
-  so delete it.
+  its folders become. `quick_upgrade.bat` is gone. An update leaves the old one in your folder, and you can delete it.
 
 **Verification:** `just release 0.0.3` produces the bundle and its checksum. By hand, on the bundle: the sidebar opens
 neither window, both launchers run, and a team made for each cup is checked under its ruleset.
