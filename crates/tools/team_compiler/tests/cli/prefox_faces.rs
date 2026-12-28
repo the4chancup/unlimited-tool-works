@@ -513,6 +513,30 @@ fn a_fox_model_whose_every_mesh_is_hidden_leaves_nothing_of_it_in_the_face() {
     );
 }
 
+// TC-CMN-37
+#[test]
+fn a_link_to_a_set_with_a_hidden_model_stays_while_the_set_holds_another() {
+    let sandbox = Sandbox::new("prefox_hidden_common_set");
+    let export = "co Midcup Card";
+    write_slot_05_face(&sandbox, export);
+    let link = "oral_kitN.fmdl.common";
+    sandbox.write(&format!("exports/{export}/Players/05 - A/{link}"), b"");
+    let common = format!("exports/{export}/Common");
+    sandbox.write(&format!("{common}/oral_kit1.fmdl"), &hidden_oral());
+    sandbox.write(&format!("{common}/oral_kit2.model"), &card_model());
+
+    compile_pes17(
+        &sandbox,
+        export,
+        &[
+            "Info model_hidden_dropped [DropFile] at Common/oral_kit1.fmdl (file=oral_kit1.fmdl)",
+            CLEAN[0],
+            "Warning file_not_used [Keep] at Players/05 - A (file=oral_kitN.fmdl.common)",
+            CLEAN[1],
+        ],
+    );
+}
+
 // TC-MOD-69
 #[test]
 fn a_link_to_a_common_fox_model_whose_every_mesh_is_hidden_is_dropped_with_it() {

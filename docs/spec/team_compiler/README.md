@@ -2028,6 +2028,20 @@ TC-XML-31  GIVEN slot 05 holding pants_kitF.model, pants_kit2.model, a .mtl of e
                 ./boots/oral_boots_*.model with ./boots/boots.mtl, beside another boots.mtl
                 directly in the folder THEN his boots are that model with boots/boots.mtl's
                 materials
+TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_kit3.model, and slot 05
+           holding face_high.model, face_high.mtl, parts.mtl and a face.xml naming
+           ./face_high.model with ./face_high.mtl and
+           team_common_folder/oral_parts_kitN_win32.model with ./parts.mtl
+           WHEN the export is compiled for PES 17
+           THEN no xml_model_not_found is reported, the packed face.xml keeps that entry's file
+                name, and the team's Common output holds the two variants and no kit 1's;
+                WHEN it is compiled for PES 21 THEN his fcl_hair.fmdl holds parts_kit2.model's
+                mesh with parts.mtl's material, not parts_kit3.model's, and
+                kit_variant_model_left_out is reported on his folder, naming parts_kitN.model
+                and parts_kit2.model; GIVEN a parts.mtl without that model's material THEN he is
+                left out by model_material_undefined, naming Common/parts_kit2.model; GIVEN no
+                variant that can be read THEN he is left out by link_target_dropped, naming
+                Common/parts_kit2.model
 ```
 
 **Kits**
@@ -2268,6 +2282,19 @@ TC-CMN-36  GIVEN slot 05's face_high.fmdl naming team_kit and Team_Kit_Srm in
                 .mtl and slot 06's .mtl name
                 model/character/uniform/common/714/dummy_kit.dds, slot 05's also dummy_kit_srm
                 and dummy_gk_kit there, and slot 06's the game path as written
+TC-CMN-37  GIVEN Common/pants_kit1.model and Common/pants_kit2.model with Common/pants.mtl, slot 05
+           holding face_high.model, face_high.mtl and the empty link pants_kitN.model.common, and
+           slot 06 the same
+           WHEN the export is compiled for PES 21
+           THEN no common_link_missing and no file_not_used is reported, each one's fcl_hair.fmdl
+                holds pants_kit1.model's mesh and not pants_kit2.model's, and
+                kit_variant_model_left_out is reported on each of the two folders, naming
+                pants_kitN.model and pants_kit1.model; GIVEN also Common/pants_kitF.model THEN
+                they hold its mesh; GIVEN the link in a shared Boots/ folder, or beside
+                ingame_face.toml, THEN the boots hold the set's fallback alone; WHEN it is
+                compiled for PES 17 THEN no common_link_missing is reported, each link is
+                file_not_used and the two players are packed without it, also with a set one of
+                whose variants is an FMDL left out by model_hidden_dropped
 TC-CMN-07  GIVEN slot 05 holding, or linking a face folder holding, pants_kit1.model and
            pants_kit2.model with their .mtl files (or one .mtl they share)
            WHEN the export is compiled for PES 17

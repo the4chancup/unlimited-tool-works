@@ -48,9 +48,9 @@ use crate::plan::item_rows::{check_gloves_id, conflicting_id_keys};
 use crate::plan::mapped_players;
 use crate::plan::patch::patch_names;
 use crate::plan::roles::{
-    FolderModels, ModelPackage, PlayerFile, combined_folders, common_skeleton, file_stem,
-    is_read_common_file, is_user_face_xml, linked_common_files, part_source_models,
-    plans_a_package, player_file, role_position, shared_folders,
+    FolderModels, ModelPackage, PlayerFile, below_common, combined_folders, common_skeleton,
+    file_stem, is_read_common_file, is_user_face_xml, linked_common_files, part_source_models,
+    plans_a_package, player_file, role_position, selected_common_model, shared_folders,
 };
 use crate::processing::{DEFAULT_ICON, listed_colors};
 use crate::reader::{self, ContentSource, ExportSource, Route, Routed, SourceKind, SourceRevision};
@@ -499,11 +499,13 @@ fn check_source(
         findings: mut content_findings,
         materials: xml_materials,
         followed: followed_xmls,
+        links,
     } = match &report.validated {
         Some(validated) => deep::follow_xmls(validated, &content, inputs.common.pes_version),
         None => FollowedXmls::default(),
     };
-    if !content_findings.is_empty() {
+    if !content_findings.is_empty() || !links.is_empty() {
+        FollowedXmls::add_links(links, &mut report.parsed.draft);
         report = report.with_content_findings(content_findings.clone(), &context);
     }
     // The deep pass reads only what the structure pass kept; its findings derive the report
@@ -1375,7 +1377,8 @@ fn no_model_messages(
 /// target types a model by its name, so it reports neither the fallback nor `skl_no_slot`. A
 /// Fox target reports a folder's own `face.xml` (directly in it) as `xml_ignored_fox` unless it is
 /// among `followed_xmls` (`deep::follow_xmls`): it chooses nothing, and the folder's models compile
-/// as without it. A pre-Fox target reports a
+/// as without it. A link that stands for an entry of such an xml is among them too, and has no
+/// finding. A pre-Fox target reports a
 /// shared boots or gloves folder's own as `xml_ignored_shared`: its output is one model or a
 /// `glove.xml`, which no face xml drives. Then `file_not_used` on the export for each
 /// `Common/` file of a kind no task reads, on PES 18-21 also every file below a subfolder, and
@@ -1501,8 +1504,8 @@ fn export_file_not_used(export_id: ExportId, path: &str) -> Message {
 /// are `models`, for the target `models` were computed for, in file order; `plans_package`
 /// says whether planning gives the folder a package task (`plans_a_package`), without which
 /// its textures and texture links are `file_not_used`; `common` is the export's `Common/`
-/// files, where a `.common` link's model and skeleton are; a `face.xml` among `followed_xmls`
-/// has no finding.
+/// files, where a `.common` link's model and skeleton are; a file among `followed_xmls`, a
+/// `face.xml` or a link that stands for an entry of one, has no finding.
 fn file_role_messages(
     path: &ScopePath,
     files: &[FileDescriptor],
@@ -1568,7 +1571,8 @@ fn file_role_messages(
                     }
                     Code::FmdlFclHairFallback
                 } else if common_link_target(&file.path, path)
-                    .and_then(|target| common_skeleton(common, &target))
+                    .and_then(|target| selected_common_model(common, &target, models.engine()))
+                    .and_then(|model| common_skeleton(common, below_common(&model.path)))
                     .is_some()
                 {
                     Code::SklNoSlot
@@ -1866,18 +1870,25 @@ mod tests {
             ("Common/face_high.fmdl", 1),
             ("Common/face_high.skl", 1),
             ("Common/oral.fmdl", 1),
+            ("Players/03 - A/oral_kitN.fmdl.common", 0),
+            ("Common/oral_kit2.fmdl", 1),
+            ("Common/oral_kit2.skl", 1),
         ];
         let export = resolved("co Midcup Names", &files, &[], None);
-        // `legs` is hair content by its name; `face_high` has no slot for Common's skeleton,
-        // and `oral` has none to report.
+        // `legs` is hair content by its name; `face_high` and the model of the set `oral_kitN`
+        // have no slot for Common's skeleton, and `oral` has none to report.
         assert_eq!(
             names(&export, PesVersion::Pes21),
             [
                 "Warning skl_no_slot [Keep] at Players/03 - A (file=face_high.fmdl.common)",
                 "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=legs.fmdl.common)",
+                "Warning skl_no_slot [Keep] at Players/03 - A (file=oral_kitN.fmdl.common)",
             ]
         );
-        assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
+        assert_eq!(
+            names(&export, PesVersion::Pes17),
+            ["Warning file_not_used [Keep] at Players/03 - A (file=oral_kitN.fmdl.common)"]
+        );
     }
 
     #[test]

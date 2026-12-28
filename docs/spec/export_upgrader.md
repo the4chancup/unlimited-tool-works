@@ -2056,6 +2056,11 @@ EU-MDL-45  GIVEN EU-MDL-44's export with u0799p2.dds in place of u0XXXp2.dds
            WHEN the export is upgraded
            THEN unmigrated_content is reported for Boots/k0860/u0799p2.dds, naming
                 Boots/k0860/u0731p2.dds, nothing is written, and the exit code is 1
+EU-MDL-46  GIVEN a pre-Fox face folder holding the empty link kitS_u0XXXp0.model.common, with
+                kitS_u0XXXp1.model and kitS_u0XXXp2.model in Common/
+           WHEN the export is upgraded
+           THEN the player folder holds kitS_kitN.model.common, Common/ holds kitS_kit1.model
+                and kitS_kit2.model, no common_link_missing is reported, and the exit code is 0
 EU-MDL-39  GIVEN a Fox face folder whose face_high.fmdl names dummy_kit in
                 /Assets/pes16/model/character/common/000/sourceimages/, hair in
                 /Assets/pes16/model/character/common/ikachan/sourceimages/, shoe in

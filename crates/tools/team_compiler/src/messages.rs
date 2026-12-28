@@ -211,15 +211,16 @@ pub(crate) enum Code {
     /// the game's own.
     SharedFolderNoModel,
     /// A folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a
-    /// model set its face's `face.xml` lists, has no variant for a kit number the export
-    /// defines and no `kitF` fallback, nor on PES 2018 to 2021 a texture of the reference's own
-    /// name (`pants_kitN`): the lowest variant serves it.
+    /// model set of its own that its face's `face.xml` lists, has no variant for a kit number the
+    /// export defines and no `kitF` fallback, nor on PES 2018 to 2021 a texture of the reference's
+    /// own name (`pants_kitN`): the lowest variant serves it.
     KitVariantMissing,
     /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where the game reads no
     /// `face.xml` naming the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
     /// 2017 in a shared boots or gloves folder and beside `ingame_face.toml` or a `.copy`
     /// link. The set's `kitF` is used, or its lowest variant when it has none; the others
-    /// ignored.
+    /// ignored. On a Fox target a set of `Common/` is reported on each folder whose link or
+    /// `face.xml` names it.
     KitVariantModelLeftOut,
     /// PES 2015 to 2017: a per-kit model variant whose `.mtl` (the one its search finds, as a
     /// `face.xml` entry would name it, directory included) is not the one its set's entry

@@ -13,7 +13,8 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings, tracer_kit};
-use crate::conversion::edited_card;
+use crate::conversion::{card_of, edited_card};
+use crate::fox_user_xml::set_defining;
 use crate::models::{face_diff_fixture, template};
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, common_output, compile_pes17, complete_pes17, entries_under,
@@ -1274,6 +1275,69 @@ fn a_kit_reference_packs_every_variant_of_its_model_and_mtl_sets_under_their_own
             ("face_neck", "./face_high.model", "./face_high.mtl"),
             ("parts", "./pants_kitN.model", "./pants_kitN.mtl"),
         ])
+    );
+}
+
+/// Writes the export `export` of TC-XML-32: `Common/parts_kit2.model` and
+/// `Common/parts_kit3.model`, of 2 and 3 faces and one material, `cloth`, and slot 05 holding
+/// `face_high`, the `parts.mtl` that defines `cloth`, and the `face.xml` that gives the set that
+/// file.
+pub(crate) fn write_common_kit_set(sandbox: &Sandbox, export: &str) {
+    write_folder(
+        sandbox,
+        export,
+        "05 - A",
+        "face_high",
+        &face_xml(&[
+            FACE_HIGH,
+            r#"type="parts" path="team_common_folder/oral_parts_kitN_win32.model" material="./parts.mtl""#,
+        ]),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Players/05 - A/parts.mtl"),
+        &set_defining("cloth", "skin"),
+    );
+    for faces in [2, 3] {
+        sandbox.write(
+            &format!("exports/{export}/Common/parts_kit{faces}.model"),
+            &card_of(faces, "cloth"),
+        );
+    }
+    for kit in 1..=3 {
+        sandbox.write(
+            &format!("exports/{export}/Kits/p{kit}/kit.dds"),
+            &tracer_kit(),
+        );
+    }
+}
+
+// TC-XML-32
+#[test]
+fn an_entry_that_names_a_kit_s_set_in_common_finds_it_and_the_set_is_not_completed() {
+    let sandbox = Sandbox::new("user_xml_common_kit_set");
+    let export = "co Midcup Xml";
+    write_common_kit_set(&sandbox, export);
+    let kits = (1..=3).map(|kit| format!("Info kit_config_generated [Keep] at Kits/p{kit} ()"));
+    let findings: Vec<String> = CLEAN.map(str::to_owned).into_iter().chain(kits).collect();
+    let findings: Vec<&str> = findings.iter().map(String::as_str).collect();
+
+    let entries = compile_pes17(&sandbox, export, &findings);
+
+    assert_eq!(
+        ordered_entries(&slot_05_face(&entries)["face.xml"]),
+        owned_entries(&[
+            ("face_neck", "./face_high.model", "./face_high.mtl"),
+            (
+                "parts",
+                "model/character/uniform/common/714/oral_parts_kitN_*.model",
+                "./parts.mtl"
+            ),
+        ])
+    );
+    let common = common_output(&entries);
+    assert_eq!(
+        common.keys().copied().collect::<Vec<_>>(),
+        ["oral_parts_kit2_win32.model", "oral_parts_kit3_win32.model"]
     );
 }
 

@@ -7,11 +7,11 @@
 
 use std::collections::BTreeMap;
 
-use aesthetics_export::{FileDescriptor, FileKind, classify, common_link_target};
+use aesthetics_export::{FileDescriptor, FileKind, common_link_target};
 use vtree::ScopePath;
 
 use crate::face_xml::{ORAL_PREFIX, WIN32_SUFFIX};
-use crate::plan::roles::{below_common, common_file, file_stem};
+use crate::plan::roles::{below_common, common_fallback, file_stem, linked_common_mtls};
 use crate::texture_lookup::split;
 
 /// The `.mtl` that `model` uses: `model` is a `.model` among `files`, the files of the model
@@ -24,13 +24,16 @@ use crate::texture_lookup::split;
 /// then in the linked model's folder in `Common/` (where the model really is: `Common/jessie/`
 /// for `jessie/legs.model.common`, the link standing for the `Common/` file at its own path,
 /// `common_link_target`), then in its own folder, then in the model folder; its stem is the
-/// linked model's (`legs` for `legs.model.common.txt`). Each folder is
+/// linked model's (`legs` for `legs.model.common.txt`), for a kit set the one of its fallback,
+/// the model such a link loads (`common_fallback`). Each folder is
 /// searched for a name-matched `.mtl` (its stem, case-folded, starts or ends the model's stem:
 /// `body.mtl` for `body_high.model`), then `materials.mtl`, then any `.mtl`, the first in
 /// case-folded name order within a kind. A `.mtl.common` link counts as a `.mtl` of the linked
 /// name in the folder holding it, and stands for the `Common/` file at its path, which is what
 /// is returned when it is the one found: a caller tells a Common `.mtl` from the folder's own by
-/// its path (`is_common_file`). The model's stem the name match reads is `match_stem`'s. `None`
+/// its path (`is_common_file`). One that names a kit set counts as every `.mtl` of it, each under
+/// its own name, so a kit's model finds its kit's. The model's stem the name match reads is
+/// `match_stem`'s. `None`
 /// when the search finds no `.mtl`: the model has every material undefined
 /// (`model_material_undefined`).
 pub(crate) fn mtl_for<'a>(
@@ -51,7 +54,8 @@ pub(crate) fn mtl_for<'a>(
             .or_else(|| first_of_kinds(&mtls_in(folder, folder, files, common), &model_stem));
     };
     let (linked_directory, linked_name) = split(&linked);
-    let model_stem = match_stem(linked_name);
+    let loaded = common_fallback(common, &linked).map_or(linked_name, |file| file.path.name());
+    let model_stem = match_stem(loaded);
     let in_common: Vec<Candidate> = common
         .iter()
         .filter(|file| {
@@ -67,9 +71,10 @@ pub(crate) fn mtl_for<'a>(
         .or_else(|| first_of_kinds(&mtls_in(folder, folder, files, common), &model_stem))
 }
 
-/// The `.mtl` that a member's `face.xml` gives each `.model` of its folder on PES 18 to 21, both
-/// by their export paths (`deep::followed_xml`). A model is not in it when no xml names a `.mtl`
-/// for it, and the map is empty on PES 15 to 17.
+/// The `.mtl` that a member's `face.xml` gives each `.model` of its folder on PES 18 to 21, and
+/// each `.common` link to a kit set of `Common/` models that it names, both by their export paths
+/// (`deep::followed_xml`). A model is not in it when no xml names a `.mtl` for it, and the map is
+/// empty on PES 15 to 17.
 pub(crate) type XmlMaterials = BTreeMap<ScopePath, ScopePath>;
 
 /// The `.mtl` that `model` is converted with on PES 18 to 21: the one `named` gives it, else the
@@ -134,8 +139,8 @@ impl<'a> Candidate<'a> {
 }
 
 /// The `.mtl` files directly in the folder `searched`, among `files` (those of the model folder
-/// at `folder`), each `.mtl.common` link there standing for the `common` file at its path
-/// (`common_link_target`), in the search's order (`sorted`). A link naming no `Common/` file is
+/// at `folder`), each `.mtl.common` link there standing for the `common` files it names
+/// (`linked_common_mtls`), in the search's order (`sorted`). A link naming no `Common/` file is
 /// not one: validation drops a player folder holding such a link, and a shared folder's
 /// `.mtl` link has no role on pre-Fox, its tasks' search given no `Common/` files to
 /// resolve it against.
@@ -148,21 +153,13 @@ fn mtls_in<'a>(
     let found = files
         .iter()
         .filter(|file| file.path.parent().as_ref() == Some(searched))
-        .filter_map(|file| {
-            if file.kind == FileKind::Mtl {
-                return Some(Candidate::new(file.path.name(), false, file));
-            }
-            if file.kind != FileKind::CommonLink {
-                return None;
-            }
-            let linked = common_link_target(&file.path, folder)?;
-            let (_, linked_name) = split(&linked);
-            if classify(linked_name) != FileKind::Mtl {
-                return None;
-            }
-            let target = common_file(common, &linked)?;
-            Some(Candidate::new(linked_name, true, target))
+        .flat_map(|file| {
+            let own = (file.kind == FileKind::Mtl).then_some((false, file));
+            let linked = linked_common_mtls(file, folder, common);
+            own.into_iter()
+                .chain(linked.into_iter().map(|target| (true, target)))
         })
+        .map(|(linked, file)| Candidate::new(file.path.name(), linked, file))
         .collect();
     sorted(found)
 }
@@ -573,6 +570,58 @@ mod tests {
             .as_deref(),
             Some("Common/cloth.mtl")
         );
+    }
+
+    #[test]
+    fn a_link_to_a_kit_set_of_models_searches_by_the_stem_of_the_model_it_loads() {
+        let common = [
+            "a.mtl",
+            "pants_kit1.model",
+            "pants_kit1.mtl",
+            "pants_kit2.model",
+            "pants_kit2.mtl",
+        ];
+        assert_eq!(
+            found_with(
+                "pants_kitN.model.common",
+                &["pants_kitN.model.common"],
+                &common
+            )
+            .as_deref(),
+            Some("Common/pants_kit1.mtl")
+        );
+        // The set's fallback, when it has one.
+        let mut with_fallback = common.to_vec();
+        with_fallback.extend(["pants_kitF.model", "pants_kitF.mtl"]);
+        assert_eq!(
+            found_with(
+                "pants_kitN.model.common",
+                &["pants_kitN.model.common"],
+                &with_fallback
+            )
+            .as_deref(),
+            Some("Common/pants_kitF.mtl")
+        );
+    }
+
+    #[test]
+    fn a_link_to_a_kit_set_of_mtl_files_stands_for_each_of_them() {
+        // Each kit's model finds its kit's `.mtl`, as with the files themselves in the folder.
+        for kit in ["kit2", "kit3"] {
+            let model = format!("pants_{kit}.model");
+            assert_eq!(
+                found_with(
+                    &model,
+                    &[
+                        "pants_kit2.model",
+                        "pants_kit3.model",
+                        "pants_kitN.mtl.common"
+                    ],
+                    &["pants_kit1.mtl", "pants_kit2.mtl", "pants_kit3.mtl"]
+                ),
+                Some(format!("Common/pants_{kit}.mtl"))
+            );
+        }
     }
 
     #[test]

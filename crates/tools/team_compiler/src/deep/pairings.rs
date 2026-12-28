@@ -27,9 +27,13 @@ use crate::user_face_xml::loaded_by_name;
 /// `model_material_undefined` compares, what makes a `.mtl` material mesh-used for the
 /// texture lookup, and on Fox what makes a `.mtl` read at all.
 pub(super) struct Pairing<'a> {
-    /// The folder's file the pairing is about, which a finding names: a `.model`, or a typed
-    /// `.common` link to a `Common/` one.
+    /// The folder's file the pairing is about: a `.model`, or a typed `.common` link to a
+    /// `Common/` one.
     pub(super) file: &'a FileDescriptor,
+    /// The path a finding names it by: `file`'s, or for a link whose `.mtl` an entry of the
+    /// folder's `face.xml` names, the `Common/` model's, since the member may have no such link
+    /// (`FollowedXmls::links`).
+    pub(super) named: &'a ScopePath,
     /// The model whose materials count: the file itself, or a link's kept `Common/` model;
     /// `None` when the pass dropped that model.
     pub(super) model: Option<&'a ScopePath>,
@@ -52,8 +56,8 @@ pub(super) struct Pairing<'a> {
 /// conversion writing its material set) with the `.mtl` its search finds among `files` and
 /// `common`'s; on Fox each `.model` with a role (`PlayerFile::Model`: no FMDL of its stem
 /// beats it) and each `.common` link with a role loading a Common `.model` (one loading a
-/// Common FMDL pairs none, the FMDL carrying its materials) the same way, but a `.model` for
-/// which its folder's `face.xml` names a `.mtl` takes that one (`xml_materials`). On Fox a shared
+/// Common FMDL pairs none, the FMDL carrying its materials) the same way, but a `.model` or a link
+/// for which its folder's `face.xml` names a `.mtl` takes that one (`xml_materials`). On Fox a shared
 /// folder's search resolves its `.common` links against `Common/` as a player folder's
 /// does; on pre-Fox it sees no `Common/` file, its links staying unread
 /// (`FolderModels::shared`), as its tasks' search finds none, so a `.model` whose only `.mtl`
@@ -99,6 +103,9 @@ pub(super) fn pairings<'a>(
                 && loaded_by_name(&relative(&file.path, folder));
             Pairing {
                 file,
+                named: model
+                    .filter(|_| xml_materials.contains_key(&file.path))
+                    .unwrap_or(&file.path),
                 model,
                 compared: !hair || mtl.is_none(),
                 mtl,
@@ -257,7 +264,7 @@ pub(super) fn material_finding(
     if !pairing.compared {
         return None;
     }
-    let name = named_on_folder(&pairing.file.path, folder);
+    let name = named_on_folder(pairing.named, folder);
     let Some(mtl) = pairing.mtl else {
         return Some(ContentFinding {
             code: MODEL_MATERIAL_UNDEFINED,

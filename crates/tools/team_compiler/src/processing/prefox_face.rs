@@ -22,8 +22,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
 use aesthetics_export::{
-    FileDescriptor, FileKind, KitToken, ModelFormat, ModelSuffix, common_link_target, kit_token,
-    model_suffix, variant_stem,
+    FileDescriptor, FileKind, KitToken, ModelFormat, ModelSuffix, common_link_target,
+    kit_path_token, kit_token, kit_token_starts, model_suffix, variant_stem,
 };
 use pes_model::format::mtl::{Address, Filter, MaterialEntry, MaterialSet, Sampler};
 use pes_model::ops::paths::rewrite_texture_paths;
@@ -186,22 +186,16 @@ impl KitPlace {
 }
 
 /// `packed_model_name(stem)` with the stem's kit token spelled `kitN`, the reference a
-/// set's listed entry gives (`pants_kit1` and `pants_kitF` both give
+/// set's listed entry gives (`pants_kit1`, `pants_kitF` and `pants_kitN` itself all give
 /// `oral_pants_kitN_win32.model`); `packed_model_name(stem)` as it is when `stem` holds
 /// no token.
 fn packed_reference_name(stem: &str) -> String {
     let packed = packed_model_name(stem);
-    let Some((_, reference)) = kit_token(stem) else {
+    let Some(token) = kit_token_starts(stem).first().copied() else {
         return packed;
     };
-    // `packed_model_name` lower-cases the token's `N` too, losing it: `reference` is
-    // `stem` with only the token's last character spelled `N`, so the byte where they
-    // differ is the token's, which `packed_model_name` keeps past its `oral_` prefix.
-    let at = stem
-        .bytes()
-        .zip(reference.bytes())
-        .position(|(a, b)| a != b)
-        .expect("a tokened stem and its `kitN` reference differ at the token");
+    // `packed_model_name` lower-cases the token's `N` too, losing it.
+    let at = token + "kit".len();
     let offset = packed
         .find(&stem.to_ascii_lowercase())
         .expect("`packed_model_name` writes the lower-cased stem");
@@ -1389,15 +1383,20 @@ impl<'a> XmlFace<'a> {
             ),
             // The Common output packs every `Common/` model under its packed name, so the
             // member's spelling would name a file it does not hold (`prefox_common`); a
-            // subfolder's, below the subfolder's own path there, kept as written.
+            // subfolder's, below the subfolder's own path there, kept as written. The name of a
+            // kit set keeps its `kitN`, which the game looks for in that letter case.
             Reference::Common { file_name } => {
-                let (directory, name) = match file_name.rsplit_once('/') {
-                    Some((directory, name)) => (format!("{directory}/"), name),
-                    None => (String::new(), file_name.as_str()),
+                let (directory, name) = texture_lookup::split(&file_name);
+                let stem = file_stem(name);
+                let packed = match kit_token(stem) {
+                    Some((KitToken::Reference, _)) => packed_reference_name(stem),
+                    Some((KitToken::Variant(_) | KitToken::Fallback, _)) | None => {
+                        packed_model_name(stem)
+                    }
                 };
                 Ok(xml_path(
                     self.common_directory,
-                    &format!("{directory}{}", packed_model_name(file_stem(name))),
+                    &format!("{directory}{packed}"),
                 ))
             }
             Reference::GameCommon(name) => Ok(format!("{UNIFORM_COMMON}{name}")),
@@ -1435,7 +1434,8 @@ impl<'a> XmlFace<'a> {
     /// the game to pick by kit, a `kitF` member's own name stripped at `face()`'s end —
     /// and completes the set (`complete_set`, noting in `findings`). A `.mtl`
     /// that is a `Common/` one, which a `.mtl.common` link stands for, is not packed: it is
-    /// named in the team's Common output, where the Common models task packs it. A path
+    /// named in the team's Common output, where the Common models task packs it, a set that
+    /// links alone stand for by its `kitN` name. A path
     /// naming no file is an error: the deep pass dropped such a folder (`xml_model_not_found`).
     fn written_local(
         &mut self,
@@ -1458,7 +1458,10 @@ impl<'a> XmlFace<'a> {
                 })
                 .collect();
             if variants.is_empty() {
-                return Err(anyhow::anyhow!("the face has no file named {value}").into());
+                let (_, set) = resolve(&Reference::Local(path.to_owned()), &self.named, kind)
+                    .and_then(|file| kit_path_token(below_common(&file.path)))
+                    .ok_or_else(|| anyhow::anyhow!("the face has no file named {value}"))?;
+                return Ok(format!("{}{set}", self.common_directory));
             }
             for (below, file) in &variants {
                 self.pack(file, below, files)?;
@@ -2712,6 +2715,53 @@ mod tests {
         assert_eq!(names, ["Face.mtl"]);
         let set = MaterialSet::read(&face.contents["Face.mtl"]).unwrap();
         assert_eq!(paths(&set), ["home/Skin.dds"]);
+    }
+
+    #[test]
+    fn a_kit_set_of_common_is_named_kitn_there_and_packs_nothing_in_the_face() {
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let own = [descriptor(
+            folder.as_str(),
+            "pants_kitN.mtl.common",
+            FileKind::CommonLink,
+        )];
+        let common = [
+            descriptor("Common", "pants_kit1.mtl", FileKind::Mtl),
+            descriptor("Common", "pants_kit2.mtl", FileKind::Mtl),
+        ];
+        let places = face_places(&[]);
+        let mut face = own_face(&own, &[1, 2, 3], &folder, &places);
+        face.named.common = &common;
+        let mut files = TaskFiles::new();
+        let mut findings = Vec::new();
+
+        for (value, expected) in [
+            (
+                "team_common_folder/oral_Parts_kitN_win32.model",
+                "common/oral_parts_kitN_*.model",
+            ),
+            (
+                "team_common_folder/jessie/parts_kitN.model",
+                "common/jessie/oral_parts_kitN_*.model",
+            ),
+            // One variant's name stays its own.
+            (
+                "team_common_folder/parts_kit2.model",
+                "common/oral_parts_kit2_*.model",
+            ),
+        ] {
+            let Ok(written) = face.written_path(value, &mut files, &mut findings) else {
+                panic!("{value} is not written");
+            };
+            assert_eq!(written, expected);
+        }
+        let Ok(written) = face.written_material("./pants_kitN.mtl", &mut files, &mut findings)
+        else {
+            panic!("the linked set is not written");
+        };
+        assert_eq!(written, "common/pants_kitN.mtl");
+        assert!(face.contents.is_empty(), "{:?}", face.contents.keys());
+        assert!(findings.is_empty(), "{findings:?}");
     }
 
     #[test]

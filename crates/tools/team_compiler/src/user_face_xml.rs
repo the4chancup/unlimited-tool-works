@@ -11,17 +11,19 @@ use std::fmt;
 
 use aesthetics_export::{
     Disposition, FileDescriptor, FileKind, KitToken, ModelFormat, SharedModelFolder, classify,
-    common_link_target, kit_token,
+    kit_token,
 };
 use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
 use crate::deep::relative;
 use crate::face_diff::{self, FaceDiffError};
-use crate::face_xml::is_generated_type;
+use crate::face_xml::{is_generated_type, unpacked_stem};
 use crate::kit_variants::{kit_fallback_stem, member_kit, representative};
 use crate::messages::Code;
-use crate::plan::roles::{below_common, common_file, file_stem, is_common_file, role_position};
+use crate::plan::roles::{
+    below_common, file_stem, is_common_file, linked_common_mtls, role_position,
+};
 use crate::texture_lookup::split;
 
 /// A finding `check` makes on the folder holding the xml: the code, what is done about it
@@ -337,12 +339,12 @@ pub(crate) struct FaceFiles<'a> {
 impl<'a> FaceFiles<'a> {
     /// The folder's own files a `./` reference to a file of `kind` may name, where they take a
     /// role (`role_position`), each by its path relative to the folder with the file it stands
-    /// for (`candidate`).
+    /// for (`candidates`).
     pub(crate) fn own_local(&self, kind: FileKind) -> Vec<(String, &'a FileDescriptor)> {
         self.own
             .iter()
             .filter(|file| role_position(self.folder, file))
-            .filter_map(|file| candidate(file, self.folder, kind, self.common))
+            .flat_map(|file| candidates(file, self.folder, kind, self.common))
             .collect()
     }
 
@@ -374,12 +376,16 @@ impl<'a> FaceFiles<'a> {
 /// The file `reference` names among `files`, of `kind` (`FileKind::Model(PesModel)` for a
 /// `path`, `FileKind::Mtl` for a `material`), its path compared case-folded: a `Local` one
 /// among the folder's own files by their paths relative to the folder (`own_local`, a
-/// `.mtl.common` link counting as a `.mtl` of its linked name and standing for the `Common/`
-/// file it names), then among the linked shared face's (`linked_local`); a `Common` one among
+/// `.mtl.common` link counting as each `Common/` `.mtl` it stands for, under its name), then
+/// among the linked shared face's (`linked_local`); a `Common` one among
 /// `Common/`'s files by their path relative to `Common/`, a subfolder's included. A name with
 /// a `kitN` token names its set in the directory it names, found when a member of it is
 /// there — a variant or the `kitF` fallback — the lowest one returned. `None` when none is
 /// there, and for an `Unchecked` reference.
+///
+/// A set of `Common/` models is matched by the names that the team's Common output packs them
+/// under, which is what the game looks for: `oral_parts_kitN_win32.model` names the set of
+/// `parts_kit1.model`.
 pub(crate) fn resolve<'a>(
     reference: &Reference,
     files: &FaceFiles<'a>,
@@ -389,51 +395,85 @@ pub(crate) fn resolve<'a>(
         Reference::Local(path) => {
             named(&files.own_local(kind), path).or_else(|| named(&files.linked_local(kind), path))
         }
-        Reference::Common { file_name } => named(&files.in_common(kind), file_name),
+        Reference::Common { file_name } => {
+            let mut held = files.in_common(kind);
+            if let Some(file) = of_path(&held, file_name) {
+                return Some(file);
+            }
+            if !matches!(kind, FileKind::Model(_)) {
+                return of_set(&held, file_name);
+            }
+            for (path, _) in &mut held {
+                *path = unpacked(path);
+            }
+            of_set(&held, &unpacked(file_name))
+        }
         Reference::CommonInvalid | Reference::GameCommon(_) | Reference::Unchecked(_) => None,
     }
 }
 
-/// The path `file`, one of the own files of the folder at `folder`, goes by for a reference to
-/// a file of `kind`, with the file it stands for: its own path relative to the folder, or for
-/// a `.mtl` a `.mtl.common` link's linked name in the link's directory and the `common` file
-/// at that path (`common_link_target`, as `mtl_search` counts one). `None` for a file of
-/// another kind.
-fn candidate<'a>(
+/// The model file path `path` with its file name's stem as `unpacked_stem` gives it
+/// (`jessie/oral_parts_kitN_win32.model` gives `jessie/parts_kitN.model`).
+fn unpacked(path: &str) -> String {
+    let (directory, name) = split(path);
+    let stem = file_stem(name);
+    format!("{directory}{}{}", unpacked_stem(stem), &name[stem.len()..])
+}
+
+/// The paths `file`, one of the own files of the folder at `folder`, goes by for a reference to
+/// a file of `kind`, each with the file it stands for: its own path relative to the folder, or
+/// for a `.mtl` those of the `common` files that a `.mtl.common` link stands for
+/// (`linked_common_mtls`, as `mtl_search` counts one), whose paths below `Common/` the link's
+/// place in the folder mirrors. Empty for a file of another kind.
+fn candidates<'a>(
     file: &'a FileDescriptor,
     folder: &ScopePath,
     kind: FileKind,
     common: &'a [FileDescriptor],
-) -> Option<(String, &'a FileDescriptor)> {
-    let path = relative(&file.path, folder);
+) -> Vec<(String, &'a FileDescriptor)> {
     if file.kind == kind {
-        return Some((path, file));
+        return vec![(relative(&file.path, folder), file)];
     }
-    if kind != FileKind::Mtl || file.kind != FileKind::CommonLink {
-        return None;
+    if kind != FileKind::Mtl {
+        return Vec::new();
     }
-    let linked = common_link_target(&file.path, folder)?;
-    if classify(split(&linked).1) != FileKind::Mtl {
-        return None;
-    }
-    let target = common_file(common, &linked)?;
-    Some((linked, target))
+    linked_common_mtls(file, folder, common)
+        .into_iter()
+        .map(|target| (below_common(&target.path).to_owned(), target))
+        .collect()
 }
 
 /// The file among `candidates` (path, file) that the referenced path `referenced` names: the
-/// one of its path, case-folded — a `kitF` file answering no name of its own — else, for a
-/// `kitN` reference, the set's representative: its lowest-numbered variant, or its `kitF`
-/// fallback when it has no variant (`variant_of`, `kit_variants::representative`).
+/// one of its path (`of_path`), else the one that stands for its set (`of_set`).
 fn named<'a>(
     candidates: &[(String, &'a FileDescriptor)],
     referenced: &str,
 ) -> Option<&'a FileDescriptor> {
+    of_path(candidates, referenced).or_else(|| of_set(candidates, referenced))
+}
+
+/// The file among `candidates` (path, file) at the path `referenced`, case-folded, a `kitF` file
+/// answering no name of its own.
+fn of_path<'a>(
+    candidates: &[(String, &'a FileDescriptor)],
+    referenced: &str,
+) -> Option<&'a FileDescriptor> {
     let key = vtree::fold_name(referenced);
-    if let Some((_, file)) = candidates.iter().find(|(path, _)| {
-        vtree::fold_name(path) == key && !kit_fallback_stem(file_stem(split(path).1))
-    }) {
-        return Some(file);
-    }
+    candidates
+        .iter()
+        .find(|(path, _)| {
+            vtree::fold_name(path) == key && !kit_fallback_stem(file_stem(split(path).1))
+        })
+        .map(|(_, file)| *file)
+}
+
+/// The representative of the set among `candidates` (path, file) that the `kitN` path
+/// `referenced` names: its lowest-numbered variant, or its `kitF` fallback when it has no variant
+/// (`variant_of`, `kit_variants::representative`).
+fn of_set<'a>(
+    candidates: &[(String, &'a FileDescriptor)],
+    referenced: &str,
+) -> Option<&'a FileDescriptor> {
     let members: Vec<(Option<u8>, &FileDescriptor)> = candidates
         .iter()
         .filter_map(|(path, file)| {
@@ -1219,6 +1259,74 @@ mod tests {
             found_alone("./pants_kitN.model").as_deref(),
             Some("Players/05 - A/pants_kitF.model")
         );
+    }
+
+    #[test]
+    fn a_kit_reference_finds_its_set_in_common_by_the_names_the_set_is_packed_under() {
+        let own = files_in(FOLDER, &["pants_kitN.mtl.common"]);
+        let common = files_in(
+            "Common",
+            &[
+                "parts_kit4.model",
+                "Oral_Parts_kit3_win32.model",
+                "jessie/parts_kit2.model",
+                "legs.model",
+                "pants_kit2.mtl",
+                "pants_kit3.mtl",
+            ],
+        );
+        let folder = ScopePath::new(FOLDER).unwrap();
+        let files = FaceFiles {
+            own: &own,
+            linked_face: None,
+            common: &common,
+            template_common: &[],
+            folder: &folder,
+        };
+        let model = FileKind::Model(ModelFormat::PesModel);
+        for (value, kind, expected) in [
+            // One set, whichever way each file and the entry are named.
+            (
+                "team_common_folder/oral_parts_kitN_*.model",
+                model,
+                Some("Common/Oral_Parts_kit3_win32.model"),
+            ),
+            (
+                "team_common_folder/parts_kitN.model",
+                model,
+                Some("Common/Oral_Parts_kit3_win32.model"),
+            ),
+            (
+                "team_common_folder/jessie/oral_parts_kitN_win32.model",
+                model,
+                Some("Common/jessie/parts_kit2.model"),
+            ),
+            // One model is found by its own name alone.
+            ("team_common_folder/oral_legs_win32.model", model, None),
+            // A `.mtl` keeps its name in the Common output.
+            (
+                "team_common_folder/oral_pants_kitN_win32.mtl",
+                FileKind::Mtl,
+                None,
+            ),
+            // A link to a set of `.mtl` files stands for each of them.
+            (
+                "./pants_kitN.mtl",
+                FileKind::Mtl,
+                Some("Common/pants_kit2.mtl"),
+            ),
+            (
+                "./pants_kit3.mtl",
+                FileKind::Mtl,
+                Some("Common/pants_kit3.mtl"),
+            ),
+        ] {
+            assert_eq!(
+                resolve(&reference(value), &files, kind).map(|file| file.path.as_str()),
+                expected,
+                "{value}"
+            );
+        }
     }
 
     #[test]

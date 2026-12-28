@@ -10,12 +10,12 @@ use fmdl::{FmdlFile, Model};
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings};
-use crate::conversion::edited_card;
+use crate::conversion::{card_of, edited_card, fmdl_faces, model_faces_fox_winding};
 use crate::models::{face_diff_fixture, package_names};
 use crate::prefox_faces::{
     card_materials, card_model, materials_naming, pre_fox_fixture, small_dds,
 };
-use crate::prefox_user_xml::{FACE_HIGH, IDENTIFIED, face_xml, write_folder};
+use crate::prefox_user_xml::{FACE_HIGH, IDENTIFIED, face_xml, write_common_kit_set, write_folder};
 use crate::{clean_model, findings_of};
 
 /// The export every test compiles.
@@ -39,7 +39,7 @@ fn card_binding(material: &str) -> Vec<u8> {
 
 /// The card head's material set with its one material, `card`, renamed `material`, naming the
 /// texture `./<texture>.dds`.
-fn set_defining(material: &str, texture: &str) -> Vec<u8> {
+pub(crate) fn set_defining(material: &str, texture: &str) -> Vec<u8> {
     let text = String::from_utf8(materials_naming(texture)).unwrap();
     assert!(text.contains(r#"name="card""#), "{text}");
     text.replace(r#"name="card""#, &format!(r#"name="{material}""#))
@@ -321,6 +321,74 @@ fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
         ),
         (vec!["card".to_owned()], vec![format!("{HOME_05}plain.dds")])
     );
+}
+
+// TC-XML-32
+#[test]
+fn on_pes_21_an_entry_that_names_a_kit_s_set_in_common_brings_the_set_s_fallback() {
+    let sandbox = Sandbox::new("fox_xml_common_kit_set");
+    write_common_kit_set(&sandbox, EXPORT);
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(
+        findings,
+        [
+            IDENTIFIED,
+            NO_COLORS,
+            "Warning kit_variant_model_left_out [Keep] at Players/05 - A (model=parts_kitN.model, used=parts_kit2.model)",
+        ]
+    );
+    assert_eq!(code, 0);
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    assert_eq!(
+        fmdl_faces(&entries, face, "fcl_hair.fmdl"),
+        model_faces_fox_winding(&card_of(2, "cloth"))
+    );
+    assert_eq!(
+        converted(face_of(&entries, 5), "fcl_hair.fmdl", &["skin.dds"]),
+        (vec!["cloth".to_owned()], vec![format!("{HOME_05}skin.dds")])
+    );
+}
+
+// TC-XML-32
+#[test]
+fn a_set_of_common_an_entry_names_leaves_the_folder_out_as_a_model_of_his_would() {
+    let undefined = "Error model_material_undefined [DropFolder] at Players/05 - A \
+                     (file=Common/parts_kit2.model, mtl=parts.mtl, materials=cloth)";
+    let dropped = "Error link_target_dropped [DropFolder] at Players/05 - A \
+                   (link=parts_kitN.model.common, target=Common/parts_kit2.model, finding=model_broken)";
+    for (name, file, bytes, expected) in [
+        // The `.mtl` that the entry gives the set lacks its material.
+        (
+            "fox_xml_common_kit_set_mtl",
+            &["Players/05 - A/parts.mtl"][..],
+            set_defining("other", "skin"),
+            undefined,
+        ),
+        // No model of the set can be read.
+        (
+            "fox_xml_common_kit_set_broken",
+            &["Common/parts_kit2.model", "Common/parts_kit3.model"],
+            b"not a model".to_vec(),
+            dropped,
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        write_common_kit_set(&sandbox, EXPORT);
+        for path in file {
+            write(&sandbox, path, &bytes);
+        }
+
+        let (code, findings, _) = compiled(&sandbox);
+
+        let on_folder: Vec<&String> = findings
+            .iter()
+            .filter(|line| line.contains("Players/05 - A"))
+            .collect();
+        assert_eq!(on_folder, [expected], "{findings:#?}");
+        assert_eq!(code, 1, "{name}");
+    }
 }
 
 // TC-XML-31

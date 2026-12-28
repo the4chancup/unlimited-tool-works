@@ -328,8 +328,16 @@ nothing to name.
   (`./kitN/armor_bsm`), so sharing a texture is replacing it by a link of its name in its place,
   and a player's `kitN/` folder of links reaches a per-kit set in `Common/`.
 
-  This is also the xml-less way to what a pre-Fox `face.xml` does by naming
-  `.../common/<team>/jessie/oral_body_*.model`, and on PES 18-21, which has no xml, the only way.
+  A link to a model with a version for each kit does the same: `pants_kitN.model.common` names
+  the set of `Common/pants_kit1.model`, `Common/pants_kit2.model` and so on. PES 18-21 get the
+  set's fallback (its `kitF` file, else the lowest variant), as from a set in the player's own
+  folder, and `kit_variant_model_left_out` says so. On PES 15-17 the link gives him no model yet
+  (`file_not_used`), and his own `face.xml` can name the set there
+  (`team_common_folder/pants_kitN.model`).
+
+  A `.common` link is also the xml-less way to what a pre-Fox `face.xml` does by naming
+  `.../common/<team>/jessie/oral_body_*.model`. On PES 18-21 it is the only way for a single
+  model.
   A `Common/` subfolder file no link names and no linked model or `.mtl` brings is
   `file_not_used` there (`team_compiler/pipeline.md` step 6).
 

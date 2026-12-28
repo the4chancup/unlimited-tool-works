@@ -447,7 +447,7 @@ fn slot_05(export: &str) -> String {
 /// `extra` settings appended), `exports/<name>` completed for it first: the run's exit code,
 /// the lines of the export `name`, and the output CPK's entries, none when the run wrote no
 /// CPK.
-fn compiled_for(
+pub(crate) fn compiled_for(
     sandbox: &Sandbox,
     version: u8,
     extra: &str,
@@ -473,6 +473,16 @@ fn compiled_for(
 /// The card head's face model with `edit` applied to its parsed form, written back.
 pub(crate) fn edited_card(edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
     edited_model(&card_model(), edit)
+}
+
+/// The card head cut to its first `faces` faces, its one material renamed `material`: a kit's
+/// version of a model, told from another by its number of faces.
+pub(crate) fn card_of(faces: usize, material: &str) -> Vec<u8> {
+    edited_card(|model| {
+        assert!(faces < model.meshes[0].faces.len(), "{faces}");
+        model.meshes[0].faces.truncate(faces);
+        model.materials = vec![material.to_owned()];
+    })
 }
 
 /// The `.model` `bytes` with `edit` applied to its parsed form, written back.

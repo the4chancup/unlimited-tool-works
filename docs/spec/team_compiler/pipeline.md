@@ -1434,7 +1434,9 @@ not a serial scheduling requirement.
   A lone variant (`pants_kit1.model` with no other number) is an ordinary model there, a part
   of his boots or gloves under the marker as any other. A `.common` link to a per-kit variant
   has no role on PES 15-17 (`file_not_used`): the Common models task packs the linked model and
-  lists no set.
+  lists no set. A member's own `face.xml` may name a set of `Common/`
+  (`team_common_folder/pants_kitN.model`): the entry keeps its `kitN` name, by which the game finds
+  the variants that the Common models task packed. Such a set is not completed for a kit it lacks.
 
   The kit stand-in (`spec/model_format.md` "Kit-dependent assets": `team_kit*` and
   `team_gk_kit*`, folded) is a **reserved, game-substituted name**. The texture-existence checks

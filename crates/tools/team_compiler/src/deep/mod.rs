@@ -1013,7 +1013,8 @@ fn drop_beaten_common_models(
 /// `model_hidden_dropped` on `file` of the player folder at `folder` when it is a `.common`
 /// link, at any depth of the folder, whose target, the `Common/` file at the link's own path
 /// (`common_link_target`) matched as validation matches it (`common_file`), is among `hidden`,
-/// the `Common/` FMDLs the pass dropped as hidden: an Info on the link that drops the link alone, never passing
+/// the `Common/` FMDLs the pass dropped as hidden, and that finds none of `kept`, the files it
+/// keeps, as a link to a kit set may: an Info on the link that drops the link alone, never passing
 /// through, naming the link below the folder and the Common file by its export path. A dropped
 /// link is no link, so the player is not taken down with its target (`link_target_dropped`),
 /// and his folder and other files stand.
@@ -1021,11 +1022,15 @@ fn hidden_link_finding(
     folder: &ScopePath,
     file: &FileDescriptor,
     hidden: &[FileDescriptor],
+    kept: &[FileDescriptor],
 ) -> Option<ContentFinding> {
     if file.kind != FileKind::CommonLink {
         return None;
     }
     let linked = common_link_target(&file.path, folder)?;
+    if common_file(kept, &linked).is_some() {
+        return None;
+    }
     let model = common_file(hidden, &linked)?;
     Some(ContentFinding {
         code: Code::ModelHiddenDropped.as_str(),
@@ -1583,8 +1588,12 @@ fn folder_findings(
     let mut pass = ContentPass::findings_only(kit_token_names(folder, files));
     for (file, found) in files.iter().zip(per_file) {
         pass.append(found);
-        pass.findings
-            .extend(hidden_link_finding(folder, file, hidden_common));
+        pass.findings.extend(hidden_link_finding(
+            folder,
+            file,
+            hidden_common,
+            &common.files,
+        ));
         if looks_up_textures
             && file.kind == FileKind::Mtl
             && let Some(read) = materials.get(&file.path)
@@ -1892,6 +1901,7 @@ fn listed_materials<'a>(
             let mtl = resolve(&material, &face_files, FileKind::Mtl)?;
             Some(Pairing {
                 file: listed,
+                named: &listed.path,
                 model: Some(&listed.path),
                 mtl: Some(mtl),
                 compared: true,
@@ -1904,6 +1914,7 @@ fn listed_materials<'a>(
                 .filter(|hair| listed.iter().all(|pairing| pairing.file.path != hair.path));
             listed.extend(hair.map(|hair| Pairing {
                 file: hair,
+                named: &hair.path,
                 model: Some(&hair.path),
                 mtl: Some(mtl),
                 compared: false,

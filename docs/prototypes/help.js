@@ -387,13 +387,13 @@ const BUILD_HELP = {
           "code": "kit_variant_missing",
           "effect": "The lowest variant fills the gap. It is copied under the missing number's name on PES 2015 to 2017 (for a model set, the files the lowest variant's entries name), and written once as `pants_kitN` on PES 2018 to 2021.",
           "severity": "Warning",
-          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` file to fall back on. On PES 2018 to 2021 a file named `pants_kitN` counts as one too."
+          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a folder's own model set that a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` file to fall back on. On PES 2018 to 2021 a file named `pants_kitN` counts as one too."
         },
         {
           "code": "kit_variant_model_left_out",
           "effect": "The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted.",
           "severity": "Warning",
-          "when": "A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link."
+          "when": "A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."
         },
         {
           "code": "kit_variant_mtl_differs",

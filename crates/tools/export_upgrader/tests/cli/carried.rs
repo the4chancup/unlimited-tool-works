@@ -627,6 +627,35 @@ fn a_prefox_face_folder_s_kit_magic_files_references_and_face_xml_migrate() {
     );
 }
 
+// EU-MDL-46
+#[test]
+fn a_prefox_common_link_with_the_kit_magic_s_zero_names_the_kit_picked() {
+    let sandbox = Sandbox::new("mdl_kit_magic_link");
+    sandbox.write("co Spring/Faces/XXX07 - A/face_high_win32.model", b"face");
+    sandbox.write("co Spring/Faces/XXX07 - A/kitS_u0XXXp0.model.common", b"");
+    sandbox.write("co Spring/Common/kitS_u0XXXp1.model", b"first");
+    sandbox.write("co Spring/Common/kitS_u0XXXp2.model", b"second");
+    fs::write(
+        sandbox.path("EDIT16"),
+        pes_savefile::fixture_save(pes_version::PesVersion::Pes16),
+    )
+    .unwrap();
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT16");
+    let stdout = run.stdout();
+    assert!(!stdout.contains("common_link_missing"), "{stdout}");
+    assert_eq!(run.exit_code(), 0, "{stdout}");
+    for (path, bytes) in [
+        ("Players/07 - A/kitS_kitN.model.common", &b""[..]),
+        ("Common/kitS_kit1.model", b"first"),
+        ("Common/kitS_kit2.model", b"second"),
+    ] {
+        let written = fs::read(sandbox.path(&format!("co Full Spring/{path}"))).unwrap();
+        assert_eq!(written, bytes, "{path}");
+    }
+}
+
 // EU-MDL-31
 #[test]
 fn a_fox_common_keeper_file_and_reference_respell_to_gk_kit() {

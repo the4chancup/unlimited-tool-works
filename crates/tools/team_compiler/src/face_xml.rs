@@ -147,6 +147,24 @@ pub(crate) fn packed_model_name(stem: &str) -> String {
     format!("{prefix}{lower}{suffix}.model")
 }
 
+/// `stem` without the affixes that `packed_model_name` adds, in any letter case, each taken off
+/// when the stem carries it (`oral_parts_kitN_win32` gives `parts_kitN`): two stems are packed
+/// under one name when this gives the same for both, letter case aside.
+pub(crate) fn unpacked_stem(stem: &str) -> &str {
+    let lower = stem.to_ascii_lowercase();
+    let start = if lower.starts_with(ORAL_PREFIX) {
+        ORAL_PREFIX.len()
+    } else {
+        0
+    };
+    let end = if lower[start..].ends_with(WIN32_SUFFIX) {
+        stem.len() - WIN32_SUFFIX.len()
+    } else {
+        stem.len()
+    };
+    &stem[start..end]
+}
+
 /// The `path` attribute naming the model packed as `packed_name` in `directory`, `/`-terminated
 /// (`./`, the face CPK's own folder, or the team's Common output for a Common model), `win32`
 /// written as `*` (`./oral_face_high_*.model`), as the game's own `face.xml` files name their
@@ -360,6 +378,20 @@ mod tests {
         assert_eq!(packed_model_name("Face_High"), "oral_face_high_win32.model");
         assert_eq!(packed_model_name("oral_hat_win32"), "oral_hat_win32.model");
         assert_eq!(packed_model_name("oral_hat"), "oral_hat_win32.model");
+    }
+
+    #[test]
+    fn an_unpacked_stem_has_neither_affix_and_keeps_its_letter_case() {
+        for (stem, expected) in [
+            ("oral_Parts_kitN_win32", "Parts_kitN"),
+            ("ORAL_hat", "hat"),
+            ("hat_Win32", "hat"),
+            ("hat", "hat"),
+            // Too short to carry both.
+            ("oral_win32", "win32"),
+        ] {
+            assert_eq!(unpacked_stem(stem), expected, "{stem}");
+        }
     }
 
     #[test]
