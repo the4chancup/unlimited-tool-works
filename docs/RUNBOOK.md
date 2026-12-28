@@ -604,17 +604,9 @@ what a tier is, and when its rounds stop, is the development cycle's.
   area, below.
 - **Tier 3**, scripts, CI, documents, drafts, the mutation machinery and every gate.
 
-**Which changes to shipped code get a free round**, on trial since 2026-12-28. Only a third of the free rounds
-found a fault that real use could meet (`DECISIONS.md`, "fewer free reviews, on trial"), so not every change gets one:
-
-- a new feature: always;
-- a change to how a save, an export or a CPK is read or written: always;
-- a fix that a review asked for: only when it makes such a change;
-- code moved or put back: only over the lines that differ from the old ones;
-- a small change to a window or a text: none. The paid round over its area reads it before the release;
-- a change to tests alone: none, and no paid one either.
-
-Paid rounds otherwise run as their tier says, and so do those of tier 3 and of the vital scripts below.
+**Which changes get a free round** is the cycle's rule too ("How deep: the tiers" in its document on review rounds), on trial since
+2026-12-28 because only a third of the free rounds here had found a fault that real use could meet (`DECISIONS.md`, "fewer free
+reviews, on trial"). The files that it speaks of are here a save, an export and a CPK.
 
 **The areas of tier 2**, each read once by the paid reviewer before a release:
 

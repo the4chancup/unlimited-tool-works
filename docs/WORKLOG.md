@@ -13396,14 +13396,21 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
-- [ ] **BONSAI0910** the move to version 0.9.10 of the cycle, which is installed: `bonsai.version`, a restart of the mutation driver's two lanes with a
-  `tend driver deploy`, and the review rules of `RUNBOOK.md` cut down to a pointer to the cycle's. It waits for the mutation run over 0.0.3's
-  commits, which the restart would hold up. It closes `VPSTMP`, `MUTDIALOG/driver` and `FEWREV/bonsai`
+- [x] **BONSAI0910** 2026-12-28, the move to version 0.9.10 of the cycle, with this line's commit: both lanes of the mutation driver restarted on it, and
+  the review rules of `RUNBOOK.md` cut down to a pointer to the cycle's
   - [/] **specnine** 2026-12-28 (`10f8be377` on `sk/untriaged15`), nine sentences of the specification and the plans that the cycle's lead found
     wrong. The code says so of all nine, and they are corrected. It merges with `untriaged15`, after `cut003`
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
+- [ ] **winfaults** [after cut003] faults in two windows, found by the way in a trial of the cycle's lead. The lead read each in the code on 2026-12-28, and ran none. The some fifteen
+  smaller entries of that trial are still to be weighed (`.tmp/lead/win_walk/`)
+  - [ ] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
+    and Swap can still be clicked. They write nothing, and the line says that the stats were copied. With both slots empty they are off, but the tooltip says that both are the same player. 0.0.2 has it too
+  - [ ] **readlost** the Export upgrader (`reads.rs`, `read_alone`): Full or Midcup picked on a row takes the place of a read of every export that waits its turn, as after a change of save
+    during a read. That read is never made, so the other rows keep what the old save gave them
+  - [ ] **outputseen** the Export upgrader (`gui_run.rs`, `look_at_outputs`): an upgraded folder put in the exports folder by hand leaves its row Ready, because only the rows that already say that
+    theirs exists are looked at again. The run then refuses that export
 - [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
   a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
   (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Two pairs of abilities swapped in PES 2017's table of overalls fail since `foot17`.
@@ -13421,8 +13428,8 @@ points there.
   its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
   function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
   - [x] **S1mutdialog** 2026-12-28, not run (`FEWREV`): exclusions of mutants alone
-  - [/] **MUTDIALOG/driver** handed to Bonsai's lead on 2026-12-28, who is making it: the maintainer's idea, that the driver notices a dialog that a mutant opens, closes it and
-    names the mutant. The request is written, with the evidence (`.tmp/lead/bonsai_requests.md`)
+  - [x] **MUTDIALOG/driver** 2026-12-28, in the cycle's 0.9.10 (`BONSAI0910`): the maintainer's idea, that the driver notices a dialog that a mutant opens, closes it and
+    names the mutant
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what
@@ -13509,11 +13516,11 @@ points there.
 - [ ] **OBSCRASH** [the maintainer's card `obs-input-overlay-update`] OBS crashed twice during in-game looks on 2026-12-28, at 05:04 and at 07:46, in the gamepad thread of its
   input-overlay plugin (OBS's own crash reports). The pictures go on being taken, but `obs-done` can't close OBS afterwards, so the look ended it by force. Its profile and
   scenes had been put back before that. The installed plugin is from May 2023, and a later version lists a gamepad fix
-- [ ] **VPSTMP** open: on 2026-12-27, at 03:06 and at 03:26, the mutation driver on the VPS stopped and failed at each restart. A mutant of
+- [x] **VPSTMP** 2026-12-28, fixed in the cycle's 0.9.10 (`BONSAI0910`): on 2026-12-27, at 03:06 and at 03:26, the mutation driver on the VPS stopped and failed at each restart. A mutant of
   `pipeline` renames the folder that a test had locked (`copy_in_leftover_held`), so the test could not unlock it by its path, and it was left
   locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
-  argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test now unlocks the
-  folder it holds open, wherever it went, so that mutant no longer does this; the cleanup's fix is Bonsai's
+  argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test unlocks the
+  folder it holds open too, wherever it went, so that mutant no longer does this
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
@@ -13585,8 +13592,7 @@ points there.
   - [ ] **FEWREV/judge** [after areas] whether the trial stays: what the paid rounds over the areas of release 0.1.0, or members, find in
     those changes, counted against the free rounds that were spared. One case speaks for a fifth rule, a round for a text rewritten whole: the last
     round over 0.0.3's readme (`S1hidewin`, part d) found three real faults, two of them instructions that the rewrite had lost
-  - [/] **FEWREV/bonsai** the same rules for every project, handed to Bonsai's lead on 2026-12-28 (`.tmp/lead/bonsai_requests.md`). Its next version brings the
-    answer, with a fix of the VPS driver's cleanup (`VPSTMP`), and asks for a `tend driver deploy`
+  - [x] **FEWREV/bonsai** 2026-12-28, the same rules for every project, in the cycle's 0.9.10 (`BONSAI0910`)
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
