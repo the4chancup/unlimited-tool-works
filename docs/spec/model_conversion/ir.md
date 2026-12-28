@@ -248,13 +248,14 @@ pre-Fox gets the opaque state set unless its family is `glass`.
 `model_to_ir` sets `two_sided` from the `twosided` state and `transparent` from `alphablend`.
 
 **A cut-off becomes transparency on Fox.** A `.mtl` material can be opaque and still leave out the
-see-through parts of its texture, as much of the members' hair does: with `alphatest` 1, no pixel is
-drawn whose alpha is at or below `alpharef`. An FMDL has no such setting. There, bit 128 makes a
-deferred shader heed the texture's alpha, and what is half see-through comes out dithered. Without
-the bit the whole texture is drawn: on PES 2019, a converted hair showed white strips where its
-texture is empty. So `ir_to_fmdl` sets the bit for a material with `alphatest` 1 and an `alpharef`
-above 0, unless a `fox` table gives the flags. Konami does the same on PES 2019: its hair meshes
-have the bit, and its skin meshes don't, although the skin's texture has an alpha channel too.
+empty parts of its texture, as much of the members' hair does: with `alphatest` 1, no pixel is
+drawn whose alpha is at or below `alpharef`. At an `alpharef` of 0, PES 2017 still leaves out the
+pixels whose alpha is 0. An FMDL has no such setting. There, bit 128 makes a deferred shader (`shaded`,
+`metal`) heed the texture's alpha. Without the bit it draws the whole texture: on PES 2019, a converted
+hair showed white strips where its texture is empty. So `ir_to_fmdl` sets the bit for every material
+with `alphatest` 1, unless a `fox` table gives the flags. The price is that a deferred shader dithers a half
+see-through part, where PES 2017 draws it solid if its alpha is above `alpharef`. A forward shader
+(`shadeless`) always blends by the alpha, and the bit adds nothing to it.
 
 `ir_to_fmdl` adds the game's `dummy_nrm`/`dummy_srm` textures (`/Assets/pes16/model/character/
 common/sourceimages/`, the same dummies the anti-blur materials use) to a `shaded`/`metal` material

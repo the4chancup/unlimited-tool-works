@@ -130,15 +130,15 @@ fn merge(into: &mut Vec<(String, [f32; 4])>, name: &str, value: [f32; 4]) {
 }
 
 /// Whether the `.mtl` states of `material` cut its texture off: with `alphatest` on, the game
-/// draws no pixel whose alpha is at or below `alpharef`. `transparent` does not say so, since an
-/// import reads it off `alphablend` alone.
+/// draws no pixel whose alpha is at or below `alpharef`, and an `alpharef` of 0 still leaves out the
+/// empty ones. `transparent` does not say so, since an import reads it off `alphablend` alone.
 fn cuts_off(material: &Material) -> bool {
-    let state = |name: &str| {
-        let states = &material.prefox.as_ref()?.states;
-        let (_, value) = states.iter().find(|(state, _)| state == name)?;
-        Some(*value)
-    };
-    state("alphatest").is_some_and(|on| on != 0) && state("alpharef").is_some_and(|cut| cut > 0)
+    material.prefox.as_ref().is_some_and(|prefox| {
+        prefox
+            .states
+            .iter()
+            .any(|(state, value)| state == "alphatest" && *value != 0)
+    })
 }
 
 /// Resolves `material` for an FMDL export.
@@ -154,8 +154,8 @@ pub fn resolve(material: &Material) -> ResolvedFox {
             alpha_flags & !TWO_SIDED_BIT
         };
     }
-    // An FMDL has no cut-off of its own: without the transparent bit the game draws the whole
-    // texture, the parts meant to be cut away included.
+    // An FMDL has no cut-off of its own: without the transparent bit a deferred shader draws the
+    // whole texture, the parts meant to be cut away included.
     let transparent = if fox.is_none() && cuts_off(material) {
         Some(true)
     } else {
@@ -388,8 +388,7 @@ mod tests {
         // `transparent` is what an import reads off `alphablend` 0.
         let mut mat = material(MaterialFamily::Shaded);
         mat.transparent = Some(false);
-        for (alphatest, alpharef, expected) in [(1, 254, 128), (1, 1, 128), (0, 254, 0), (1, 0, 0)]
-        {
+        for (alphatest, alpharef, expected) in [(1, 254, 128), (1, 0, 128), (0, 254, 0)] {
             mat.prefox = states(alphatest, alpharef);
             assert_eq!(
                 resolve(&mat).alpha_flags,

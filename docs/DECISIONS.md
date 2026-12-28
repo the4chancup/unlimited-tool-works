@@ -23682,3 +23682,18 @@ Not chosen: the newer games' map of the same name, whose folds would fall in the
 Not covered: a colour picture other than the eyelashes, which one folder of the cup names, keeps its path.
 Not seen in the game yet: how a missing map looks there, and the new lashes on a converted face.
 Plan: `spec/model_format.md` "Textures" edited; TC-XML-38 added; worklog `gamepics`.
+
+## 2026-12-28 — model_convert — on PES 18 to 21, any material with `alphatest` 1 leaves out the empty parts of its texture
+Decision: when a `.model` is converted for PES 18 to 21, a material with `alphatest` 1 gets the FMDL's transparency flag whatever its `alpharef`,
+unless a `fox` table gives the flags.
+Why: PES 2017 leaves out the pixels whose alpha is 0 at an `alpharef` of 0 too (seen in game on `Basic_C`, `Shadeless` and `Basic_CNSR`). Without the
+flag, PES 2019 draws them on a deferred shader, which every converted material gets but the unlit ones. In the Autumn 26 cup, 794 opaque materials of
+that kind have an `alpharef` of 0, and 390 of them have such parts.
+Price: PES 2019 dithers what is half see-through, which PES 2017 draws solid at an `alpharef` of 0. On 16 of the 794, that is more than a fifth of what
+is drawn. The kits that are half see-through nearly everywhere (`/co/`'s, and three of one player of `/vm/`) are shown by materials with
+`alphatest` 0, which this does not change.
+Not chosen: asking for an `alpharef` above 0, which keeps those 16 solid and shows the empty parts of the 390; and reading each texture to flag only
+those with empty parts, which costs a decode and would not help the 16, since 15 of them have such parts. An unlit material gets the flag as well,
+where it adds nothing: leaving it out would take a condition of its own, and many members' files have the flag there.
+Not seen in the game yet: a converted material with an `alpharef` of 0 in PES 2019.
+Plan: `spec/model_conversion/ir.md` "Material sources per format" edited; worklog `hairzero`.
