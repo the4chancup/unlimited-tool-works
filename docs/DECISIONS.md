@@ -23643,3 +23643,15 @@ in that menu, and the ruleset passed a team that had it on, as 45 of the 798 dif
 as off, since that is the choice which leaves the lineup to the manager.
 Not chosen: the same check for VTL12 Friendlies, whose page takes only the stat rules of its league's page.
 Plan: `aatf_rules.md` "Coverage of the Tag Team Cup 7 rules"; `spec/aatf_rules.md` "The ruleset schema".
+
+## 2026-12-28 — reviews — fewer free reviews, on trial
+Decision: a change to shipped code gets a free review round only when it is a new feature or changes how a save, an export or a CPK is
+read or written. A review's fixes get one only in that second case, and code moved or put back only over the lines that differ from the old ones. Small
+changes to a window or a text wait for the paid round over their area, and a change to tests alone gets no review. Chosen by the maintainer.
+Why: a count over the lead's rulings of 272 rounds (approximate, by script) found that 44 of 134 free rounds met a fault that real use could hit,
+78 faults in all, while about 1,500 of their concerns were rejected. Reading and answering those held up the releases. Paid rounds met one in 71 of 138.
+The cost is known: by the same count, the rounds over tests alone found 2 such faults and the first rounds over a review's fixes 12, some of which
+would now be found later, or by a member.
+The trial is judged once the paid rounds over the areas for release 0.1.0 are ruled, by the faults that they, or members, find in changes that
+got no round of their own. The worklog's items that name `FEWREV` list the rounds not run.
+Plan: no plan edit needed, since this is how the work runs: `RUNBOOK.md` "Review rounds".

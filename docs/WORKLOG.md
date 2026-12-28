@@ -44,9 +44,10 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md` (now `A1copylink`); and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its last free reviews running (`S1hidewin`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): links to a kit's models in `Common/` (`cupkitlinks`). The fixes before it
+- What the first trial on the Autumn Cup's exports found (`cupexports`): links to a kit's models in `Common/` (`cupkitlinks`) and meshes of too many
+  faces (`cupfaces`). The fixes before them
   (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`) wait on their branches for 0.0.3's cut.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
@@ -4008,9 +4009,7 @@ and no phase closes with one outstanding.
       function (it ignored the kind it hung on). The lead's rerun after that: both wrong versions red,
       the settings tests pass, clippy clean (`.tmp/lead/checks_pick_sidebar.log`); fmt and the
       pinned-exclusion check clean once the lead's line was formatted and the pin moved
-  - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`: its
-    slices are all merged, and its brief is ready in `4cc-studio-temp/review_a3mutcore` (`.tmp/a3mutcore.md`
-    there), waiting its turn in Astra's queue (`.tmp/lead/astra_queue.md`)
+  - [x] **A3mutcore** 2026-12-28, not run (`FEWREV`): tests that answer mutation survivors. The shell's paid rounds read the lines of the code
 - [x] **leftfinds** 2026-12-25, small findings that sidekicks reported from 2026-12-22 to 24 and no record named, gathered by Bonsai's lead on 2026-12-25. Two are fixed, below; the others are dropped, each needing
   something no real use has: an export folder named `unused` or `x.upgrading`, a roster row whose player the save lacks, exports under 0.1 MB in all. Four `apk` tests over pack shapes that no known pack has stay, since nothing else reaches those rules of the reader
   - [x] **mergename** 2026-12-25 (`f77623022`, `1c37f724f`, merge `c80053426`), a bone conflict in a merge of three or more FMDLs names the right part. It named the first part that has the bone, even when a later one had given the merged bone its parent and positions, so the error could blame a file that agrees with both others.
@@ -4437,8 +4436,13 @@ and no phase closes with one outstanding.
           player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
           (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
         - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
-      - [ ] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to. On PES 18 to 21, where the model is converted
-        anyway, the mesh could be split
+      - [~] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to, 20 of them `/vt/`'s, and the Compiler leaves them out. On
+        PES 18 to 21 the conversion splits such a mesh already, so the limit has no reason to be checked on a model that is converted. By the lead, on
+        `sk/cupfaces` from `cupmerge`'s commit (`4cc-studio-temp/ovr21`)
+      - [ ] **S1cupfaces** [after cupfaces] the free round over it (Tier 1: the models in a CPK)
+      - [ ] **cupfaceslook** the same models in the game, on PES 2017, where they are packed as they are. The limit stayed an Error on 2026-09-28 because the one
+        example then, about 700 faces over, was too small to see. `/vt/`'s have up to 294,602 faces, and the cup was played with them. To run with `cupmatslook`,
+        which uses the same game and the same team
       - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
         folder, so the export is refused. The player who wears them could get them in his own folder
       - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
@@ -5918,7 +5922,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the files of his face folder, a test that could not fail on its own is gone, and one message says whose team it means. The new check is
             red on its wrong version (`.tmp/process/copyupfix_checks2.log`)
         - [x] **N1copylink** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1copylink.md`); fixed in `n1save`
-        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, briefed 2026-12-24
+        - [~] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, briefed 2026-12-24, running since 2026-12-28 02:14
           (`4cc-studio-temp/review_a1next/.tmp/a1copylink.md`)
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
           one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
@@ -10235,9 +10239,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
                         `S1pairingroom` (round `S1leadtests`), ruled 2026-12-12 06:54 (`.tmp/duck_rulings.md`): 0 of
                         2 accepted, so its loop ends; shipped code, so the paid round `A1leadtests` follows
-                      - [ ] **A1leadtests** Astra's round over `4FASURV` (`a1b359caf`) and `pairingroom`'s test
-                        (`cc1c331bc`), owed now that their SWE-2 loop has ended; it waits for the reviewer to be free,
-                        after `unread`'s rounds, `A1condname` and `A1cmplist`
+                      - [x] **A1leadtests** 2026-12-28, not run (`FEWREV`): tests alone
                     - [x] **CBEBSURV** the checkpoint pipeline at `1e603a37` (2026-12-13,
                       `.tmp/process/pipeline_20261213.log`): the gates passed, the mutation half did not.
                       `export_upgrader`'s 34 mutants went untested because its baseline failed on the VPS:
@@ -10374,8 +10376,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           the cancel tests send an export's events in the upgrade's order (its end, then its
                           verdict), seen red on a version that ends an export only once it is marked written; the
                           close test asserts its run is in flight; two comments
-                          - [ ] **A1bb1fsurv** Astra's round over `BB1FSURV`'s tests and these fixes (the upgrader's
-                            tier), once the rounds queued before it allow
+                          - [x] **A1bb1fsurv** 2026-12-28, not run (`FEWREV`): tests alone
                     - [x] **CK6AE7** the checkpoint pipeline over main past `CK4258b` (`just pipeline --remote`):
                       `a1autorunfix`, `rundrop`, `bb1fsurv` and `runbar`, merged since (the overseer's firing 242
                       found it not started). Ran 2026-12-14 02:29 to 03:35 (`.tmp/pipeline_ck6ae7.log`): the
@@ -10452,7 +10453,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`),
                         so that a sidekick's test runs, which can't be held back, may go on beside the gates. The lead's own heavy runs may
                         not, since `RWSTALL`
-                      - [ ] **S1dbc7** the review of those tests, in the next brief that reads `aatf`'s
+                      - [x] **S1dbc7** 2026-12-28, not run (`FEWREV`): tests alone
                     - [x] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
                       (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
                       Save editor's line on leaving Edit mode, the test on teams from other versions. They passed here and on the VPS.
@@ -10487,7 +10488,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           one by one on today's, its tests catch 27 and four are left out already. The other four have an assertion each, by the
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
-                          - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                          - [x] **S1gridtidy** 2026-12-28, not run (`FEWREV`): tests alone
                       - [x] **ckneon8** 2026-12-27, the gates over what was merged from `b11787ba2` to `60b4d5d89`: `a1fcompilefix`, `li1fix`,
                         `ckneon7rest`, `li2fix` and `li5fix`. Passed here and on the VPS (`.tmp/process/pipeline_20261227_1816.log`). Of the mutants since
                         `0bbd7cd3b` (`.tmp/process/mutants_20261227f.log`), two were missed, both in `aesthetics_export`
@@ -10522,13 +10523,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [x] **bundletest** 2026-12-27 (`2ee0eef38`, merge `44783ff25`), by the lead: two tests of `studio_core` failed wherever the source's
                           folder has a name ending in `.tmp`, as cargo-mutants gives its copies, so no mutant of the crate was tried. They pass from such a
                           folder now, and still fail on a message that names the temporary file (`.tmp/lead/bundletest_perturb.log`)
-                          - [ ] **S1bundletest** its review: with the round over the next slice of `studio_core`
+                          - [x] **S1bundletest** 2026-12-28, not run (`FEWREV`): tests alone
                         - [x] **ckneon2surv** 2026-12-27 (with `patchfreeze`): eight arms of `note_subject` and the width of the patch window's
                           list, which changed nothing, are gone, and tests catch the rest
                       - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
                         the documents that Neon's rounds found wrong. Passed here and on the VPS (`.tmp/process/pipeline_20261227a.log`). One mutant
                         missed, on a key that every version has: an assertion by the lead
-                        - [ ] **S1ckneon** the review of that assertion: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                        - [x] **S1ckneon** 2026-12-28, not run (`FEWREV`): tests alone
                       - [x] **ckahead** 2026-12-27, the checkpoint with its mutants from `dbb9dd42b` to `82a30eb9e`: `aheadfix`, `seextras`, the help
                         fixes and `sk/scriptsfix`. Passed here and on the VPS (`.tmp/process/pipeline_20261226j.log`). One mutant missed, which
                         changes nothing the program does: excluded, with its reason, in `.cargo/extra_mutants.toml`
@@ -10571,9 +10572,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       one is an equal mutant (`21f80f89c`). The fourth is in Windows-only code, which this PC's lane reruns: the run waited
                       for the hold on that lane, so the lead tested it by hand, caught (`.tmp/lead/perturb_ck6afcore.log`), and stopped the
                       run (its results: `.tmp/lead/ck6af_results/`)
-                      - [ ] **S1ck6afsurv** the SWE-2 round over those answers (`21f80f89c`: a test's bound and an exclusion, in
-                        `export_upgrader`), in one brief with `CK50D4/ck50surv`
-                        (`4cc-studio-temp/sk_stripclose/.tmp/S1ck50surv.md`), last in the review queue (`LOWSWE`)
+                      - [x] **S1ck6afsurv** 2026-12-28, not run (`FEWREV`): a test's bound and an exclusion
                     - [x] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, 2026-12-23 06:49 to 07:43
                       (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`.
                       Its gates passed here and on the VPS, but `export_upgrader`'s 185 mutants went untested, since one of its tests failed in
@@ -10616,7 +10615,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_ck018asurv.log`), the full checks passed
                         (`.tmp/lead/verify_ck018asurv.log`), and the test with an arm for Linux passed there
                         (`4cc-studio-temp/sk_vtl12ffix2/.tmp/linux_copy_in.log`)
-                        - [ ] **S1018asurv** its SWE-2 round, part h of `S1untriaged`'s, queued
+                        - [x] **S1018asurv** 2026-12-28, not run (`FEWREV`): tests alone
                     - [x] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, 2026-12-22 20:24 to 21:31 at
                       `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
                       Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
@@ -10630,7 +10629,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         editor would refuse, and each entry of an export's right-click menu, which has to close the menu
                         itself when it is picked with the keyboard. The code was right in all three. The other two change
                         nothing and are excluded, each with its reason
-                        - [ ] **S1b35esurv** its SWE-2 round, in the brief of `drop`'s
+                        - [x] **S1b35esurv** 2026-12-25, its SWE-2 round, in `S1drop`'s
                         - [x] **A1b35esurv** 2026-12-23, gone to `areas/compwindow`: its Astra round, with `drop`'s
                     - [x] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, 2026-12-22 16:29 to 19:11 at
                       `db8dfa534` (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
@@ -11640,23 +11639,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             wrong version; the lead reworded two docs. export_grid 100, export_upgrader and team_compiler
             passing, clippy, fmt and the text gates clean (`.tmp/lead_detailwindow_verify.log` there). Its look
             beside the draft is owed with `paths`
-            - [ ] **S1detailwindow** its SWE-2 round (shipped code), with `S1detailpaths`, `detailfix` and
-              `S1bc79upgrader`: four parts over `3e0a8c045^1..ce59f5840`, each a round of its own, briefs in
-              `4cc-studio-temp/review_detail` at `ce59f5840`, five parts re-split under ~650 diff lines each (the
-              overseer, firing 228, found the first split's three parts over it): `.tmp/s1detail_a.md` the frame's
-              code (610), `_b` `grid_rows.rs` alone (727, one module), `_c` the frame's tests in both crates, `_e`
-              the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, while no Devin sidekick runs, each part's
-              round starts as soon as the one before ends, its hour or not; a run the free-model limit stops is
-              resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
-              14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
-              accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
-              Part b ran 15:30 to 16:05, ruled 16:06 (`S1detailb`): 3 of 13 accepted, one of reach (a)
-              (PMMM's VGL27 export: 11 gloves folders that merge show no To), so part b's loop ends. Part c ran
-              16:06 to 16:44, ruled 16:49 (`S1detailc`): 6 of 11 accepted, all test gaps and none of reach (a),
-              so part c's loop ends. Part e ran 17:06 to 17:46, ruled 17:50 (`S1detaile`): 10 of 12 accepted,
-              one of reach (a) (a kit texture hoisted to `Kits/all/`, in about a quarter of real multi-kit
-              exports, is named in no kit's From), so part e's loop goes on. Part d ran 17:49 to 18:29, ruled 18:59
-              (`S1detaild`): 3 of 8 accepted, test gaps and a test's cost, none of reach (a), so part d's loop ends
+            - [x] **S1detailwindow** 2026-12-27, its SWE-2 round (shipped code), with `S1detailpaths` and `detailfix`, in `S1bc79upgrader`'s seven parts
               - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
                 `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
                 `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
@@ -11716,7 +11699,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `4cc-studio-temp/sk_detailpaths`, landed first time, each test seen red on its wrong version but the
             Note's To (its wrong version, every root file, cannot differ on a team export). export_upgrader,
             export_grid, clippy, fmt and the text gates pass (`.tmp/lead/detailpaths_verify.log`)
-            - [ ] **S1detailpaths** its SWE-2 round (shipped code), with `S1detailwindow`'s
+            - [x] **S1detailpaths** 2026-12-27, its SWE-2 round (shipped code), in `S1detailwindow`'s
             - [x] **detaillook** both slices' windows beside the draft's: each kind of cell pinned in the built
               window on the portable copy's three exports (`look_grid` at `904d87472`), the draft's /egg/ beside
               it (`.tmp/lead/detaillook/`, `b_*.png` and `d_*.png`). The build draws the Compiler's window, as
@@ -12208,7 +12191,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
-      - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
+      - [ ] **N2sh** the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
       - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
         (`.tmp/lead/rulings_n1sh7.md`)
         - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
@@ -12244,7 +12227,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
         - [x] **li7fix** 2026-12-27 (`c91bdbd0f`, merge `b822794f7`), what it asks for, by the lead: a test that a damaged bone matrix is refused, and
           sentences of the specification. 2,544 tests and clippy pass, two wrong versions are red (`.tmp/lead/li7fix_checks.log`)
-          - [ ] **S1li7fix** [after li7fix] the free round over it (Tier 1): with the next slice over the same crate, since no behaviour changes
+          - [x] **S1li7fix** 2026-12-28, not run (`FEWREV`): a test and sentences of the specification
       - [x] **li8** 2026-12-27, textures read, resized, compressed and written, and the kit's own settings file. 4 of 8 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li8.md`)
         - [~] **li8fix** (in `libfixes`) what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the
@@ -12272,7 +12255,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           is, one lookup of an export's small files in place of two, and sentences of the specification that dated from before the Export upgrader
           - [ ] **S1li1fix** the free round over it (Tier 1): in `S1li2fix`'s two parts
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
-      - [ ] **N2cw5** [after S1n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
+      - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
@@ -12290,11 +12273,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fixes owe no round
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
-      - [ ] **N2se4** [after S1n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
-      - [ ] **N2se6** [after S3n1editor] the next round over the fixes of `N1se6`, which are merged (`n1editor`)
+      - [ ] **N2se4** the next round over the fixes of `N1se4` and `N1tw1`, in one brief
+      - [ ] **N2se6** the next round over the fixes of `N1se6`, which are merged (`n1editor`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** [after S2n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
+      - [ ] **N2sq2** the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
       and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
@@ -12359,14 +12342,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the top for another file, where they kept the last one's place; two tests, two comments. The crate's tests and clippy pass, and six wrong
           versions are red (`.tmp/lead/scrolltop_perturb.log`). From e: the boots and gloves dialog's test reads the group beside the one typed in, another
           holds that the last act picks the option (`2e3721619`), and the plan says which line follows an import that leaves nothing unsaved
-        - [ ] **S3n1editor** the third round, over what `editorfix2` changed, in the free queue (`4cc-studio-temp/sk_n1uptexts/.tmp/S3n1editor.md`;
-          don't move that worktree)
+        - [x] **S3n1editor** 2026-12-28, not run (`FEWREV`): tests, comments and where three lists open
         - [x] **rulescroll** 2026-12-27 (`d97c00f6d`, merge `938d22eb7`), by the lead: the Ruleset editor's form and preview kept one scroll place for
           every section and file, and its draft one for every section. Each section of each file has its own now, in both. Seen in the built
           window, with the Save editor's preview and import notes (`.tmp/lead/look20/sheet2.png`, `sheet3.png`, `sheet5.png`, `sheet7.png`).
           It was made against the standing order that this tool's window is not worked on before Phase 20 ("Buildable drafts" above): whether it
           stays, and what else may be fixed there before 0.1.0, is the card `ruleset-editor-fixes-before-010`
-          - [ ] **S1rulescroll** its free round (Tier 2), once that card is answered: not worth a round if the fix comes out
+          - [x] **S1rulescroll** 2026-12-28, not run (`FEWREV`): a small change to a window
       - [x] **n1editorfix** 2026-12-27 (`73f81af27`, merge `452d3b8f6`), what that round asks for. From part a: two players moved and put back by an import
         counted as moved again once one of them was edited, and Reload and Save then gave each the other's new look; and a tier given again to a name
         that has its colour already left it hidden in the game. From part d: two tests of the boots and gloves dialog. An Opus sidekick's, brief
@@ -12413,16 +12395,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           leaves its box (`1f2f94788`, one wrong version red, `sk_n1checks/.tmp/perturb_escape_typed.log`); the Squad table's rows are as tall with Live AATF on (`e521e0532`, one wrong version red, `perturb_rowheight.log`);
           a copied preset's unread target byte between two instructions that differ (`960b61c5b`, two red, `neither.log`, `perturb_replaced.log`); and a
           name's mark at its cell's right end, on no other cell of the row (`0deee9342`, two red, `marks.log`)
-        - [ ] **S2n1gameplan** the second round, over what it changed, queued in three parts (`4cc-studio-temp/sk_n1compiler/.tmp/S2n1gameplan_a.md` to
-          `_c.md`; don't move that worktree)
+        - [ ] **S2n1gameplan** the second round, over what it changed: part a alone, the tactics written to the save, queued
+          (`4cc-studio-temp/sk_n1compiler/.tmp/S2n1gameplan_a.md`; don't move that worktree). Parts b and c, the windows and texts, are not run (`FEWREV`)
     - [x] **n1shell** 2026-12-27 (`19d5525fe`, merge `b54fb5ce2`), the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
       (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
       (`N1sh1-9`), a long notice shown twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder
       taken for another when it is typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings
       (`N1sh3-1`), tests. An Opus sidekick's, brief `.tmp/lead/brief_n1shell.md`; the tests of its crates and clippy pass
       (`.tmp/lead/n1shell_verify.log`)
-      - [ ] **S1n1shell** its SWE-2 round (tier 2), queued in three parts. The paths of `unclean_text_with_a_dump_names_the_log_and_the_dump`,
-        changed since, are to be read with its rulings
+      - [x] **S1n1shell** 2026-12-28, not run (`FEWREV`): a review's fixes to the shell
       - [x] **shelllook** 2026-12-27, a look at it and at `n1forms` in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): a file dropped on the
         program through Explorer shows its dialog, Reset window gives 1280 × 780 on a monitor at 200% to a window that hung off one at 100%, and a long
         text leaves the problem report its buttons. The dialog's words mean nothing to a member: its picture and better words are on `P100`
@@ -12431,7 +12412,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       changed by the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests. An Opus sidekick's, its files apart
       from `n1shell`'s, brief `.tmp/lead/brief_n1forms.md`; the tests of `studio_core` and `studio` pass with `n1shell` in it
       (`.tmp/lead/forms_merged.log`)
-      - [ ] **S1n1forms** its SWE-2 round (tier 2), queued in three parts
+      - [x] **S1n1forms** 2026-12-28, not run (`FEWREV`): a review's fixes to the shell
     - [x] **n1upgrader** 2026-12-27 (`c4d23d4ae`, merge `88855d018`), the Export upgrader's window: a second click on Upgrade that turned finished rows red (`N1up1-1`), every export read
       again at each letter typed in the Save field (`N1up1-7`), a save changed outside that is not read again (`S3parallelrun`), a crash that
       ends in a green notice (`N1sh2-2`), a finding on one player shown on the label or on others (`N1up4-4`, `N1up3-6`), one function in place of two
@@ -12463,7 +12444,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). On a save of 30,000 players a frame of the whole list takes 2 ms where it took 6 to 7
       (`.tmp/lead/n1_timing_table.txt`). An Opus sidekick's, landed first time, brief `.tmp/lead/brief_n1lists.md`; the tests of its three crates and clippy pass
       (`.tmp/lead/n1lists_checks.log`). Added by the lead: an empty roster slot looks nobody up
-      - [ ] **S1n1lists** its SWE-2 round (Tier 1: whose record an edit reaches), queued in four parts
+      - [ ] **S1n1lists** its SWE-2 round (Tier 1: whose record an edit reaches): part a alone, how a player is found in the save, queued
+        (`4cc-studio-temp/sk_n1lists/.tmp/S1n1lists_a.md`; don't move that worktree). Parts b to d, the windows, are not run (`FEWREV`)
       - [ ] **N2se7** [after S1n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
@@ -12482,7 +12464,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`N1cw2-1`), and what the area's other rounds asked for. An Opus sidekick's (merge `9cb74dc84`), landed first time. Added by the lead: a
       row given its ID just before a run stays drawn as being checked. The tests and clippy of the five crates pass
       (`.tmp/lead/n1compwindow_verify.log`), and the lead's two wrong versions fail (`.tmp/lead/perturb_n1cw.log`)
-      - [ ] **S1n1compwindow** its SWE-2 round, tier 2, in seven parts, queued 2026-12-27
+      - [x] **S1n1compwindow** 2026-12-28, not run (`FEWREV`): a review's fixes to the Compiler's window
       - [x] **n1cwlook** 2026-12-27, a look at the built window (`.tmp/lead/n1cwlook/shots/`): a long name wraps in its export's window, and Sizes keep their
         colours through a check. The notice of a refused click shows with the log collapsed, but its end is cut off
       - [x] **noticecut** 2026-12-27, that notice: it gave whole paths, so in a window of the default size a long name pushed out the reason, which came last. The
@@ -12504,8 +12486,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **squadfix2** 2026-12-27 (`dd038005c`, `e5e6b257d`, `a061d49ca`, merge `c545b7d5d`), what it asks for, by the lead: Pos's open list no longer
           closes on a scroll sideways; the rest is tests and texts. The tests and clippy pass, and the wrong versions are red
           (`.tmp/lead/squadfix2_checks.log` to `squadfix2g.log`)
-        - [ ] **S2n1squad** the second round, over what it changed: queued since 2026-12-27 (`4cc-studio-temp/sk_n1squad/.tmp/S2n1squad.md`;
-          don't move that worktree)
+        - [x] **S2n1squad** 2026-12-28, not run (`FEWREV`): a review's fixes to widths and texts of the Squad table
       - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
         scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
         own cross, as the plan has it (a mark stands behind its value). The mark of a missing card stands on the panel that shows the card: Free cards for
@@ -12513,8 +12494,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **n1rules** 2026-12-27 (`3cd80d957`, merge `442d003e4`), the rules' sentences with a count of one, tests, code that nothing reads
       (`N1ru1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); a click on `Fielded position` that stays on Squad
       (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule (`N1tw1-4` to `N1tw1-7`). An Opus sidekick's, one rework
-      - [ ] **S1n1rules** its SWE-2 round (Tier 2), queued in six parts (`4cc-studio-temp/sk_n1rules/.tmp/S1n1rules_a.md` to `_f.md`; don't
-        move that worktree)
+      - [x] **S1n1rules** 2026-12-28, not run (`FEWREV`): a review's fixes to marks and sentences
       - [x] **rulescard** 2026-12-27, a card on `ui_decisions.html` (`aatf-three-sentences`) with its three reworded sentences (Form, the limit
         below zero, the forbidden shape), before and after
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
@@ -12552,14 +12532,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     Opus sidekick's, reviewed whole by the lead
     - [~] **S1hidewin** the free round over it and `version` (Tier 2), in four parts (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin_a.md` to `_d.md`;
       don't move that worktree). Part a, the sidebar and the settings, is ruled but for what its last run may still add: three accepted, none on a real
-      input (`.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md`), and fixed with `pitchkeys2`. The other three run or are queued
+      input (`.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md`), and fixed with `pitchkeys2`. Part b, the start and the help, runs. Part c, the
+      launchers and the release script, was stopped on 2026-12-28 after its first run: they are the ones from before the windows were opened,
+      line for line, and its five concerns were all on what 0.0.2 shipped. Part d, the readme and the other texts, runs
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
-    - [/] **S1cpkheld** the free round over it (Tier 2): ruled on 2026-12-28 but for what its last run may still add (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`;
-      don't move that worktree). Four accepted, none changing what a member gets, so the loop ends
+    - [x] **S1cpkheld** 2026-12-28, the free round over it (Tier 2): four accepted, none changing what a member gets, so the loop ends
+      (`.tmp/lead/lowswe_rulings/S1cpkheld_duck_rulings.md`)
     - [x] **cpkheld2** 2026-12-28: its fixes: a test of a CPK replaced by one of the same size, a CPK listed before it in that test (with `pitchkeys2`),
-      and the comments. The gates run on them once that last run has ended
+      and the comments
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [ ] **foot21** [after S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
@@ -12587,9 +12569,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/unofficialfix_checks.log`)
   - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
-    - [/] **S1pitchkeys** the free round over it and the notice's short form (Tier 2): three concerns accepted, none on a real input, so its loop ends
-      (`.tmp/lead/lowswe_rulings/S1pitchkeys_duck_rulings.md`). One of its runs is still open and may add to them (`4cc-studio-temp/review_scripts`;
-      don't move that worktree)
+    - [x] **S1pitchkeys** 2026-12-28, the free round over it and the notice's short form (Tier 2): three concerns accepted, none on a real input, so its
+      loop ends (`.tmp/lead/lowswe_rulings/S1pitchkeys_duck_rulings.md`)
     - [x] **pitchkeys2** 2026-12-28, what it asks for: a test that a number being typed takes the keys itself, one undo step for a run in the draft, a
       clause of the plan. 2,911 tests and clippy pass over the crates changed, seven wrong versions are red (`.tmp/lead/pitchkeys2_checks.log`,
       `pitchkeys3_checks.log`, `perturb_pitchkeys4.py`)
@@ -13355,7 +13336,7 @@ points there.
 - [x] **MUTDIALOG** 2026-12-27 (merge `af8fa5990`): a mutant of the PC's driver opened three message boxes on the maintainer's screen, and each kept
   its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
   function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
-  - [ ] **S1mutdialog** the review of those exclusions: with the next round over the mutation settings
+  - [x] **S1mutdialog** 2026-12-28, not run (`FEWREV`): exclusions of mutants alone
   - [ ] **MUTDIALOG/driver** [after Bonsai's lead is awake] the maintainer's idea, for Bonsai: the driver notices a dialog that a mutant opens, closes it and
     names the mutant. The request is written, with the evidence (`.tmp/lead/bonsai_requests.md`)
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
@@ -13470,20 +13451,16 @@ points there.
     - [x] **seextras2** 2026-12-27 (merges `f2c1af708`, `e5ee10fc3`), the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped,
       by three Opus sidekicks (brief `.tmp/lead/brief_seextras2.md`), all landed first time: 80 are held by a test, the others were code that did nothing and is gone,
       or have a reason why no test can see them. The crate's tests and clippy pass on the three together (`.tmp/lead/seextras2a_checks.log`)
-      - [ ] **S1seextras2** its free round (Tier 2: the tests of shipped code), over the tests and the lines taken out of the code, at the end of the
-        `LOWSWE` queue in five parts (`4cc-studio-temp/sk_seextras2a/.tmp/S1seextras2_a1.md` to `_c.md`; don't move it)
+      - [x] **S1seextras2** 2026-12-28, not run (`FEWREV`): tests, and lines taken out of the code that did nothing
     - [x] **sechecked** 2026-12-27, that run recorded as triaged (`.tmp/lead/checked_se.txt`): no crate's whole run is left untriaged
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
-      - [ ] **S1seextras** its free round (Tier 2: the tests of shipped code), at the end of the `LOWSWE` queue in three parts
-        (`4cc-studio-temp/sk_dropfix/.tmp/S1seextras_a.md` to `_c.md`; don't move it), the last with `S1gridtidy` in it
+      - [x] **S1seextras** 2026-12-28, not run (`FEWREV`): tests, and four statements that did nothing
     - [x] **gridsplit** 2026-12-26 that split, a sidekick's, landed first time: the 800 lines that drew the table are one function per step, and `Bands`
       (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
       lead's own run too (`.tmp/lead/gridsplit_paint.log`)
-      - [ ] **S1gridsplit** its free round (Tier 2) with the tests of `gridtests`, briefed in four parts (`4cc-studio-temp/sk_wiring/.tmp/S1gridsplit_a.md` to
-        `_d.md`; don't move it), in the `LOWSWE` queue. Part a, the drawing's code, is ruled (`.tmp/lead/lowswe_rulings/S1gridsplit_duck_rulings.md`): none
-        accepted, five things tidied up with `ckgridsurv`. The tests, b to d, are last in the queue
+      - [x] **S1gridsplit** 2026-12-28, not run (`FEWREV`): its parts b to d, tests alone. Part a, the drawing's code, is ruled (`.tmp/lead/lowswe_rulings/S1gridsplit_duck_rulings.md`)
     - [x] **gridtests** 2026-12-26 (merge `05f93956a`), the tests that the drawing lacked, the same sidekick's, landed first time: of 102 survivors, 81 have a
       test, 11 are left out with their reason (`.cargo/mutants.toml`), and 10 stood in code that is gone. Three wrong versions that passed now fail, one of
       which hid every heading. The measuring and the keys left `grid.rs` for files of their own. The lead's own: two steps of the measuring that changed
@@ -13491,8 +13468,7 @@ points there.
     - [x] **sewholerest** 2026-12-26 (`9f538ff53`, merge `5695be360`), the 49 survivors found by that day outside that drawing: 45 held by a test, four left out
       with their reason (`.cargo/mutants.toml`). A sidekick's, landed first time. It found a fault, which the lead fixed: with a player's popover left open on
       Gameplan, the Squad screen reached by the keyboard or a screen reader did not answer the arrows
-      - [ ] **S1sewholerest** its free round (Tier 2, tests but for that fix), in two parts, briefed (`4cc-studio-temp/sk_stockpair18/.tmp/S1sewholerest_a.md`
-        and `_b.md`; don't move it), last in the `LOWSWE` queue
+      - [x] **S1sewholerest** 2026-12-28, not run (`FEWREV`): tests, and one small fix to a window's keys
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
@@ -13516,6 +13492,12 @@ points there.
       Two comments too, one of them for `S1sizes4`, and two tests: the row of an export the save refuses is not drawn as left out, and the
       exports' total says `at least` beside an archive that can't be read
   - [x] **A1tipsoff** 2026-12-23, gone to `areas/saveeditor`: Astra's one round (Tier 2), over what that brief covers
+- [/] **FEWREV** fewer free reviews, on trial since 2026-12-28 at the maintainer's word: a new feature, or a change to how a save, an export or
+  a CPK is read or written, keeps its round, and the rest gets none of its own (`RUNBOOK.md` "Review rounds"). Of the 73 parts then queued, 23
+  stay. An item that names `FEWREV` was left out for it, whole or in part
+  - [ ] **FEWREV/judge** [after areas] whether the trial stays: what the paid rounds over the areas of release 0.1.0, or members, find in
+    those changes, counted against the free rounds that were spared
+  - [ ] **FEWREV/bonsai** the same rules for every project, handed to Bonsai's lead when it asks (`.tmp/lead/bonsai_requests.md`)
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
@@ -13577,13 +13559,13 @@ points there.
   whose logs are kept). The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
   2026-12-24 three at once, `LOWSWE`). The
   first whole round since, `S1rowbuttons_b3`, ran from 03:47 to 05:10 without meeting it. A part over 650 lines is named by the queue's
-  check (`.tmp/lead/queue_settled.py`). Two cards on the questions page are the maintainer's: how this project and the other one share
-  the limit (`free-models-two-projects`), and whether days of waiting are acceptable (`review-queue-days`)
+  check (`.tmp/lead/queue_settled.py`). A card on the questions page is the maintainer's: how this project and the other one share
+  the limit (`free-models-two-projects`). Whether days of waiting are acceptable is answered by `FEWREV`
 - [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
   that line filtered out, where it said "1 lines", in the build and in the draft alike. Its test failed first and two wrong versions are red
   (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
   (`.tmp/lead/verify_oneline.log`). "1 line" seen in the built window (`0.1.0-test.8`, `.tmp/lead/look8/shots/20_crop.png`)
-  - [ ] **S1oneline** its SWE-2 round, part k of `S1untriaged`'s, queued
+  - [x] **S1oneline** 2026-12-28, not run (`FEWREV`): a word of the log's heading
 - [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
@@ -13649,7 +13631,7 @@ points there.
         (`4cc-studio-temp/held_music/.tmp/noname_red.log`), two wrong versions red (`perturb_noname.log`), the full checks
         passed (`.tmp/lead/verify_noname.log`)
         - [x] **S1noname** 2026-12-26, its SWE-2 round, in `S1frame0`'s: nothing accepted
-      - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
+      - [x] **S1startcard** 2026-12-28, not run (`FEWREV`): a small change to a window
   - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
     Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
     exclusion. Its wrong versions are in its report (`4cc-studio-temp/sk_vtl12ffix2/.tmp/sidekick/sk_untriaged7a.report.md`).
@@ -13661,7 +13643,7 @@ points there.
       list's own left. Seen failing first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/lineleft_red.log`), three wrong versions red
       (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Seen in the built window
       (`0.1.0-test.8`), the list and the close prompt both scrolled (`.tmp/lead/look8/shots/13_crop.png`, `15_prompt_scrolled.png`)
-      - [ ] **S1lineleft** its SWE-2 round, part j of `S1untriaged`'s, queued
+      - [x] **S1lineleft** 2026-12-28, not run (`FEWREV`): a small change to a window
   - [x] **untriaged7b** 2026-12-23 (`dd5140293`, merge `18c9edf0c`): save_editor's player screens, lists and settings, by another Opus
     sidekick, 00:14 to 01:11, landed first time. Of 80 survivors, 41 answered by tests, three of them written since the run, 36 in
     code now gone and 3 by exclusions. Its wrong versions are in its report
@@ -13677,7 +13659,7 @@ points there.
       failed first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/listsettle_red.log`), five wrong versions red (`perturb_listsettle.log`), the
       full checks passed (`.tmp/lead/verify_listsettle.log`). In the built window (`0.1.0-test.8`) a menu with ten recent files
       looks the same in every capture from 49 ms after the click, with no scroll bar (`.tmp/lead/look8/shots/menu_*.png`)
-      - [ ] **S1listsettle** the SWE-2 round over both, part l of `S1untriaged`'s, queued
+      - [x] **S1listsettle** 2026-12-28, not run (`FEWREV`): two small changes to a window
   - [x] **untriaged8** 2026-12-27, by the lead: fox2, music_export, pes_model and pipeline, run again since. No test was missing. fox2 left nothing; the
     others left timeouts, each a test that hangs or fails under the wrong version (a counter that never advances, an item never taken off the list whose emptying ends
     the loop, a wait that nothing ends), and `available_memory`'s arms for other systems, accepted in `.cargo/mutants.toml`. All four are recorded
@@ -13690,7 +13672,7 @@ points there.
     the GPU encoder started on every backend, is caught only on a PC with a graphics card, where its test was seen to fail, so it is
     excluded. elevation's six are in code that Windows does not compile, where this PC ran them: the Linux tests compare the same two functions
     with the system's own answers. All ten are recorded (`.tmp/lead/untriaged10_checks.log`)
-    - [ ] **S1untriaged10** the review of that assertion and of that exclusion: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+    - [x] **S1untriaged10** 2026-12-28, not run (`FEWREV`): a test and an exclusion
   - [x] **untriaged11** 2026-12-27, by the lead: aesthetics_export, run again since. No test was missing. It left six timeouts: four are loops
     that never end under the wrong version, and two, in `copy_links`, ran while the lead's own checks held this PC up. Planted by hand, both
     fail their tests (`.tmp/lead/copylinks735.log`). The run is recorded
@@ -13701,13 +13683,9 @@ points there.
     made after the run began. The sixth, a search for saves that finds none, is caught only on a machine with PES saves, and the VPS has none, so it is
     excluded. The last two fail their tests on this PC (`.tmp/lead/perturb_savefile1227.log`). The run is recorded
     - [ ] **S1untriaged13** the review of that exclusion, with the next round over `pes_savefile`
-  - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
-    (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
-    (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
-    Parts a and b are ruled, two accepted in each, none on what the program does, and made.
-    The citation audits before them (`.tmp/lead/citation_audit_1223a.log` to `_c.log`) found one test whose case its scenario did not
-    state (SE-GUI-26, widened). Then the paid rounds of
-    their tiers (cpk and pes_savefile are Tier 1)
+  - [ ] **S1untriaged** the SWE-2 loop over these answers. Parts a and b are ruled, two accepted in each, none on what the program does, and
+    made. The others are tests and small changes to windows, not run (`FEWREV`), but for the few lines of parts d, e and h that take
+    part in what a CPK holds: a converted material, a packed menu file, a level file's name and a cached texture. Those get one brief
 - [x] **GUIJUNCTION** 2026-12-14, the script that captured the built window did not find a copy named through a junction, since Windows gives
   the exe's path with junctions followed (`ae97b30fa`). The script is gone since `f09f7d687`: `tend look` took its place
   - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)
