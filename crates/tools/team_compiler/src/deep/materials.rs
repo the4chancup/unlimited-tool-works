@@ -828,7 +828,7 @@ mod tests {
             paths: paths.iter().map(|path| (*path).to_owned()).collect(),
             mesh_used: false,
             seen: false,
-            filled_with_kit: false,
+            shader: String::new(),
         }
     }
 

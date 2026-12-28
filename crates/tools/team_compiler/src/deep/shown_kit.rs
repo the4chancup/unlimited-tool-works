@@ -1,11 +1,12 @@
 //! Which model folders show the team's kit: those holding a model that uses a texture the game
 //! changes with the kit picked (`spec/model_format.md` "Kit-dependent assets (`kitN`)"), or a
-//! material that the game shows as the kit because no `.mtl` defines it, or because it names no
-//! colour picture.
+//! material that the game shows as the kit because of its model's type: one that no `.mtl` defines,
+//! or one with a kit's shader.
 //! Planning reads them for the star rating of a player whose body is hidden
 //! (`plan::patch::patch_team`).
 
 use std::collections::BTreeMap;
+use std::slice;
 
 use aesthetics_export::{KitToken, common_link_target, kit_path_token};
 use fmdl::ops::paths::TexturePath;
@@ -14,7 +15,7 @@ use vtree::ScopePath;
 use super::model::MaterialRead;
 use super::pairings::{Pairing, undefined_names, used_names};
 use super::{KeptCommon, ReadFolder};
-use crate::face_xml::UndefinedLook;
+use crate::face_xml::{UndefinedLook, is_drawn_as_kit};
 use crate::mtl_search::model_type;
 use crate::paths::kit_stand_in_game_name;
 use crate::plan::roles::{PlayerFile, player_file, selected_common_model};
@@ -31,10 +32,10 @@ fn follows_kit(path: &str) -> bool {
 }
 
 /// Whether a model of the folder `read`, its own or a `Common/` one it links, has a mesh using a
-/// texture that follows the kit, or a material that the game shows as the kit: one that its `.mtl`
-/// does not define (`UndefinedLook`) or that names no colour picture
-/// (`face_xml::is_filled_with_kit`). `used_textures` are the texture paths of the folder's own
-/// FMDLs, `pairings` its `.model`s with their `.mtl`s, and `materials` the materials of both.
+/// texture that follows the kit, or a material that the game shows as the kit because of the model's
+/// type: one that its `.mtl` does not define (`UndefinedLook`), or one with a kit's shader, whatever
+/// colour picture it names (`is_drawn_as_kit`). `used_textures` are the texture paths of the folder's
+/// own FMDLs, `pairings` its `.model`s with their `.mtl`s, and `materials` the materials of both.
 /// A file the pass did not read is in none of them. A linked FMDL counts on PES 18 to 21 alone:
 /// the earlier games store no star rating.
 pub(super) fn shows_kit(
@@ -61,31 +62,29 @@ pub(super) fn shows_kit(
         .chain(linked)
         .flatten()
         .any(|texture| follows_kit(&format!("{}{}", texture.directory, texture.file_name)));
-    let undefined_shows = || {
-        pairings.iter().any(|pairing| {
-            pairing.model.is_some_and(|model| {
-                let xml_type = model_type(&pairing.file.path, model, read.xml_materials);
-                UndefinedLook::of(&xml_type) == UndefinedLook::Kit
-            }) && !undefined_names(pairing, common, materials).is_empty()
-        })
-    };
-    fmdl_shows
-        || undefined_shows()
-        || pairings
-            .iter()
-            .filter_map(|pairing| pairing.mtl)
-            .any(|mtl| {
-                let used = used_names(pairings, &mtl.path, materials, common);
-                common
-                    .materials_of(&mtl.path, materials)
-                    .into_iter()
-                    .flatten()
-                    .filter(|material| used.contains(material.name.as_str()))
-                    .any(|material| {
-                        material.filled_with_kit
-                            || material.paths.iter().any(|path| follows_kit(path))
-                    })
+    let pairing_shows = |pairing: &Pairing| {
+        let (Some(model), Some(mtl)) = (pairing.model, pairing.mtl) else {
+            return false;
+        };
+        let xml_type = model_type(&pairing.file.path, model, read.xml_materials);
+        if UndefinedLook::of(&xml_type) == UndefinedLook::Kit
+            && !undefined_names(pairing, common, materials).is_empty()
+        {
+            return true;
+        }
+        // This pairing's alone: another model of the `.mtl` may have another type.
+        let used = used_names(slice::from_ref(pairing), &mtl.path, materials, common);
+        common
+            .materials_of(&mtl.path, materials)
+            .into_iter()
+            .flatten()
+            .filter(|material| used.contains(material.name.as_str()))
+            .any(|material| {
+                is_drawn_as_kit(&material.shader, &xml_type)
+                    || material.paths.iter().any(|path| follows_kit(path))
             })
+    };
+    fmdl_shows || pairings.iter().any(pairing_shows)
 }
 
 #[cfg(test)]

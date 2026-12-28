@@ -112,25 +112,35 @@ impl UndefinedLook {
     }
 }
 
-/// Whether PES 2015 to 2017 fill `material` with the picture of the kit the player wears: it has a
-/// shader of the game's shirts and collars, shorts or socks, and names no colour picture, as the
-/// game's own (`uniform.mtl`).
-pub(crate) fn is_filled_with_kit(material: &Material) -> bool {
-    ["Shirt_NB", "Pants_NB", "Uniform"].contains(&material.shader.as_str())
-        && !names_a_colour(material)
+/// Whether PES 2015 to 2017 draw the picture of the kit the player wears on a material with the
+/// shader `shader`, on a model that a `face.xml` types `xml_type`: the shader is one of the game's
+/// own uniform (`uniform.mtl`), and the type one of clothes. The game then ignores the colour
+/// picture that the material names, if any.
+pub(crate) fn is_drawn_as_kit(shader: &str, xml_type: &str) -> bool {
+    // Not `UndefinedLook`'s types: what the game draws on shorts whose material no `.mtl` defines
+    // is not known.
+    ["Shirt_NB", "Pants_NB", "Uniform", "Sleeve"].contains(&shader)
+        && [
+            "shirt",
+            "collar",
+            "uniform",
+            "uniform_sub",
+            "pants_nocloth",
+            "pants_sub",
+            "sleeve_sub",
+        ]
+        .contains(&xml_type)
 }
 
 /// Whether PES 2015 to 2017 fill `material` with the skin of the player: it has the shader of the
 /// game's arms and legs, and names no colour picture.
 pub(crate) fn is_filled_with_skin(material: &Material) -> bool {
-    material.shader == "Skin_New" && !names_a_colour(material)
+    material.shader == "Skin_New" && !material.entries.iter().any(is_colour)
 }
 
-/// Whether `material` names a colour picture.
-fn names_a_colour(material: &Material) -> bool {
-    material.entries.iter().any(
-        |entry| matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap"),
-    )
+/// Whether `entry` names its material's colour picture.
+pub(crate) fn is_colour(entry: &MaterialEntry) -> bool {
+    matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap")
 }
 
 /// The `face.xml` type `xml_type` is written as for `version`: `uniform` is `uniform_sub` on

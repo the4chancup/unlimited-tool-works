@@ -180,8 +180,8 @@ Rules:
 **What this replaces.** Two older ways of getting "the kit texture" onto a model existed:
 
 - The pre-Fox `uniform` model type in `face.xml`, which makes the game ignore the material's diffuse
-  path and use the active kit texture plus the kit config's pattern normal map. Not with every material:
-  in PES 2017 a `Basic_C` one kept the texture its path named (seen 2026-12-28). It is a native game
+  path and use the active kit texture plus the kit config's pattern normal map, on a material with one of
+  the kit's shaders ("A kit material on a model of clothes", below). It is a native game
   feature and stays available on pre-Fox targets through the model-name suffix (a model whose
   name's suffix is `uniform` gets the type; the suffix table in the Aesthetics export spec's "Model
   names"); it has no Fox counterpart and is not part of the cross-engine format.
@@ -211,13 +211,17 @@ Rules:
   or generated for them, because the substitution logic now lives in the exes and is stable,
   unlike the earlier Sider-script era that made Red's kit-1 fallback copies necessary. New
   exports should use `kitN` for their own files.
-- **A kit material that names no picture.** PES 2015 to 2017 fill in the kit's picture themselves
-  on a material that has the shader of their shirts and collars (`Shirt_NB`), shorts (`Pants_NB`) or
-  socks (`Uniform`) and names no `DiffuseMap`, as in the game's own `uniform.mtl`. PES 2018 to
-  2021 don't, and draw such a material plain grey once it is converted, so the conversion gives it
-  the stand-in `dummy_kit`: the outfield player's, on a goalkeeper too. The shader tells such a
-  material, and not the model's type, because members give the game's shorts two types
-  (`pants_nocloth` and `pants_sub`).
+- **A kit material on a model of clothes.** PES 2015 to 2017 draw the kit's picture themselves on a
+  material when both of these hold, whether or not it names a `DiffuseMap` of its own:
+  - its shader is one of their own uniform's (`uniform.mtl`): `Shirt_NB` (shirts and collars),
+    `Pants_NB` (shorts), `Uniform` (socks) or `Sleeve`;
+  - its model's type is one of clothes: `shirt`, `collar`, `uniform` (`uniform_sub` on PES 2015),
+    `pants_nocloth`, `pants_sub` or `sleeve_sub`.
+
+  On a model of another type, such as `parts`, the material shows the picture it names, or plain
+  grey without one. PES 2018 to 2021 never draw the kit by themselves, so where both hold, the
+  conversion gives the material the stand-in `dummy_kit` as its colour picture, in place of any
+  other: the outfield player's, on a goalkeeper too.
 - **A skin material that names no picture.** PES 2015 to 2017 also fill in the player's skin on a
   material with the shader `Skin_New` and no `DiffuseMap`, such as a pair of hands. The conversion
   gives it the game's picture of the default skin colour, Light (`skin_color_1_bsm`, laid out as PES

@@ -2078,14 +2078,20 @@ TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a
                 in that bone's frame; the two others without bones stand where their vertices are,
                 bound to no head; and the one with bones stands where they hold it
 TC-XML-37  GIVEN players each holding cap.model with a .mtl of one material, which a face.xml types:
-           three whose material names no DiffuseMap, on the shader Shirt_NB typed shirt, Pants_NB typed
-           pants_nocloth and Uniform typed uniform; one on Shirt_NB whose DiffuseMap is ./skin.dds;
-           one on Basic_C that names no DiffuseMap; and two on Skin_New typed parts, one that names no
-           DiffuseMap and one whose DiffuseMap is ./skin.dds
+           some on a kit's shader and a type of clothes, namely Shirt_NB typed shirt, collar and
+           uniform_sub, Pants_NB typed pants_nocloth and pants_sub, Uniform typed uniform, and Sleeve
+           typed uniform and sleeve_sub, each once with no DiffuseMap and once with ./skin.dds as its
+           DiffuseMap; two on Shirt_NB typed parts, one on Basic_C typed shirt and two on Skin_New
+           typed parts, the first of each two with no DiffuseMap, the second with ./skin.dds, and the
+           Basic_C one with none
            WHEN the export is compiled for PES 21
-           THEN the colour picture of the first three is the kit stand-in dummy_kit in the team's
-                Common folder, the fourth's is his own skin.dds, the fifth has none, the sixth's is the
-                game's skin_color_1_bsm, and the seventh's is his own skin.dds
+           THEN the colour picture of all on a kit's shader and a type of clothes is the kit stand-in
+                dummy_kit in the team's Common folder; a Shirt_NB one typed parts has none, or his own
+                skin.dds; the Basic_C one has none; and a Skin_New one has the game's
+                skin_color_1_bsm, or his own skin.dds;
+           GIVEN instead one player whose face.xml pairs two models with one .mtl, whose one material is
+                on Shirt_NB with ./skin.dds, the first typed shirt and the second parts, THEN the first
+                shows dummy_kit and the second his own skin.dds
 TC-XML-38  GIVEN players each holding cap.model with a .mtl of one material on Basic_CNSR: slot 05's names
                 pictures of the game's own, model/character/face/common/face_eyelash.dds as its
                 DiffuseMap, model/character/body/skin_nrm.dds as its NormalMap and

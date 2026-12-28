@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use fmdl::ops::paths::texture_paths;
-use fmdl::{FmdlFile, Model};
+use fmdl::{FmdlFile, MaterialInstance, Model};
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings};
@@ -33,7 +33,7 @@ fn write(sandbox: &Sandbox, path: &str, bytes: &[u8]) {
 }
 
 /// The card head with its one material, `card`, renamed `material`.
-fn card_binding(material: &str) -> Vec<u8> {
+pub(crate) fn card_binding(material: &str) -> Vec<u8> {
     edited_card(|model| model.materials = vec![material.to_owned()])
 }
 
@@ -740,34 +740,41 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
 
 // TC-XML-37
 #[test]
-fn on_pes_21_a_kit_or_skin_material_with_no_colour_picture_gets_the_kit_s_stand_in_or_skin() {
+fn on_pes_21_a_kit_s_shader_on_clothes_shows_the_kit_and_any_other_material_its_own_picture() {
     let sandbox = Sandbox::new("fox_kit_material");
-    let kit = Some(format!("{COMMON}dummy_kit.dds"));
-    let skin = Some(format!("{GAME_COMMON}skin_color_1_bsm.dds"));
-    let own = Some(format!("{COMMON}skin.dds").replace("/714/", "/714/08 - A/"));
+    let kit = || Some(format!("{COMMON}dummy_kit.dds"));
+    let skin = || Some(format!("{GAME_COMMON}skin_color_1_bsm.dds"));
+    let own = |slot: u8| Some(own_skin(slot));
     let cases = [
-        (5, "Shirt_NB", "shirt", false, &kit),
-        (6, "Pants_NB", "pants_nocloth", false, &kit),
-        (7, "Uniform", "uniform", false, &kit),
-        (8, "Shirt_NB", "shirt", true, &own),
-        (9, "Basic_C", "shirt", false, &None),
-        (10, "Skin_New", "parts", false, &skin),
-        (
-            11,
-            "Skin_New",
-            "parts",
-            true,
-            &own.as_ref()
-                .map(|path| path.replace("/08 - A/", "/11 - A/")),
-        ),
+        (3, "Sleeve", "sleeve_sub", false, kit()),
+        (4, "Sleeve", "sleeve_sub", true, kit()),
+        (5, "Shirt_NB", "shirt", false, kit()),
+        (6, "Shirt_NB", "shirt", true, kit()),
+        (7, "Shirt_NB", "collar", false, kit()),
+        (8, "Shirt_NB", "collar", true, kit()),
+        (9, "Pants_NB", "pants_nocloth", false, kit()),
+        (10, "Pants_NB", "pants_nocloth", true, kit()),
+        (11, "Pants_NB", "pants_sub", false, kit()),
+        (12, "Pants_NB", "pants_sub", true, kit()),
+        (13, "Uniform", "uniform", false, kit()),
+        (14, "Uniform", "uniform", true, kit()),
+        (15, "Sleeve", "uniform", false, kit()),
+        (16, "Sleeve", "uniform", true, kit()),
+        (17, "Shirt_NB", "parts", false, None),
+        (18, "Shirt_NB", "parts", true, own(18)),
+        (19, "Basic_C", "shirt", false, None),
+        (20, "Skin_New", "parts", false, skin()),
+        (21, "Skin_New", "parts", true, own(21)),
+        (22, "Shirt_NB", "uniform_sub", false, kit()),
+        (23, "Shirt_NB", "uniform_sub", true, kit()),
     ];
-    for (slot, shader, xml_type, coloured, _) in cases {
+    for (slot, shader, xml_type, coloured, _) in &cases {
         let player = format!("Players/{slot:02} - A");
         write(&sandbox, &format!("{player}/cap.model"), &card_model());
         write(
             &sandbox,
             &format!("{player}/cap.mtl"),
-            &set_on_shader(shader, coloured),
+            &set_on_shader(shader, *coloured),
         );
         write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
         let entry = format!(r#"type="{xml_type}" path="./cap.model" material="./cap.mtl""#);
@@ -781,22 +788,73 @@ fn on_pes_21_a_kit_or_skin_material_with_no_colour_picture_gets_the_kit_s_stand_
     let (code, findings, entries) = compiled(&sandbox);
 
     assert_eq!(code, 0, "{findings:#?}");
-    for (slot, shader, _, _, expected) in cases {
+    for (slot, shader, xml_type, coloured, expected) in cases {
         let textures = cap_textures(&entries, slot);
         let colour = textures.get("Base_Tex_SRGB").cloned();
-        assert_eq!(&colour, expected, "slot {slot}, {shader}");
+        assert_eq!(
+            colour, expected,
+            "slot {slot}, {shader} typed {xml_type}, naming a picture: {coloured}"
+        );
     }
 }
 
-/// The path of each texture that the one material of `slot`'s converted `cap.model` names, by its
-/// sampler.
-fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<String, String> {
+// TC-XML-37
+#[test]
+fn on_pes_21_two_models_that_share_a_kit_material_show_it_each_by_its_own_type() {
+    let sandbox = Sandbox::new("fox_kit_material_shared");
+    let player = "Players/05 - A";
+    let (shirt, parts) = (card_model(), card_of(2, "card"));
+    write(&sandbox, &format!("{player}/cap.model"), &shirt);
+    write(&sandbox, &format!("{player}/mask.model"), &parts);
+    write(
+        &sandbox,
+        &format!("{player}/cap.mtl"),
+        &set_on_shader("Shirt_NB", true),
+    );
+    write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+    write(
+        &sandbox,
+        &format!("{player}/face.xml"),
+        face_xml(&[
+            r#"type="shirt" path="./cap.model" material="./cap.mtl""#,
+            r#"type="parts" path="./mask.model" material="./cap.mtl""#,
+        ])
+        .as_bytes(),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(code, 0, "{findings:#?}");
+    let merged = face_model(&entries, 5);
+    // Each model's one mesh is told by its number of faces.
+    let faces: Vec<usize> = merged.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_eq!(
+        faces,
+        [&shirt, &parts].map(|model| model_faces_fox_winding(model).len()),
+        "both models are in the package"
+    );
+    let colours: Vec<String> = merged
+        .meshes
+        .iter()
+        .map(|mesh| sampler_textures(&merged.materials[mesh.material])["Base_Tex_SRGB"].clone())
+        .collect();
+    assert_eq!(colours, [format!("{COMMON}dummy_kit.dds"), own_skin(5)]);
+}
+
+/// The path of the `skin.dds` in the folder of `slot`'s player, as an FMDL names it.
+fn own_skin(slot: u8) -> String {
+    format!("/Assets/pes16/model/character/common/714/{slot:02} - A/sourceimages/skin.dds")
+}
+
+/// The `fcl_hair.fmdl` of the face package of `slot`'s player, which holds his converted models.
+fn face_model(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> Model {
     let package = fpk::FpkFile::read(face_of(entries, slot)).unwrap();
     let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
-    let model = Model::from_file(&file).unwrap();
-    let [material] = model.materials.as_slice() else {
-        panic!("one material: {:?}", model.materials)
-    };
+    Model::from_file(&file).unwrap()
+}
+
+/// The path of each texture that `material` names, by its sampler.
+fn sampler_textures(material: &MaterialInstance) -> BTreeMap<String, String> {
     material
         .textures
         .iter()
@@ -805,6 +863,16 @@ fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<Strin
             (sampler.clone(), path)
         })
         .collect()
+}
+
+/// The path of each texture that the one material of `slot`'s converted `cap.model` names, by its
+/// sampler.
+fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<String, String> {
+    let model = face_model(entries, slot);
+    let [material] = model.materials.as_slice() else {
+        panic!("one material: {:?}", model.materials)
+    };
+    sampler_textures(material)
 }
 
 // TC-XML-38

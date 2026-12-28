@@ -528,11 +528,12 @@ generates itself ("User-supplied `face.xml`" in the [Compiler
 spec](../team_compiler/README.md)).
 
 Fox has nothing resembling designable model types, so on Fox a type maps to a destination. When the
-Compiler converts a `.model`, the type also says how a material that no `.mtl` defines is shown, and
+Compiler converts a `.model`, the type also says how a material that no `.mtl` defines is shown,
 whether the model hangs on the head (`spec/team_compiler/messages.md` "Message catalog" and
-"User-supplied `face.xml`"). glTF models follow the same table: the type lives in the file name, not
-in the glTF or the material toml, so a `.glb` authored once compiles typed on pre-Fox and merged on
-Fox.
+"User-supplied `face.xml`"), and whether a material with a kit's shader shows the kit
+(`spec/model_format.md` "Kit-dependent assets"). glTF models follow the same table: the type lives in
+the file name, not in the glTF or the material toml, so a `.glb` authored once compiles typed on
+pre-Fox and merged on Fox.
 
 **This inverts Red's typing, which matched types as prefixes** (`gloveL_foo.model`). The Studio
 format matches them as suffixes (`foo_gloveL.model`), the same position the Fox allowed names

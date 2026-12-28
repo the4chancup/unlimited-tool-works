@@ -12,7 +12,7 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{pes_settings, pes21_settings, tracer_kit};
-use crate::fox_user_xml::{set_defining, set_on_shader};
+use crate::fox_user_xml::{card_binding, set_defining, set_on_shader};
 use crate::models::conflicting_boots;
 use crate::prefox_faces::{card_model, materials_naming, materials_with_texture, small_dds};
 use crate::prefox_user_xml::face_xml;
@@ -572,23 +572,46 @@ fn a_missing_material_that_the_game_shows_as_the_kit_shows_the_kit() {
 
 // TC-SAV-23
 #[test]
-fn a_kit_material_with_no_colour_picture_shows_the_kit() {
+fn a_kit_s_shader_shows_the_kit_on_a_model_of_clothes_alone() {
     let sandbox = Sandbox::new("patch_star_kit_material");
     let export = "exports/co Midcup Star";
-    for (slot, coloured) in [(5, false), (6, true)] {
+    let write_player = |slot: u8, set: &[u8], entries: &[&str]| {
         let player = format!("{export}/Players/{slot:02} - A");
         write_rated_player(&sandbox, &player, "7", Some("fpc_on"));
         write_star_textures(&sandbox, &player);
         sandbox.write(&format!("{player}/cap.model"), &card_model());
-        sandbox.write(
-            &format!("{player}/cap.mtl"),
-            &set_on_shader("Shirt_NB", coloured),
-        );
+        sandbox.write(&format!("{player}/cap.mtl"), set);
+        sandbox.write(&format!("{player}/face.xml"), face_xml(entries).as_bytes());
+        player
+    };
+    for (slot, xml_type, coloured) in [(5, "shirt", false), (6, "shirt", true), (7, "parts", false)]
+    {
+        let entry = format!(r#"type="{xml_type}" path="./cap.model" material="./cap.mtl""#);
+        write_player(slot, &set_on_shader("Shirt_NB", coloured), &[&entry]);
     }
+    // The model that wears the kit's shader is typed `parts`; the one typed `shirt` uses the
+    // other material of the `.mtl`.
+    let player = write_player(
+        8,
+        br#"<materialset>
+  <material name="card" shader="Shirt_NB">
+    <sampler name="DiffuseMap" path="./skin.dds" srgb="1" />
+  </material>
+  <material name="plain" shader="Basic_C">
+    <sampler name="DiffuseMap" path="./skin.dds" srgb="1" />
+  </material>
+</materialset>
+"#,
+        &[
+            r#"type="shirt" path="./body.model" material="./cap.mtl""#,
+            r#"type="parts" path="./cap.model" material="./cap.mtl""#,
+        ],
+    );
+    sandbox.write(&format!("{player}/body.model"), &card_binding("plain"));
 
     assert_eq!(
         patched_stars(&sandbox, export),
-        BTreeMap::from([(5, Some(7)), (6, Some(0))])
+        BTreeMap::from([(5, Some(7)), (6, Some(7)), (7, Some(0)), (8, Some(0))])
     );
 }
 

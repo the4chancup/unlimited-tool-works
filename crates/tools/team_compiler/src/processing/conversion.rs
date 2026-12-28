@@ -19,7 +19,7 @@ use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
-use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_filled_with_kit, is_filled_with_skin};
+use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_colour, is_drawn_as_kit, is_filled_with_skin};
 use crate::messages::Code;
 use crate::paths;
 use crate::user_face_xml::TEAM_COMMON_FOLDER;
@@ -30,7 +30,8 @@ pub(super) struct SourceMaterials<'a> {
     /// The bytes of the `.mtl` that defines its materials.
     pub(super) mtl: &'a [u8],
     /// Its `face.xml` type, which says how a material that this `.mtl` does not define is shown
-    /// (`UndefinedLook`), and whether the model hangs on the head (`hang_on_head`).
+    /// (`UndefinedLook`), whether one with a kit's shader shows the kit (`is_drawn_as_kit`), and
+    /// whether the model hangs on the head (`hang_on_head`).
     pub(super) xml_type: &'a str,
 }
 
@@ -265,9 +266,11 @@ pub(super) fn model_for_fox(
     let mut bundle = pre_fox_bundle(bytes, source.mtl, UndefinedLook::of(source.xml_type))
         .map_err(|error| failed(name, error))?;
     if let NativeModelBundle::PreFox { model, mtl } = &mut bundle {
-        // PES 2018 to 2021 draw a material with no colour picture plain grey.
+        // PES 2018 to 2021 never draw the kit or the skin by themselves: each material shows the
+        // colour picture it names, or plain grey without one.
         for material in &mut mtl.materials {
-            if is_filled_with_kit(material) {
+            if is_drawn_as_kit(&material.shader, source.xml_type) {
+                material.entries.retain(|entry| !is_colour(entry));
                 material.entries.push(colour(kit_stand_in()));
             } else if is_filled_with_skin(material) {
                 material.entries.push(colour(light_skin()));

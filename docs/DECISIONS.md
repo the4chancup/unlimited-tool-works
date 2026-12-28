@@ -23708,3 +23708,19 @@ Not chosen: the picture of the player's own skin colour, since players of severa
 games' picture for a material that names one of PES 2017's six (`skin_bsm_1` to `skin_bsm_6`), since no model of the cup uses such a material.
 Not seen in the game yet: the new picture on converted hands.
 Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 widened; worklog `skingrey`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a kit material shows the kit by its shader and its model's type together
+Decision: when a `.model` is converted for PES 18 to 21, a material with one of the shaders `Shirt_NB`, `Pants_NB`, `Uniform` and `Sleeve`, on a model
+typed `shirt`, `collar`, `uniform`, `uniform_sub`, `pants_nocloth`, `pants_sub` or `sleeve_sub`, gets the kit stand-in `dummy_kit` as its colour picture, in
+place of any it names. On a model of another type it keeps its picture, or has none. This replaces the entry of the same day on "a kit material that names no picture",
+which went by the shader alone and kept a named picture.
+Why: a look at PES 2017 with one of the cup's models, given another type, shader or picture each time. With the types `uniform` and `shirt` and a kit's
+shader, the kit was drawn over a flat green picture. With `parts` and `Shirt_NB` the green showed, and without a picture the clothes were grey. With `shirt`
+and `Basic_C` they were white. The shorts typed `pants_nocloth` and `pants_sub` showed the kit. In the Autumn 26 cup, 25 players name a picture on such a
+material: 15 of `/vrpg/`'s would have worn their skin as a shirt, and eight of `/o/`'s name a file that they don't have.
+Inferred, not seen: that the kit also covers a named picture on the types `collar`, `pants_nocloth` and `pants_sub`, and that the shader `Sleeve` and the type
+`sleeve_sub` count as the others do. The game's own `uniform.mtl` uses `Sleeve` without a picture. Those eight of `/o/`'s wear the game's shirt, collar, shorts, sleeves
+and socks, and nearly all the parts name the same missing file, which makes sense only where the game draws the kit on each of them.
+Not chosen: giving the kit to a material without a picture on a model typed `parts`, which would show more than PES 2017 does. No model of the cup has one.
+Not covered: a goalkeeper gets the outfield player's kit, as before.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" and `spec/aesthetics_export/player_folders.md` edited; TC-XML-37 and TC-SAV-23 widened; worklog `kitnamed`.
