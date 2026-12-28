@@ -683,7 +683,8 @@ pub enum ImportNote {
     /// A shirt number above the target's top, written as the top. In a document of another
     /// version also a motion above its top (the same), a face type above the target's cap (reset
     /// to 0, the 2.17f rule) and a skin colour the target lacks (reset to `"light"`). `from` and
-    /// `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    /// `to` are the TOML text an export writes for the value (`"custom"`, a one-based motion's
+    /// shown number), even where the document wrote a label as its number.
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },

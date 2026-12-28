@@ -362,8 +362,8 @@ check on record), or **Records disagree** (the repository states two different t
   downscales the compiler regenerates, while a deliberate variant (`logo_small`) is carried
   when more than 40 % of pixels differ.
 - **Evidence:** census of the 94 distinct real `Logo/` pairs on the maintainer's machine
-  (77 downscales score 0–30 %, 17 deliberate variants 53–97 %; the two real pairs nearest
-  the line are the fixtures).
+  (no more than 32 % of pixels differ in the 77 downscales, and 54 % or more in the 17
+  deliberate variants; the two real pairs nearest the line are the fixtures).
 - **Status:** Checked.
 - **Stated in:** `export_upgrader.md` step 7 "Logo"; `pipeline.md` "Per-export non-model
   steps" (Logo); DECISIONS 2026-09-11 "logo is one root image (+ optional `_small`), sizes
