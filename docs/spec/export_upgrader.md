@@ -48,7 +48,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    An archive can hold a file or folder whose name Windows can't: one with a `?`, or one that ends
    in a space (`/an/`'s Autumn 26 export has one of each). Such a name is cleaned as a player's is in
    step 3: the characters no name can hold are dropped, and the dots and spaces at its end trimmed.
-   Two entries that meet under one name, or a name with nothing left, refuse the export.
+   Two files that this brings under one name refuse the export, and so does a name with nothing
+   left. Two folders that it brings under one name are read as one.
 
    The export's root is the input's own. When that holds none of the files and folders this
    step and step 9 read, but exactly one folder and no other file (OS artifacts aside), the root

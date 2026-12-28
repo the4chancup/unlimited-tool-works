@@ -66,7 +66,8 @@ approach in production, in `Engines/stages/lib/dxt.py` + the `texture2ddecoder` 
   texture is not known yet; Red passes one through on Fox, and so does Studio until an in-game
   check says otherwise.
 - **Mipmaps**: each mip level is decoded and re-encoded individually.
-  - A DDS/FTEX source keeps its own mip count whatever its codec, uncompressed included (Konami
+  - A DDS/FTEX source keeps its own mip count, less the levels that a short DDS lacks (`decode`,
+    below), whatever its codec, uncompressed included (Konami
     ships single-mip pre-Fox textures; on Fox the Compiler's deep pass refuses a mipped
     texture with neither side a power of two, as `texture_not_pow2`).
   - A raster source gets the full chain down to 1×1 by 2×2 box averaging on straight alpha (odd
@@ -401,9 +402,9 @@ How `decode` reads what it accepts:
   pes-file-tools' rule that a cleared `DDSCAPS_MIPMAP` means one level.
 - A block texture whose data ends inside its smallest levels, those with a side under 4 pixels, is
   read as the levels it holds whole (`dds_to_ftex` too). A program that members use sizes a level by
-  its pixels and not by whole blocks, which leaves only those levels short: 17 textures of the
-  Autumn 26 exports, such as a 2048x2048 kit with 10 whole levels of the 12 it declares. A file that
-  ends any earlier is a cut one, and is refused.
+  its pixels and not by whole blocks, which leaves only those levels short when both sides are powers
+  of two: 17 textures of the Autumn 26 exports, such as a 2048x2048 kit with 10 whole levels of the 12
+  it declares. A file that ends any earlier is a cut one, and is refused.
 - The alpha mask of an uncompressed header counts only under `DDPF_ALPHAPIXELS` or `DDPF_ALPHA`
   (DirectXTex reads an RGB header as opaque).
 - The named uncompressed layouts (32-bit ARGB8, 8-bit luminance) are matched on the bit count as
@@ -436,7 +437,8 @@ pass, which checks every texture of an export and must not pay a decode for each
 - a JPEG XL's through `jxl`'s basic info.
 
 `Probe.mipmaps` is the level count the converted texture carries: a DDS or FTEX source's own
-count, and for a raster source the full chain down to 1x1, which conversion generates.
+count, less the levels that a short DDS lacks, and for a raster source the full chain down to 1x1,
+which conversion generates.
 `Probe.uncompressed` is true for a DDS or FTEX in no block codec this crate keeps: stored
 uncompressed, `Decoded::uncompressed`'s notion read from the header, or in a format `decode`
 refuses (BC6H, the float and packed formats). It is false for a block codec this crate keeps and

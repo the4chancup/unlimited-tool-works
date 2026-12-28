@@ -543,7 +543,7 @@ const BUILD_HELP = {
           "code": "xml_ignored_fox",
           "effect": "The xml is ignored, and the folder's models compile as they would without it.",
           "severity": "Info",
-          "when": "In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears a face of the game's own (`ingame_face.toml` or a `.copy` file)."
+          "when": "In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears an in-game face or a copy of another player's (`ingame_face.toml` or a `.copy` file)."
         },
         {
           "code": "xml_ignored_shared",
@@ -1848,9 +1848,9 @@ const BUILD_HELP = {
         },
         {
           "code": "export_extract_failed",
-          "effect": "Nothing is written. Repack the archive, or unpack it into a folder first.",
+          "effect": "Nothing is written. If the message names a file inside the archive, rename that file there. Otherwise pack the archive again, or unpack it into a folder and upgrade the folder.",
           "severity": "Error",
-          "when": "The archive (`.zip` or `.7z`) cannot be opened, or a path inside it is unusable: it leads outside the archive, or two names differ only in letter case or Unicode form."
+          "when": "The archive (`.zip` or `.7z`) cannot be opened, or a name inside it cannot be used. The upgrader first takes out what Windows does not allow in a name (a `?`, a space at the end). It then refuses a name with nothing left, two files with the same name, and a path that leads outside the archive."
         },
         {
           "code": "save_team_name_repeated",

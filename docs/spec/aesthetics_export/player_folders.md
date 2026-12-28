@@ -793,7 +793,8 @@ Kits/
 **Portraits**: a player's portrait normally lives in their player folder (stem `portrait`, any
 accepted image format).
 
-- A DDS source under the legacy 128-byte header passes through unchanged.
+- A DDS source under the legacy 128-byte header passes through as it is, but for a file that ends
+  inside its smallest levels: its header's count is lowered to the levels it holds whole.
 - One under a DX10 extension header goes out re-headered, its pixel data untouched:
   - the legacy FourCC header for BC1, BC2 and BC3 (an sRGB DXGI id as its UNORM twin);
   - the masks header for BGRA8;

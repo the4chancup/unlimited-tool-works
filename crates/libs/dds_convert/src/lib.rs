@@ -265,8 +265,9 @@ pub struct Probe {
     /// Level-0 height in pixels.
     pub height: u32,
     /// The level count the converted texture carries: a DDS or FTEX
-    /// source's own, a raster source's full chain down to 1x1, which
-    /// conversion generates.
+    /// source's own, less the levels a short DDS lacks
+    /// ([`ftex::dds::read_layout`]), a raster source's full chain down to
+    /// 1x1, which conversion generates.
     pub mipmaps: u32,
     /// True when the source is a DDS or FTEX in no block codec this crate
     /// keeps: stored uncompressed, the notion [`Decoded::uncompressed`]
@@ -276,10 +277,11 @@ pub struct Probe {
     pub uncompressed: bool,
 }
 
-/// Reads a source's size, level count and stored layout from its header
-/// alone, for checks that must not pay a decode per texture: a DDS's
-/// (WESYS-wrapped or not) through its DDS header, an FTEX's through its
-/// FTEX header, a raster source's through its decoder's header read.
+/// Reads a source's size, level count and stored layout from its header (for
+/// a DDS's level count, from the file's length too), for checks that must not
+/// pay a decode per texture: a DDS's (WESYS-wrapped or not) through its DDS
+/// header, an FTEX's through its FTEX header, a raster source's through its
+/// decoder's header read.
 ///
 /// # Errors
 ///

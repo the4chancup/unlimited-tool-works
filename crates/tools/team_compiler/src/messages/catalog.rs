@@ -493,7 +493,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_ignored_fox",
         CatalogSeverity::Info,
-        r#"In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears a face of the game's own (`ingame_face.toml` or a `.copy` file)."#,
+        r#"In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears an in-game face or a copy of another player's (`ingame_face.toml` or a `.copy` file)."#,
         r#"The xml is ignored, and the folder's models compile as they would without it."#,
     ),
     (

@@ -168,10 +168,10 @@ pub fn is_cube_map(dds: &[u8]) -> bool {
 ///
 /// Some programs size a block-compressed level by its pixels and not by its
 /// whole 4x4 blocks, so a file ends inside the levels with a side under 4
-/// pixels, the only ones the two sizes differ for. Such a file has the levels
-/// that `data` holds whole. Any other gives `declared`, a file cut inside a
-/// larger level or its first one included: reading its levels is what finds it
-/// `Truncated`.
+/// pixels, the only ones the two sizes differ for when both sides are powers
+/// of two. Such a file has the levels that `data` holds whole. Any other gives
+/// `declared`, a file cut inside a larger level or its first one included:
+/// reading its levels is what finds it `Truncated`.
 pub(crate) fn held_mipmaps(
     format: PixelFormat,
     width: u32,
