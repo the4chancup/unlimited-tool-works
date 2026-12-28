@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what they ask for (`neonfixes`).
-- What the Autumn Cup's exports need on PES 2019 (`cupexports`): looks in PES 2017 at two of their faults (`cupmatslook`, `cupfaceslook`).
 - Release 0.0.3 (`REL003`), the next one: built and reviewed. Its gates run again before the cut, over the fix that the look in PES 2021 asked for.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
@@ -4401,15 +4400,18 @@ and no phase closes with one outstanding.
         - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
           that worktree)
         - [ ] **cuplevel** [after cupxml1] the entries at a level other than 0, and the types that a model's name does not say. Four of `/fit/`'s players
-          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance
+          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance.
+          One of the four stands in `cupxmllook`'s PES 2017 pictures, beside himself with the entry at level 0
         - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
           `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
-          own, only three files that all teams share for their kits: faces, boots and gloves can be looked at there, and kits can't (`scripts/ingame/README.md`)
+          own, only three files that all teams share for their kits: faces, boots and gloves can be looked at there, and kits can't (`scripts/ingame/README.md`).
+          Prepared on 2026-12-28 with `cupdif`, `cupgloves` and `cuplevel`: 21 players on one test team, compiled from one export for PES 2019 and for PES 2017, with no Error in either.
+          Two briefs in `.tmp/lead/ingame_cup19/`: `brief_cup17.md` takes the reference pictures and runs first, `brief_cup19.md` compares and needs the PC's mutation lane held
       - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
-        engine", `plans/model_conversion/conversion.md`). To run with `cupxmllook`
+        engine", `plans/model_conversion/conversion.md`). To run with `cupxmllook`, on one player for each of the four most worn diffs, all with moving eyelids
       - [/] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's, reviewed whole by the lead and committed on `sk/cupfix1` on
         2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
         the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
@@ -4443,23 +4445,32 @@ and no phase closes with one outstanding.
           One of them (`/vmg/`'s slot 23) still loses his face on PES 2019, until `cupmerge`. Merged after `cut003`, with a changelog line
         - [ ] **S1cupmats1** the free round over it (Tier 1: the models in a CPK), queued in two parts (`4cc-studio-temp/sk_mips/.tmp/S1cupmats1_a.md`, `_b.md`;
           don't move that worktree)
-        - [~] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
-          `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
-          player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
-          (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
-        - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
+        - [x] **cupmatslook** 2026-12-28, the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. One player for each type that
+          the `face.xml` gives such a model, each beside a copy of himself whose missing material is defined in flat green (`.tmp/lead/ingame_mats17/run/findings.md`; the lead read the pictures
+          of six of the eight pairs). The game never closes. It draws the mesh in all six pairs where the green shows. Typed `shirt`, `collar` or `uniform`, it has the picture of the player's
+          kit (but the boots of the `uniform` one are white). The hat, the shirt of a player with no `face.xml` and the hand are white. The run's table says that the hand is
+          not drawn, which is wrong: its white outline shows over the sleeve (`run/glove_white.png`, by the lead). The face and the body part show no green, so
+          they settle nothing. The live save and the CPK slot are back, their hashes read again by the lead
+        - [ ] **cupmats2** those 30 players keep their folders, since the cup was played with them so. On PES 15 to 17 the model is packed as it is, and `model_material_undefined`
+          becomes a Warning that says what the game draws. For PES 18 to 21 the conversion gives such a mesh what PES 2017 shows: the kit's picture for the three kit types, plain white
+          for the others. To find out first: how a converted face model names the kit's picture. The plan's section comes before the code (`plans/team_compiler/pipeline.md`, "A material
+          that no `.mtl` defines"). From `cupxml2`'s commit, on a branch
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
       - [ ] **S1cupfaces** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/ovr21/.tmp/S1cupfaces.md`; don't move that worktree)
-      - [~] **cupfaceslook** the same models in the game, on PES 2017, where they are packed as they are. The limit stayed an Error on 2026-09-28 because the one
-        example then, about 700 faces over, was too small to see. `/vt/`'s have up to 294,602 faces, and the cup was played with them. To run with `cupmatslook`,
-        which uses the same game and the same team
+      - [x] **cupfaceslook** 2026-12-28, with `cupmatslook`: PES 2017 draws a mesh past the limit whole. Two of `/vt/`'s players look the same with their own model and with it split into
+        meshes under the limit, front and back, while a copy cut to each mesh's first 21,845 faces lacks most of the hair, the clothes and the head
+        (`.tmp/lead/ingame_mats17/run/big_a.png` and `big_b.png`, read by the lead)
+      - [ ] **cupfaces17** the limit no longer refuses a model on PES 15 to 17 either. The maintainer kept it an Error on 2026-09-28 because no file then could show missing
+        faces in the game. These two could, and none is missing. To put to the maintainer as a card with the two pictures, then the Error goes, with the sentence in
+        `spec/libs/format_crates.md` and the row in `messages.md`. PES 2015 and 2016 were not looked at
       - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
         folder, so the export is refused. It is the only one of the cup's 14 gloves folders with such models (`.tmp/lead/gloves_census.py`). Its one wearer has the game's own
         face, so they can't move into his folder as face parts. What to try: the Export upgrader ends such a model's name in `_gloveL` (`model_names.rs`), so that it is
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
-        `gloveL`, where `/xs/`'s own says `parts` and `uniform`. To look at in PES 2019 with `cupxmllook`, and in PES 2017, before it is merged
+        `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
+        (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). To look at in PES 2019 with `cupxmllook`, and in PES 2017, before it is built
       - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
       `/k/`'s qualifiers export is refused rightly: its player 10 wears boots 900, which no folder has, and one boots folder is left without a wearer.
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`

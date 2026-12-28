@@ -147,7 +147,7 @@ class VerifySlice(unittest.TestCase):
             with contextlib.chdir(tmp), contextlib.redirect_stdout(log):
                 code = verify_slice.main([".", "team_compiler", "--perturb", "slice.py"], runner=runner)
         self.assertEqual(code, 0)
-        self.assertEqual(runner.calls[-1][0][-1], str(listed))
+        self.assertEqual(Path(runner.calls[-1][0][-1]).resolve(), listed)
 
     def test_a_missing_list_is_refused_before_any_step(self):
         runner, said = FakeRunner(), io.StringIO()
