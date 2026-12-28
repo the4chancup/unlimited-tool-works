@@ -57,6 +57,7 @@ below, and only there: a copy kept here fell behind.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
+- Two faults of the Save editor's windows (`winfaults`): fixed, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -4422,9 +4423,9 @@ and no phase closes with one outstanding.
         2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
         the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
         cut (`cut003`), with a changelog line
-      - [/] **S1cupfix1** the free round over it (Tier 1: textures and exports), in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
-        and `_b`; don't move that worktree). Ruled on 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupfix1_a_duck_rulings.md` and `_b`) while the last run of part a went on: six
-        accepted, none of which a real file meets, so the loop ends once that run adds nothing. The paid round is owed
+      - [x] **S1cupfix1** the free round over it (Tier 1: textures and exports), in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
+        and `_b`). Ruled on 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupfix1_a_duck_rulings.md` and `_b`): six accepted, none of which a real file meets, so the free loop ends here. Their
+        fixes are `cupreview`'s. The paid round is owed, with the whole chain's (`.tmp/lead/astra_queue.md`, point 20)
       - [/] **cupreview** 2026-12-28 (`180113b2d` on `sk/cupreview`, from `cuplevel`'s commit), by the lead: what the review rounds over this chain of branches ask for, gathered on one
         branch at its end. So far `S1cupfix1`'s and `S1cupxml1_a`'s: a wrapped texture that ends right after a whole level no longer keeps a header that states more of them (PES 15 to 17),
         and seven texts are put right. 3,290 tests and clippy pass over the four crates, five wrong versions are red (`.tmp/lead/cupreview_checks.log`). It merges after `cut003` and `cuplevel`
@@ -12645,10 +12646,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
-    maintainer's yes. The gates passed on `2e42ef3e` on 2026-12-28, `foot21`'s fix included, on Windows and on the VPS (`.tmp/process/pipeline_20261228_0639.log`). `sk/libfixes2` merges after it.
+    maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`). `sk/libfixes2` merges after it.
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
       answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start had a run of their own the same day, on `83199631e`: their one changed program
-      line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). What is left are the gates over the commits since `2e42ef3e`, `hidecheck` and the tag
+      line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). `hidecheck` passed the same day. What is left are the maintainer's yes on the changelog, the version and the tag
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
@@ -13408,23 +13409,27 @@ points there.
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
-- [ ] **winfaults** [after cut003] faults in two windows, found by the way in a trial of the cycle's lead. The lead read each in the code on 2026-12-28, and ran none. The trial's other
-  entries (`.tmp/lead/win_walk/`) were weighed the same day and get no fix, but for `patchstale`: those on the Generate dialog that would matter are mended already,
-  and the rest last half a second, are cosmetic, or are so on purpose
-  - [ ] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
-    and Swap can still be clicked. They write nothing, and the line says that the stats were copied. With both slots empty they are off, but the tooltip says that both are the same player. 0.0.2 has it too
-  - [ ] **readlost** the Export upgrader (`reads.rs`, `read_alone`): Full or Midcup picked on a row takes the place of a read of every export that waits its turn, as after a change of save
-    during a read. That read is never made, so the other rows keep what the old save gave them
-  - [ ] **outputseen** the Export upgrader (`gui_run.rs`, `look_at_outputs`): an upgraded folder put in the exports folder by hand leaves its row Ready, because only the rows that already say that
-    theirs exists are looked at again. The run then refuses that export
-  - [ ] **patchstale** the Save editor's Apply aesthetics patch panel (`view/patch.rs`, `load`) reads the file once, when it is picked. When a compile writes that patch again, the panel, left
-    open or opened again from its button, still shows and applies the old one, and nothing says so. A patch that the Compiler hands over is read afresh
+- [/] **winfaults** 2026-12-28 (`6922ff91a` on `sk/winfaults`, from main), by the lead: two faults of the Save editor's windows, found by the way in a trial of the cycle's lead. The crate's 1,677
+  tests pass, and seven wrong versions are red (`.tmp/lead/winfaults_checks.log`, `winfaults_perturb.log`). Too small for a free round. It merges after `cut003`, with a changelog line.
+  The trial's other entries (`.tmp/lead/win_walk/`) were weighed on 2026-12-28 and get no fix: those on the Generate dialog that would matter are mended
+  already, and the rest last half a second, are cosmetic, or are so on purpose. Two that were listed here first turned out to be no faults (`outputseen`, `readlost`)
+  - [/] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
+    and Swap can still be clicked. They write nothing, and the line says that the stats were copied. With both slots empty they are off, but the tooltip says that both are the same player. 0.0.2 has it too.
+    The fix: both off unless each slot holds a player, with a tooltip of its own for an empty slot
+  - [x] **readlost** 2026-12-28, no fault: in `read_alone` (`reads.rs`) a pick of Full or Midcup would take the place of a read of every export that waits its turn. No pick can come then: while
+    such a read runs or waits, the grid greys every row's list, and closes one that was open (`export_grid`, `grid.rs`)
+  - [x] **outputseen** 2026-12-28, no fault: an upgraded folder put in the exports folder by hand leaves its row Ready until Upgrade is clicked, as the plan has it. The click looks for every
+    export's folder first, so the row then says that its folder exists, and the export stays out of the run
+  - [/] **patchstale** the Save editor's Apply aesthetics patch panel (`view/patch.rs`, `load`) reads the file once, when it is picked. When a compile writes that patch again, the panel, left
+    open or opened again from its button, still shows and applies the old one, and nothing says so. A patch that the Compiler hands over is read afresh. The fix: the panel reads its file
+    again each time it is opened. One left open keeps its list, which is what Apply writes
 - [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
   a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
   (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Two pairs of abilities swapped in PES 2017's table of overalls fail since `foot17`.
   One has no test, because it harms nobody: the game's own pitch drawn when a listed CPK's can't be read
-  - [ ] **hidecheck** [before cut003's tag] on the release candidate itself: its window and its help show neither the Compiler nor the Export upgrader, and `--gui` refuses both. The
-    tests run a `-dev` build, which hides nothing, so they can't tell whether the list of hidden tools reaches the window and the help. Read in `main.rs` on 2026-12-28, it does
+  - [x] **hidecheck** 2026-12-28, passed on a candidate of 0.0.3 built and staged as a release is, from the gated `068a3c7b5` (branch `candidate003`, never to be merged; pictures in
+    `.tmp/lead/hidecheck/`). The tests run a `-dev` build, which hides nothing, so they couldn't tell. Both tools are greyed on the sidebar, a click on either does nothing, the
+    settings have no section for them, their chapters in the help have no topic on the window, and `--gui` refuses both with exit code 2. The tooltip wasn't hovered, since that takes the real pointer
   - [/] **foot17** 2026-12-28 (`cb73517eb` on `sk/untriaged15`), a look in PES 2017 (`.tmp/lead/ingame_foot17/`): ten players with their abilities far apart, their overalls read in the game, as `foot21` did for PES 2021. Which ability each row of
     PES 2017's table reads was checked so for four abilities alone. The others rested on the rows' weights, which are nearly those of PES 2021's table. The game shows for all ten what our
     table gives, read twice each (`run/findings.md` there), so the Save editor needs no fix before `cut003`. The ten have joined the tests' rows
