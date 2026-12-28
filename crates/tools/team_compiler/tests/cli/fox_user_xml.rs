@@ -772,18 +772,104 @@ fn on_pes_21_a_kit_material_with_no_colour_picture_gets_the_kit_s_stand_in() {
 
     assert_eq!(code, 0, "{findings:#?}");
     for (slot, shader, _, _, expected) in cases {
-        let package = fpk::FpkFile::read(face_of(&entries, slot)).unwrap();
-        let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
-        let model = Model::from_file(&file).unwrap();
-        let [material] = model.materials.as_slice() else {
-            panic!("one material: {:?}", model.materials)
-        };
-        let colour = material
-            .textures
-            .iter()
-            .find(|(sampler, _)| sampler == "Base_Tex_SRGB")
-            .map(|(_, texture)| format!("{}{}", texture.directory, texture.file_name));
+        let textures = cap_textures(&entries, slot);
+        let colour = textures.get("Base_Tex_SRGB").cloned();
         assert_eq!(&colour, expected, "slot {slot}, {shader}");
+    }
+}
+
+/// The path of each texture that the one material of `slot`'s converted `cap.model` names, by its
+/// sampler.
+fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<String, String> {
+    let package = fpk::FpkFile::read(face_of(entries, slot)).unwrap();
+    let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+    let model = Model::from_file(&file).unwrap();
+    let [material] = model.materials.as_slice() else {
+        panic!("one material: {:?}", model.materials)
+    };
+    material
+        .textures
+        .iter()
+        .map(|(sampler, texture)| {
+            let path = format!("{}{}", texture.directory, texture.file_name);
+            (sampler.clone(), path)
+        })
+        .collect()
+}
+
+// TC-XML-38
+#[test]
+fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_export_s_stay() {
+    let sandbox = Sandbox::new("fox_game_pictures");
+    let game = |name: &str| format!("/Assets/pes16/model/character/common/sourceimages/{name}");
+    let own = format!("{COMMON}skin.dds").replace("/714/", "/714/06 - A/");
+    let cloth = format!("{COMMON}cloth.dds");
+    let skin = "model/character/body/skin_bsm_1.dds";
+    // Each player's colour, normal and specular maps, as his `.mtl` and as the FMDL name them.
+    let cases = [
+        (
+            5,
+            [
+                "model/character/face/common/face_eyelash.dds",
+                "model/character/body/skin_nrm.dds",
+                "common_folder/specular.dds",
+            ],
+            [
+                game("face_eyelash_alp.dds"),
+                game("dummy_nrm.dds"),
+                game("dummy_srm.dds"),
+            ],
+        ),
+        (
+            6,
+            ["./skin.dds", "./skin.dds", "./skin.dds"],
+            [own.clone(), own.clone(), own],
+        ),
+        (
+            7,
+            [
+                skin,
+                "team_common_folder/cloth.dds",
+                "model/character/uniform/common/team_folder/cloth.dds",
+            ],
+            [skin.to_owned(), cloth.clone(), cloth],
+        ),
+    ];
+    write(&sandbox, "Common/cloth.dds", &small_dds());
+    for (slot, [colour, normal, specular], _) in &cases {
+        let player = format!("Players/{slot:02} - A");
+        let set = format!(
+            r#"<materialset>
+  <material name="card" shader="Basic_CNSR">
+    <sampler name="DiffuseMap" path="{colour}" srgb="1" />
+    <sampler name="NormalMap" path="{normal}" srgb="0" />
+    <sampler name="SpecularMap" path="{specular}" srgb="1" />
+  </material>
+</materialset>
+"#
+        );
+        write(&sandbox, &format!("{player}/cap.model"), &card_model());
+        write(&sandbox, &format!("{player}/cap.mtl"), set.as_bytes());
+        write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+        let entry = r#"type="parts" path="./cap.model" material="./cap.mtl""#;
+        write(
+            &sandbox,
+            &format!("{player}/face.xml"),
+            face_xml(&[entry]).as_bytes(),
+        );
+    }
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(code, 0, "{findings:#?}");
+    for (slot, _, expected) in cases {
+        let textures = cap_textures(&entries, slot);
+        let samplers = ["Base_Tex_SRGB", "NormalMap_Tex_NRM", "SpecularMap_Tex_LIN"];
+        assert_eq!(
+            samplers.map(|sampler| textures[sampler].clone()),
+            expected,
+            "slot {slot}"
+        );
     }
 }
 

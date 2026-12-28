@@ -22,7 +22,7 @@ use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
 use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_filled_with_kit};
 use crate::messages::Code;
 use crate::paths;
-use crate::user_face_xml::TEAM_COMMON_FOLDER;
+use crate::user_face_xml::{Reference, TEAM_COMMON_FOLDER, after_prefix, reference};
 
 /// What a `.model` converted for PES 18-21 is read with.
 #[derive(Debug, Clone, Copy)]
@@ -265,11 +265,12 @@ pub(super) fn model_for_fox(
     let mut bundle = pre_fox_bundle(bytes, source.mtl, UndefinedLook::of(source.xml_type))
         .map_err(|error| failed(name, error))?;
     if let NativeModelBundle::PreFox { model, mtl } = &mut bundle {
-        // PES 2018 to 2021 draw a material with no colour picture plain grey.
         for material in &mut mtl.materials {
+            // PES 2018 to 2021 draw a material with no colour picture plain grey.
             if is_filled_with_kit(material) {
                 material.entries.push(colour(kit_stand_in()));
             }
+            replace_game_pictures(material);
         }
         if source.xml_type == HEAD_TYPE {
             hang_on_head(model);
@@ -283,6 +284,39 @@ pub(super) fn model_for_fox(
             .filter_map(|loss| reported(name, loss)),
     );
     Ok(converted)
+}
+
+/// Replaces the pictures of PES 15 to 17's own that `material` names, whose files PES 18 to 21 don't
+/// have. The eyelashes' has a counterpart there, laid out alike. A normal or specular map has none,
+/// since one of the same name can be drawn for another model: it is taken out, and the conversion
+/// gives the material the neutral map that any material without one gets.
+fn replace_game_pictures(material: &mut Material) {
+    material.entries.retain_mut(|entry| {
+        let MaterialEntry::Sampler(sampler) = entry else {
+            return true;
+        };
+        if sampler.path.eq_ignore_ascii_case(PRE_FOX_EYELASHES) {
+            sampler.path = format!(
+                "{}sourceimages/face_eyelash_alp.dds",
+                paths::FOX_COMMON_DIRECTORY
+            );
+            return true;
+        }
+        !(["NormalMap", "SpecularMap"].contains(&sampler.name.as_str())
+            && names_game_file(&sampler.path))
+    });
+}
+
+/// The eyelashes' picture of PES 15 to 17, as a `.mtl` names it.
+const PRE_FOX_EYELASHES: &str = "model/character/face/common/face_eyelash.dds";
+
+/// Whether `path`, as a `.mtl` names it, is a file of PES 15 to 17's own, and none of the export's.
+fn names_game_file(path: &str) -> bool {
+    match reference(path) {
+        Reference::GameCommon(_) => true,
+        Reference::Unchecked(path) => after_prefix(&path, "model/").is_some(),
+        Reference::Local(_) | Reference::Common { .. } | Reference::CommonInvalid => false,
+    }
 }
 
 /// Binds `model`, one of the type `HEAD_TYPE`, to the head bone when it has no bone at all. Its

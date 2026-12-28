@@ -23670,3 +23670,14 @@ Not chosen: the game's own material names (`uni_shirts`, `uni_socks`), which sta
 place of the shader, which would miss the shorts that three players wear under the types `pants_nocloth` and `pants_sub`.
 Not covered: a goalkeeper gets the outfield player's kit, as with a missing material.
 Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 added, TC-SAV-23 widened; worklog `kitgrey`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, the older games' own eyelashes, normal maps and specular maps are replaced
+Decision: when a `.model` is converted for PES 18 to 21, the older games' eyelashes become the newer games' `face_eyelash_alp`, and a normal or
+specular map of the older games' own gives way to the neutral one (`dummy_nrm`, `dummy_srm`) that a material without a map gets.
+Why: PES 18 to 21 have no file at the old paths. In the Autumn 26 cup, 102 folders name the old eyelashes, and 13 to 32 folders each an old map of the face, the skin,
+the kit or the boots. Side by side, the new lashes have the old ones' layout. A map of the same name need not: the skin's and the socks', the two compared, are
+drawn for other models.
+Not chosen: the newer games' map of the same name, whose folds would fall in the wrong places; and packing PES 2017's own files in every CPK that needs one.
+Not covered: a colour picture other than the eyelashes, which one folder of the cup names, keeps its path.
+Not seen in the game yet: how a missing map looks there, and the new lashes on a converted face.
+Plan: `spec/model_format.md` "Textures" edited; TC-XML-38 added; worklog `gamepics`.
