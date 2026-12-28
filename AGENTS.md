@@ -10,7 +10,7 @@ the codebase works, and what to do when the plan runs out. Before writing or cha
 
 ## Who reads what
 
-Every agent reads this file. An agent working from a brief also reads what the brief's
+Every agent reads this file. Agents working from a brief also read what the brief's
 "Before" items name, `docs/CONTRIBUTING.md` among them for code.
 
 This project is run with Bonsai, a development cycle kept outside this repository. If it
@@ -86,13 +86,13 @@ your question may already be listed, with the phase in which it gets resolved.
   starts from a clean Red export and ends in a clean Studio export, or writes nothing: a run
   with an Error, or a finding that drops what the old export compiled, leaves only its report,
   and the fix is to the input (not a clean old export) or to the upgrader (it failed to
-  migrate one). Never a half-migrated output. A leftover, content that never reached a player
+  migrate one). Never a half-migrated output. Leftovers, content that never reached a player
   in game (a side folder of copies, a stray root file, a portrait or kit texture Red's
-  pipeline never packed, a backup file in a face folder), is dropped with a Warning naming it,
-  and the run stays clean. A quirk Red tolerated in old files (stray text in an `.mtl`) is cleaned
+  pipeline never packed, a backup file in a face folder), are dropped with a Warning naming them,
+  and the run stays clean. Quirks Red tolerated in old files (stray text in an `.mtl`) are cleaned
   by the upgrader, through a tolerant read only it uses, rather than tolerated by the compiler
   or a format crate's default reader: every Studio export passes through the upgrader once, so
-  the quirk never reaches the compiler, which refuses it loudly when a member types it by hand.
+  they never reach the compiler, which refuses them loudly when a member types one by hand.
 - **User-facing TOML is edited, never regenerated.** `settings.toml`, `config.toml`,
   `materials.toml` carry app-injected per-field comments that *are* the user documentation. Write them through `toml_edit`, which preserves them; `toml` (serde) is for
   read-only parsing.
@@ -112,7 +112,7 @@ your question may already be listed, with the phase in which it gets resolved.
   exports and the game's own install, a fairly trustworthy environment. Malformed input still
   errors instead of panicking or writing a wrong file, but hardening against deliberately
   crafted files (allocation amplification, pathological sizes, characters no real file
-  carries) is not a goal: a review concern that needs a crafted file to trigger is rejected on
+  carries) is not a goal: review concerns that need a crafted file to trigger are rejected on
   that ground, and reviewer briefs say so.
 
 ## Environment
@@ -125,7 +125,7 @@ write. Small edits use the editor tool, not a script. Before editing a tree the 
 `git add -A` first, so every file, untracked ones included, has a blob in the index to restore
 from. **No `git checkout -- <path>`, `git restore`, `git reset --hard` or `git stash` over
 uncommitted work**: each discards whatever the index does not hold, and nothing in the reflog
-gets it back. A deliberate perturbation is undone with the editor tool, by hand; a git restore is
+gets it back. Undo deliberate perturbations with the editor tool, by hand; a git restore is
 allowed only after `git add -A` has given every file a blob to restore from. Never redirect to
 `nul` from bash: it creates a real file named `nul` that git cannot index; use
 `/dev/null` in bash, `$null` in PowerShell.
@@ -159,8 +159,8 @@ oddity, or think of an improvement, do not ignore it and do not work around it s
   (a dependency the plan already names, such as `rayon`, is accounted for, not new);
 - there are two reasonable options and no plan text picks one (user preference is involved).
 
-An agent working from a brief does not decide or log either kind of case itself: it says
-what it met in its report, never deciding it in silence, and whoever briefed it acts. `unsafe`
+Agents working from a brief do not decide or log either kind of case themselves: they say
+what they met in their report, never deciding it in silence, and whoever briefed them acts. `unsafe`
 needs the maintainer's yes first, whoever recommends it. So does a new dependency, unless it
 saves writing a lot of code (`docs/CONTRIBUTING.md` "Dependencies").
 

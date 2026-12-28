@@ -6189,6 +6189,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **plurals** [after cut003] the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
+  - [ ] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
+    priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
+    - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
+    - [ ] on a branch of claude-config-share that Bonsai's lead merges: the `helium` skill and the general rules `delegation.md`, `process.md`, `scripts-and-git.md` and `autonomy.md`
+    - [ ] [after cut003] three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
+      "A test gives an export only the files it is about", each changed with its quotes
   - [ ] 8.29 the text pass: every line a member reads reread against CONTRIBUTING's "That text
     flows naturally" (the maintainer, 2026-10-25; DECISIONS "Text a member reads flows
     naturally, and every existing line is swept once"), rewritten where it reads dry, its meaning
@@ -14332,8 +14338,8 @@ points there.
     quarter of a run's test time (`.tmp/lean/selection_census.py`). An A/B's override goes
     in a throwaway worktree's `.cargo/config.toml`: a `cargo --config` before `nextest`
     never reaches nextest's build;
-  - [x] **patterns** 2026-11-27: the shapes in CONTRIBUTING "A test spends its time on what
-    it checks" (`caab0e71`), from SWE-2's reading of the 25 heaviest save_editor tests
+  - [x] **patterns** 2026-11-27: the shapes in CONTRIBUTING "Tests spend their time on what
+    they check" (`caab0e71`), from SWE-2's reading of the 25 heaviest save_editor tests
     (`.tmp/lean/swe_heavy_tests.findings.md`). Slices **p1** (merge `ce6239fb`, Opus: one
     headless frame waits out a pause on egui's clock, `wait_out`, `Headless::frame_after`),
     **p2** (merge `7204f255`, SWE-2: four tests narrowed to the smallest input that keeps
