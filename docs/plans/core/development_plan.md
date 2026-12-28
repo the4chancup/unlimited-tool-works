@@ -493,7 +493,9 @@ theirs due 2027-01-17.
   PES 2021 save the game loads. What is checked in the game is each field group the save's codec writes, read back in
   Edit mode from a save the Save editor wrote, rather than each control. Every save rewrites every record through that
   one codec, so a check per control would only repeat its group's; which control sets which field is for the view
-  tests to show.
+  tests to show;
+- every fix that is ready before the maintainer starts working on its changelog, which they announce. Fixes that are
+  ready later go into the next release.
 
 **Hides the Compiler's and the Export upgrader's windows.** On the sidebar both are greyed out, as in 0.0.2, and both
 still run on the command line and through `quick_compile.bat` and `quick_upgrade.bat`, which work as 0.0.2's did. The

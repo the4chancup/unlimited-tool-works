@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
+- Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`), so the finished
+  branches are being merged (`into003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
 
 **Started, paused**
@@ -52,14 +53,14 @@ below, and only there: a copy kept here fell behind.
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look, and all five have their fix; its other fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
-  `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what three paid reviews asked for, over copied faces (`a1copyfix`),
+  `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for `into003`, and so does what three paid reviews asked for, over copied faces (`a1copyfix`),
   the Compiler's window (`n2cwfix`) and the Export upgrader's Save field (`a1savefix`). The fix for the skates that refuse `/xs/`'s export (`cupgloves`) waits there too.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`, `fshirtfix2`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
-  two branches, which wait for 0.0.3's cut.
-- Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
+  two branches, which wait for `into003`.
+- Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for `into003`.
 - The mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
 - The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
-- What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for 0.0.3's cut.
+- What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for `into003`.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -11227,8 +11228,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           could not take; four gaps in the tests; five sentences in docs and comments
         - [x] **A2fshirt** 2026-12-28, Astra's second round over the same surface: eleven of nineteen accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a2fshirt.md`)
           - [/] **fshirtfix2** 2026-12-28 (`d8679e8d7` on `sk/libfixes2`), what it asks for, by the lead: the Import window's `Applied` line goes while a section is ticked that was not applied; four gaps in the tests; six sentences in docs and
-            scenarios. The two crates' 2,215 tests and clippy pass, and eight wrong versions are red (`.tmp/lead/fshirtfix2_lib.log`, `fshirtfix2_editor.log`, `fshirtfix2_wrong.log`). It merges after `cut003` with the rest of its branch, unless
-            the card `import-lines-003` takes it into 0.0.3. In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`).
+            scenarios. The two crates' 2,215 tests and clippy pass, and eight wrong versions are red (`.tmp/lead/fshirtfix2_lib.log`, `fshirtfix2_editor.log`, `fshirtfix2_wrong.log`). It goes into 0.0.3 with the rest of
+            its branch (`into003`). In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`).
             The citation audit moved one test's citation from SE-GUI-16 to SE-GUI-68, widened for it (`475f1d1e8`), and leaves no flag. Left: `A3fshirt`
           - [ ] **A3fshirt** Astra's third round, over those fixes alone, after `A1n1upgrader` and `A2parallelrun`. Its brief is ready (`4cc-studio-temp/review_a2fshirt/.tmp/A3fshirt.md`; don't move that worktree)
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
@@ -12397,9 +12398,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             input, so its loop ends (`.tmp/lead/lowswe_rulings/S1libfixes_duck_rulings.md`)
           - [/] **libfixes2** 2026-12-28 (`dc8c24aaa` on `sk/libfixes2`, which holds `sk/libfixes` too), what it asks for, by the lead: the texts, and one
             error message. The two crates' tests and clippy pass (`.tmp/lead/libfixes2_checks.log`). It is merged in place of `sk/libfixes`
-          - It stays out of main until 0.0.3 is cut (`cut003`), since it is Tier 1 code whose reviews would still be owed. So 0.0.3 ships with the
-            two faults it mends that a member can meet, both in the line under the Import window's lists, and both in 0.0.2 too: it can say that a team already holds
-            every value when some could not be taken, and `Applied` for a section that was not (`fshirtfix2`). Whether 0.0.3 takes these two fixes is the maintainer's to say (card `import-lines-003`)
+          - It goes into 0.0.3 with `into003` (the maintainer, 2026-12-29). It mends two faults that a member can meet, both in the line under the Import window's lists, and both in 0.0.2 too: the line can
+            say that a team already holds every value when some could not be taken, and `Applied` for a section that was not (`fshirtfix2`)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12778,10 +12778,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). `hidecheck` passed the same day. What is left are the maintainer's yes on the changelog, the version and the tag
     - It holds the two fixes of `winfaults` (the maintainer, 2026-12-28), with their changelog lines. The gates passed again on `35ad7cc4c`, which has them, on Windows and on the VPS
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
-      So what is left before the version and the tag are the maintainer's answers on three cards: `changelog-003`, `push-003` and `import-lines-003`
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
-    - After the tag, the finished branches are merged in the order of `.tmp/lead/held_merges.md`, which names each conflict and how to settle it (tried in memory on 2026-12-28). No branch has its
-      changelog line yet: the drafts are in `.tmp/lead/held_changelog.md`
+    - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
+      So the gates and the mutation run above are owed again once `into003` is done. After them, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+  - [~] **into003** 2026-12-29, the finished branches merged into `main` before 0.0.3's cut, in the order of `.tmp/lead/held_merges.md`, which names each conflict and how to settle it. They are merged
+    together on `sk/into003` first, and tested there. No branch has its changelog line yet: the drafts are in `.tmp/lead/held_changelog.md`. An item that says "it merges after `cut003`" is one of
+    these, and is corrected with its merge. The review rounds that these branches still owe go on, and what they find goes in while there is time
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
   features since 0.0.2, with work still in flight hidden from members (the maintainer asked 2026-12-03):

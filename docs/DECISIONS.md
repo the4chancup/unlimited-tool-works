@@ -23671,3 +23671,11 @@ The cup is taken to be played on the patched PES 2017, so illegal formations are
 Why: the page says "a +6 bonus to all stats", which is clear enough, and its table's total height fits the table's own counts alone. The game's
 version is an assumption, which stands for now: the page doesn't name one.
 Plan: `aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules"; the ruleset itself does not change.
+
+## 2026-12-29 — release — 0.0.3 takes every fix that is ready before its changelog is worked on (maintainer)
+Decision: every fix that comes up before the maintainer starts working on 0.0.3's changelog goes into 0.0.3. They say when that is. So the
+branches that waited for the cut are merged into `main` before it, and later fixes as they are ready. This also answers whether 0.0.3 takes the
+two fixes to the Save editor's Import window: it does.
+A fix is merged once the lead's own checks of it pass (the lead). Its review rounds go on after that, and what they find goes in as well while there is time.
+Not chosen: waiting for each fix's last review before its merge, as those branches did (the lead). Tag Team Cup 7's exports are due on 2027-01-03, and the rounds still owed may not all be over by then.
+Plan: `core/development_plan.md` "Release 0.0.3"; worklog `cut003`, `into003`.
