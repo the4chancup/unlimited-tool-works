@@ -54,7 +54,7 @@ below, and only there: a copy kept here fell behind.
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) is in the second (`hairlook`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
-  the Compiler's window (`n2cwfix`).
+  the Compiler's window (`n2cwfix`). The skates that refuse `/xs/`'s export (`cupgloves`): the fix is written, on a branch, and waits for its checks.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
@@ -4436,7 +4436,8 @@ and no phase closes with one outstanding.
           - [ ] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
             parts out there too. The PES 2017 look of 2026-12-28 showed it for the shader `Hair` alone (`.tmp/lead/ingame_look17b/run/hair_side.png`): the hair is the same at 254, at 0 and with no such line at all, so that shader leaves them out by itself.
             It can't speak for the 567, none of which has that shader: 292 have `Basic_C`, 177 `Shadeless`, 97 `Basic_CNSR` and one `Basic_CNS` (`.tmp/lead/hairflags/ref0_shaders.py`). So the condition stays for now. Of the cup's 222 `Hair` materials, one with empty parts gets no
-            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a short PES 2017 look with those shaders at 0, after `hairlook`
+            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a second PES 2017 look, ready since 2026-12-28 (`.tmp/lead/ingame_look17c/brief_look17c.md`), to start after `hairlook`: for each of the three shaders, one of the cup's
+            whole-body models three times (as it is, `alpharef` 128, `alphatest` 0), with a picture of four colours, each with its own alpha
           - [~] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: sixteen players
             (`.tmp/lead/ingame_look19b/`), started on 2026-12-28 at 16:47
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
@@ -4531,14 +4532,15 @@ and no phase closes with one outstanding.
       - [ ] **cupfaces17** the limit no longer refuses a model on PES 15 to 17 either. The maintainer kept it an Error on 2026-09-28 because no file then could show missing
         faces in the game. These two could, and none is missing. To put to the maintainer as a card with the two pictures, then the Error goes, with the sentence in
         `spec/libs/format_crates.md` and the row in `messages.md`. PES 2015 and 2016 were not looked at
-      - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
+      - [/] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
         folder, so the export is refused. It is the only one of the cup's 14 gloves folders with such models (`.tmp/lead/gloves_census.py`). Its one wearer has the game's own
         face, so they can't move into his folder as face parts. What to try: the Export upgrader ends such a model's name in `_gloveL` (`model_names.rs`), so that it is
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
         `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
         (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
         (`run17/findings.md` beside that log, player 19). The types are not the cause: with `/xs/`'s own, with its own file names too, and with boots of the game's, neither is drawn there either
-        (`.tmp/lead/ingame_look17b/run/four.png`). That is Edit mode; nothing suggests that a match differs. So leaving them out loses nothing that the cup's game showed. Next: the Export upgrader leaves such models out with a Warning that names them, in place of refusing the export. The
+        (`.tmp/lead/ingame_look17b/run/four.png`). That is Edit mode; nothing suggests that a match differs. So leaving them out loses nothing that the cup's game showed. Written on `sk/cupgloves` (2026-12-28, by the lead), not yet built or tested: the Export upgrader leaves such models out with a
+        Warning that names them, in place of refusing the export. Its checks (`.tmp/lead/cupgloves/checks.sh`) run after `hairlook`, during which nothing is built on this PC. The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. In PES 2019 the renamed models are drawn, but in the wrong place: the skates and the socks hang at
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
@@ -13514,6 +13516,10 @@ points there.
   a third kit whose texture differs from the first two's (`export_upgrader/src/kits/mod.rs`, the texture that goes to `Kits/all/`), a cell with an Info before a Warning (`grid_rows.rs`,
   `outline_of`), a folder with a good `.common` link before a missing one (`aesthetics_export`, `validate/links.rs`), two folders of one kit slot after another slot's (`validate/kits.rs`),
   and a folder with two stray files (`parse/mod.rs`)
+- [ ] **testdefaults** four defaults of the tests that hide a mistake from every test built on them, found by the cycle's lead. Nothing in the product is wrong. To change when a slice next touches those tests: `View::new`
+  (`export_grid/src/grid/tests/map.rs`) puts the maps at the window's left edge, where a missing offset shows nowhere; `View::co` there has one export alone, so a mark on the wrong export's boxes doesn't show;
+  in `sizes_checked` (`team_compiler/src/check/live/rows/tests.rs`) each player links one shared folder, so the sum of all and the first alone are the same; and in the save fixture `pes21_payload.bin.zz` team 701's players
+  wear boots and gloves 0, and its manager's ID is 701 too. The same message names two defaults to look at then: the fixture export `co Spring` has only the large logo, and at the reviewed commit no built-in ruleset had one tier with 13 A positions beside another below it
 - [x] **MUTDIALOG** 2026-12-27 (merge `af8fa5990`): a mutant of the PC's driver opened three message boxes on the maintainer's screen, and each kept
   its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
   function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
