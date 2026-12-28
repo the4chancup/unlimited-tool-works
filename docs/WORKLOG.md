@@ -4415,7 +4415,8 @@ and no phase closes with one outstanding.
           lose the model and keep the hair, and nothing else changes (`.tmp/lead/cuplevel_trial.py`). 2,374 tests and clippy pass, seven wrong versions are red (`.tmp/lead/cuplevel_checks.log`,
           `cuplevel_perturb.log`). It merges after `cut003` and `cupmats2`, with a changelog line. In PES 2019 the two players look as they do in PES 2017 (`cupxmllook`).
           An entry's type needs nothing built, and the plan no longer says that it will: most of those that disagree with the model's name are hands, which go to the gloves anyway
-        - [ ] **S1cuplevel** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_seextras2c/.tmp/S1cuplevel.md`; don't move that worktree)
+        - [x] **S1cuplevel** the free round over it (Tier 1: the models in a CPK), ruled on 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cuplevel_duck_rulings.md`): three accepted, none of which a real file meets, so the
+          free loop ends here. They are two checks that the tests lack and a decision that says too much of an entry's type. Their fixes go with `S1cupmats2`'s, not written yet. The paid round is owed, with the whole chain's (`.tmp/lead/astra_queue.md`, point 20)
         - [x] **cupxmllook** 2026-12-28, in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
           `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
@@ -4561,7 +4562,7 @@ and no phase closes with one outstanding.
         - [/] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
           to `_e.md`; don't move that worktree). Parts a to c are ruled, 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupmats2_{a,b,c}_duck_rulings.md`): eight concerns accepted, and none changes what is compiled. Five are
           sentences and comments that leave out a case or say what the program no longer does, two are test cases to add, and one is `xml_type_unknown`, which calls types seen in the game untested. Left: parts d and e, queued; then
-          one fix for all five, on `sk/gamepics` once `S1hairhead` has ended there
+          one fix for all five and for `S1cuplevel`, on `sk/gamepics` once `S1hairhead` has ended there
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
@@ -6185,6 +6186,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `f1e`
   - [x] 8.46 one Up or Down press in an edited number field steps it one (egui 0.37's
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
+  - [ ] **plurals** [after cut003] the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
+    person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
+    reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
   - [ ] 8.29 the text pass: every line a member reads reread against CONTRIBUTING's "That text
     flows naturally" (the maintainer, 2026-10-25; DECISIONS "Text a member reads flows
     naturally, and every existing line is swept once"), rewritten where it reads dry, its meaning
@@ -11215,7 +11219,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **A2fshirt** 2026-12-28, Astra's second round over the same surface: eleven of nineteen accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a2fshirt.md`)
           - [/] **fshirtfix2** 2026-12-28 (`d8679e8d7` on `sk/libfixes2`), what it asks for, by the lead: the Import window's `Applied` line goes while a section is ticked that was not applied; four gaps in the tests; six sentences in docs and
             scenarios. The two crates' 2,215 tests and clippy pass, and eight wrong versions are red (`.tmp/lead/fshirtfix2_lib.log`, `fshirtfix2_editor.log`, `fshirtfix2_wrong.log`). It merges after `cut003` with the rest of its branch, unless
-            the card `import-lines-003` takes it into 0.0.3. In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`). Left: `A3fshirt`
+            the card `import-lines-003` takes it into 0.0.3. In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`).
+            The citation audit moved one test's citation from SE-GUI-16 to SE-GUI-68, widened for it (`475f1d1e8`), and leaves no flag. Left: `A3fshirt`
           - [ ] **A3fshirt** Astra's third round, over those fixes alone, after `A1n1upgrader` and `A2parallelrun`. Its brief is ready (`4cc-studio-temp/review_a2fshirt/.tmp/A3fshirt.md`; don't move that worktree)
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs

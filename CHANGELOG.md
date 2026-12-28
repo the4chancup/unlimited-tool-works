@@ -16,53 +16,53 @@
   (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
   lookup: in `settings.toml`, `skin_color`, the two wrist tape colors, `spectacles`,
   `spectacles_color` and `gloves_color`; in `ingame_face.toml`, `iris_color`,
-  `eyebrow_style` and the hair's `accessory_color` and `pes15_type`. A file that still holds a number is refused: write
-  the name its comment gives that number, in quotes and with `_` for each space, leaving
+  `eyebrow_style` and the hair's `accessory_color` and `pes15_type`. Files that still hold a number are refused:
+  write the name the file's comment gives that number, in quotes and with `_` for each space, leaving
   out a note in brackets and everything from a `;` on (`2 rectangle half frame` becomes
   `"rectangle_half_frame"`, `0 none (skinhead, special)` becomes `"none"`, and `4
-  dreadlocks; PES 15 only` becomes `"dreadlocks"`). An `aesthetics_patch.toml` the
-  Compiler wrote before this release is refused too: compile the export again for a new
+  dreadlocks; PES 15 only` becomes `"dreadlocks"`). `aesthetics_patch.toml` files
+  the Compiler wrote before this release are refused too: compile the export again for a new
   one. Team TOML files write the names too, and still import a number.
 - **Save editor and Ruleset editor**: /vt/ League 10 is no longer a built-in ruleset or a
-  template. A Save editor that had it picked falls back to 4cc Autumn 26 with a notice: pick
-  your cup's ruleset again in the dropdown.
+  template. If you had it picked, the Save editor falls back to 4cc Autumn 26 with a notice:
+  pick your cup's ruleset again in the dropdown.
 
 ### Useful
 
 - **Save editor and Ruleset editor**: added the /vt/ League 12 Friendlies and Tag Team Cup 7
   rulesets, in the Save editor's ruleset dropdown and as Ruleset editor templates.
-- **Ruleset editor**: a ruleset's summary now says that each A position past those a player is given
+- **Ruleset editor**: ruleset summaries now say that each A position past those a player is given
   costs a card, and whether the ruleset has custom checks, which the summary leaves out.
 - **Save editor and Ruleset editor**: the color picker's hex field now also accepts
   `0xRRGGBB`, as Kit Manager writes colors.
 - **Save editor**: Team TOML files now write the automatic substitution setting by name
-  (`substitution = "very_late"`), no longer as the number the save stores. A file that
-  still holds a number imports as before.
+  (`substitution = "very_late"`), no longer as the number the save stores. Files that
+  still hold a number import as before.
 - **Save editor**: importing a Team TOML file or a Texport now also brings the team's rivals, the
   texts on its supporters' banners and two of the game's tactics settings: Switch Preset Tactics
   (PES 2019 and later), which lets a team use all three presets in a match, and Auto Lineup Select
-  (PES 2017 and later), which lets the game pick the lineup. An imported team was left with those
-  of the team it replaced. A copied Gameplan now carries the two settings too.
+  (PES 2017 and later), which lets the game pick the lineup. Imported teams were left with those
+  of the teams they replaced. Copied Gameplans now carry the two settings too.
 - **Save editor**: after a click on a player of the Gameplan pitch, the arrow keys now move him one
   step at a time.
-- **Save editor**: a team's colors now show as their red, green and blue from 0 to 63
+- **Save editor**: team colors now show as their red, green and blue from 0 to 63
   (`10 20 30`), the numbers the game's Team Colour screen shows, no longer as a hex color.
-  The color picker's R, G and B fields now show and take the same numbers for a team
-  color.
-- **Compiler**: a player folder, a portrait or a kit folder can now be
+  The color picker's R, G and B fields now show and take the same numbers for team
+  colors.
+- **Compiler**: player folders, portraits and kit folders can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
   images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
   now fades the ones made from it (`body_mips_alpha255-255-127-0.png`), so a model can show or
   hide with the camera's distance.
-- **Compiler**: a player can now wear another player's face. Put an empty file named after that
-  player's ID (`7511.copy`) in his folder.
-- **Export upgrader**: a player who wears another player's face in the save now keeps it: the
-  upgrade puts that file in his folder. One who has a face of his own in the export keeps his own,
-  and a warning says so.
+- **Compiler**: players can now wear another player's face. Put an empty file named after the other
+  player's ID (`7511.copy`) in the folder of the one who wears it.
+- **Export upgrader**: players who wear another player's face in the save now keep it: the
+  upgrade puts that file in their folders. Those with a face of their own in the export keep their
+  own, and a warning says so.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,
   as typing its ID does, and Escape in the open list now puts back the nation it opened on.
-- **Save editor**: under DBC7, a team's formation picture and its medals on the Gameplan pitch
+- **Save editor**: under DBC7, each team's formation picture and its medals on the Gameplan pitch
   now take about a tenth of a second, where they took about two.
 - **All tools**: UTW now keeps a record of the five times it was opened before the current
   one, with the saves opened and written each time. Report a problem's new box `Include earlier sessions` adds
@@ -91,8 +91,8 @@
 - **Save editor**: the Comparator's second save is now picked from a list of the game's own save
   and your recent saves of the same PES version, in place of the Pick… button. Browse… at the
   list's end opens any other file.
-- **Save editor**: a portrait compiled or copied into your PES folder while UTW is open now
-  shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
+- **Save editor**: portraits compiled or copied into your PES folder while UTW is open now
+  show on the Gameplan pitch once you come back to the editor, no longer only after a restart.
 - **All tools**: the first start now also asks which PES version you play. It suggests the one
   whose save changed last, or else the newest PES found in its default folder.
 - **Save editor**: importing a team file with a shirt number too high for the save (999 on
@@ -100,36 +100,36 @@
   refused before.
 - **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
   is about, no longer only his ID.
-- **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now
-  gives the nearest name that does, and a message about something left out now ends with what it
-  was (`folder left out`). When a player's face, boots or gloves are left out, it says which.
-- **Compiler**: a team's kits and collars can now use collar 77, which 0.0.2 kept for the
+- **Compiler**: messages about names that don't exist, such as a link to a missing file, now
+  give the nearest name that does, and messages about something left out now end with what it
+  was (`folder left out`). When a player's face, boots or gloves are left out, the message says which.
+- **Compiler**: teams' kits and collars can now use collar 77, which 0.0.2 kept for the
   referees' marker.
-- **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit
-  now gets a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
-  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating, and so does a
-  `.copy` link.
+- **Compiler**: from PES 2019 on, players with `fpc_on` none of whose models show the team's kit
+  now get a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
+  kit shows. To keep a player's rating, write it with a minus in his `settings.toml`
+  (`star_rating = -7`). Players with a `.copy` link keep theirs too.
 
 ### New checks
 
-- **Compiler**: two checks are new for team exports: a `Full` export with no logo at its root
-  is the error `logo_missing`, and on PES 2017 to 2021 a player with no portrait gets the warning
-  `portrait_missing`. In a `Midcup` export he is reported only when the CPKs installed before
-  the one being compiled hold no portrait for him either.
-- **Export upgrader**: an export upgraded as `Full` with no logo is now the error
-  `logo_missing`, and nothing is written. On PES 2017 to 2021, a player with no portrait in an
-  export upgraded as `Full` is now the warning `portrait_missing`, and the export is still
+- **Compiler**: two checks are new for team exports: `Full` exports with no logo at their root
+  get the error `logo_missing`, and on PES 2017 to 2021 players with no portrait get the warning
+  `portrait_missing`. In `Midcup` exports they are reported only when the CPKs installed before
+  the one being compiled hold no portrait for them either.
+- **Export upgrader**: exports upgraded as `Full` with no logo now get the error
+  `logo_missing`, and nothing is written. On PES 2017 to 2021, players with no portrait in an
+  export upgraded as `Full` now get the warning `portrait_missing`, and the export is still
   written.
-- **Save editor and Compiler**: a save in which two teams have the same Manager ID, or a team's
-  Manager ID belongs to no manager, is no longer written. PES 2019 does not load such a save.
-- **Compiler**: `check` now also reports what only a compile told you: a texture that a PES 2018
-  to 2021 model uses and nobody supplies, a texture set with no file for one of the export's
-  kits, linked folders with different textures of one name, two teams replacing one collar, a
-  kit with no colors for the game's menus, a logo that will be enlarged, and an installed kit
+- **Save editor and Compiler**: saves in which two teams have the same Manager ID, or a team's
+  Manager ID belongs to no manager, are no longer written. PES 2019 does not load such saves.
+- **Compiler**: `check` now also reports what only a compile told you: textures that PES 2018
+  to 2021 models use and nobody supplies, texture sets with no file for one of the export's
+  kits, linked folders with different textures of one name, two teams replacing one collar,
+  kits with no colors for the game's menus, logos that will be enlarged, and installed kits
   the compile cannot change.
-- **Compiler**: two warnings are new: `kits_folder_missing`, for a `Full` export with no kits,
-  and `model_name_type_misplaced`, for a boots or glove model that PES 2018 to 2021 would show
-  as hair because of its name, such as `boots2.fmdl`.
+- **Compiler**: two warnings are new: `kits_folder_missing`, for `Full` exports with no kits,
+  and `model_name_type_misplaced`, for boots or glove models that PES 2018 to 2021 would show
+  as hair because of their name, such as `boots2.fmdl`.
 
 ### Fixes
 
@@ -137,9 +137,9 @@
   the game checks in each file wasn't being written. Texports now carry it.
 - **Save editor**: importing a team from a Team TOML file now sets the team's name flag when
   the import renames the team, as renaming it in the game does. The game shows a team's own
-  name only with that flag set, so an imported team could show its league slot's label
-  instead. A team imported with 0.0.2 keeps the flag clear when the same file is imported
-  again: rename it once in the game.
+  name only with that flag set, so imported teams could show their league slot's label
+  instead. Teams imported with 0.0.2 keep the flag clear when the same file is imported
+  again: rename them once in the game.
 - **Save editor**: PES 2019 shows a player's own name only when the save marks him as edited,
   and PLACEHOLDER otherwise. Importing a Team TOML file that changes a player's name or shirt
   name now marks him, as renaming him in the game does, and so does a Make button that colors
@@ -148,40 +148,40 @@
   target's name.
 - **Save editor**: the list of a whole cup's aesthetics patch, and that of its unsaved changes, could
   freeze the window for several seconds. They now open faster.
-- **Compiler**: a referee with no face model, whose body model brings his head, showed the
-  game's own referee head floating over it. He now gets an empty face, as a team player in the
-  same case does.
-- **Compiler**: in multi-CPK mode, a side event's compile into `teams2` wrote the bins CPK with
-  its own teams' colors and kit configs alone, so the main cup's left the game. A multi-CPK
-  compile now builds on the bins CPK installed in the game, and the teams it doesn't compile
+- **Compiler**: referees with no face model, whose body model brings their head, showed the
+  game's own referee head floating over it. They now get an empty face, as team players in the
+  same case do.
+- **Compiler**: in multi-CPK mode, compiling a side event into `teams2` wrote the bins CPK with
+  that event's team colors and kit configs alone, so the main cup's left the game. Multi-CPK
+  compiles now build on the bins CPK installed in the game, and the teams they don't compile
   keep theirs.
-- **Compiler**: a deploying compile stopped with `dpfilelist_outdated` when `DpFileList.bin`
-  didn't list the referees CPK, even with the referees export disabled by a `NO_USE` file. A
-  disabled referees export is now left out entirely.
+- **Compiler**: compiles that deploy stopped with `dpfilelist_outdated` when `DpFileList.bin`
+  didn't list the referees CPK, even with the referees export disabled by a `NO_USE` file. That
+  export is now left out entirely while it is disabled.
 - **Compiler**: the DpFileList upgrade left some CPKs of an older DLC out of the game: midcups with files
   in them, while empty ones kept the official names, and the CPKs then named `base`, `base2` and
   `stockkit`. They now get an official name, in place of an empty CPK if need be.
-- **Compiler**: compiling for PES 2018 to 2021, a face, boots or gloves made of several
-  `.model` files was left out with `skl_merge_conflict` in most exports holding one, because
+- **Compiler**: on PES 2018 to 2021, faces, boots and gloves made of several
+  `.model` files were left out with `skl_merge_conflict` in most exports holding any, because
   the converted files disagreed by rounding errors or by a bone one file left without its
   parent. Such parts now merge into one model.
-- **Compiler**: on PES 2018 to 2021, a `glove_l.model` or `glove_r.model` that also holds the
+- **Compiler**: on PES 2018 to 2021, `glove_l.model` and `glove_r.model` files that also hold the
   player's arms or knees showed the arms stretched far outside his body and hid the knees, because
-  a glove there moves with the hand and forearm bones alone. The arms and knees now go with his
+  gloves there move with the hand and forearm bones alone. The arms and knees now go with his
   face.
-- **Compiler**: on PES 2015 to 2017, a player lost his hair when his `face.xml` didn't list it,
-  and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
+- **Compiler**: on PES 2015 to 2017, players lost their hair when their `face.xml` didn't list it,
+  and had it stretched down to their ankles when their folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
-- **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
-  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game. It now does.
+- **Compiler**: on PES 2015 to 2017, textures of `Common/` that a `.mtl` named by another
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game. They now do.
 - **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
   whole compile. It now serves the kits that have no texture of their own.
-- **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
-  game, opened to an empty list with no reason given. It now shows a warning saying so, and the
-  command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the
-  Savefile menu, `Output rosters to TSV…`, `Save formation pictures for a range of teams…` and
-  `Multi-team AATF…` are now gray on such a save, with the reason in their tooltips.
+- **Save editor**: saves holding no cup team (IDs 701 to 920), such as one made from the stock
+  game, opened to an empty list with no reason given. The editor now shows a warning saying so, and
+  the command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse them. In
+  the Savefile menu, `Output rosters to TSV…`, `Save formation pictures for a range of teams…` and
+  `Multi-team AATF…` are now gray on such saves, with the reason in their tooltips.
 - **Save editor**: in a window larger than the default, the screens spread their columns and
   stretched their panels across it. They now keep their default layout, centred, while the
   player list shows more rows and the Live AATF panel takes the whole width.
@@ -191,26 +191,26 @@
   default width, or fills the space left when that space is narrower.
   The preview now stands at the window's right edge, wide enough for the data block's 100
   columns, and can no longer be resized.
-- **All tools**: a PES folder setting holding a file's path, such as the game's exe, is no
-  longer called a missing folder: the tooltip of the sidebar's PES version box now says it is
-  not a folder.
+- **All tools**: when the PES folder setting holds a file's path, such as the game's exe, the
+  tooltip of the sidebar's PES version box now says that it is not a folder, no longer that the
+  folder is missing.
 - **Save editor**: on the Gameplan screen, the goalkeeper is no longer offered as Counter Target's
-  target. PES 2019's own picker never offers him and shows a keeper target as OFF. A keeper
-  already set as the target now shows as Unassigned.
-- **Compiler and Export upgrader**: a damaged `.ftex` texture whose size does not match the data it
-  holds now gives an error that names it, where it could close the program or write a cut or padded
+  target. PES 2019's own picker never offers him and shows a keeper target as OFF. Keepers
+  already set as the target now show as Unassigned.
+- **Compiler and Export upgrader**: damaged `.ftex` textures whose size does not match the data they
+  hold now give an error that names them, where they could close the program or write a cut or padded
   texture. The Export upgrader reads only the kits' textures, so for any other the error comes when
   you compile.
-- **Compiler and Export upgrader**: a damaged `.fmdl` model with a face count far larger than its
-  file holds no longer closes the program. The Export upgrader keeps the model, and the Compiler
-  gives an error on it.
+- **Compiler and Export upgrader**: damaged `.fmdl` models with a face count far larger than their
+  file holds no longer close the program. The Export upgrader keeps such models, and the Compiler
+  gives an error on them.
 - **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
   because it was written under a name the game doesn't load for referees. It now shows, with the
   picture of the export's own `ref_marker.dds`.
 - **Ruleset editor**: on the start page, the reason a rules file could not be opened now shows
   at once, where it could stay out of sight until you scrolled down.
-- **Export upgrader**: a referee export is no longer refused because some of its folders are not
-  in its referee list. Those folders are left out with a warning.
+- **Export upgrader**: referee exports are no longer refused because some of their folders are not
+  in their referee list. Those folders are left out with a warning.
 - **Save editor**: with a save open, moving a CPK into PES's `download` folder over one of the same name
   no longer fails with Windows saying that the file is open in another program.
 - **Save editor**: the **Apply aesthetics patch** panel now reads its patch again each time you open it.
@@ -224,41 +224,41 @@
 - **Save editor**: on the Gameplan screen, a role you had clicked, such as Captain, stayed selected after you
   went to another team, so clicking one of its players there made him its captain. It is now
   dropped when you leave the team's pitch.
-- **Save editor**: on the Gameplan pitch, a player dropped right beside a teammate now swaps with him.
-  The two no longer end up almost on top of each other, an illegal formation.
+- **Save editor**: dropping a player right beside a teammate on the Gameplan pitch now swaps the two.
+  They no longer end up almost on top of each other, an illegal formation.
 - **Save editor**: after a preset was copied, swapped, pasted or imported, the unsaved changes could list a
   change from **No target** to **No target**. They no longer do.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
-- **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
-- **Save editor**: with the 4cc Autumn 26 or 4cc Spring 26 rules, a goalkeeper rated below his target
-  was checked as an outfield player, with an outfield player's cards. He is now checked as a
-  goalkeeper.
-- **Compiler**: a player with `fpc_on` whose face, boots or gloves models had an error still got his
-  look in the save, so the game hid his body and showed no model in its place. His look in the
+- **Compiler**: damaged `.7z` exports no longer take minutes to be reported.
+- **Save editor**: with the 4cc Autumn 26 or 4cc Spring 26 rules, goalkeepers rated below their target
+  were checked as outfield players, with an outfield player's cards. They are now checked as
+  goalkeepers.
+- **Compiler**: players with `fpc_on` whose face, boots or gloves models had an error still got their
+  look in the save, so the game hid their bodies and showed no model in their place. Their look in the
   save now stays as it was.
-- **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
+- **Compiler**: on PES 2019 to 2021, the thighs of players made on PES 2015's body are no longer
   pulled out of shape.
-- **Compiler**: a player folder that `players.txt` leaves out no longer brings errors about its own files.
+- **Compiler**: player folders that `players.txt` leaves out no longer bring errors about their own files.
 - **Compiler**: when `players.txt` can't be read, the shared boots, gloves and faces are no longer reported
   as linked by no player.
 - **Save editor**: Live AATF's mark for a card that the rules require, or for an unused free card, now
   stands on the panel that shows the card. It could stand on Skills or Tricks instead.
 - **All tools**: picking an entry of a dropdown with the keyboard now closes the dropdown.
 - **All tools**: the window no longer flashes white as it closes.
-- **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
+- **All tools**: buttons that open a folder no longer open Documents instead when the folder's
   path holds a comma or `..`, was typed with `/`, or is not a full path.
 - **All tools**: Escape in a setting's text box now puts the old text back as it closes the settings,
   where it kept the half-typed one.
 - **All tools**: after a fast turn of the mouse wheel over a box, moving the pointer away and back no
-  longer changes its value again. A turn with Shift held, which scrolls sideways, no longer changes it
-  either.
-- **All tools**: a long text in **Report a problem** now scrolls inside its box, where it pushed
+  longer changes its value again. Turning the wheel with Shift held, which scrolls sideways, no longer
+  changes the value either.
+- **All tools**: long texts in **Report a problem** now scroll inside their box, where they pushed
   **Save…** out of the window.
-- **Help**: a search now starts at the top of its results, where it could open halfway down them.
-- **Help**: a table wider than the Help window now wraps its cells, where its last column ran
+- **Help**: searches now start at the top of their results, where they could open halfway down them.
+- **Help**: tables wider than the Help window now wrap their cells, where their last column ran
   past the window's edge and was cut off.
 - **Help**: pressing F1 while a dialog waits for an answer no longer opens the Help window
   underneath it, and pressing it while an update downloads no longer hides the download.
@@ -266,31 +266,32 @@
   lines between its rows no longer run past its left edge.
 - **Save editor**: in **Copy/swap stats**, Copy and Swap are now gray while a row has no player, as after
   an undo. They changed nothing then, but the window said that the stats were copied.
-- **Save editor**: another aesthetics patch opened after you scrolled the first now starts at the top of
-  its list, where its warnings are. So do the notes of another team file you import, and the previews of
+- **Save editor**: when you open another aesthetics patch after scrolling the first, its list now starts
+  at the top, where its warnings are. So do the notes of another team file you import, and the previews of
   **Generate settings.toml** and **Generate in-game face**.
 - **Save editor**: the previews of **Generate settings.toml** and **Generate in-game face** no longer
   break long lines, and scroll sideways instead.
 - **Save editor**: **Generate settings.toml**, on a file that lists a setting with a `#` before it, now sets
   it on that line. It added a second line for it, without the comment that gives its range.
-- **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a
-  moment as it opens, which moved its shortcuts to the right.
+- **Save editor**: the File menu, when it is long but fits the window, no longer shows a scroll bar
+  for a moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
   his own model hides: that control keeps the model's boots ID too.
-- **Save editor**: in the unsaved changes list, a click on a changed shirt number now goes to the player
+- **Save editor**: in the unsaved changes list, clicking a changed shirt number now goes to the player
   who wears it, no longer to his team.
 - **Save editor**: `Save formation pictures for a range of teams…` no longer writes one picture over another
   when two teams' names differ only in capitals: each file now has its team's ID in its name.
 - **Save editor**: the Comparator now lets go of its second save once you open that save, or write the open
   one over it. It went on showing the differences from before.
-- **Save editor**: a rules file with many errors now lists them in a box that scrolls. They used to push the
-  OK button off the screen.
-- **Save editor**: with Live AATF in a window of its own, a long ruleset name no longer pushes Copy to
+- **Save editor**: when a rules file has many errors, they are now listed in a box that scrolls. They used
+  to push the OK button off the screen.
+- **Save editor**: with Live AATF in a window of its own, long ruleset names no longer push Copy to
   clipboard out of it.
-- **Ruleset editor**: a section now opens at its top, or where you left it, no longer as far down as the
-  one before it was scrolled. Another rules file opens at the top too, as does its preview.
-- **Export upgrader**: a model's warning about a texture of the team's `Common/` folder
-  (`common_reference_kept`) now comes once, no longer once for each material that uses the texture.
+- **Ruleset editor**: sections now open at their top, or where you left them, no longer as far down as the
+  one before was scrolled. When you open another rules file, it starts at the top too, as does its preview.
+- **Export upgrader**: the warning about a texture of the team's `Common/` folder
+  (`common_reference_kept`) now comes once for each model, no longer once for each material that uses
+  the texture.
 
 ### Other stuff
 
@@ -298,7 +299,7 @@
   on top of it.
 - **All tools**: the title bar of the window in front, such as Help or the Save editor's
   Comparator, now takes the lists' colour, no longer grey.
-- **Save editor**: a PES 2017 Texport now carries the 4cc clover as its thumbnail, in place of
+- **Save editor**: PES 2017 Texports now carry the 4cc clover as their thumbnail, in place of
   the game's own picture.
 - **Save editor and Ruleset editor**: the cards no free allowance covers are now called
   non-free cards, the word 4cc uses, in place of paid cards.
@@ -306,8 +307,8 @@
   its line wraps instead of being cut off.
 - **Save editor**: Set all stats and Bump all stats now end in Set and Add, and Kit slot
   assignments in Close, no longer OK.
-- **Save editor**: the Comparator, the unsaved changes list and the close prompt now show an
-  edit flag (`Edited abilities`, say) as on or off, no longer as 1 or 0.
+- **Save editor**: the Comparator, the unsaved changes list and the close prompt now show
+  edit flags (`Edited abilities`, say) as on or off, no longer as 1 or 0.
 - **Save editor**: the Comparator's refusal of a save of another version now says which
   version to pick.
 - **Save editor**: Escape now closes the small window that a click on a player of the Gameplan pitch opens.
@@ -315,11 +316,11 @@
   PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
   sentence saying the changes stay unsaved until you click Save now shows only after Apply.
-- **Save editor**: an error in a Team TOML file's formations, instructions or kit slots now names
+- **Save editor**: errors in a Team TOML file's formations, instructions or kit slots now name
   the entry, counted from 1, and its key: `players.2.x` is the second player's `x`.
 - **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box, no longer
   one notch of it.
-- **Ruleset editor**: a rules file that can't be opened or saved now has its problems listed in
+- **Ruleset editor**: when a rules file can't be opened or saved, its problems are now listed in
   plain words, each with its line or its place in the rules first.
 
 
