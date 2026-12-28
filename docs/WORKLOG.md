@@ -44,9 +44,10 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`; `N2cw5` runs), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what they ask for (`neonfixes`,
-  `a1copyfix`).
-- Release 0.0.3 (`REL003`), the next one: built, its last free reviews running (`S1hidewin`).
+  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what they ask for (`neonfixes`,
+  `a1copyfix`, `n2cwfix`).
+- What the Autumn Cup's exports need on PES 2019 (`cupexports`): the models of `Common/` that a `face.xml` names (`cupxml2`).
+- Release 0.0.3 (`REL003`), the next one: built and reviewed. The gates and a look in PES 2021 are left before its cut.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -4392,13 +4393,14 @@ and no phase closes with one outstanding.
           that worktree)
         - [ ] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), queued in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree)
-        - [ ] **cupxml2** [after cupkitlinks] a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brings it in today, so the
+        - [~] **cupxml2** (by the lead on `sk/cupxml2`, from `cupkitlinks`, in `4cc-studio-temp/sk_stockpair18`) a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brings it in today, so the
           player lacks a body, hands, limbs or his kit there. 44 players of three teams of the cup have such an entry (18 of `/an/`, 16 of `/u/`, 10 of
           `/vm/`), all at level 0, and each has a model of his own in his folder too, so his xml is followed already (`.tmp/lead/common_entries.py` and
           `common_only.py`). `cupkitlinks` left the way open: an entry already makes a link for a kit's set (`linked_set` in `deep/followed_xml.rs`).
           Before the Spring Cup's exports
+        - [ ] **S1cupxml2** [after cupxml2] the free round over it (Tier 1: the models in a CPK)
         - [ ] **cuplevel** [after cupxml1] the entries at a level other than 0, and the types that a model's name does not say. Four of `/fit/`'s players
-          have one entry each, at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw the model at every distance
+          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance
         - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both
       - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
@@ -4442,7 +4444,7 @@ and no phase closes with one outstanding.
           player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
           (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
         - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
-      - [x] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
+      - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
       - [ ] **S1cupfaces** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/ovr21/.tmp/S1cupfaces.md`; don't move that worktree)
@@ -12263,8 +12265,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           is, one lookup of an export's small files in place of two, and sentences of the specification that dated from before the Export upgrader
           - [ ] **S1li1fix** the free round over it (Tier 1): in `S1li2fix`'s two parts
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
-      - [~] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief: Neon, since 2026-12-28
-        (`4cc-studio-temp/sk_n1forms/.tmp/N2cw5.md`; don't move that worktree)
+      - [x] **N2cw5** 2026-12-28, the next round over the fixes of `N1cw1` to `N1cw5`, in one brief: 5 of 7 accepted, two on what a member does, so
+        another round is owed (`.tmp/lead/rulings_n2cw5.md`)
+      - [~] **n2cwfix** what it asks for, by the lead on `sk/n2cwfix` (`4cc-studio-temp/sk_n1rules`): an ID typed just before Compile keeps its cell from
+        going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. Window alone, so
+        no free round. It merges after 0.0.3 is cut (`cut003`)
+      - [ ] **N3cw5** [after n2cwfix] Neon's round over those fixes, small
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
@@ -12539,12 +12545,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **hidewin** 2026-12-27 (`96c27c4d6`, merge `b96522876`), the two windows shown only in a `-dev` build (ST-SIDE-12 and ST-SIDE-13), with
     their settings and `--gui compiler compile`; the two launchers of 0.0.2 back, without `--legacy-ids`, which is gone; the readme and the help. An
     Opus sidekick's, reviewed whole by the lead
-    - [~] **S1hidewin** the free round over it and `version` (Tier 2), in four parts (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin_a.md` to `_d.md`;
-      don't move that worktree), ruled in `.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md` but for what the last runs of parts b and d may still add.
+    - [x] **S1hidewin** 2026-12-28, the free round over it and `version` (Tier 2), in four parts, ruled in `.tmp/lead/lowswe_rulings/S1hidewin_duck_rulings.md`.
       Part a, the sidebar and the settings: three accepted, none on a real input, fixed with `pitchkeys2`. Part b, the start and the help: none
       accepted. Part c, the launchers and the release script, was stopped on 2026-12-28 after its first run: they are the ones from before the
       windows were opened, line for line, and its five concerns were all on what 0.0.2 shipped. Part d, the readme and the other texts: four
-      accepted, three of them on what an organizer types or checks, two of which 0.0.2's readme had right. They are fixed, and texts get no second round
+      accepted, three of them on what an organizer types or checks, two of which 0.0.2's readme had right. They are fixed (`2507900cd`), and texts get no second round
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
@@ -12554,7 +12559,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       and the comments
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
-    - [ ] **foot21** [after S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
+    - [ ] **foot21** [after S1libfixes, whose runs share its free model's limit] a look in PES 2021 that settles two things the overall takes on trust, in Edit
       mode's list, which shows each player's: which weak foot value counts (the usage is inferred, since every player read so far had his usage and
       accuracy equal), by twelve left backs; and which ability each row of the table reads, by ten players of ten positions with their abilities far
       apart. 46 of the 47 PES 2021 players read so far have all theirs equal. What the game shows goes in the test's list. Ready
