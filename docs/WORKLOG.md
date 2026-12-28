@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- PES 2017's overalls read in the game (`foot17`): their rows go into the tests.
 
 **Started, paused**
 
@@ -57,7 +56,7 @@ below, and only there: a copy kept here fell behind.
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
-- Tests for mistakes that no test would have caught (`slicegaps`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
+- Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -13408,13 +13407,13 @@ points there.
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
 - [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
   a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
-  (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Three have none: the game's own pitch drawn when a listed CPK's can't be read,
-  which harms nobody, and two pairs of abilities swapped in PES 2017's table of overalls, which only the game could tell (`foot17`)
+  (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Two pairs of abilities swapped in PES 2017's table of overalls fail since `foot17`.
+  One has no test, because it harms nobody: the game's own pitch drawn when a listed CPK's can't be read
   - [ ] **hidecheck** [before cut003's tag] on the release candidate itself: its window and its help show neither the Compiler nor the Export upgrader, and `--gui` refuses both. The
     tests run a `-dev` build, which hides nothing, so they can't tell whether the list of hidden tools reaches the window and the help. Read in `main.rs` on 2026-12-28, it does
-  - [~] **foot17** 2026-12-28, a look in PES 2017 (`.tmp/lead/ingame_foot17/`): ten players with their abilities far apart, their overalls read in the game, as `foot21` did for PES 2021. Which ability each row of
+  - [/] **foot17** 2026-12-28 (`cb73517eb` on `sk/untriaged15`), a look in PES 2017 (`.tmp/lead/ingame_foot17/`): ten players with their abilities far apart, their overalls read in the game, as `foot21` did for PES 2021. Which ability each row of
     PES 2017's table reads was checked so for four abilities alone. The others rested on the rows' weights, which are nearly those of PES 2021's table. The game shows for all ten what our
-    table gives, read twice each (`run/findings.md` there), so the Save editor needs no fix before `cut003`. The ten join the tests' rows on `sk/untriaged15`
+    table gives, read twice each (`run/findings.md` there), so the Save editor needs no fix before `cut003`. The ten have joined the tests' rows
 - [/] **loopgaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, with `slicegaps`): five loops that no test told from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each:
   a third kit whose texture differs from the first two's (`export_upgrader/src/kits/mod.rs`, the texture that goes to `Kits/all/`), a cell with an Info before a Warning (`grid_rows.rs`,
   `outline_of`), a folder with a good `.common` link before a missing one (`aesthetics_export`, `validate/links.rs`), two folders of one kit slot after another slot's (`validate/kits.rs`),
