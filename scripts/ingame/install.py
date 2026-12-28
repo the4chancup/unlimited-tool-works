@@ -4,10 +4,10 @@
                                                       in its place (e.g. output/4cc_90_test.cpk)
   python scripts/ingame/install.py revert GAME        put the kept original back
 
-The test slot is one CPK the game already loads last, so whatever it holds overrides every
-other CPK; the compiled CPK replaces it whole. That one file is the only game file written: no
-save, no DpFileList.bin, no other CPK. GAME is a key of `TEST_SLOTS` below (16, 17, 19 or 21); the
-install folder comes from game.py's `GAMES`.
+The test slot is one CPK the game already loads last (on PES 19, last but one: see `TEST_SLOTS`),
+so whatever it holds overrides every other CPK; the compiled CPK replaces it whole. That one file
+is the only game file written: no save, no DpFileList.bin, no other CPK. GAME is a key of
+`TEST_SLOTS` below (16, 17, 19 or 21); the install folder comes from game.py's `GAMES`.
 
 Every copy is checked by SHA-256. Both commands refuse while the game runs, and refuse to write
 over a slot that holds neither the original (`original_sha256` below) nor the CPK this script
@@ -41,12 +41,14 @@ TEST_SLOTS = {
         "file": "download/4cc_90_test.cpk",
         "original_sha256": "01dae396b8bd85b17eaffe36128895ea915ff0f88fc60728e7ec708303bbe43e",
     },
-    # PES 19's and 21's slots are the last entries of their
-    # DpFileLists too; each holds the cup's 6 KB placeholder CPK.
+    # Not the last entry of its DpFileList: that one, 4cc_69_midcup.cpk, holds a CPK of the
+    # maintainer's own, which overrides this slot wherever the two hold the same file.
     "19": {
-        "file": "download/4cc_69_midcup.cpk",
+        "file": "download/4cc_68_midcup.cpk",
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
     },
+    # PES 21's slot is the last entry of its DpFileList too. It holds the cup's 6 KB placeholder
+    # CPK, as PES 19's does.
     "21": {
         "file": "download/4cc_99_test.cpk",
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",

@@ -64,11 +64,18 @@ probably three across, with left and right moving one row; that is not yet tried
 - For keys and the screen: `pip install mss Pillow pydirectinput` (`pydirectinput` sends
   DirectInput scan codes, the only keys the games read).
 - `install.py` knows the test slots of PES 16 and 17 (`download/4cc_90_test.cpk`), PES 19
-  (`download/4cc_69_midcup.cpk`) and PES 21 (`download/4cc_99_test.cpk`), each the last entry of its
-  DpFileList, so it overrides every other CPK. PES 16's is the exception: the external drive's PES 2016 lists no
-  `4cc_90_test.cpk` (its list ends with `4cc_removeplayers2.cpk`), so `install 16` refuses there
-  until the list and the folder get it. Another game needs its own `TEST_SLOTS` entry: the
-  slot's file and the SHA-256 of the file installed there.
+  (`download/4cc_68_midcup.cpk`) and PES 21 (`download/4cc_99_test.cpk`), each the last entry of its
+  DpFileList, so it overrides every other CPK. There are two exceptions:
+  - The external drive's PES 2016 lists no `4cc_90_test.cpk` (its list ends with
+    `4cc_removeplayers2.cpk`), so `install 16` refuses there until the list and the folder get it.
+  - PES 19's slot is the last but one. After it comes `4cc_69_midcup.cpk`, a CPK of the maintainer's
+    own, which wins wherever the two hold the same file. It holds the files that all teams share for
+    their kits (`UniformParameter.bin`, `UniColor.bin`, `TeamColor.bin`), so a test CPK's kit
+    settings and colors don't show in this game. Before a look, compare the two CPKs' lists
+    (`just cargo run -p cpk --example cpk_list -- <archive.cpk>`): no other file may be in both.
+
+  Another game needs its own `TEST_SLOTS` entry: the slot's file and the SHA-256 of the file
+  installed there.
 
 ## One check, end to end (PES 17)
 
