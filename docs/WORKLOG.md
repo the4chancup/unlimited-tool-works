@@ -45,16 +45,18 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- The look in PES 2019 at the cup's converted players (`hairlook`).
+- The second look in PES 2017 at see-through parts (`hairzero`).
+- What Astra's round over the Export upgrader's Save field asked for (`a1savefix`).
+- The skates that refuse `/xs/`'s export (`cupgloves`): the checks of the fix.
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) is in the second (`hairlook`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
-  the Compiler's window (`n2cwfix`). The skates that refuse `/xs/`'s export (`cupgloves`): the fix is written, on a branch, and waits for its checks.
+  the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
@@ -4433,13 +4435,13 @@ and no phase closes with one outstanding.
           material, in 11 exports, and six other `.mtl` files (`.tmp/lead/alpharef_census.py`, which unpacks the compressed ones). The cup's wiki names the FMDL flag that turns transparency on (alpha flag 128), and
           Konami's own PES 2019 hair has it (`.tmp/lead/hairflags/konami_flags.py`). Fixed on `sk/hairwhite`, from `sk/cupreview`, by the lead: a material with `alphatest` 1 and an `alpharef` above 0 gets the flag. Five
           wrong versions are red (`.tmp/lead/hairwhite_checks.log`). It merges after `cut003` and `cupreview`. Left:
-          - [ ] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
+          - [~] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
             parts out there too. The PES 2017 look of 2026-12-28 showed it for the shader `Hair` alone (`.tmp/lead/ingame_look17b/run/hair_side.png`): the hair is the same at 254, at 0 and with no such line at all, so that shader leaves them out by itself.
             It can't speak for the 567, none of which has that shader: 292 have `Basic_C`, 177 `Shadeless`, 97 `Basic_CNSR` and one `Basic_CNS` (`.tmp/lead/hairflags/ref0_shaders.py`). So the condition stays for now. Of the cup's 222 `Hair` materials, one with empty parts gets no
-            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a second PES 2017 look, ready since 2026-12-28 (`.tmp/lead/ingame_look17c/brief_look17c.md`), to start after `hairlook`: for each of the three shaders, one of the cup's
+            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a second PES 2017 look, started on 2026-12-28 at 17:44 (`.tmp/lead/ingame_look17c/brief_look17c.md`): for each of the three shaders, one of the cup's
             whole-body models three times (as it is, `alpharef` 128, `alphatest` 0), with a picture of four colours, each with its own alpha
-          - [~] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: sixteen players
-            (`.tmp/lead/ingame_look19b/`), started on 2026-12-28 at 16:47
+          - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
+            with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
@@ -4449,22 +4451,28 @@ and no phase closes with one outstanding.
           back. So the game hangs it there because of the type, while the conversion gave it the `static` bone, as any model without bones. In the two cups' 359 files, 15 entries have the type, 11 of
           them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
           and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
-          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. Left: to see it in PES 2019 (`hairlook`), and the round `S1hairhead`. PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
+          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. In PES 2019 the hair, the headphones and the hat are on the head now (`.tmp/lead/ingame_look19b/run/`, `p05_front.png`, `p06_front.png`, `p13_body.png`). Left: the round `S1hairhead`. PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
         - [/] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
           (`.tmp/lead/skingrey/kit_pairs.png`, PES 2017 on the left). Its material names no colour picture, because PES 2017 fills in the kit, and the converted material then has no place for a colour. PES 2019's own shorts and
           socks have one, on a placeholder that the game replaces. In the cup it is 23 players of `/co/`, `/g/` and `/mlp/`, and the socks of one gloves folder of `/xs/` (`.tmp/lead/skingrey/kit_count.py`). The look's report had seen the grey, and left it
           out because its brief said that kits were no part of the look. Two ways to mend it: the kit stand-in (`team_kit`), which Sider or FoxDen replaces, or the game's own material name (`uni_shirts`, `uni_socks`), if
-          the game fills in the kit by it on a player's own model too. The look `hairlook` tries the name, on both players with a red and gold kit (`.tmp/lead/ingame_look19b/`). Sider replaces the stand-in in a match alone, so there the
-          kit's picture itself takes its place. It also shows how the socks come out, since PES 2017 has them elsewhere on that picture
+          the game fills in the kit by it on a player's own model too. The look `hairlook` tried both, on both players with a red and gold kit (`.tmp/lead/ingame_look19b/run/kits_body.png`). By the name alone the shirt and the socks stay grey. With the kit's picture
+          itself they show it, crest, stripes and hems where the model has them, and the socks yellow. So the fix is the stand-in, which Sider or FoxDen replaces in a match (Edit mode will show the stand-in). To build, on a branch from `sk/headhung`:
+          a mesh of the three kit types whose material names no colour gets what `cupmats2` gives one whose material is missing
         - [/] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
-          one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands are prepared for the same look, on players
-          with black skin, so that a skin the game put there can be told from a picture named in the file
+          one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands were in the same look, on players
+          with black skin, so that a skin the game put there can be told from a picture named in the file (`.tmp/lead/ingame_look19b/run/hands.png`). The game puts none there: on the placeholder the hands are white, and with the name `arm_mat` too.
+          Naming PES 2019's own arm picture gives light skin with dark patches, probably because the picture is laid out for other hands. So no way tried is right. Left: to see which picture PES 2017 draws on these hands, and whether PES 2019 has it.
+          One gloves folder of the cup needs it
         - [/] **gamepics** [before 1.0.0] a converted material that names a picture of the older game's own keeps PES 2017's path for it (`model/character/face/common/face_eyelash.dds`), and PES 2019 has no file there. For five players of the
           look `hairlook` this was read in the compiled CPK (`.tmp/lead/skingrey/lash_*.txt`). The cup's exports name such a picture hundreds of times (`.tmp/lead/skingrey/mtl_census.txt`): the eyelashes' colour in 102 folders, and the relief or
           shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `shirts_nrm`, `socks_nrm`), and not all: `skin_nrm`, `head_normal_default` and
           `hair_parts_roughness` stand in none of its archives under those names. What a missing one looks like isn't known. The eyes of players 11 and 12 look the same in both games from a few steps away (`.tmp/lead/skingrey/lash_pairs.png`), and
-          `hairlook` looks at five players' lashes closely. After it: a table from the old pictures to the new ones, or a neutral one where none exists
+          `hairlook` looks at five players' lashes closely. After it: a table from the old pictures to the new ones, or a neutral one where none exists.
+          The same five players have a mesh that shades the eyes, whose `.mtl` names `./eye_occlusion.dds`, a picture that no file of theirs gives. So a flat patch on the white of their eyes
+          may come from that one, and doesn't prove that the eyelashes' path is at fault. The look settles little (`.tmp/lead/ingame_look19b/run/eyes.png`): players 12 and 13 have dark lids, as PES 2017 draws 12's, and the lids of 11, 2 and 3, one face
+          behind bright glasses, look paler than in PES 2017. All five name the same missing picture, so its lack alone doesn't make a lid pale. To look at without the glasses, or to leave
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -4532,7 +4540,7 @@ and no phase closes with one outstanding.
       - [ ] **cupfaces17** the limit no longer refuses a model on PES 15 to 17 either. The maintainer kept it an Error on 2026-09-28 because no file then could show missing
         faces in the game. These two could, and none is missing. To put to the maintainer as a card with the two pictures, then the Error goes, with the sentence in
         `spec/libs/format_crates.md` and the row in `messages.md`. PES 2015 and 2016 were not looked at
-      - [/] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
+      - [~] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
         folder, so the export is refused. It is the only one of the cup's 14 gloves folders with such models (`.tmp/lead/gloves_census.py`). Its one wearer has the game's own
         face, so they can't move into his folder as face parts. What to try: the Export upgrader ends such a model's name in `_gloveL` (`model_names.rs`), so that it is
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
@@ -4540,7 +4548,7 @@ and no phase closes with one outstanding.
         (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
         (`run17/findings.md` beside that log, player 19). The types are not the cause: with `/xs/`'s own, with its own file names too, and with boots of the game's, neither is drawn there either
         (`.tmp/lead/ingame_look17b/run/four.png`). That is Edit mode; nothing suggests that a match differs. So leaving them out loses nothing that the cup's game showed. Written on `sk/cupgloves` (2026-12-28, by the lead), not yet built or tested: the Export upgrader leaves such models out with a
-        Warning that names them, in place of refusing the export. Its checks (`.tmp/lead/cupgloves/checks.sh`) run after `hairlook`, during which nothing is built on this PC. The
+        Warning that names them, in place of refusing the export. Its checks run since 17:45 that day (`.tmp/lead/cupgloves/checks.sh`). The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. In PES 2019 the renamed models are drawn, but in the wrong place: the skates and the socks hang at
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
@@ -12120,7 +12128,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **saveargs2** 2026-12-24 `d266c920e`, merged `c7b80bd29`: its fixes, by the lead, three tests and a doc comment. The two crates' checks
           pass and two wrong versions are red (`.tmp/process/saveargs2_checks.log`)
         - [x] **N1saveargs** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1saveargs.md`); fixed in `n1upgrader`
-        - [ ] **A1saveargs** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1saveargs.md`)
+        - [x] **A1saveargs** 2026-12-28, its paid round: 6 of 14 concerns accepted, its loop ends (`.tmp/lead/rulings_a1saveargs.md`)
+        - [~] **a1savefix** 2026-12-28 (`sk/a1savefix`, from `sk/a1refusedfix`), what it asks for, by the lead: the window no longer says that the save has a player wear a folder that the upgrade paired with him, two sentences on F1, and five tests,
+          one of them for a concern of `N1saveargs` that no slice had been given. Its checks run (`.tmp/lead/a1savefix_verify.log`). It merges after `cut003` and `sk/a1refusedfix`, with no free round (a window's text and tests)
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
         whose upgraded folder is already in `exports`, with Open the existing folder (EU-GUI-04). An Opus sidekick's, landed first
@@ -12717,6 +12727,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
       So only the maintainer's yes on the changelog is left before the version and the tag
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
+    - After the tag, the finished branches are merged in the order of `.tmp/lead/held_merges.md`, which names each conflict and how to settle it (tried in memory on 2026-12-28). No branch has its
+      changelog line yet: the drafts are in `.tmp/lead/held_changelog.md`
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
   features since 0.0.2, with work still in flight hidden from members (the maintainer asked 2026-12-03):
