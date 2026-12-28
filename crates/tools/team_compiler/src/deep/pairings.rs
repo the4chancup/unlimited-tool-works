@@ -40,8 +40,8 @@ pub(super) struct Pairing<'a> {
     /// `None` when the pass dropped that model.
     pub(super) model: Option<&'a ScopePath>,
     /// The `.mtl`: the one the folder's `face.xml` entry names, or the search's (`mtl_for`,
-    /// `fox_mtl_for`); `None` when the search finds none, or the pass dropped the `Common/` one
-    /// that an entry names.
+    /// `fox_mtl_for`); `None` when the search finds none, or the `Common/` one that an entry
+    /// names is not among the kept files.
     pub(super) mtl: Option<&'a FileDescriptor>,
     /// Whether `model_material_undefined` compares the two. The hair the game loads by name
     /// is not compared: the game's own names a material its `hair.mtl` does not define.
