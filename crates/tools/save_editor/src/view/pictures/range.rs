@@ -71,8 +71,7 @@ enum Stage {
     /// the picking state's content width then.
     /// `on_screen` is whether a frame of the run has been shown, so the
     /// next frame writes under a line the member already sees. `reads` is
-    /// what the pictures share of the install: its images, and its CPKs,
-    /// open until the run ends.
+    /// what the pictures share of the install.
     Writing {
         teams: Vec<(u32, String)>,
         written: usize,

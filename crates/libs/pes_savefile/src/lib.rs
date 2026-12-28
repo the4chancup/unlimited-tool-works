@@ -12,7 +12,7 @@
 pub(crate) mod codec;
 /// Bytes ↔ decrypted sections: the PES 16-21 keyed container and the PES 15 LCG one.
 pub mod container;
-/// Savefile discovery under the user's Documents folder.
+/// Savefile discovery under the user's Documents folders.
 pub mod discovery;
 /// The whole-file API: `EditFile` composes container and codec.
 pub mod file;

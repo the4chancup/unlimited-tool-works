@@ -257,8 +257,8 @@ impl Tool {
         }
     }
 
-    /// The tool whose save discovery walks `documents` instead of the shell's
-    /// own: the tests', which must never list the developer's saves.
+    /// The tool whose save discovery walks `documents` instead of the PC's
+    /// own folders: the tests', which must never list the developer's saves.
     #[cfg(test)]
     pub(crate) fn with_documents(documents: PathBuf) -> Tool {
         let mut tool = Tool::new();

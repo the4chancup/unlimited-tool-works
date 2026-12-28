@@ -573,7 +573,7 @@ fn run(
 
 /// The game's portrait index: the CPKs `download/DpFileList.bin` lists, and each `PORTRAITS`,
 /// `PLACEHOLDER` or `PITCH_PACK` entry they hold, a later CPK's entry overwriting an earlier
-/// one's of the path. `folder` is kept for the base CPKs' paths (`install_file`).
+/// one's of the path.
 ///
 /// It keeps no CPK open: Windows refuses to move a file over an open one, so a member could not
 /// replace a CPK by hand while a save is open.
@@ -1155,30 +1155,45 @@ mod tests {
         }
     }
 
-    // A CPK replaced since the index was read: the next portrait asked for comes from where the
-    // new CPK holds it, not from the old one's place, where another player's now stands.
+    // A CPK replaced since the index was read, by one that only its size or only its date tells
+    // from it: the next portrait asked for comes from where the new CPK holds it, not from the
+    // old one's place, where another player's now stands.
     #[test]
     fn a_replaced_cpk_is_read_by_its_own_table() {
         let first = portrait_path(PesVersion::Pes21, 71405);
         let second = portrait_path(PesVersion::Pes21, 75823);
-        let folder = pes_folder(
-            "portraits_replaced",
-            &[("4cc_40_faces.cpk", &[(second.as_str(), FACES)])],
-        );
-        let mut game = Game::open(&folder);
-        let place = |game: &Game| game.entries[&second].1.offset;
-        let before = place(&game);
-        assert!(game.image(PesVersion::Pes21, 75823).is_some());
-        assert_eq!(take_install_reads(), ["DpFileList.bin"], "the index once");
+        let old: [(&str, &[u8]); 2] = [(&second, FACES), (&first, MIDCUP)];
+        let new: [(&str, &[u8]); 2] = [(&first, MIDCUP), (&second, FACES)];
+        for (told_by, old, days_newer) in [("size", &old[..1], 0), ("date", &old[..], 1)] {
+            let folder = pes_folder(
+                &format!("portraits_replaced_{told_by}"),
+                &[("4cc_40_faces.cpk", old)],
+            );
+            let mut game = Game::open(&folder);
+            let place = |game: &Game| game.entries[&second].1.offset;
+            let before = place(&game);
+            assert!(game.image(PesVersion::Pes21, 75823).is_some());
+            assert_eq!(take_install_reads(), ["DpFileList.bin"], "the index once");
 
-        write_cpk(
-            &folder.join("download/4cc_40_faces.cpk"),
-            &[(first.as_str(), MIDCUP), (second.as_str(), FACES)],
-        );
-        let image = game.image(PesVersion::Pes21, 75823).expect("decoded");
-        close(image.pixels[64 * 128 + 64], [148, 219, 247, 255]);
-        assert_ne!(place(&game), before, "premise: the portrait has moved");
-        assert_eq!(take_install_reads(), ["DpFileList.bin"], "and once again");
+            let cpk = folder.join("download/4cc_40_faces.cpk");
+            let (size, date) = stamp(&fs::metadata(&cpk).unwrap()).unwrap();
+            write_cpk(&cpk, &new);
+            let newer = date + Duration::from_secs(days_newer * 24 * 60 * 60);
+            let file = File::options().write(true).open(&cpk).unwrap();
+            file.set_modified(newer).unwrap();
+            let (new_size, new_date) = stamp(&file.metadata().unwrap()).unwrap();
+            assert_eq!(
+                (new_size != size, new_date != date),
+                (told_by == "size", told_by == "date"),
+                "premise: only its {told_by} tells the new one"
+            );
+            drop(file);
+
+            let image = game.image(PesVersion::Pes21, 75823).expect("decoded");
+            close(image.pixels[64 * 128 + 64], [148, 219, 247, 255]);
+            assert_ne!(place(&game), before, "premise: the portrait has moved");
+            assert_eq!(take_install_reads(), ["DpFileList.bin"], "and once again");
+        }
     }
 
     // A facepack copied in: read again, its portraits replace the one shown, which stays up

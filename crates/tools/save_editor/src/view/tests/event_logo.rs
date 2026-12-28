@@ -406,7 +406,6 @@ fn a_save_opened_from_the_toolbar_shows_the_logo_on_the_next_frame() {
     view.discover = Box::new(move |_| {
         vec![SavefileCandidate {
             path: discovered.clone(),
-            account: None,
             modified: SystemTime::now(),
         }]
     });

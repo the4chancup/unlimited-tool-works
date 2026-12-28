@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (`libs`), the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`) and where saves are looked for (`N1onedrive`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
+  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the materials that no mesh in sight uses (`cupmats1`).
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the merge of models whose `.mtl` files name different materials alike (`cupmerge`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -4382,10 +4382,11 @@ and no phase closes with one outstanding.
         - [/] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's, reviewed whole by the lead and committed on
           `sk/cupxml1` on 2026-12-28 (`8839004f9`). 2,349 tests and clippy pass (`.tmp/lead/cupxml1_checks.log`). For PES 2019 the Autumn exports leave
           out 87 folders and not 181 any more. Merged after `cut003` and `cupfix1`, with a changelog line
-        - [ ] **cupmerge** [after cupmats/cupmats1] what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
+        - [~] **cupmerge** (`sk/cupmerge`, from `cupmats1`'s commit, in `4cc-studio-temp/sk_a3mipsfix`) what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
           name differently, and the merge for PES 18 to 21 refuses it (`merge_material_conflict`), so 13 players lose their face, /mlp/ 01 and 15 and
           /o/ 20 among them, who had one before, with one `.mtl` for all their models. PES 2017 loads each model with its own. So a converted model's material
           gets a name of its own at the merge when another part defines that name differently. Before 0.1.0, since it would be a step back for those three
+        - [ ] **S1cupmerge** [after cupmerge] the free round over it (Tier 1: the models in a CPK)
         - [ ] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), queued in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree)
         - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
@@ -4417,9 +4418,10 @@ and no phase closes with one outstanding.
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
         `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
         whose stock head turned out to be four such triangles a kilometre under the pitch
-        - [~] **cupmats1** those 43: a material counts only on a mesh that can be seen. An Opus sidekick on it since 2026-12-28 00:25
-          (`4cc-studio-temp/sk_a3mipsfix`, `sk/cupmats1`, from `cupxml1`'s commit). Merged after `cut003`, with a changelog line
-        - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
+        - [/] **cupmats1** 2026-12-28 (`3ac95c101` on `sk/cupmats1`): those 43 are compiled, on every version. A material counts only on a mesh that can be seen.
+          One of them (`/vmg/`'s slot 23) still loses his face on PES 2019, until `cupmerge`. Merged after `cut003`, with a changelog line
+        - [ ] **S1cupmats1** the free round over it (Tier 1: the models in a CPK), queued in two parts (`4cc-studio-temp/sk_mips/.tmp/S1cupmats1_a.md`, `_b.md`;
+          don't move that worktree)
         - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
           `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
           player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
@@ -12543,7 +12545,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
-    - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
+    - [/] **S1cpkheld** the free round over it (Tier 2): ruled on 2026-12-28 but for what its last run may still add (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`;
+      don't move that worktree). Three accepted, none changing what a member gets, so the loop ends
+    - [x] **cpkheld2** 2026-12-28: its fixes: a test of a CPK replaced by one of the same size, and two comments. The gates run on them once that last run has ended
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [ ] **foot21** [after S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
@@ -12557,8 +12561,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       folders, and the texts that spoke of one formula, one folder or several accounts
   - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
     PC's own, where the saves from before OneDrive can stay. Both are now looked in, and the save changed last is taken
-    - [~] **N1onedrive** the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), running since 2026-12-28 00:49
-      (`4cc-studio-temp/ovr21/.tmp/N1onedrive.md`; don't move that worktree)
+    - [x] **N1onedrive** 2026-12-28 the paid round over it, small (Tier 1: the lookup decides which save a compile writes to): eight accepted, none changing what a member
+      gets, so the loop ends
+    - [x] **onedrivefix** 2026-12-28: its fixes: of two saves of the same date, Open… starts at the first as everything else does; three tests; five texts that spoke of
+      one Documents folder; a field that nothing read
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
     the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
     The version in its short form, `PES18`, since the maintainer's answer that day

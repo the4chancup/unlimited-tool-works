@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use pes_savefile::discovery::{discover_savefiles_in, save_layout};
+use pes_savefile::discovery::{SavefileCandidate, discover_savefiles_in, save_layout};
 use studio_core::StudioTool;
 
 use super::prompt::modal_button;
@@ -941,6 +941,28 @@ fn the_picker_starts_in_the_last_opened_folder_then_the_newest_found_saves() {
             tree.pes19.parent().map(Path::to_path_buf),
         ],
         "the last opened folder while it exists, the newest discovered's else"
+    );
+
+    // Two saves of one version changed at the same time: the picker starts
+    // where the one that the menu lists first is.
+    let mut view = SaveView::new();
+    let (first, second) = (tree.pes21_old.clone(), tree.other.clone());
+    view.discover = Box::new(move |version| {
+        let saves = [&first, &second].map(|path| SavefileCandidate {
+            path: path.clone(),
+            modified: SystemTime::UNIX_EPOCH,
+        });
+        saves
+            .into_iter()
+            .filter(|_| version == PesVersion::Pes21)
+            .collect()
+    });
+    let starts = picker_starts(&mut view);
+    choose(&mut window, &mut view, "File", "Open\u{2026}");
+    assert_eq!(
+        *starts.borrow(),
+        [tree.pes21_old.parent().map(Path::to_path_buf)],
+        "the first of two saves of the same date"
     );
 
     // Nothing discovered and nothing remembered: the picker starts in no

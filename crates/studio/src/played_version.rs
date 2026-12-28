@@ -107,13 +107,14 @@ mod tests {
         // Two folders, as when OneDrive holds Documents: the newest save of both.
         let own = TestDir::new("played_version_second_folder");
         set_modified(&save_file(own.path(), PesVersion::Pes19), 400);
-        assert_eq!(
-            played_version(
-                &[documents.to_path_buf(), own.path().to_path_buf()],
-                |_| panic!("installed is not asked")
-            ),
-            Some(PesVersion::Pes19)
-        );
+        let folders = [documents.to_path_buf(), own.path().to_path_buf()];
+        for (pes21_modified, newest) in [(300, PesVersion::Pes19), (500, PesVersion::Pes21)] {
+            set_modified(&pes21, pes21_modified);
+            assert_eq!(
+                played_version(&folders, |_| panic!("installed is not asked")),
+                Some(newest)
+            );
+        }
     }
 
     // ST-RUN-14

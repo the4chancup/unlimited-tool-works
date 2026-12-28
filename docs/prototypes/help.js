@@ -877,7 +877,7 @@ const BUILD_HELP = {
         },
         {
           "code": "savefile_autodetected",
-          "effect": "Nothing to do.",
+          "effect": "Nothing to do. If the save you play with is another one, set `savefile_path` to it.",
           "severity": "Info",
           "when": "The `savefile_path` setting at `auto` found your save under `Documents\\KONAMI`. When it finds several, it takes the newest."
         },

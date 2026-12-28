@@ -685,8 +685,8 @@ SE-GUI-126 GIVEN the PES 21 save's team 701 (/3/) on Tactics, an outfield starte
            THEN his X is three more, nothing else of the formation changes and his popover stays
                 open; WHEN Ctrl+Z is then pressed once THEN he is back where he stood
 SE-GUI-125 GIVEN a team's portraits shown on the Tactics pitch
-           WHEN another CPK is moved in Explorer over one of the PES folder's download/
-           THEN Windows moves it there: UTW has none of them open
+           WHEN a CPK is moved in Explorer over the one of its name in the PES folder's download/
+           THEN Windows moves it there: UTW has none of that folder's CPKs open
 SE-GUI-82  GIVEN the save open on team 718's player 05
            WHEN the detail is drawn
            THEN its title row starts at the pane's left with a three-way toggle, Stats on,

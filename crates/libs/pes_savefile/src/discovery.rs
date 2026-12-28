@@ -25,8 +25,6 @@ pub struct SaveLayout {
 pub struct SavefileCandidate {
     /// The savefile's full path.
     pub path: PathBuf,
-    /// The account folder the save sits under (PES 19-21), else `None`.
-    pub account: Option<String>,
     /// The file's modification time (what "newest" means to the caller).
     pub modified: SystemTime,
 }
@@ -110,38 +108,30 @@ pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
 pub fn discover_savefiles_in(documents: &Path, version: PesVersion) -> Vec<SavefileCandidate> {
     let layout = save_layout(version);
     let game = documents.join("KONAMI").join(layout.game_folder);
-    let candidate = |path: PathBuf, account: Option<String>| {
+    let candidate = |path: PathBuf| {
         let modified = path
             .metadata()
             .and_then(|m| m.modified())
             .unwrap_or(SystemTime::UNIX_EPOCH);
-        SavefileCandidate {
-            path,
-            account,
-            modified,
-        }
+        SavefileCandidate { path, modified }
     };
     let mut found = Vec::new();
     if layout.account_folders {
         if let Ok(entries) = game.read_dir() {
             for entry in entries.flatten() {
-                let name = entry.file_name();
-                let Some(account) = name.to_str() else {
-                    continue;
-                };
-                if !is_account_name(account) {
+                if !entry.file_name().to_str().is_some_and(is_account_name) {
                     continue;
                 }
                 let path = entry.path().join("save").join(layout.file_name);
                 if path.is_file() {
-                    found.push(candidate(path, Some(account.to_string())));
+                    found.push(candidate(path));
                 }
             }
         }
     } else {
         let path = game.join("save").join(layout.file_name);
         if path.is_file() {
-            found.push(candidate(path, None));
+            found.push(candidate(path));
         }
     }
     found.sort_by_key(|c| std::cmp::Reverse(c.modified));
@@ -228,6 +218,7 @@ mod tests {
 
     /// OneDrive holds Documents and the user's own folder still has one: both
     /// are looked in, and the save changed last comes first, wherever it is.
+    /// OneDrive's comes first when both changed at the same time.
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn the_newest_save_of_onedrives_documents_and_the_users_own_comes_first() {
@@ -264,6 +255,8 @@ mod tests {
                 .collect()
         };
         assert_eq!(found(&folders), [in_onedrive.clone(), in_own.clone()]);
+        save(&own, 200);
+        assert_eq!(found(&folders), [in_onedrive.clone(), in_own.clone()]);
         save(&own, 300);
         assert_eq!(found(&folders), [in_own, in_onedrive]);
 
@@ -272,6 +265,12 @@ mod tests {
             both_documents(Some(&spelled), &home),
             [spelled],
             "one folder, spelled in two ways, is looked in once"
+        );
+        let unplugged = home.join("Unplugged").join("Documents");
+        assert_eq!(
+            both_documents(Some(&unplugged), &home),
+            [unplugged, own.clone()],
+            "Documents moved to a drive that is not there"
         );
         assert_eq!(both_documents(None, &home), [own]);
     }
@@ -379,32 +378,26 @@ mod tests {
         let found = discover_savefiles_in(&root, PesVersion::Pes17);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].path, p17);
-        assert_eq!(found[0].account, None);
 
         let found = discover_savefiles_in(&root, PesVersion::Pes19);
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].path, p19b, "newest first");
-        assert_eq!(found[0].account.as_deref(), Some("222222222222222222"));
         assert_eq!(found[1].path, p19a);
-        assert_eq!(found[1].account.as_deref(), Some("111111111111111111"));
 
         let found = discover_savefiles_in(&root, PesVersion::Pes20);
         assert_eq!(found.len(), 1, "the Steam ID64 account folder is found");
         assert_eq!(found[0].path, p20);
-        assert_eq!(found[0].account.as_deref(), Some("76561199320748656"));
 
-        // Each version finds its own literal path: the flat layouts report
-        // no account, PES 21's the account folder's digits.
-        for (version, path, account) in [
-            (PesVersion::Pes15, &p15, None),
-            (PesVersion::Pes16, &p16, None),
-            (PesVersion::Pes18, &p18, None),
-            (PesVersion::Pes21, &p21, Some("444444444444444444")),
+        // Each version finds its own literal path.
+        for (version, path) in [
+            (PesVersion::Pes15, &p15),
+            (PesVersion::Pes16, &p16),
+            (PesVersion::Pes18, &p18),
+            (PesVersion::Pes21, &p21),
         ] {
             let found = discover_savefiles_in(&root, version);
             assert_eq!(found.len(), 1, "{version:?}");
             assert_eq!(&found[0].path, path, "{version:?}");
-            assert_eq!(found[0].account.as_deref(), account, "{version:?}");
         }
         // A missing KONAMI folder finds nothing.
         let other = temp_dir("empty");

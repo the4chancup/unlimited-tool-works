@@ -290,7 +290,6 @@ mod tests {
     fn candidate(path: PathBuf) -> SavefileCandidate {
         SavefileCandidate {
             path,
-            account: None,
             modified: SystemTime::UNIX_EPOCH,
         }
     }

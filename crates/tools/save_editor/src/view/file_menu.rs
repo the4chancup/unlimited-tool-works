@@ -560,7 +560,8 @@ fn discover_all(view: &SaveView) -> Vec<(PesVersion, SavefileCandidate)> {
 
 /// `Open…`'s start folder: `last_folder`, the folder the last save was
 /// opened from, while it is a folder, else `discovered`'s newest save's
-/// folder, else none. `look` resolves it once for its `Found`; the Open
+/// folder (the first in the list when several changed at the same time),
+/// else none. `look` resolves it once for its `Found`; the Open
 /// shortcuts' fallback applies it per press.
 fn picker_folder(
     last_folder: Option<&Path>,
@@ -569,8 +570,10 @@ fn picker_folder(
     last_folder
         .filter(|folder| folder.is_dir())
         .or_else(|| {
+            // `max_by_key` gives the last of several equal ones.
             discovered
                 .iter()
+                .rev()
                 .max_by_key(|(_, candidate)| candidate.modified)
                 .and_then(|(_, candidate)| candidate.path.parent())
         })

@@ -324,8 +324,8 @@ RESULT\x11d WAS GOOD`). `display_name` strips both; any other `0x11` sequence is
 
 ### Savefile discovery
 
-The savefile does **not** live in the PES install folder: it is always under the user's
-**Documents** folder, in a per-game KONAMI subfolder. Discovery therefore never looks at
+The savefile does **not** live in the PES install folder: it is always under a **Documents**
+folder of the user's, in a per-game KONAMI subfolder. Discovery therefore never looks at
 `pes_folder_path`; it is a function of the PES version and the user profile, provided by this crate
 (`discover_savefiles(version) -> Vec<SavefileCandidate>`) and used by the Compiler's savefile
 stage (`savefile_path = auto`) and the Save editor's Open dialog (initial folder / quick-open list).
@@ -361,8 +361,6 @@ change.
 ```rust
 pub struct SavefileCandidate {
     pub path: PathBuf,
-    /// The account folder the save sits under (PES 19-21), else `None`.
-    pub account: Option<String>,
     pub modified: SystemTime,
 }
 
