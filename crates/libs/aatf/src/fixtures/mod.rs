@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use pes_savefile::interchange::team_toml::TeamToml;
 use pes_savefile::interchange::team_toml::labels::PLAYABLE_POSITIONS;
 use pes_savefile::model::player::PlayerEntry;
+use pes_savefile::model::tactics::TeamTactics;
 use pes_savefile::model::team::TeamEntry;
 use pes_version::PesVersion;
 
@@ -130,6 +131,40 @@ impl Records {
             positions.playable[playable_at("LB")] = 0;
             positions.playable[playable_at("RB")] = 2;
         }
+    }
+}
+
+/// Turns one of a team's automatic settings on.
+type TurnOn = fn(&mut TeamTactics);
+
+/// Turns each automatic setting of the `legal` team on, one at a time, and checks that `rules` report
+/// it when it is one of `wanted_off`, and nothing when it is not.
+fn check_support_settings(rules: &Rules, legal: &TeamView, wanted_off: &[&str]) {
+    let settings: [(&str, TurnOn); 5] = [
+        ("auto_substitution", |t| t.auto.substitution = Some(1)),
+        ("auto_offside_trap", |t| t.auto.offside_trap = Some(true)),
+        ("auto_preset_change", |t| t.auto.preset_change = Some(true)),
+        ("auto_attack_defence_levels", |t| {
+            t.auto.attack_defence_levels = Some(true);
+        }),
+        ("auto_lineup", |t| t.auto_lineup = Some(true)),
+    ];
+    for (setting, turn_on) in settings {
+        let mut team = legal.clone();
+        turn_on(&mut team.tactics);
+        let expected = if wanted_off.contains(&setting) {
+            vec![error(
+                None,
+                ViolationKind::TeamSetting {
+                    label: "Support settings".to_string(),
+                    setting: setting.to_string(),
+                    wanted: false,
+                },
+            )]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(problems(rules, &team), expected, "{setting}");
     }
 }
 

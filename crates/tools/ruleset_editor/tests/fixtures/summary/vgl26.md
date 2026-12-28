@@ -19,7 +19,7 @@ Every player is rated A at his registered position; starters play only where rat
 
 ## Team settings
 - **No man marking**: man marking off.
-- **Support settings**: automatic substitution off, automatic offside trap off, automatic preset change off.
+- **Support settings**: automatic substitution off, automatic offside trap off, automatic preset change off, automatic lineup off.
 - **No 3-4-3 formations**: no 3-4-3 formations.
 
 ## Special rules

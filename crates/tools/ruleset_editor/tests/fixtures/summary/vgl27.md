@@ -22,7 +22,7 @@ Every player is rated A at his registered position; starters play only where rat
 
 ## Team settings
 - **No man marking**: man marking off.
-- **Support settings**: automatic substitution off, automatic offside trap off, automatic preset change off.
+- **Support settings**: automatic substitution off, automatic offside trap off, automatic preset change off, automatic lineup off.
 
 ## Special rules
 - **The captain's Captaincy card is free, plus one card, COM style or A position**: The captain: Captaincy free, gets the first needed of: +1 non-free card; or +1 free COM style; or +1 A position.

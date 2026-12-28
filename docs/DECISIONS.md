@@ -23655,3 +23655,10 @@ would now be found later, or by a member.
 The trial is judged once the paid rounds over the areas for release 0.1.0 are ruled, by the faults that they, or members, find in changes that
 got no round of their own. The worklog's items that name `FEWREV` list the rounds not run.
 Plan: no plan edit needed, since this is how the work runs: `RUNBOOK.md` "Review rounds".
+
+## 2026-12-28 — aatf — VGL 26 and VGL 27 also want Auto Lineup Select off
+Decision: the two leagues' "Support settings" entry gains `auto_lineup: false`.
+Why: their rules pages ask for every support setting to be off, and the game keeps Auto Lineup Select in that menu, which is why Tag Team Cup 7's
+ruleset has the same check (2026-12-27). Of 827 different PES 2019 teams read from real saves, 46 have it on.
+Not chosen: turning the automatic attack and defence levels off as well, since the pages' next rule allows them at fixed values.
+Plan: none open; `spec/aatf_rules.md` "VGL26".
