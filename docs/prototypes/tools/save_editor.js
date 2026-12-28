@@ -4706,7 +4706,9 @@ function drawCopyStats() {
   // Place, registered position and name, as the player list's rows read.
   const playerOption = q => [String(q.slot),
     String(q.slot).padStart(2, "0") + " " + q.positions.registered + " " + displayName(q.name)];
-  const playerCombo = side => combo(teamOf(side).players.map(playerOption), side.slot, v => { side.slot = v; });
+  // A slot that has lost its player reads "?".
+  const playerCombo = side => combo([...(playerOf(side) ? [] : [[side.slot, "?"]]),
+    ...teamOf(side).players.map(playerOption)], side.slot, v => { side.slot = v; });
   const src = playerOf(w.src), dst = playerOf(w.dst);
   const why = !src || !dst ? "Pick a player in both rows"
     : src === dst ? "The source and the destination are the same player" : null;
