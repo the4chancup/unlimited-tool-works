@@ -97,7 +97,7 @@ fn points() -> Vec<Point> {
 fn overalls_read_in_game() {
     let points = points();
     let count = |version: &str| points.iter().filter(|p| p.version == version).count();
-    assert_eq!((count("pes17"), count("pes21")), (162, 202));
+    assert_eq!((count("pes17"), count("pes21")), (162, 224));
     for p in &points {
         assert_eq!(
             p.player.overall_at(p.position),
@@ -110,14 +110,15 @@ fn overalls_read_in_game() {
     }
 }
 
-// The weak foot counts from PES 2020 on, by how often he uses it and not by
-// how well, as stored: 0 adds nothing. With every ability at 80, a left back
-// sums 7535 there and each step of the usage adds 56, so 7535, 7591, 7647 and
-// 7703. On PES 2019 he sums 7645, and the weak foot adds 58 whatever it is.
+// The weak foot counts from PES 2020 on, by how well he kicks with it and not
+// by how often, as stored: 0 adds nothing. With every ability at 80, a left
+// back sums 7535 there and each step of the accuracy adds 56, so 7535, 7591,
+// 7647 and 7703. On PES 2019 he sums 7645, and the weak foot adds 58 whatever
+// it is.
 #[test]
-fn only_pes_20_and_later_count_the_weak_foots_usage() {
+fn only_pes_20_and_later_count_the_weak_foots_accuracy() {
     let left_back = 2;
-    for (version, by_usage) in [
+    for (version, by_accuracy) in [
         (PesVersion::Pes19, [77, 77, 77, 77]),
         (PesVersion::Pes21, [75, 76, 76, 77]),
     ] {
@@ -125,8 +126,8 @@ fn only_pes_20_and_later_count_the_weak_foots_usage() {
         for index in 0..25 {
             player.stats.set_ability(index, 80);
         }
-        for (usage, overall) in (0..).zip(by_usage) {
-            for accuracy in [0, 3] {
+        for (accuracy, overall) in (0..).zip(by_accuracy) {
+            for usage in [0, 3] {
                 player.stats.weak_foot_usage = usage;
                 player.stats.weak_foot_accuracy = accuracy;
                 assert_eq!(

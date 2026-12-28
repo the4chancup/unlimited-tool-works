@@ -715,7 +715,7 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   |---|---|---|
   | Tight possession and aggression | not stored | each has its weights |
   | Body control and physical contact | one term, their mean | a term each |
-  | The weak foot | adds the same for every player | its usage counts, more for a player who uses it more |
+  | The weak foot | adds the same for every player | its accuracy counts, more for a player who kicks better with it |
 
   PES 2015 stores no clearing, reflexes or coverage, and neither PES 2015 nor PES 2016 stores
   physical contact, so their means take the ones they store rather than counting the missing
@@ -743,12 +743,13 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 
   The profile's first reading missed those twelve by up to 7.
 
-  On PES 2021 the formula gives every one of 202 overalls read there. One of them, a VTL12
+  On PES 2021 the formula gives every one of 224 overalls read there. One of them, a VTL12
   Friendlies keeper with physical contact 72 and body control 77, says which of the two the
   keepers' term reads: physical contact gives the 66 that the game shows, body control 67.
-  Every player read had his weak foot's usage and accuracy equal, so that the term reads the
-  usage is inferred (the game asks for the same value when a player kicks with his weaker
-  foot), and is still to be checked in game.
+  Three left backs, each read with the four pairs of a weak foot's usage and accuracy at 1 or 4,
+  say that the weak foot's term reads the accuracy: raising the usage alone changes none of
+  them. Ten players of ten positions, their abilities set far apart, have the overalls that the
+  table gives, and with the abilities of any two of its rows exchanged at least one would not.
 
   A dragged lineup row is drawn with the point first pressed under the pointer, as the browser
   draws the draft's (egui alone would centre it on the pointer; SE-GUI-65). A lineup row

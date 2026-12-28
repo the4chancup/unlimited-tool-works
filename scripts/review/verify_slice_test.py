@@ -31,10 +31,10 @@ class FakeRunner:
         return subprocess.CompletedProcess(command, self.codes.get(key, 0), stdout=output)
 
 
-def run(runner, packages=("team_compiler",)):
+def run(runner, packages=("team_compiler",), perturb=None):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = verify_slice.run("wt", list(packages), runner=runner)
+        code = verify_slice.run("wt", list(packages), perturb, runner=runner)
     return code, out.getvalue()
 
 
@@ -45,8 +45,8 @@ class VerifySlice(unittest.TestCase):
         self.assertEqual(
             [command for command, _ in runner.calls],
             [["git", "add", "-A"],
-             ["cargo", "test", "-p", "team_compiler"],
-             ["cargo", "test", "-p", "dds_convert"],
+             ["cargo", "test", "-p", "team_compiler", "--no-fail-fast"],
+             ["cargo", "test", "-p", "dds_convert", "--no-fail-fast"],
              ["cargo", "clippy", "-p", "team_compiler", "--all-targets", "--", "-D", "warnings"],
              ["cargo", "clippy", "-p", "dds_convert", "--all-targets", "--", "-D", "warnings"],
              ["cargo", "fmt", "--all", "--", "--check"],
@@ -120,6 +120,42 @@ class VerifySlice(unittest.TestCase):
             written = log.buffer.getvalue().decode("utf-8")
         self.assertEqual(code, 0)
         self.assertIn("── Summary", written)
+
+    def test_the_wrong_versions_run_last_and_each_ones_line_is_printed(self):
+        reds = [f"RED   version {n}: assertion failed" for n in range(verify_slice.TAIL + 5)]
+
+        class ListRunner(FakeRunner):
+            def __call__(self, command, **kwargs):
+                result = super().__call__(command, **kwargs)
+                if "perturb_check" in command:
+                    result = subprocess.CompletedProcess(command, 1, stdout="\n".join(reds))
+                return result
+
+        runner = ListRunner()
+        code, out = run(runner, perturb="C:/lists/slice.py")
+        self.assertEqual(runner.calls[-1][0][-2:], ["perturb_check", "C:/lists/slice.py"])
+        self.assertEqual([line for line in out.splitlines() if line.startswith("RED")], reds)
+        self.assertEqual(code, 1)
+        self.assertTrue(out.rstrip().endswith("failed: wrong versions"), out)
+
+    def test_the_list_is_found_from_the_folder_the_command_was_typed_in(self):
+        runner = FakeRunner()
+        with tempfile.TemporaryDirectory() as tmp:
+            listed = Path(tmp).resolve() / "slice.py"
+            listed.write_text("", encoding="utf-8")
+            log = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+            with contextlib.chdir(tmp), contextlib.redirect_stdout(log):
+                code = verify_slice.main([".", "team_compiler", "--perturb", "slice.py"], runner=runner)
+        self.assertEqual(code, 0)
+        self.assertEqual(Path(runner.calls[-1][0][-1]).resolve(), listed)
+
+    def test_a_missing_list_is_refused_before_any_step(self):
+        runner, said = FakeRunner(), io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(said):
+            with self.assertRaises(SystemExit) as caught:
+                verify_slice.main([tmp, "team_compiler", "--perturb", str(Path(tmp) / "absent.py")], runner=runner)
+        self.assertEqual((caught.exception.code, runner.calls), (2, []))
+        self.assertIn("no such list", said.getvalue())
 
     def test_a_missing_worktree_is_refused_before_any_step(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):

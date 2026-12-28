@@ -99,8 +99,8 @@ largest of the tiny ones spans 0.54 mm, and the smallest real mesh with a missin
 - For PES 18 to 21 the conversion needs a definition for every name, so the names that only such meshes use get a plain one, and the meshes stay. We
   do not drop them instead, because they are often all that the model holds, and a head with nothing in it would be a case of its own.
 
-A mesh that can be seen, with a material that its `.mtl` lacks, leaves the folder out as today, until a look in the game shows what PES 2017
-draws there (worklog `cupmatslook`).
+A mesh that can be seen, with a material that its `.mtl` lacks, leaves the folder out as today. PES 2017 draws such a mesh, in the kit's picture or in
+white, so this is to change (worklog `cupmats2`).
 
 In **Format conversion** (step 1): duplicate sources within the selected representation are
 ambiguous and drop the folder (`model_source_ambiguous`).

@@ -553,7 +553,8 @@ which take seconds: `just line-endings doc-pointers changelog comment-refs colou
 corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, since it would take the next name as its mode).
 `just verify-slice <worktree> <package>...` runs all of them in a sidekick's worktree, started
 detached with its output logged. It stages the worktree's files first, since the text gates read
-only tracked files, and every step runs even after one fails.
+only tracked files, and every step runs even after one fails. With `--perturb <list>` it ends with
+`tend perturb_check` on that list, the slice's wrong versions.
 
 The honesty and design sweeps look for what the `helium` skill lists ("Reviewing the delegate's
 work"). `tend review_sweep` finds part of it, by the patterns in `bonsai.toml`'s `[sweep]` table,

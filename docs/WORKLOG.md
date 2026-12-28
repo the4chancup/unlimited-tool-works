@@ -43,19 +43,18 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what they ask for (`neonfixes`,
-  `a1copyfix`, `n2cwfix`).
-- What the Autumn Cup's exports need on PES 2019 (`cupexports`): the models of `Common/` that a `face.xml` names (`cupxml2`).
-- Release 0.0.3 (`REL003`), the next one: built and reviewed. The gates and a look in PES 2021 are left before its cut.
-- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
-  (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
+- Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
+- What the Compiler makes of the Autumn Cup's faces, looked at in the game (`cupxmllook`).
 
 **Started, paused**
 
+- The review rounds. The free ones (`LOWSWE`) start again when no look runs in the game. The paid ones go one at a time: Neon's over the libraries (`libs`) and
+  the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
+  (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
-  `cupkitlinks`) wait on their branches for 0.0.3's cut.
-- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `a3mipsfix2`): fixed on
+  `cupkitlinks`, `cupxml2`, `cupmats2`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
+  the Compiler's window (`n2cwfix`).
+- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -71,9 +70,8 @@ below, and only there: a copy kept here fell behind.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
-- The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
-  (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
-  (`UNTRIAGED`).
+- The extra review pass over the most vital code (`extra`), and the survivors of `studio_core` (`MUTCORE`), of the calls mutated
+  since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs (`UNTRIAGED`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
 past it.
@@ -4020,7 +4018,7 @@ and no phase closes with one outstanding.
     and as the draft has them, with the reason on hover (`.tmp/lead/look_rangenone/shots/`)
     - [x] **S1rangenone** 2026-12-25, its free round (tier 2), ruled (`.tmp/lead/lowswe_rulings/S1rangenone_duck_rulings.md`): five accepted over three defects, two gaps in the test and the reason shown on
       usable entries in the draft. Fixed in `7fe69f8d7` (merge `28e3a510e`). No second round
-- [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
+- [x] **EGSURV** 2026-12-23, closed when its last review round went to `areas/compwindow`: the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
   finding (`CONTRIBUTING.md` "Mutation runs"). It replaces `08AECSURV`, whose list came from a
@@ -4139,7 +4137,7 @@ and no phase closes with one outstanding.
     reading (not run), the two collide and the face fails to compile. No real export holds the pair:
     of the 7950 `.fmdl` files the file index knows outside this repository's trees, the one beside a
     `.mtl` of its stem with no `.model` is a ball experiment (`.tmp/lead/fmdl_mtl_census.py`)
-- [/] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+- [x] **FMDLSURV** 2026-12-23, closed with its last fix (`pesfallback`): the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
   `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
   answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
   are the extra kinds added since (`normalize` and `order`, then `call`), which no earlier run of it made
@@ -4393,19 +4391,27 @@ and no phase closes with one outstanding.
           that worktree)
         - [ ] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), queued in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree)
-        - [~] **cupxml2** (by the lead on `sk/cupxml2`, from `cupkitlinks`, in `4cc-studio-temp/sk_stockpair18`) a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brings it in today, so the
+        - [/] **cupxml2** 2026-12-28 (`7cf309a42` on `sk/cupxml2`, from `cupkitlinks`), by the lead: a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brought it in, so the
           player lacks a body, hands, limbs or his kit there. 44 players of three teams of the cup have such an entry (18 of `/an/`, 16 of `/u/`, 10 of
           `/vm/`), all at level 0, and each has a model of his own in his folder too, so his xml is followed already (`.tmp/lead/common_entries.py` and
-          `common_only.py`). `cupkitlinks` left the way open: an entry already makes a link for a kit's set (`linked_set` in `deep/followed_xml.rs`).
-          Before the Spring Cup's exports
-        - [ ] **S1cupxml2** [after cupxml2] the free round over it (Tier 1: the models in a CPK)
+          `common_only.py`). The three exports compiled for PES 2019: 24 players of two of them hold more in their faces, 11 get their hands as gloves,
+          and no Error is new (`.tmp/lead/cupxml2_trial.log`). Two more of `/u/`'s are left out over a material, as before, and all 18 of `/an/`'s over a texture.
+          Five wrong versions are red (`.tmp/lead/cupxml2_checks.log`). It merges after `cut003` and `cupkitlinks`
+        - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
+          that worktree)
         - [ ] **cuplevel** [after cupxml1] the entries at a level other than 0, and the types that a model's name does not say. Four of `/fit/`'s players
-          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance
-        - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
-          and from the far camera, to see that his hair is there at both
+          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance.
+          One of the four stands in `cupxmllook`'s PES 2017 pictures, beside himself with the entry at level 0
+        - [~] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
+          and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
+          `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
+          own, only three files that all teams share for their kits: faces, boots and gloves can be looked at there, and kits can't (`scripts/ingame/README.md`).
+          Prepared on 2026-12-28 with `cupdif`, `cupgloves` and `cuplevel`: 21 players on one test team, compiled from one export for PES 2019 and for PES 2017, with no Error in either.
+          Two briefs in `.tmp/lead/ingame_cup19/`: `brief_cup17.md` takes the reference pictures and runs first, `brief_cup19.md` compares and needs the PC's mutation lane held
       - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
-        bundled one in its place. There are only 17 different ones in all. To find out in the game, on a few of these players, whether that changes how they look: the
-        two engines use a diff differently (the plan's "A face made for the other engine", `plans/model_conversion/conversion.md`)
+        bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
+        of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
+        engine", `plans/model_conversion/conversion.md`). To run with `cupxmllook`, on one player for each of the four most worn diffs, all with moving eyelids
       - [/] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's, reviewed whole by the lead and committed on `sk/cupfix1` on
         2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
         the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
@@ -4437,22 +4443,36 @@ and no phase closes with one outstanding.
         whose stock head turned out to be four such triangles a kilometre under the pitch
         - [/] **cupmats1** 2026-12-28 (`3ac95c101` on `sk/cupmats1`): those 43 are compiled, on every version. A material counts only on a mesh that can be seen.
           One of them (`/vmg/`'s slot 23) still loses his face on PES 2019, until `cupmerge`. Merged after `cut003`, with a changelog line
-        - [ ] **S1cupmats1** the free round over it (Tier 1: the models in a CPK), queued in two parts (`4cc-studio-temp/sk_mips/.tmp/S1cupmats1_a.md`, `_b.md`;
-          don't move that worktree)
-        - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
-          `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
-          player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
-          (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
-        - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
+        - [x] **S1cupmats1** the free round over it: not run, since `cupmats2` changes the rule that it would have read. `S1cupmats2` reads both
+        - [x] **cupmatslook** 2026-12-28, the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. One player for each type that
+          the `face.xml` gives such a model, each beside a copy of himself whose missing material is defined in flat green (`.tmp/lead/ingame_mats17/run/findings.md`; the lead read the pictures
+          of six of the eight pairs). The game never closes. It draws the mesh in all six pairs where the green shows. Typed `shirt`, `collar` or `uniform`, it has the picture of the player's
+          kit (but the boots of the `uniform` one are white). The hat, the shirt of a player with no `face.xml` and the hand are white. The run's table says that the hand is
+          not drawn, which is wrong: its white outline shows over the sleeve (`run/glove_white.png`, by the lead). The face and the body part show no green, so
+          they settle nothing. The live save and the CPK slot are back, their hashes read again by the lead
+        - [/] **cupmats2** 2026-12-28 (`0df25cf54` on `sk/cupmats2`, from `cupxml2`'s commit), by the lead: those 30 players keep their folders, since the cup was played with them so. On PES 15 to 17 the
+          model is packed as it is, and `model_material_undefined` is a Warning that says what the game draws. For PES 18 to 21 the conversion gives such a mesh what PES 2017 shows: the kit's picture
+          for the three kit types, plain white for the others. A `.model` with no `.mtl` at all still leaves the folder out, under a code of its own (`model_mtl_not_found`). On the cup's real exports, for PES 2017
+          and 2019, nobody is left out over a missing material, no conversion fails, and on PES 2019 37 Errors are gone and none is new (`.tmp/lead/cupmats2_trial.log`). 2,560 tests and
+          clippy pass, 14 wrong versions are red (`.tmp/lead/cupmats2_checks.log`). It merges after `cut003` and `cupxml2`, with a changelog line
+        - [ ] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), queued in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
+          to `_e.md`; don't move that worktree)
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
       - [ ] **S1cupfaces** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/ovr21/.tmp/S1cupfaces.md`; don't move that worktree)
-      - [ ] **cupfaceslook** the same models in the game, on PES 2017, where they are packed as they are. The limit stayed an Error on 2026-09-28 because the one
-        example then, about 700 faces over, was too small to see. `/vt/`'s have up to 294,602 faces, and the cup was played with them. To run with `cupmatslook`,
-        which uses the same game and the same team
+      - [x] **cupfaceslook** 2026-12-28, with `cupmatslook`: PES 2017 draws a mesh past the limit whole. Two of `/vt/`'s players look the same with their own model and with it split into
+        meshes under the limit, front and back, while a copy cut to each mesh's first 21,845 faces lacks most of the hair, the clothes and the head
+        (`.tmp/lead/ingame_mats17/run/big_a.png` and `big_b.png`, read by the lead)
+      - [ ] **cupfaces17** the limit no longer refuses a model on PES 15 to 17 either. The maintainer kept it an Error on 2026-09-28 because no file then could show missing
+        faces in the game. These two could, and none is missing. To put to the maintainer as a card with the two pictures, then the Error goes, with the sentence in
+        `spec/libs/format_crates.md` and the row in `messages.md`. PES 2015 and 2016 were not looked at
       - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
-        folder, so the export is refused. The player who wears them could get them in his own folder
+        folder, so the export is refused. It is the only one of the cup's 14 gloves folders with such models (`.tmp/lead/gloves_census.py`). Its one wearer has the game's own
+        face, so they can't move into his folder as face parts. What to try: the Export upgrader ends such a model's name in `_gloveL` (`model_names.rs`), so that it is
+        packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
+        `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
+        (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). To look at in PES 2019 with `cupxmllook`, and in PES 2017, before it is built
       - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
       `/k/`'s qualifiers export is refused rightly: its player 10 wears boots 900, which no folder has, and one boots folder is left without a wearer.
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
@@ -5932,8 +5952,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **N1copylink** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1copylink.md`); fixed in `n1save`
         - [x] **A1copylink** 2026-12-28, the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`: none of its 17 concerns changes what a
           real input produces, so the loop ends (`.tmp/lead/rulings_a1copylink.md`)
-          - [~] **a1copyfix** what it asks for, by the lead on `sk/a1copyfix` (`4cc-studio-temp/sk_n1compwindow`): six texts, up to three assertions, two simpler
-            pieces of code. It owes no round
+          - [/] **a1copyfix** 2026-12-28 (`3847e171e` on `sk/a1copyfix`), what it asks for, by the lead: six texts, three assertions, two simpler
+            pieces of code. The four crates' tests and clippy pass, six wrong versions are red (`.tmp/lead/a1copyfix_checks.log`). It merges after `cut003`
+            and owes no round
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
           one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
           same that a player who copies nobody has with 61. ID 0's pair is black there. A black-skinned player of the team showed that the
@@ -6303,8 +6324,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick's, reviewed whole by the
           lead and committed on `sk/a3mipsfix2` on 2026-12-28 (`21e99d118`). Its wrong versions are red, but for one that two unit tests held
           already; 3,601 tests and clippy pass (`.tmp/lead/a3mipsfix2_checks.log`). It closes loops that have ended, so it owes no free round. It merges after `libfixes`, whose branch it is on
-        - [ ] **A4mips** Astra's next round, over those fixes: ready, on the branch (`4cc-studio-temp/sk_a3mipsfix2`; don't move that worktree)
-- [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
+        - [x] **A4mips** 2026-12-28, Astra's next round, over those fixes: 13 of 22 concerns accepted, none on an input that a real export holds, so its loop ends
+          (`.tmp/lead/lowswe_rulings/A4mips_duck_rulings.md`)
+          - [/] **a4mipsfix** 2026-12-28 (`6f6d91042` on `sk/a3mipsfix2`), what it asks for: the message about a missing link names the right texture when its fade list was changed,
+            or when every file of a kit set was given one; six gaps in the tests, and four texts. By the lead. 2,642 tests and clippy pass, and eight wrong versions are red
+            (`.tmp/lead/a4mipsfix_checks.log`). It changes nothing in a save, an export or a CPK, so it owes no round. It merges with `a3mipsfix2`
+- [x] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
@@ -10987,7 +11012,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/lead/s1helpgatefix_wsl.log`), `duck.py`'s 27 on Windows
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
-- [~] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
+- [/] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
   its reviews are done, `REL010/merges`), whose SWE-2.1 loops have ended. Since
   the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
   its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
@@ -11071,7 +11096,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **A1fshirt** 2026-12-27, nine of eleven accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
-        - [~] **fshirtfix** (in `libfixes`) what the round accepted: the Import window no longer says that the team holds every value when notes name some it
+        - [/] **fshirtfix** (in `libfixes`) what the round accepted: the Import window no longer says that the team holds every value when notes name some it
           could not take; four gaps in the tests; five sentences in docs and comments
         - [ ] **A2fshirt** [after S1libfixes] Astra's second round over the same surface, owed by the round rule
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
@@ -12197,16 +12222,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
     merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
     (`fa7042dc9`)
-  - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
+  - [/] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
+    - [/] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
       - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
         (`.tmp/lead/rulings_n1sh7.md`)
         - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
           shows, and a test of the wheel back to the bottom. Its free round is `N2sh`'s
-    - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
+    - [/] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
       - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
         real input, so a second round is owed (`.tmp/lead/rulings_n1li3.md`)
@@ -12224,12 +12249,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1li4fix** the free round over it (Tier 1): queued since 2026-12-27 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
       - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
-        - [~] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
+        - [/] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
           texts that the code outgrew
           - [/] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`), reviewed and committed on its branch (`sk/libfixes`,
             `a7863c179`): 2,812 tests and clippy pass (`.tmp/lead/libfixes_checks.log`). It is merged after 0.0.3 is cut (`cut003`)
-          - [ ] **S1libfixes** the free round over it (Tier 1), in three parts, queued since 2026-12-27 (`4cc-studio-temp/review_areas/.tmp/`; don't move
-            that worktree)
+          - [x] **S1libfixes** 2026-12-28, the free round over it (Tier 1), in three parts: eleven wrong facts in the texts accepted and none on a real
+            input, so its loop ends (`.tmp/lead/lowswe_rulings/S1libfixes_duck_rulings.md`)
+          - [/] **libfixes2** 2026-12-28 (`dc8c24aaa` on `sk/libfixes2`, which holds `sk/libfixes` too), what it asks for, by the lead: the texts, and one
+            error message. The two crates' tests and clippy pass (`.tmp/lead/libfixes2_checks.log`). It is merged in place of `sk/libfixes`
           - It stays out of main until 0.0.3 is cut (`cut003`), since it is Tier 1 code whose reviews would still be owed. So 0.0.3 ships with the
             one fault it mends that a member can meet: the Import window can say that a team already holds every value when some could not be taken
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
@@ -12240,7 +12267,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1li7fix** 2026-12-28, not run (`FEWREV`): a test and sentences of the specification
       - [x] **li8** 2026-12-27, textures read, resized, compressed and written, and the kit's own settings file. 4 of 8 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li8.md`)
-        - [~] **li8fix** (in `libfixes`) what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the
+        - [/] **li8fix** (in `libfixes`) what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the
           levels' other channels tested
       - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
         wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
@@ -12264,20 +12291,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li1fix** 2026-12-27 (`6923d2b72`, merge `69e7b645e`), what it asks for, by the lead: `face_high_win32_kit1.model` typed as the face it
           is, one lookup of an export's small files in place of two, and sentences of the specification that dated from before the Export upgrader
           - [ ] **S1li1fix** the free round over it (Tier 1): in `S1li2fix`'s two parts
-    - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
+    - [/] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [x] **N2cw5** 2026-12-28, the next round over the fixes of `N1cw1` to `N1cw5`, in one brief: 5 of 7 accepted, two on what a member does, so
         another round is owed (`.tmp/lead/rulings_n2cw5.md`)
-      - [~] **n2cwfix** what it asks for, by the lead on `sk/n2cwfix` (`4cc-studio-temp/sk_n1rules`): an ID typed just before Compile keeps its cell from
-        going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. Window alone, so
-        no free round. It merges after 0.0.3 is cut (`cut003`)
-      - [ ] **N3cw5** [after n2cwfix] Neon's round over those fixes, small
+      - [/] **n2cwfix** 2026-12-28 (`7f46f30e2` on `sk/n2cwfix`), what it asks for, by the lead: an ID typed just before Compile keeps its cell from
+        going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. 2,546 tests and
+        clippy pass, eight wrong versions are red (`.tmp/lead/n2cwfix_checks.log`, `n2cwfix_perturb2.log`). Window alone, so no free round. It merges
+        after 0.0.3 is cut (`cut003`)
+      - [ ] **N3cw5** [after N2sq2] Neon's round over those fixes, small. Its brief is ready (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move
+        that worktree)
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
         change: three of five accepted, none on a real input, so its loop ends (`.tmp/lead/rulings_n2cc4.md`)
         - [x] **cc4fix** 2026-12-27 (`1d08a769b`, merge `478d0a391`), what it asks for, by the lead: four texts on what the checks leave out. A
           loop's closing fixes owe no round
-    - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
+    - [x] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [x] **upgrader** 2026-12-27, the Export upgrader's window, messages and command line: `up1` to `up5` and one second round are ruled, and
       none owes another
@@ -12286,13 +12315,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **up3fix** 2026-12-27 (`9f05723d1`, merge `817443619`), what it asks for, by the lead: a test that a model's second missing texture is
           reported too, and two texts. 748 tests and clippy pass, two wrong versions are red (`.tmp/lead/up3fix_checks.log`). A loop's closing
           fixes owe no round
-    - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
+    - [/] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
       - [ ] **N2se4** the next round over the fixes of `N1se4` and `N1tw1`, in one brief
-      - [ ] **N2se6** the next round over the fixes of `N1se6`, which are merged (`n1editor`)
+      - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
+        (`.tmp/lead/rulings_n2se6.md`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
-    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
+    - [/] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
+      - [ ] **N2sq2** the next round over the fixes of `N1sq1` and `N1sq2`, in one brief, which is written
+        (`4cc-studio-temp/sk_n1forms/.tmp/N2sq2.md`; don't move that worktree). It starts once the paid reviewer's rounds are due again
     - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
       and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
@@ -12301,7 +12332,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **ru2fix** 2026-12-27 (`ec1c2bdc8`, merge `5b7f4a133`), what it asks for, by the lead: the test of a goalkeeper under his target takes every
           ruleset that has a tier for goalkeepers, and two texts. 467 tests and clippy pass, three wrong versions are red
           (`.tmp/lead/ru2fix_checks.log`). A loop's closing fixes owe no round
-  - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
+  - [/] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
     - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
       `<id>.copy` link had just given a player on PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a
@@ -12559,11 +12590,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       and the comments
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
-    - [ ] **foot21** [after S1libfixes, whose runs share its free model's limit] a look in PES 2021 that settles two things the overall takes on trust, in Edit
-      mode's list, which shows each player's: which weak foot value counts (the usage is inferred, since every player read so far had his usage and
-      accuracy equal), by twelve left backs; and which ability each row of the table reads, by ten players of ten positions with their abilities far
-      apart. 46 of the 47 PES 2021 players read so far have all theirs equal. What the game shows goes in the test's list. Ready
-      (`.tmp/lead/ingame_foot21/brief_foot21.md`). While no build runs on the PC
+    - [x] **foot21** 2026-12-28, a look in PES 2021 at two things that the overall took on trust (`.tmp/lead/ingame_foot21/run/findings.md`). The weak foot
+      value that counts is the accuracy, not the usage, by twelve left backs: fixed with this line's commit. Which ability each row of the table reads is
+      right, by ten players of ten positions with their abilities far apart. The 22 readings are in the test's list. A small change to a number shown, so no
+      free round
     - [x] **S1ovr21** 2026-12-28, the free round over it and `onedrive`, in two parts: 10 accepted over both, none on a real input, so the loops end
       (`.tmp/lead/lowswe_rulings/S1ovr21_duck_rulings.md`)
     - [x] **ovr21fix** 2026-12-28, what it asks for: the exact overalls for each weak foot value, a player past 99, the first run with two Documents
@@ -12598,10 +12628,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
-    maintainer's yes. `sk/libfixes` merges after it.
-    - The cut waits for `foot21`, so that 0.0.3 doesn't ship an overall worked out on a guess. The look needs the free reviews stopped, as
-      `cupmatslook` does, so both run once 0.0.3's rounds have ended
+  - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    maintainer's yes. The gates passed on `2e42ef3e` on 2026-12-28, `foot21`'s fix included, on Windows and on the VPS (`.tmp/process/pipeline_20261228_0639.log`). `sk/libfixes2` merges after it.
+    - Its mutation run goes since 2026-12-28 at 03:40, from `524359b4`. Its first survivor, in the search for the saves' folders, is answered by an
+      assertion, with this line's commit. The commits after it (`foot21`'s fix and this one) are owed a small run of their own
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
@@ -12699,7 +12729,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `accounts.md`): Codex cut it off ten minutes in, and the run ended with no report, so nothing of it was
       kept. The three rounds left run on Codex over only the code no paid round has read (the maintainer,
       2026-12-12; DECISIONS "Its last three converge rounds read only the code no paid round has read"):
-      - [~] **unread** the census, then the rounds: for each of the three parts, the commits since `v0.0.2`
+      - [/] **unread** the census, then the rounds: for each of the three parts, the commits since `v0.0.2`
         under its paths, less those a paid round (Astra, Neon, Carbon) reviewed, from the worklog's paid
         round items; the rest cut into rounds of about 100 KB of diff, briefed as `make_briefs.py` writes
         them, and run on Codex one at a time while 15% of both windows holds, ahead of the other Astra
@@ -13327,6 +13357,12 @@ points there.
   local run and left one review's findings file empty, rebuilt since. Windows recorded no crash, no planned restart and no hardware error, and
   the network was down for four minutes after it, so a power cut is likely but not proven (`.tmp/lead/restart_why.txt`). If it was none, the power supply is
   the first thing to check. It waits for the maintainer's answer (questions page, `pc-stop-december-25`)
+- [x] **VERIFYPERT** 2026-12-28, with this line's commit, by the lead, an idea of the cycle's lead: `just verify-slice` takes `--perturb <list>`, a slice's
+  wrong versions, and runs them last. The lead had written a script by hand for most slices because the recipe left that step out. Five wrong versions
+  are red, and the tests pass on Windows and Linux. A tool that gave no wrong result, so no review round
+- [x] **TRANSCRIPTMEM** 2026-12-28, by the lead: the PC was down to 174 MB of free memory at 05:03, with three builds and a game running. The lead's watcher and
+  overseer each loaded the session's whole transcript, which was 1.6 GB by then. The watcher did so every two minutes. Both now read only what they need,
+  with tests, and the watcher holds 16 MB. The fix is in the tools shared between projects, and their lead was told
 - [ ] **RWSTALL** open: a Save editor test failed in the gates of 2026-12-23 19:27 (`.tmp/process/pipeline_1223g.log`) because egui waited ten
   seconds for a lock and gave up: `a_category_tick_scrolls_the_list_to_the_kept_selection`. The cause is probable, not proven. Alone it passes in
   0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
@@ -13348,6 +13384,24 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [ ] **BONSAI0910** the move to version 0.9.10 of the cycle, which is installed: `bonsai.version`, a restart of the mutation driver's two lanes with a
+  `tend driver deploy`, and the review rules of `RUNBOOK.md` cut down to a pointer to the cycle's. It waits for the mutation run over 0.0.3's
+  commits, which the restart would hold up. It closes `VPSTMP`, `MUTDIALOG/driver` and `FEWREV/bonsai`
+  - [/] **specnine** 2026-12-28 (`10f8be377` on `sk/untriaged15`), nine sentences of the specification and the plans that the cycle's lead found
+    wrong. The code says so of all nine, and they are corrected. It merges with `untriaged15`, after `cut003`
+  - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
+    stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
+    pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
+- [ ] **slicegaps** wrong versions that no test catches, in four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), named by a trial of the cycle's lead on
+  2026-12-28 (`C:/Data/Downloads/Development/bonsai-temp/utw_table/.tmp/versions_{a1,a2,b1,b2}.md.findings.md`), which checked none of them: a PES version's oldest save taken for its
+  newest, a listed CPK deleted while a save is open and read as replaced, two arrow keys in one frame, Ctrl with an arrow. Each is planted first, since later fixes answer some. A fault
+  in the program is mended before `cut003`; a missing test goes on `sk/untriaged15`
+  - [ ] **hidecheck** [before cut003's tag] on the release candidate itself: its window and its help show neither the Compiler nor the Export upgrader, and `--gui` refuses both. The
+    tests run a `-dev` build, which hides nothing, so they can't tell whether the list of hidden tools reaches the window and the help. Read in `main.rs` on 2026-12-28, it does
+- [ ] **loopgaps** five loops that no test tells from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each, on `sk/untriaged15`:
+  a third kit whose texture differs from the first two's (`export_upgrader/src/kits/mod.rs`, the texture that goes to `Kits/all/`), a cell with an Info before a Warning (`grid_rows.rs`,
+  `outline_of`), a folder with a good `.common` link before a missing one (`aesthetics_export`, `validate/links.rs`), two folders of one kit slot after another slot's (`validate/kits.rs`),
+  and a folder with two stray files (`parse/mod.rs`)
 - [x] **MUTDIALOG** 2026-12-27 (merge `af8fa5990`): a mutant of the PC's driver opened three message boxes on the maintainer's screen, and each kept
   its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
   function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
@@ -13511,10 +13565,11 @@ points there.
   a CPK is read or written, keeps its round, and the rest gets none of its own (`RUNBOOK.md` "Review rounds"). Of the 73 parts then queued, 23
   stay. An item that names `FEWREV` was left out for it, whole or in part
   - [ ] **FEWREV/judge** [after areas] whether the trial stays: what the paid rounds over the areas of release 0.1.0, or members, find in
-    those changes, counted against the free rounds that were spared
+    those changes, counted against the free rounds that were spared. One case speaks for a fifth rule, a round for a text rewritten whole: the last
+    round over 0.0.3's readme (`S1hidewin`, part d) found three real faults, two of them instructions that the rewrite had lost
   - [/] **FEWREV/bonsai** the same rules for every project, handed to Bonsai's lead on 2026-12-28 (`.tmp/lead/bonsai_requests.md`). Its next version brings the
     answer, with a fix of the VPS driver's cleanup (`VPSTMP`), and asks for a `tend driver deploy`
-- [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
+- [/] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
   as they are, and the other 40 run as full rounds of three from 23:23
@@ -13590,6 +13645,9 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [/] **untriaged15** 2026-12-28 (`107f842b3` on `sk/untriaged15`), by the lead: export_upgrader, whose run ended at 03:11. No test was missing. Of five
+    survivors, three are loops that never end; two were in code that did nothing in the upgrader's window, now removed with an exclusion. The crate's
+    tests and clippy pass (`.tmp/lead/untriaged15_checks.log`), and its run is recorded. It merges after `cut003`
   - [x] **untriaged14** 2026-12-28, by the lead: aatf, export_grid, ruleset_editor and team_widgets, whose runs ended on 2026-12-27. Of six
     survivors, three are loops that never end, and three, in the pitch's arrow keys, change nothing (two exclusions). All four are recorded
   - [x] **untriaged1** 2026-12-22, by the lead, the crates with fewest survivors: aatf, aesthetics_export, cpk,
@@ -14672,8 +14730,8 @@ points there.
   misleading error: `SaveContainer::decrypt` labels a PES 2014 `EDIT.bin` or `TEXPORT0N.bin`
   `Pes15`, and the decode fails on a player name (not UTF-8) or a tactics byte. Loud, never a
   wrong write, but it should be refused as PES 2014 (unsupported): measure what separates the
-  two versions' containers (PES 2014's EDIT is 4,799,651 bytes, its texport 5,389,806; no real
-  PES 15 texport is on the machine) and refuse it by name. `.tmp/phase_05/5_6/audit_notes.md`.
+  two versions' containers (PES 2014's EDIT is 4,799,651 bytes, its texport 5,389,806) and refuse
+  it by name. `.tmp/phase_05/5_6/audit_notes.md`.
 - open (2026-10-16, 5.6b mutation runs) — three GUI views are placeholder lines no test reads:
   `save_editor`'s `view` and `settings_view` and `team_compiler`'s `settings_view`
   (`lib.rs`), each a survivor when replaced with `()`. Their tests come with the views they
@@ -14921,11 +14979,9 @@ points there.
   survey (`.tmp/phase_04/4_0/apptest`, `fpc` subcommand). Settle with the FPC toggle, built with the
   Save editor's view in Phase 8 (DECISIONS 2026-10-15 "the session wiring only the view
   drives").
-- **Texport write is unverified in-game** (2.17h): `Texport::new` synthesizes 18-21 files from
-  measured templates and `to_bytes` rewrites read files; both round-trip byte-identical, but no
-  generated file has been imported by the game yet (`plans/pes_savefile/verification.md` "Texport write": manual,
-  per version; a `new` file and an edited round-tripped one). PES 15/16/20 texports have no
-  fixture at all (offsets/key index are the reference's; PES 20's size is derived).
+- **A Texport that was read, edited and written back was never imported by the game** (2.17h;
+  `plans/pes_savefile/verification.md` "Verification", manual, per version). The files that
+  `Texport::new` makes were, by PES 2017 to 2021 (`k5d`, `k5f`).
 - open — FoxDen's LiveCPK gaps that sideload mode depends on (forwarded by the maintainer to
   FoxDen's maintainer, 2026-10-03; source `Tools_4cc/FoxDen/src/livecpk.c`, `patterns.c`):
   (1) the call sites are found on PES 2018 only, 2019 and 2021 still to locate; (2) PES 2020 is
