@@ -30,10 +30,12 @@
 //! `fielded_positions(player, preset)` (labels, once each, in the
 //! position table's order, empty for a player outside the starting
 //! eleven; a preset outside 1 to 3 is a script error),
-//! `fielded_only_at(player, pos)` (whether every formation the game can
-//! field from the three presets fields the player at `pos`; for a player
-//! outside the starting eleven, whether `pos` is his registered
-//! position; an unknown position is a script error),
+//! `fielded_only_at(player, pos)` (whether every formation of the three
+//! presets, which all count whether Switch Preset Tactics is on or off,
+//! fields the player at `pos`: a fluid preset's three formations,
+//! another's kick-off one; for a player outside the starting eleven,
+//! whether `pos` is his registered position; an unknown position is a
+//! script error),
 //! `formation(preset, formation)` (the eleven slots as
 //! `#{ slot, position, x, y }`, `()` for a formation the preset cannot
 //! field), `formation_shapes()` (`#{ preset, formation,
