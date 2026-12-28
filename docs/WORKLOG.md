@@ -51,8 +51,8 @@ below, and only there: a copy kept here fell behind.
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 (`cupxmllook`) waits for the mutation run to end; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
-  `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 (`cupxmllook`) waits for the review rounds under way to end; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+  `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
@@ -4422,8 +4422,12 @@ and no phase closes with one outstanding.
         2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
         the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
         cut (`cut003`), with a changelog line
-      - [ ] **S1cupfix1** the free round over it (Tier 1: textures and exports), queued in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
-        and `_b`; don't move that worktree)
+      - [/] **S1cupfix1** the free round over it (Tier 1: textures and exports), in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
+        and `_b`; don't move that worktree). Ruled on 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupfix1_a_duck_rulings.md` and `_b`) while the last run of part a went on: six
+        accepted, none of which a real file meets, so the loop ends once that run adds nothing. The paid round is owed
+      - [/] **cupreview** 2026-12-28 (`180113b2d` on `sk/cupreview`, from `cuplevel`'s commit), by the lead: what the review rounds over this chain of branches ask for, gathered on one
+        branch at its end. So far `S1cupfix1`'s and `S1cupxml1_a`'s: a wrapped texture that ends right after a whole level no longer keeps a header that states more of them (PES 15 to 17),
+        and seven texts are put right. 3,290 tests and clippy pass over the four crates, five wrong versions are red (`.tmp/lead/cupreview_checks.log`). It merges after `cut003` and `cuplevel`
       - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
@@ -13404,14 +13408,17 @@ points there.
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
-- [ ] **winfaults** [after cut003] faults in two windows, found by the way in a trial of the cycle's lead. The lead read each in the code on 2026-12-28, and ran none. The some fifteen
-  smaller entries of that trial are still to be weighed (`.tmp/lead/win_walk/`)
+- [ ] **winfaults** [after cut003] faults in two windows, found by the way in a trial of the cycle's lead. The lead read each in the code on 2026-12-28, and ran none. The trial's other
+  entries (`.tmp/lead/win_walk/`) were weighed the same day and get no fix, but for `patchstale`: those on the Generate dialog that would matter are mended already,
+  and the rest last half a second, are cosmetic, or are so on purpose
   - [ ] **copyempty** the Save editor's Copy/swap stats window (`view/copy_stats.rs`): when one of the two slots has become empty behind the open window, by an undo or a move, Copy
     and Swap can still be clicked. They write nothing, and the line says that the stats were copied. With both slots empty they are off, but the tooltip says that both are the same player. 0.0.2 has it too
   - [ ] **readlost** the Export upgrader (`reads.rs`, `read_alone`): Full or Midcup picked on a row takes the place of a read of every export that waits its turn, as after a change of save
     during a read. That read is never made, so the other rows keep what the old save gave them
   - [ ] **outputseen** the Export upgrader (`gui_run.rs`, `look_at_outputs`): an upgraded folder put in the exports folder by hand leaves its row Ready, because only the rows that already say that
     theirs exists are looked at again. The run then refuses that export
+  - [ ] **patchstale** the Save editor's Apply aesthetics patch panel (`view/patch.rs`, `load`) reads the file once, when it is picked. When a compile writes that patch again, the panel, left
+    open or opened again from its button, still shows and applies the old one, and nothing says so. A patch that the Compiler hands over is read afresh
 - [/] **slicegaps** 2026-12-28 (`ef8300fb3` on `sk/untriaged15`, which merges after `cut003`): wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
   a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
   (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now, seen to fail on each (`.tmp/lead/slicegaps_checks.log`). Two pairs of abilities swapped in PES 2017's table of overalls fail since `foot17`.
@@ -13612,6 +13619,8 @@ points there.
   hour. The rounds that ended from then to 12:05 were 7, still about one an hour, and every run that was stopped carried on. So the queue
   stays at three (`.tmp/lead/queue_pace.py`). If a run stops and does not carry on, it goes back to one round at a time.
   A queued round's own item keeps its mark until the round is ruled.
+  The queue stops for a look in a game that runs on a free model, from before its launch to its log's end, since the two share the hourly limit: a
+  look stopped midway leaves the game open and the test save in the real one's place for up to an hour. It starts again in the step that reads the look's end.
   Since 2026-12-23 the queue runs tier 1 first, then tier 2, the scripts, and last the tests that answer mutation survivors
   - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's
     suggestion: one SWE-2.1 run on each
