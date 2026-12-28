@@ -45,19 +45,19 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`).
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found waits (`hairwhite`, `gloves19`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found waits (`hairwhite`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
+- What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -4415,12 +4415,17 @@ and no phase closes with one outstanding.
           Prepared on 2026-12-28 with `cupdif`, `cupgloves` and `cuplevel`: 21 players on one test team, compiled from one export for PES 2019 and for PES 2017, with no Error in either.
           The reference pictures are taken in PES 2017 (`.tmp/lead/ingame_cup19/run17/findings.md`), and `run19/findings.md` beside them compares (the lead read the pictures of players 4 to 8, 11, 12, 15 and
           19). Both hair players have their hair, near and as far as Edit mode's camera goes, and `cuplevel`'s two players look as on PES 2017. In the match no close picture of either hair player was taken.
-          The paired models, the bodies and the renamed files show each part once. What is wrong is `hairwhite` and `gloves19`, and `cupgloves` has its answer for this game. The kits are white there, so
+          The paired models, the bodies and the renamed files show each part once. What is wrong is `hairwhite`, and `cupgloves` has its answer for this game. The kits are white there, so
           a kit's picture on a model of the player's own was not compared. The live save and the CPK slot are back, their hashes read again by the lead
         - [ ] **hairwhite** [before 1.0.0] the converted hair of `/g/`'s slot 15 is white at the sides and the back in PES 2019, where PES 2017 shows it light brown
           (`.tmp/lead/ingame_cup19/run19/both_11.png`). Its `hair.mtl` uses the `Hair` shader. The cause is not looked for yet
-        - [ ] **gloves19** [before 1.0.0] in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`, and one whose file says
-          `true` has bare hands (`both_11.png`). In PES 2017 none of the three wears any. To find out: whether the test save held these settings, and what the field does in PES 2019
+        - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
+          has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
+          folder, which come out grey (`skingrey`)
+        - [ ] **skingrey** [before 1.0.0] a model of the player's own whose material is the game's skin (shader `Skin_New`) comes out grey in PES 2019, where PES 2017 shows it as skin: the hands of
+          `run19/both_19.png`, and it seems the limbs of `both_14.png`. The conversion has no such family and says so, with the Warning `material_family_approximated`. In the trial's upgraded exports of
+          the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. To find out how
+          the game's own models get their skin there
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -12098,9 +12103,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **N1refusedrow** 2026-12-27, Neon's round ahead of it: 4 of 5 concerns accepted, its loop ends
           (`.tmp/lead/rulings_n1refusedrow.md`); fixed in `n1upgrader`
         - [x] **A1refusedrow** 2026-12-28, its paid round, Astra's: 5 of 20 concerns accepted, none on a real input, so its loop ends (`.tmp/lead/rulings_a1refusedrow.md`)
-        - [~] **a1refusedfix** what it asked for, by the lead, on `sk/a1refusedfix` (from main): the notice at a run's end opens the folder that the run wrote to, even when the setting has changed meanwhile, in the Export
+        - [/] **a1refusedfix** 2026-12-28 (`d79bb14ff` on `sk/a1refusedfix`, from main), what it asked for, by the lead: the notice at a run's end opens the folder that the run wrote to, even when the setting has changed meanwhile, in the Export
           upgrader's window and in the Compiler's; a test that Move to exports moves its own row's export in the Files look; and three texts, one of them the help's on an export that "already exists".
-          It merges after `cut003`. The Compiler's part gets a changelog line only if 0.0.3 shows its window, which it doesn't
+          The tests of the three crates and clippy pass, five wrong versions are red (`.tmp/lead/a1refusedfix_tests.log`, `a1refusedfix_perturb.log`). It merges after `cut003`, with no free round.
+          The Compiler's part gets a changelog line only if 0.0.3 shows its window, which it doesn't
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
@@ -12662,7 +12668,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
       answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start had a run of their own the same day, on `83199631e`: their one changed program
       line, `foot21`'s, holds no mutant (`.tmp/process/mutants_20261228_1007.log`). `hidecheck` passed the same day. What is left are the maintainer's yes on the changelog, the version and the tag
-    - It holds the two fixes of `winfaults` (the maintainer, 2026-12-28), with their changelog lines. Since their merge the gates are to run again, with a mutation run over the lines they change
+    - It holds the two fixes of `winfaults` (the maintainer, 2026-12-28), with their changelog lines. The gates passed again on `35ad7cc4c`, which has them, on Windows and on the VPS
+      (`.tmp/process/pipeline_20261228_1402.log`). A mutation run over the lines they change is under way (`.tmp/process/mutants_20261228_1402.log`)
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
