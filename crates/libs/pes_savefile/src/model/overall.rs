@@ -69,13 +69,12 @@ const PES16: Formula = Formula {
     weak_foot_value: |_| 1,
 };
 
-/// PES 2020 and 2021's. Its weak foot counts as stored, 0 to 3. That it is
-/// the usage and not the accuracy is inferred from what the game does with
-/// the same value in a match: every player read in game had the two equal.
+/// PES 2020 and 2021's. Its weak foot counts as stored, 0 to 3: the accuracy,
+/// and not the usage.
 const PES20: Formula = Formula {
     abilities: &PES20_ABILITIES,
     weak_foot: [0, 23, 56, 56, 23, 23, 56, 56, 37, 47, 47, 37, 38],
-    weak_foot_value: |s| u32::from(s.weak_foot_usage),
+    weak_foot_value: |s| u32::from(s.weak_foot_accuracy),
 };
 
 impl Formula {
