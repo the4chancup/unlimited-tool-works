@@ -610,8 +610,8 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Opening.** The sidebar's `?` button or F1 opens the window on the **active tool's chapter**
   (as the settings menu opens on the active tool's section). The help would stand under a dialog's
   shade, so a dialog of the shell's own (Settings, About, the update's and the report's) closes for
-  it, and F1 opens nothing while a tool's dialog asks for an answer, nor while an update downloads,
-  whose dialog stays up (`distribution.md` "Self-update: in-place binary swap"). A **message ID in the
+  it, and F1 opens nothing while a tool's dialog asks for an answer, nor while the update's dialog shows
+  a download, which stays up (`distribution.md` "Self-update: in-place binary swap"). A **message ID in the
   log panel is a link**: clicking it opens the help at that catalog row (`HelpTarget { tool, topic, anchor }`,
   the same target type search results and in-doc links resolve to). In-doc links use the form
   `[text](tool-id#topic-slug)` so a topic can point at another tool's topic without knowing where
@@ -1975,8 +1975,8 @@ ST-HELP-01  GIVEN the Compiler active
             THEN the help window opens on the Compiler's chapter, the chapter tree lists
                  one chapter per registered tool in registry order after the core chapters, and
                  the chapter's last topic, Messages, lists every code of the tool's catalog with
-                 its severity; GIVEN a dialog of the Compiler's open, or an update downloading,
-                 WHEN F1 is pressed THEN nothing opens and the dialog stays
+                 its severity; GIVEN a dialog of the Compiler's open, or the update's showing a
+                 download, WHEN F1 is pressed THEN nothing opens and the dialog stays
 ST-HELP-02  GIVEN the help window open
             WHEN a message code is typed in the search box
             THEN the results list its catalog row as "Chapter › Topic › line", and clicking the

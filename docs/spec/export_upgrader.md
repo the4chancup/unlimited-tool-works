@@ -61,6 +61,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `refs.txt` and `Players/` alone) is reported as no old export, nothing written, exit 1, as
    Red refused it ("No usable files found"). Resolved from its name alone, it would become a
    Full export without kits, which compiles placeholder kits over the team's installed ones.
+   An export already in the UTW format is looked for first, and stops with `already_upgraded`,
+   whose row in the catalog says how it is told.
 2. **Reads the team's savefile data** (via `pes_savefile`) to map old boots/gloves IDs to players:
    the old format encodes "which player wears boots k0915" only in the savefile, so the savefile is
    the input for a faithful migration; without one, loose mode (step 11) infers the wearers from the
@@ -1054,7 +1056,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    matched so too, as real exports spell them `Refs.txt`, `Face/`.
 
    A `refs` export without a `refs.txt` or `Refs list.txt` holds no roster to migrate and is
-   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export.
+   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export. One that holds a
+   `players.txt` is already upgraded, and step 1 stops it before this.
 
    The roster file's older spelling `Refs list.txt`, the refs compiler's, is read when there is
    no `refs.txt`, and that layout's referee folders stand directly at the export root instead of

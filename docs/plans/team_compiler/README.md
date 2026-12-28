@@ -367,7 +367,8 @@ TC-GUI-50  GIVEN no save configured or found, and an export with a player
                 shows its refusal; no other line of the log has the link
 TC-GUI-51  GIVEN two exports that compile and one skipped whole
            WHEN a compile started in the window ends
-           THEN the status bar's notice reads "Compiled 2 exports", its Open output opening the output folder
+           THEN the status bar's notice reads "Compiled 2 exports", its Open output opening the folder that the
+                compile wrote into, whatever the setting names by then
                 ("Compiled 1 export" for one); GIVEN every export skipped, or nothing written, THEN it reads
                 "No export compiled: check the log"; GIVEN the compile refused, or stopped before its end, THEN
                 "The compile failed: check the log", either with no action; GIVEN the exports compiled

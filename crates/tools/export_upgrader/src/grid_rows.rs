@@ -139,7 +139,7 @@ pub(crate) fn listing_rows(exports: &[ListedExport]) -> Vec<ReadRow> {
         .map(|ListedExport { path, pick }| {
             let name = source::source_name(path);
             let choice = row_choice(&name, *pick);
-            unread_row(key_of(path, &name), label_text(&name), path, choice)
+            unread_row(key_of(path), label_text(&name), path, choice)
         })
         .collect()
 }
@@ -275,7 +275,7 @@ fn read_row(
     let path = export.path.as_path();
     let name = source::source_name(path);
     let label = label_text(&name);
-    let key = key_of(path, &name);
+    let key = key_of(path);
     let choice = row_choice(&name, export.pick);
     let referee = upgrade::is_referee_export(&name);
     if !referee && save_text == Some("") {
@@ -962,7 +962,8 @@ fn worn_destination(
 /// one wearer's — or moves into his. `linked` says a link file is planned
 /// in the wearer's folder; without one the folder moved. `loose` says the
 /// export was read without a save: the folder's ID gives its wearer, always
-/// one player.
+/// one player. A paired folder ([`WornFolder::paired`]) is worn against what
+/// the save says, so its note says that too.
 fn worn_note(folder: &WornFolder, linked: bool, loose: bool) -> String {
     let wearers = folder
         .wearers
@@ -976,18 +977,25 @@ fn worn_note(folder: &WornFolder, linked: bool, loose: bool) -> String {
         } else {
             "they move into his folder."
         };
-        format!("Without the save, the folder's ID gives them to player {wearers}: {place}")
-    } else if folder.wearers.len() > 1 {
-        format!(
-            "The save has players {wearers} wear them: the folder stays shared, a link in each player's folder."
-        )
-    } else if linked {
-        format!(
-            "The save has player {wearers} alone wear them: the folder stays shared, a link in his folder."
-        )
-    } else {
-        format!("The save has player {wearers} alone wear them: they move into his folder.")
+        return format!(
+            "Without the save, the folder's ID gives them to player {wearers}: {place}"
+        );
     }
+    let several = folder.wearers.len() > 1;
+    let who = match (folder.paired, several) {
+        (true, true) => format!("Paired with players {wearers}, who wear another ID in the save"),
+        (true, false) => format!("Paired with player {wearers}, who wears another ID in the save"),
+        (false, true) => format!("The save has players {wearers} wear them"),
+        (false, false) => format!("The save has player {wearers} alone wear them"),
+    };
+    let place = if several {
+        "the folder stays shared, a link in each player's folder."
+    } else if linked {
+        "the folder stays shared, a link in his folder."
+    } else {
+        "they move into his folder."
+    };
+    format!("{who}: {place}")
 }
 
 /// The Boots line's kit group: Logo, Common and Collar, each a wide cell —
@@ -1352,11 +1360,9 @@ fn outline_of(messages: &[Message]) -> Option<Outline> {
 }
 
 /// The row's key: the folder's or archive file's name.
-pub(crate) fn key_of(path: &Path, name: &str) -> String {
-    path.file_name().map_or_else(
-        || name.to_owned(),
-        |file| file.to_string_lossy().into_owned(),
-    )
+pub(crate) fn key_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
 }
 
 /// The label's text: the name's `/xx/` team name, else the name itself.

@@ -88,6 +88,9 @@ pub(crate) struct WornFolder {
     pub(crate) folder: String,
     /// Its wearers' slots, ascending; without a save, the one its ID points at.
     pub(crate) wearers: Vec<u8>,
+    /// Whether the save has nobody wear the folder's own ID, and the pairing
+    /// gave it to all its wearers, who wear another one there.
+    pub(crate) paired: bool,
     /// Whether it merges into its one wearer's player folder (a Fox export, no
     /// clash); a shared folder is linked from each wearer's folder instead, and
     /// a folder holding no model is written nowhere.
@@ -1232,6 +1235,7 @@ fn item_folders(
             id,
             folder: folder.clone(),
             wearers: wearers.clone(),
+            paired: pairing.is_some(),
             merged: false,
         });
         // A folder holding no model (nothing, or a `boots.skl` alone) is
