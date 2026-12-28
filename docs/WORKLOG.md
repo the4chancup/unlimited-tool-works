@@ -51,7 +51,7 @@ below, and only there: a copy kept here fell behind.
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found (`hairwhite`, `headhung`, `kitgrey`, `skingrey`) waits for the next look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) waits for the next look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4457,6 +4457,11 @@ and no phase closes with one outstanding.
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
           one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands are prepared for the same look, on players
           with black skin, so that a skin the game put there can be told from a picture named in the file
+        - [/] **gamepics** [before 1.0.0] a converted material that names a picture of the older game's own keeps PES 2017's path for it (`model/character/face/common/face_eyelash.dds`), and PES 2019 has no file there. For five players of the
+          look `hairlook` this was read in the compiled CPK (`.tmp/lead/skingrey/lash_*.txt`). The cup's exports name such a picture hundreds of times (`.tmp/lead/skingrey/mtl_census.txt`): the eyelashes' colour in 102 folders, and the relief or
+          shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `shirts_nrm`, `socks_nrm`), and not all: `skin_nrm`, `head_normal_default` and
+          `hair_parts_roughness` stand in none of its archives under those names. What a missing one looks like isn't known. The eyes of players 11 and 12 look the same in both games from a few steps away (`.tmp/lead/skingrey/lash_pairs.png`), and
+          `hairlook` looks at five players' lashes closely. After it: a table from the old pictures to the new ones, or a neutral one where none exists
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -11162,7 +11167,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
         - [/] **fshirtfix** (in `libfixes`) what the round accepted: the Import window no longer says that the team holds every value when notes name some it
           could not take; four gaps in the tests; five sentences in docs and comments
-        - [ ] **A2fshirt** [after S1libfixes] Astra's second round over the same surface, owed by the round rule
+        - [ ] **A2fshirt** Astra's second round over the same surface, owed by the round rule: next after `A1saveargs`. Its brief is ready
+          (`4cc-studio-temp/review_a2fshirt/.tmp/A2fshirt.md`; don't move that worktree)
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
@@ -12536,6 +12542,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       The tests of its crates and clippy pass (`.tmp/lead/n1upgrader_verify.log`)
       - [x] **S1n1upgrader** 2026-12-27, its SWE-2 round (Tier 1), as one with `S4parallelrun`: nine accepted, eight of them on tests that a wrong window
         passed and one on a sentence of the help, none that changes what an upgrade does, so the loop ends (`.tmp/lead/lowswe_rulings/S1n1upgrader_duck_rulings.md`)
+      - [ ] **A1n1upgrader** its paid round (Tier 1), after `A2fshirt`: too large to share `A1saveargs`' round, which reads the same window. Its brief is still to write (diff: `4cc-studio-temp/review_a1next/.tmp/a1n1upgrader.diff`)
       - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
         brought in (`.tmp/lead/upfixes8_merge_checks.log`). Two answers to `ckneon2`'s mutants go with it
       - [x] **n1uplook** 2026-12-27, a look at the built window (`.tmp/lead/n1uplook/`): a path being typed reads nothing before Enter, the run counts its
@@ -13467,8 +13474,7 @@ points there.
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
 - [/] **FIRSTKIND** a new kind of extra mutant, `first`, which ends a `for` loop after its first item: the kind that found the gaps of `loopgaps`. The cycle's lead reports that the
   maintainer accepted it, for changed lines only, so runs over whole crates leave it out. Version 0.9.12 of the cycle, which knows the kind, is out since
-  2026-12-28. The driver's lanes are held since 15:44 that day, to finish what they run. In this order, once both are idle: `bonsai.version` to 0.9.12; both of the driver's lanes restarted, by the steps of the
-  cycle's document on mutation runs; then, after `cut003`, the commit of `bonsai.version` and the merge of `sk/firstkind`, since `main` stays as it was gated until then. After some weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
+  2026-12-28, and both of the driver's lanes run on it since 16:06 that day. Still to do, after `cut003`: the commit of `bonsai.version` and the merge of `sk/firstkind`, since `main` stays as it was gated until then. After some weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
   - [x] **list** 2026-12-28, by the lead, on `sk/firstkind` (`3caa850f1`): `crates/dev/extra_mutants` lists the kind, with its tests and its text in `CONTRIBUTING.md` "Mutation runs". Five wrong
     versions are red (`.tmp/lead/perturb_firstkind.log`), and over every crate it lists 2,151 loops, each row in the shape that the cycle reads. The 559 loops of `fmdl`, `pes_savefile`, `aatf` and
     `aesthetics_export`, planted all at once, compile. No round is owed: tier 3, a later change
