@@ -300,7 +300,7 @@ alone, and the players linking a `Common/` one follow `link_target_dropped`.
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
 | `model_broken` | E | a model file (`.fmdl` or `.model`) does not parse (context: the file, the reader's error) | folder discarded; not pass-through-eligible (it cannot be processed) |
-| `fmdl_mesh_over_bone_limit`, `fmdl_mesh_over_vertex_limit`, `fmdl_mesh_over_face_limit` | E | Fox: a mesh exceeds a hard FMDL limit; the game cannot load it | folder discarded |
+| `fmdl_mesh_over_bone_limit`, `fmdl_mesh_over_vertex_limit`, `fmdl_mesh_over_face_limit` | E | Fox: a mesh exceeds a hard FMDL limit; the game cannot load it. Not checked on an FMDL compiled for PES 15 to 17, whose conversion to a `.model` splits the mesh | folder discarded |
 | `fmdl_face_index_out_of_range` | E | Fox: a face names a vertex that does not exist | folder discarded |
 | `fmdl_mesh_unassigned` | E | Fox: no mesh group lists the mesh, so the written file would not contain it | folder discarded |
 | `fmdl_bone_slot_out_of_range` | W | Fox: a weighted bone index points past the mesh's bone group; the game ignores that weight (Konami's own models do this) | none |
@@ -308,7 +308,7 @@ alone, and the players linking a `Common/` one follow `link_target_dropped`.
 | `fmdl_duplicate_bone_name` | W | Fox: two bones of one name; merges and `.skl` matching get ambiguous | none |
 | `fmdl_weights_not_normalized` | I | Fox: a vertex's weights sum to neither 255 nor 0 | none |
 | `fmdl_material_unused` | I | Fox: a material instance no mesh uses | none |
-| `model_mesh_over_bone_limit`, `model_mesh_over_vertex_limit`, `model_mesh_over_face_limit` | E | pre-Fox: a mesh exceeds a hard `.model` limit; the game cannot load it | folder discarded |
+| `model_mesh_over_bone_limit`, `model_mesh_over_vertex_limit`, `model_mesh_over_face_limit` | E | pre-Fox: a mesh exceeds a hard `.model` limit; the game cannot load it. Not checked on a `.model` compiled for PES 18 to 21, whose conversion to an FMDL splits the mesh | folder discarded |
 | `model_face_index_out_of_range` | E | pre-Fox: a face of any LOD level names a vertex that does not exist | folder discarded |
 | `model_bone_slot_out_of_range` | W | pre-Fox: a weighted bone index points past the mesh's bone group | none |
 | `model_mesh_empty` | W | pre-Fox: a mesh with no faces | none |

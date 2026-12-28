@@ -23768,3 +23768,10 @@ and socks, and nearly all the parts name the same missing file, which makes sens
 Not chosen: giving the kit to a material without a picture on a model typed `parts`, which would show more than PES 2017 does. No model of the cup has one.
 Not covered: a goalkeeper gets the outfield player's kit, as before.
 Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" and `spec/aesthetics_export/player_folders.md` edited; TC-XML-37 and TC-SAV-23 widened; worklog `kitnamed`.
+## 2026-12-28 — team_compiler — a mesh limit is not checked on a model that is converted
+Decision (lead): the six `*_mesh_over_*_limit` findings are made only for a model that the compile packs in the format it is in: an FMDL
+for PES 18 to 21, a `.model` for PES 15 to 17. A model that is converted to the other format is not held to the limits of the one it comes in.
+Why: the conversion splits a mesh that is past a limit, so the game gets a model it can load. Checked before it, the limit left out 30 players of
+the Autumn Cup's exports and their qualifiers for PES 2019, 20 of them of one team. We do not split a model that is packed as it is, because
+the file is the member's; whether PES 2017 draws such a mesh whole is a look still to be made.
+Plan: `spec/team_compiler/messages.md`, the two rows on mesh limits; TC-CHK-10.

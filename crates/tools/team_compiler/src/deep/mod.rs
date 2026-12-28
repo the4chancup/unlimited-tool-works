@@ -122,7 +122,7 @@ use documents::{
 };
 use materials::{HeldTextures, held_common, names_export_file, texture_findings};
 pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
-use model::{MaterialRead, ModelKind, fired};
+use model::{MESH_LIMIT_CODES, MaterialRead, ModelKind, fired};
 use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
 use shown_kit::shows_kit;
@@ -2310,6 +2310,9 @@ fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
 /// `logo_file_invalid`, with `disposition` and never eligible: no logo can be made from it. A
 /// file that cannot be read is `source_read_failed`, with `disposition` and never eligible.
 ///
+/// A model in the other engine's format than `engine`, which is converted, is not held to the
+/// mesh limits of the format it comes in (`MESH_LIMIT_CODES`).
+///
 /// For a target of `engine` PES 15-17, an FMDL that parses and whose every mesh is hidden
 /// (`model::ModelRead::hidden`) also gets `model_hidden_dropped`, after its format findings: an
 /// Info on the file itself that drops the file alone, whatever `scope` and `disposition` are,
@@ -2435,6 +2438,7 @@ fn file_outcome(
     };
     let mut findings: Vec<ContentFinding> = summed(read.fired)
         .into_iter()
+        .filter(|rule| !kind.is_converted_for(engine) || !MESH_LIMIT_CODES.contains(&rule.code))
         .map(|rule| {
             let far = FAR_VERTEX_CODES.contains(&rule.code);
             let code = if far {
