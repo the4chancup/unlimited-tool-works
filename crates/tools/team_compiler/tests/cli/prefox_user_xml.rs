@@ -2011,8 +2011,8 @@ fn a_reference_starting_common_is_refused_as_the_archive_s_root_folder() {
     );
     assert_eq!(run.exit_code(), 1);
 
-    // On PES 21 the two xmls are judged the same, before any other file is read, and only slot
-    // 06's and slot 10's `.mtl`, their `.model`'s, are read.
+    // On PES 21 the two xmls are judged the same, before any other file is read. Of the `.mtl`
+    // files, only those that a `.model` takes are read.
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
     let lines = run.messages();
     assert_eq!(

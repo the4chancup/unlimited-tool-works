@@ -1233,8 +1233,8 @@ impl MtlTextures {
 /// folder (`face`), whether or not that folder holds one: the face's xml is the shared
 /// folder's, or the one generated, and two xmls leave no rule for which one speaks. It names
 /// his xml below his folder and the shared folder by its export path, and drops his folder,
-/// never passing through: no choice of xml builds the face the member meant. On Fox no face has
-/// an xml, and each one speaks for the models of its own folder (`followed_xml`).
+/// never passing through: no choice of xml builds the face the member meant. On Fox no face is
+/// written an xml, and each of the two speaks for the models of its own folder (`followed_xml`).
 fn shared_face_conflict(
     folder: &ScopePath,
     files: &[FileDescriptor],
@@ -3725,7 +3725,7 @@ mod tests {
                 pass_through_eligible: false,
             }]
         );
-        // On Fox no face has an xml, and each speaks for its own folder: no conflict.
+        // On Fox each xml speaks for the models of its own folder alone: no conflict.
         assert_eq!(findings_on(PesVersion::Pes21), []);
     }
 

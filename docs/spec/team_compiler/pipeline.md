@@ -124,11 +124,11 @@ adapted throughout to the new export format.
      - a per-kit model variant left out, the folder's roles read as planning reads them, with
        the folder's `ingame_face` marker and over every source the part is built from,
        `ModelFolder::roles`;
-     - in a pre-Fox source whose own `face.xml` controls it, a model or `.mtl` the xml does not
-       reference, a referenced set's variants counting as referenced;
+     - in a source whose own `face.xml` controls it, a model the xml does not reference, and on
+       PES 15-17 a `.mtl` too, a referenced set's variants counting as referenced;
      - a file below a `Common/` subfolder on PES 18-21 that no `.common` link names and no
-       linked model or `.mtl` brings, and there a `Common/` `.mtl` no selected `.model`'s
-       search and no Common `.model` link's search reads;
+       linked model or `.mtl` brings, and there a `Common/` `.mtl` that no selected `.model` and
+       no Common `.model` link takes, by a followed `face.xml` or by the search;
      - a kit texture the target does not emit;
      - a refs export's kits, logo, portraits and collars, as its root `colors.txt`;
      - on PES 15-17, a `face_diff.bin` beside a member's `face.xml` holding a `<dif>`.

@@ -267,11 +267,11 @@ Pre-Fox `.model.common` links bring their own materials through the `.mtl` searc
 reads a name-matched `.mtl` beside the link first (a local override), then Common, then the
 link's folder, then the model folder.
 
-**Pre-Fox: the `.mtl` a `.model` uses.** Each `.model` uses exactly one `.mtl`. In a folder that
-holds its own `face.xml`, the entry names it, whatever the version compiled for
-(`team_compiler/messages.md` "User-supplied `face.xml`"). Elsewhere it is the first this search
-finds, and the generated `face.xml` names it. The search looks in a list of folders in turn, and in
-each folder for three kinds of `.mtl` in turn:
+**Pre-Fox: the `.mtl` a `.model` uses.** Each `.model` uses exactly one `.mtl`. Where the compiler
+follows a folder's own `face.xml`, on any version, it is the one that the model's entry names
+(`team_compiler/messages.md` "User-supplied `face.xml`"). Where no entry names one, it is the first
+this search finds, and a generated `face.xml` names it. The search looks in a list of folders in
+turn, and in each folder for three kinds of `.mtl` in turn:
 
 1. a **name-matched** one: its stem, case folded, starts or ends the model's stem (`body.mtl` for
    `body_high.model`). A model stem carrying both the `oral_` prefix and the `_win32` suffix is

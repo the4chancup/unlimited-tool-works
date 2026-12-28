@@ -73,8 +73,8 @@ fn face_diff_form(role: Option<PlayerFile>) -> Option<FaceDiffForm> {
 /// `xml_dif_conflict`, naming the `.xml`, and neither file is read. Otherwise each is read
 /// and checked, a `face_diff.bin` as it is and a `face_diff.xml` decoded, and one the game
 /// cannot read is `face_diff_invalid` with the reason. When `xml_dif` says a member's own
-/// `face.xml` of the folder holds a `<dif>` (PES 15-17 only: Fox reads no xml's), the face
-/// writes that `<dif>` and packs no `face_diff.bin`, so a `face_diff.bin` is not read.
+/// `face.xml` of the folder holds a `<dif>` (PES 15-17 only: Fox reads the `<dif>` of none), the
+/// face writes that `<dif>` and packs no `face_diff.bin`, so a `face_diff.bin` is not read.
 pub(super) fn face_diff_findings(
     content: &ContentSource,
     folder: &ScopePath,
