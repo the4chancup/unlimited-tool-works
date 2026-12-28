@@ -79,6 +79,11 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
             )),
         "the tooltip names the official versions"
     );
+    assert_eq!(
+        cursor_over(&egui_ctx, &mut app, "(PES18 not officially supported)"),
+        egui::CursorIcon::Default,
+        "the mark asks for no text cursor"
+    );
 
     // The shown tool's own save, with a condition held.
     *calls[1].open_save_version.lock().unwrap() = None;

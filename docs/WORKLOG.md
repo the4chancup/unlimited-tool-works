@@ -12643,8 +12643,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `2e42ef3e` on 2026-12-28, `foot21`'s fix included, on Windows and on the VPS (`.tmp/process/pipeline_20261228_0639.log`). `sk/libfixes2` merges after it.
-    - Its mutation run goes since 2026-12-28 at 03:40, from `524359b4`. Its first survivor, in the search for the saves' folders, is answered by an
-      assertion, with this line's commit. The commits after it (`foot21`'s fix and this one) are owed a small run of their own
+    - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
+      answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start (`foot21`'s fix and these) are owed a small run of their own
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
