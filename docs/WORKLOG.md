@@ -45,13 +45,14 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
+- The look in PES 2019 at the cup's converted players (`hairlook`).
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 is done, and what it found (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) waits for the next look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) is in the second (`hairlook`); its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4397,11 +4398,10 @@ and no phase closes with one outstanding.
           (`.tmp/lead/cupmerge_trial.log`). Merged after `cut003` and `cupmats1`, with a changelog line
         - [ ] **S1cupmerge** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_n1checks/.tmp/S1cupmerge.md`; don't move
           that worktree)
-        - [/] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), in five parts
-          (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree). Parts a and c are ruled (2026-12-28, `.tmp/lead/lowswe_rulings/S1cupxml1_a_duck_rulings.md` and `_c`), two accepted
+        - [x] **S1cupxml1** 2026-12-28, the free round over it (Tier 1: the models in a CPK), in five parts
+          (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`). Parts a and c are ruled (2026-12-28, `.tmp/lead/lowswe_rulings/S1cupxml1_a_duck_rulings.md` and `_c`), two accepted
           in each: three wrong facts in texts, and a crash of the whole compile, which no real export meets. Parts b, d and e are ruled too (`_bde` there): texts, comments and
-          four tests that passed on wrong code, and nothing that changes what a real export gives, so the free loop ends here. All fixes are `cupreview`'s. Left: the ends of two runs, d's, which still goes,
-          and b's, which hung on a reply for half an hour and was ended: it is taken up again after the PES 2017 look
+          four tests that passed on wrong code, and nothing that changes what a real export gives, so the free loop ends here. All fixes are `cupreview`'s
         - [/] **cupxml2** 2026-12-28 (`7cf309a42` on `sk/cupxml2`, from `cupkitlinks`), by the lead: a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brought it in, so the
           player lacks a body, hands, limbs or his kit there. 44 players of three teams of the cup have such an entry (18 of `/an/`, 16 of `/u/`, 10 of
           `/vm/`), all at level 0, and each has a model of his own in his folder too, so his xml is followed already (`.tmp/lead/common_entries.py` and
@@ -4434,9 +4434,11 @@ and no phase closes with one outstanding.
           Konami's own PES 2019 hair has it (`.tmp/lead/hairflags/konami_flags.py`). Fixed on `sk/hairwhite`, from `sk/cupreview`, by the lead: a material with `alphatest` 1 and an `alpharef` above 0 gets the flag. Five
           wrong versions are red (`.tmp/lead/hairwhite_checks.log`). It merges after `cut003` and `cupreview`. Left:
           - [ ] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
-            parts out there too, and nobody has seen it do so. A player with that one value changed is in the prepared PES 2017 look (`.tmp/lead/ingame_look17b/`); if his hair shows no strips there, the condition on the `alpharef` goes. The review queue is paused for that look since 15:03
-          - [/] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey` and `skingrey`: sixteen players, their export compiled, the test save and the brief ready
-            (`.tmp/lead/ingame_look19b/`). It runs after the PES 2017 look, and is compiled again first if `hairzero` changes the program
+            parts out there too. The PES 2017 look of 2026-12-28 showed it for the shader `Hair` alone (`.tmp/lead/ingame_look17b/run/hair_side.png`): the hair is the same at 254, at 0 and with no such line at all, so that shader leaves them out by itself.
+            It can't speak for the 567, none of which has that shader: 292 have `Basic_C`, 177 `Shadeless`, 97 `Basic_CNSR` and one `Basic_CNS` (`.tmp/lead/hairflags/ref0_shaders.py`). So the condition stays for now. Of the cup's 222 `Hair` materials, one with empty parts gets no
+            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a short PES 2017 look with those shaders at 0, after `hairlook`
+          - [~] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: sixteen players
+            (`.tmp/lead/ingame_look19b/`), started on 2026-12-28 at 16:47
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
@@ -4446,7 +4448,7 @@ and no phase closes with one outstanding.
           back. So the game hangs it there because of the type, while the conversion gave it the `static` bone, as any model without bones. In the two cups' 359 files, 15 entries have the type, 11 of
           them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
           and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
-          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. Left: to see it in PES 2019 (`hairlook`), and the round `S1hairhead`. The PES 2017 look (`.tmp/lead/ingame_look17b/`) shows `/mu/`'s two as well
+          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. Left: to see it in PES 2019 (`hairlook`), and the round `S1hairhead`. PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
         - [/] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
           (`.tmp/lead/skingrey/kit_pairs.png`, PES 2017 on the left). Its material names no colour picture, because PES 2017 fills in the kit, and the converted material then has no place for a colour. PES 2019's own shorts and
           socks have one, on a placeholder that the game replaces. In the cup it is 23 players of `/co/`, `/g/` and `/mlp/`, and the socks of one gloves folder of `/xs/` (`.tmp/lead/skingrey/kit_count.py`). The look's report had seen the grey, and left it
@@ -4479,7 +4481,7 @@ and no phase closes with one outstanding.
         and seven texts are put right. 3,290 tests and clippy pass over the four crates, five wrong versions are red (`.tmp/lead/cupreview_checks.log`). And `S1cupxml1_c`'s: a `.mtl` that a `face.xml` names in a subfolder
         of `Common/` comes in by itself on PES 18 to 21, where the compile could crash when another player's link had led to it (`.tmp/lead/cupreview4_checks.log`). No real export has such a
         file, so whether that fix stays is on the questions page (`common-subfolder-mtl`), and the branch waits for the answer. Last, the texts and the four tests of `S1cupxml1_b`, `_d` and `_e` (`17ef4962a`): 2,377 tests and
-        clippy pass, four wrong versions are red (`.tmp/lead/cupreview5_checks.log`). It is merged into `sk/headhung` (`80b48cef4`), whose own checks pass again (`.tmp/lead/headhung_merge_verify.log`). It merges after `cut003` and `cuplevel`
+        clippy pass, four wrong versions are red (`.tmp/lead/cupreview5_checks.log`), and one row of the messages' table after them (`47f9355c7`). It is merged into `sk/headhung` (`af78905e1`), whose checks passed again before that row (`.tmp/lead/headhung_merge_verify.log`). It merges after `cut003` and `cuplevel`
       - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
@@ -4535,8 +4537,8 @@ and no phase closes with one outstanding.
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
         `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
         (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
-        (`run17/findings.md` beside that log, player 19). Next: the same export there with `/xs/`'s own types in the CPK's `glove.xml`, to see whether the types are the cause. That
-        look is prepared, in one with `hairzero`'s, and goes once the running reviews end. The
+        (`run17/findings.md` beside that log, player 19). The types are not the cause: with `/xs/`'s own, with its own file names too, and with boots of the game's, neither is drawn there either
+        (`.tmp/lead/ingame_look17b/run/four.png`). That is Edit mode; nothing suggests that a match differs. So leaving them out loses nothing that the cup's game showed. Next: the Export upgrader leaves such models out with a Warning that names them, in place of refusing the export. The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. In PES 2019 the renamed models are drawn, but in the wrong place: the skates and the socks hang at
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
@@ -11918,12 +11920,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             mended after the exports were read is not read again), so a fourth round follows; fixed in `n1upgrader`
             (`.tmp/lead/lowswe_rulings/S3parallelrun_duck_rulings.md`)
           - [x] **S4parallelrun** 2026-12-27, the free round over those fixes (Tier 1), ruled as one with `S1n1upgrader`
-          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule
+          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule, over `aheadfix` and `s2parfix`; after `A1n1upgrader`. Its brief is ready (`4cc-studio-temp/review_a1next/.tmp/a2parallelrun.md`)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
           already exists", so Not written was true. Since `n1upgrader` (2026-12-27) a second click
-          leaves those exports out, and their rows stay as the first run ended them
+          leaves those exports out, and their rows say that the upgraded folder exists
     - [x] **strip** (all three slices merged 2026-12-13) the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12). Its code map: a SWE-2 Flash search from
       2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `bbf5cf31b` (brief `.tmp/eustrip_search.md`
@@ -12542,7 +12544,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       The tests of its crates and clippy pass (`.tmp/lead/n1upgrader_verify.log`)
       - [x] **S1n1upgrader** 2026-12-27, its SWE-2 round (Tier 1), as one with `S4parallelrun`: nine accepted, eight of them on tests that a wrong window
         passed and one on a sentence of the help, none that changes what an upgrade does, so the loop ends (`.tmp/lead/lowswe_rulings/S1n1upgrader_duck_rulings.md`)
-      - [ ] **A1n1upgrader** its paid round (Tier 1), after `A2fshirt`: too large to share `A1saveargs`' round, which reads the same window. Its brief is still to write (diff: `4cc-studio-temp/review_a1next/.tmp/a1n1upgrader.diff`)
+      - [ ] **A1n1upgrader** its paid round (Tier 1), after `A2fshirt`: too large to share `A1saveargs`' round, which reads the same window. Its brief is ready (`4cc-studio-temp/review_a1next/.tmp/a1n1upgrader.md`)
       - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
         brought in (`.tmp/lead/upfixes8_merge_checks.log`). Two answers to `ckneon2`'s mutants go with it
       - [x] **n1uplook** 2026-12-27, a look at the built window (`.tmp/lead/n1uplook/`): a path being typed reads nothing before Enter, the run counts its
