@@ -23655,3 +23655,12 @@ would now be found later, or by a member.
 The trial is judged once the paid rounds over the areas for release 0.1.0 are ruled, by the faults that they, or members, find in changes that
 got no round of their own. The worklog's items that name `FEWREV` list the rounds not run.
 Plan: no plan edit needed, since this is how the work runs: `RUNBOOK.md` "Review rounds".
+
+## 2026-12-28 — save_editor — Copy and Swap need a player in both rows, and the patch panel reads its file again
+Decision: in the Copy/swap stats window, Copy and Swap are greyed while a row's slot is empty, with the tooltip "Pick a player in both rows".
+Opening the Apply aesthetics patch panel reads the last opened patch from its file again.
+Why: with an empty slot both buttons wrote nothing and the window still said that the stats were copied. The panel kept the patch as it was
+when picked, so after another compile it listed and applied the old one.
+Not chosen: watching the patch's file while the panel is open. A compile made in the window hands its patch over afresh, and a panel left open
+applies exactly the list it shows.
+Plan: `save_editor/editing_ui.md`, the Copy/swap stats bullets; `save_editor/aesthetics.md` "Apply aesthetics patch"; SE-GUI-78 and SE-GUI-18.

@@ -31,6 +31,9 @@ const BOTTOM_GAP: f32 = 56.0;
 /// Copy and Swap's disabled hover while both rows name one player.
 const SAME_PLAYER_TIP: &str = "The source and the destination are the same player";
 
+/// Copy and Swap's disabled hover while a row's slot holds nobody.
+const EMPTY_SLOT_TIP: &str = "Pick a player in both rows";
+
 /// One grid row's pick: the team and the roster slot on it. The player
 /// is read off the roster each frame (`Pick::player_id`), so a roster
 /// write under the open window shows and writes the slot's current
@@ -305,8 +308,8 @@ fn pick_row(
 /// selection that changed since the last frame — a click on another
 /// row, or Up/Down — sets the Destination row; the Source row never
 /// follows the list. Copy and Swap apply their `Session` operation
-/// without closing, disabled while both rows name one player; Close and
-/// the title bar's button close.
+/// without closing, disabled while both rows name one player or a row's
+/// slot is empty; Close and the title bar's button close.
 pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.copy_swap.is_none() {
         return;
@@ -388,27 +391,33 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
             }
         });
         // The picks name roster slots; the players written are the
-        // ones the slots hold this frame, 0 for an unresolved pick
-        // (`copy_stats`/`swap_stats` ignore one).
-        let source = dialog.source.player_id(session).unwrap_or(0);
-        let destination = dialog.destination.player_id(session).unwrap_or(0);
-        let same = source == destination;
+        // ones the slots hold this frame.
+        let source = dialog.source.player_id(session);
+        let players = source.zip(dialog.destination.player_id(session));
+        let disabled_tip = match players {
+            None => Some(EMPTY_SLOT_TIP),
+            Some((source, destination)) if source == destination => Some(SAME_PLAYER_TIP),
+            Some(_) => None,
+        };
+        let action = |ui: &mut egui::Ui, label: &str| {
+            add_enabled(ui, disabled_tip.is_none(), egui::Button::new(label))
+                .on_disabled_hover_text(disabled_tip.unwrap_or_default())
+                .clicked()
+        };
         modal_buttons(ui, |ui| {
             if ui.button("Close").clicked() {
                 close = true;
             }
-            if add_enabled(ui, !same, egui::Button::new("Swap"))
-                .on_disabled_hover_text(SAME_PLAYER_TIP)
-                .clicked()
+            if action(ui, "Swap")
+                && let Some((source, destination)) = players
             {
                 session.swap_stats(source, destination);
                 let source = player_name(session.file(), source);
                 let destination = player_name(session.file(), destination);
                 dialog.line = format!("Swapped the stats of {source} and {destination}.");
             }
-            if add_enabled(ui, !same, egui::Button::new("Copy"))
-                .on_disabled_hover_text(SAME_PLAYER_TIP)
-                .clicked()
+            if action(ui, "Copy")
+                && let Some((source, destination)) = players
             {
                 session.copy_stats(destination, source);
                 let source = player_name(session.file(), source);

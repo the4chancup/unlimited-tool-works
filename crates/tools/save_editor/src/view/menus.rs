@@ -333,6 +333,7 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.close();
         }
         if ui.button("Apply aesthetics patch\u{2026}").clicked() {
+            view.patch.read_again(&view.recorder);
             view.panel = Some(Panel::Patch);
             ui.close();
         }

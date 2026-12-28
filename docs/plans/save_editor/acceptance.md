@@ -643,8 +643,9 @@ SE-GUI-78  GIVEN the save open on player A of team 701
                 step; WHEN a team dropdown is changed THEN its player dropdown shows that
                 team's first player; GIVEN a team's page shown WHEN the entry is clicked
                 THEN both rows start on the team's first player; WHEN the title bar is
-                dragged THEN the window moves and stays where it is dropped; WHEN another
-                save is opened THEN the window closes
+                dragged THEN the window moves and stays where it is dropped; WHEN a row's slot
+                becomes empty behind the window THEN Copy and Swap are disabled, their hover saying
+                `Pick a player in both rows`; WHEN another save is opened THEN the window closes
 SE-GUI-79  GIVEN a save open with an edit made
            WHEN Ctrl+S is pressed
            THEN the status bar's notice reads `<the save's file name> saved (the replaced
@@ -946,7 +947,9 @@ SE-GUI-18  GIVEN an aesthetics patch of the save's version
                 the edit kept and the patch's values on it; GIVEN a patch of 50 teams, 10 of
                 them missing from the save, in the shortest window THEN `Open patch…` and
                 `Apply` are in view; GIVEN a warning wider than the panel THEN it wraps inside it, and
-                WHEN Apply is clicked THEN the `Applied` line is in view under the list
+                WHEN Apply is clicked THEN the `Applied` line is in view under the list; GIVEN the panel
+                closed and its patch written anew WHEN the panel is opened again, from the menu or
+                from the ownership line THEN it lists what the new patch changes
 SE-GUI-19  GIVEN a player with name color codes
            WHEN settings.toml generation runs on his folder from the view
            THEN the file holds the explicit name string with its codes (never `name = true`,

@@ -183,6 +183,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         .on_disabled_hover_text(OWNERSHIP_TIP);
     });
     if open_patch {
+        view.patch.read_again(&view.recorder);
         view.panel = Some(Panel::Patch);
     }
 }

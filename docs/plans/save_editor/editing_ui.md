@@ -512,7 +512,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     Player dropdown is as wide as the longest player of every cup team in the open save, so
     the window keeps one width whichever team is picked.
   - Buttons Copy, Swap and Close. Copy and Swap are disabled while both rows name one
-    player, their hover saying so ("The source and the destination are the same player").
+    player, their hover saying so ("The source and the destination are the same player"), and
+    while a row's slot is empty, as after an undo that took its player away ("Pick a player in
+    both rows").
     Neither closes the window. Each is one undo step and writes a line in the window
     ("Copied X's stats to Y.", "Swapped the stats of X and Y."), so a window that stays open
     shows what it did. Until the first, the line says what they move, more than the ratings

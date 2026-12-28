@@ -127,9 +127,11 @@ aesthetics** but through the switch:
   The preview is recomputed when the save changes (an edit once it has settled, an undo,
   another save opened), not frozen at Open. A drag or a text edit in flight keeps the last
   preview drawn, since recomputing it every frame would slow the edit, and Apply recomputes a
-  preview so held before it writes, never a list an edit since made stale. So after Apply the
-  list is empty and `Applied. The changes stay unsaved until you click Save.` stands in its place until
-  the next change or Save, which make it untrue. A patch whose values the save already holds lists nothing and says so, and
+  preview so held before it writes, never a list an edit since made stale. Opening the panel
+  reads its file again, so a patch that another compile has since written anew is the one
+  listed and applied. A panel left open keeps the list it shows, which is what Apply writes.
+  So after Apply the list is empty and `Applied. The changes stay unsaved until you click Save.`
+  stands in its place until the next change or Save, which make it untrue. A patch whose values the save already holds lists nothing and says so, and
   Apply is disabled whenever the list is empty. An undo of the Apply brings the list back.
 
   Patches apply cleanly in sequence: a midcup patch carries only the teams it recompiled and
