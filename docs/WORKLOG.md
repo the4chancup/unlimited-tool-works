@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- Kit clothes of a player's own that name a picture (`kitnamed`): being built.
+- A look in PES 2019 at the fixes for converted models (`fixes19`): built, starts when the free reviews under way are nearly done.
 
 **Started, paused**
 
@@ -4444,9 +4444,9 @@ and no phase closes with one outstanding.
             finding changes (`.tmp/lead/hairzero.log`). Left: `S1hairhead`, and a look in PES 2019 (`fixes19`)
           - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
             with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
-          - [ ] **S1hairhead** [after kitnamed] the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey` and `gamepics`. Its brief is written but for what `kitnamed` shows
-          - [ ] **fixes19** [after kitnamed] one look in PES 2019 at what is not seen in the game yet: the new lashes and the neutral maps (`gamepics`), a material with an `alpharef` of 0, lit and unlit (`hairzero`), and skin on
-            hands of the player's own (`skingrey`). Its players and its brief are ready but for `kitnamed`'s (`.tmp/lead/ingame_look19c/`)
+          - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. Queued
+          - [~] **fixes19** one look in PES 2019 at what is not seen in the game yet: the new lashes and the neutral maps (`gamepics`), a material with an `alpharef` of 0, lit and unlit (`hairzero`), and skin on
+            hands of the player's own (`skingrey`), and clothes that name another picture (`kitnamed`). Its players and its brief are ready (`.tmp/lead/ingame_look19c/`)
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
           folder, which come out grey (`skingrey`)
@@ -4467,11 +4467,13 @@ and no phase closes with one outstanding.
           are red (`.tmp/lead/kitgrey_verify.log`). On the main cup's exports, compiled for PES 2019 before and after, 36 materials of those 22 players get the stand-in, no finding changes, and what still has no picture is eight heads' wrinkles and a television
           (`.tmp/lead/kitgrey_trial.log`). A goalkeeper who wears such clothes gets the outfield player's kit in a match, because the stand-in for the goalkeeper's kit has another name and an export doesn't say who keeps goal.
           It merges after `cut003` and `headhung`, with a changelog line. Left: `S1hairhead`, which reads it with the other fixes
-        - [~] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed `uniform` or `shirt`: 18 players of the cup have one (`.tmp/lead/skingrey/coloured_meshes.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
+        - [/] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed as clothes: 25 players of the main cup have one (`.tmp/lead/skingrey/kit_types.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
           of the player's skin. The conversion keeps that picture, so those 15 would wear their skin as a shirt in PES 2019. A look in PES 2017 on 2026-12-28 gave one of them a flat green picture, with another type, shader or no picture each time (`.tmp/lead/ingame_look17d/run/body_kits.png`).
           The game draws the kit when the shader is a kit's and the model's type is one of clothes, and then over the named picture too. On a model typed `parts` the green shows, and without a picture the clothes are grey. With the shader `Basic_C` they are white. The two shorts of `/mlp/`'s show the kit.
-          So `kitgrey`'s rule, which goes by the shader alone, is mended too: no model of the cup has a kit's shader without a picture on another type, so nothing changes there. Being built on `sk/gamepics` by a sidekick (`.tmp/lead/brief_kitnamed.md`). The shader `Sleeve` counts
-          as a kit's, as in the game's own `uniform.mtl`, which was not looked at in the game: one player of `/o/` has it. After it: the trial on the cup's exports, `S1hairhead` and the look `fixes19`
+          So `kitgrey`'s rule, which goes by the shader alone, is mended too: no model of the cup has a kit's shader without a picture on another type, so nothing changes there. Built on `sk/gamepics` by a sidekick (`.tmp/lead/brief_kitnamed.md`). The first trial on the cup's exports
+          changed 25 players and not the 18 of the first count, which had missed the models that `/o/` keeps in a subfolder. Seven of those wear sleeves typed `sleeve_sub`, which the rule lacked. It now has that type and the shader `Sleeve`, neither of which was looked at in the game: eight players of `/o/`
+          rest on them, whose kit clothes nearly all name one picture that they don't have. Committed as `3aeff9c7c`: 2,382 tests and clippy pass, eight wrong versions are red, and in the second trial the same 25 players change and no finding does (`.tmp/lead/kitnamed2.log`).
+          Left: `S1hairhead` and the look `fixes19`
         - [/] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
           one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands were in the same look, on players
