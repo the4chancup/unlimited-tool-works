@@ -186,7 +186,8 @@ pub struct Tool {
     /// Whether the last run wrote an export: Switch to the Compiler takes the
     /// accent until the next run starts.
     written: bool,
-    /// The row keys the run's events name, in `exports_in` order.
+    /// The row keys the run's events name, in `exports_in` order: an event's run ID is
+    /// `upgrade::FIRST_RUN`'s plus its export's place here.
     run_keys: Vec<String>,
     /// Whether each `run_keys` export's run sent `migration_clean`.
     run_written: Vec<bool>,

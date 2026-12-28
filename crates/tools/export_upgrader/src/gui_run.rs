@@ -659,10 +659,6 @@ impl Tool {
     pub(crate) fn tick_reads(&mut self, ctx: &ToolContext) {
         match self.reads.poll() {
             ReadPoll::Rows => {
-                self.run_keys.clear();
-                self.run_written.clear();
-                self.passed = 0;
-                self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
                 self.look_at_outputs(ctx, (0..self.reads.rows().len()).collect());
@@ -729,7 +725,6 @@ impl Tool {
             .0
             .checked_sub(upgrade::FIRST_RUN.0)
             .map(|index| index as usize)
-            && index < self.run_keys.len()
         {
             self.pass_exports(index);
             if clean {
