@@ -129,6 +129,18 @@ fn merge(into: &mut Vec<(String, [f32; 4])>, name: &str, value: [f32; 4]) {
     }
 }
 
+/// Whether the `.mtl` states of `material` cut its texture off: with `alphatest` on, the game
+/// draws no pixel whose alpha is at or below `alpharef`. `transparent` does not say so, since an
+/// import reads it off `alphablend` alone.
+fn cuts_off(material: &Material) -> bool {
+    let state = |name: &str| {
+        let states = &material.prefox.as_ref()?.states;
+        let (_, value) = states.iter().find(|(state, _)| state == name)?;
+        Some(*value)
+    };
+    state("alphatest").is_some_and(|on| on != 0) && state("alpharef").is_some_and(|cut| cut > 0)
+}
+
 /// Resolves `material` for an FMDL export.
 pub fn resolve(material: &Material) -> ResolvedFox {
     let defaults = defaults(material.family);
@@ -142,7 +154,14 @@ pub fn resolve(material: &Material) -> ResolvedFox {
             alpha_flags & !TWO_SIDED_BIT
         };
     }
-    if let Some(transparent) = material.transparent {
+    // An FMDL has no cut-off of its own: without the transparent bit the game draws the whole
+    // texture, the parts meant to be cut away included.
+    let transparent = if fox.is_none() && cuts_off(material) {
+        Some(true)
+    } else {
+        material.transparent
+    };
+    if let Some(transparent) = transparent {
         alpha_flags = if transparent {
             alpha_flags | TRANSPARENT_BIT
         } else {
@@ -349,6 +368,52 @@ mod tests {
         assert_eq!(resolved.alpha_flags, 32);
         assert_eq!(resolved.shadow_flags, 1);
         assert_eq!(resolved.shader, "custom");
+    }
+
+    #[test]
+    fn a_material_that_cuts_its_texture_off_is_transparent() {
+        let states = |alphatest, alpharef| {
+            Some(PreFoxMaterial {
+                shader: "Hair".to_string(),
+                states: vec![
+                    ("alphatest".to_string(), alphatest),
+                    ("alpharef".to_string(), alpharef),
+                    ("alphablend".to_string(), 0),
+                ],
+                samplers: vec![],
+                textures: vec![],
+                parameters: vec![],
+            })
+        };
+        // `transparent` is what an import reads off `alphablend` 0.
+        let mut mat = material(MaterialFamily::Shaded);
+        mat.transparent = Some(false);
+        for (alphatest, alpharef, expected) in [(1, 254, 128), (1, 1, 128), (0, 254, 0), (1, 0, 0)]
+        {
+            mat.prefox = states(alphatest, alpharef);
+            assert_eq!(
+                resolve(&mat).alpha_flags,
+                expected,
+                "alphatest {alphatest}, alpharef {alpharef}"
+            );
+        }
+        // The other flag stays its own setting's.
+        mat.prefox = states(1, 254);
+        mat.two_sided = Some(true);
+        assert_eq!(resolve(&mat).alpha_flags, 160);
+        // A Fox table has the last word, less the bits of the settings beside it.
+        mat.fox = Some(FoxMaterial {
+            shader: "s".to_string(),
+            technique: "t".to_string(),
+            alpha_flags: 0,
+            shadow_flags: 0,
+            cast_shadow: None,
+            invisible: None,
+            base_linear: false,
+            textures: vec![],
+            parameters: vec![],
+        });
+        assert_eq!(resolve(&mat).alpha_flags, 32);
     }
 
     #[test]
