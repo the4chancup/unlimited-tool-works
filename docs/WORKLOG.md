@@ -44,14 +44,14 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
-- What the Compiler makes of the Autumn Cup's faces, looked at in the game (`cupxmllook`).
+- Tests for wrong versions that passed unnoticed (`slicegaps`), and PES 2017's overalls read in the game (`foot17`).
 
 **Started, paused**
 
 - The review rounds. The free ones (`LOWSWE`) start again when no look runs in the game. The paid ones go one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 (`cupxmllook`) waits for the mutation run to end; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4400,14 +4400,15 @@ and no phase closes with one outstanding.
         - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
           that worktree)
         - [ ] **cuplevel** [after cupxml1] the entries at a level other than 0, and the types that a model's name does not say. Four of `/fit/`'s players
-          have one entry each, for a face model of their own at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw it at every distance.
-          One of the four stands in `cupxmllook`'s PES 2017 pictures, beside himself with the entry at level 0
-        - [~] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
+          have one entry each, for a face model of their own at `level="4"`, which PES 2019 would draw at every distance. PES 2017 does the same in Edit mode, as far as its
+          camera goes: one of the four, beside himself with the entry at level 0, looks alike (2026-12-28, `cupxmllook`'s pictures, players 20 and 21). Ready to be built
+        - [/] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
           `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
           own, only three files that all teams share for their kits: faces, boots and gloves can be looked at there, and kits can't (`scripts/ingame/README.md`).
           Prepared on 2026-12-28 with `cupdif`, `cupgloves` and `cuplevel`: 21 players on one test team, compiled from one export for PES 2019 and for PES 2017, with no Error in either.
-          Two briefs in `.tmp/lead/ingame_cup19/`: `brief_cup17.md` takes the reference pictures and runs first, `brief_cup19.md` compares and needs the PC's mutation lane held
+          The reference pictures are taken in PES 2017 (`.tmp/lead/ingame_cup19/run17/findings.md`). `brief_cup19.md`, beside that folder, compares: it needs the PC's mutation lane held,
+          so it waits for the mutation run to end
       - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -4472,7 +4473,9 @@ and no phase closes with one outstanding.
         face, so they can't move into his folder as face parts. What to try: the Export upgrader ends such a model's name in `_gloveL` (`model_names.rs`), so that it is
         packed with the left hand. On PES 18 to 21 the Compiler already splits a hand model that holds legs (`glovearms`); on PES 15 to 17 `glove.xml` would then type it
         `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
-        (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). To look at in PES 2019 with `cupxmllook`, and in PES 2017, before it is built
+        (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
+        (`run17/findings.md` beside that log, player 19). Next: the same export there with `/xs/`'s own types in the CPK's `glove.xml`, to see whether the types are the cause. The
+        Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. PES 2019 is still to look at, with `cupxmllook`
       - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
       `/k/`'s qualifiers export is refused rightly: its player 10 wears boots 900, which no folder has, and one boots folder is left without a wearer.
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
@@ -13392,13 +13395,15 @@ points there.
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
-- [ ] **slicegaps** wrong versions that no test catches, in four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), named by a trial of the cycle's lead on
-  2026-12-28 (`C:/Data/Downloads/Development/bonsai-temp/utw_table/.tmp/versions_{a1,a2,b1,b2}.md.findings.md`), which checked none of them: a PES version's oldest save taken for its
-  newest, a listed CPK deleted while a save is open and read as replaced, two arrow keys in one frame, Ctrl with an arrow. Each is planted first, since later fixes answer some. A fault
-  in the program is mended before `cut003`; a missing test goes on `sk/untriaged15`
+- [~] **slicegaps** 2026-12-28, on `sk/untriaged15`, which merges after `cut003`: wrong versions of four slices that 0.0.3 ships (`cpkheld`, `pitchkeys`, `hidewin`, `ovr21`), which
+  a trial of the cycle's lead said no test would catch. The program is right in each place, so the cut needs nothing. Of the 25 planted in today's code
+  (`.tmp/lead/slicegaps_plant.log`), 12 were caught already. Ten of the others have a test now. Three have none: the game's own pitch drawn when a listed CPK's can't be read,
+  which harms nobody, and two pairs of abilities swapped in PES 2017's table of overalls, which only the game can tell (`foot17`)
   - [ ] **hidecheck** [before cut003's tag] on the release candidate itself: its window and its help show neither the Compiler nor the Export upgrader, and `--gui` refuses both. The
     tests run a `-dev` build, which hides nothing, so they can't tell whether the list of hidden tools reaches the window and the help. Read in `main.rs` on 2026-12-28, it does
-- [ ] **loopgaps** five loops that no test tells from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each, on `sk/untriaged15`:
+  - [~] **foot17** 2026-12-28, a look in PES 2017 (`.tmp/lead/ingame_foot17/`): ten players with their abilities far apart, their overalls read in the game, as `foot21` did for PES 2021. Which ability each row of
+    PES 2017's table reads was checked so for four abilities alone. The others rest on the rows' weights, which are nearly those of PES 2021's table
+- [/] **loopgaps** 2026-12-28, on `sk/untriaged15`: five loops that no test told from one that stops at its first item, found by the same lead with a new kind of mutant on 48 places. A test row each:
   a third kit whose texture differs from the first two's (`export_upgrader/src/kits/mod.rs`, the texture that goes to `Kits/all/`), a cell with an Info before a Warning (`grid_rows.rs`,
   `outline_of`), a folder with a good `.common` link before a missing one (`aesthetics_export`, `validate/links.rs`), two folders of one kit slot after another slot's (`validate/kits.rs`),
   and a folder with two stray files (`parse/mod.rs`)
@@ -13491,6 +13496,9 @@ points there.
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
   Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
   the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
+- [ ] **OBSCRASH** [the maintainer's card `obs-input-overlay-update`] OBS crashed twice during in-game looks on 2026-12-28, at 05:04 and at 07:46, in the gamepad thread of its
+  input-overlay plugin (OBS's own crash reports). The pictures go on being taken, but `obs-done` can't close OBS afterwards, so the look ended it by force. Its profile and
+  scenes had been put back before that. The installed plugin is from May 2023, and a later version lists a gamepad fix
 - [ ] **VPSTMP** open: on 2026-12-27, at 03:06 and at 03:26, the mutation driver on the VPS stopped and failed at each restart. A mutant of
   `pipeline` renames the folder that a test had locked (`copy_in_leftover_held`), so the test could not unlock it by its path, and it was left
   locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
