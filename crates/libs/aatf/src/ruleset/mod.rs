@@ -404,9 +404,9 @@ pub struct Condition {
     /// `cc9900ff`; see `pes_savefile`'s "Name colour codes").
     #[serde(default)]
     pub name_colors: Vec<String>,
-    /// Fielded at this position in every formation the game can field: all three presets,
-    /// the three formations of a fluid preset, the kick-off formation of the others. A player
-    /// outside the starting eleven: registered there.
+    /// Fielded at this position in every formation of the three presets, which all count
+    /// whether Switch Preset Tactics is on or off: the three formations of a fluid preset, the
+    /// kick-off formation of the others. A player outside the starting eleven: registered there.
     #[serde(default)]
     pub fielded_only_at: Option<Position>,
     /// Each value within its inclusive range (`ranges: #{ speed: [90, 99] }`), on the game's

@@ -5210,7 +5210,7 @@ mod tests {
             ),
         ];
         let mut files = Vec::new();
-        let mut expected = BTreeMap::new();
+        let mut expected = Vec::new();
         for place in ["Players/05 - A", "Common"] {
             for (texture, extension, bytes, smallest) in &textures {
                 for (list, smallest) in lists.into_iter().zip(smallest) {
@@ -5224,7 +5224,7 @@ mod tests {
                         _ => {}
                     }
                     if let Some(smallest) = smallest {
-                        expected.insert(format!("{place}/{name}"), (*smallest).to_owned());
+                        expected.push((format!("{place}/{name}"), (*smallest).to_owned()));
                     }
                 }
             }
@@ -5235,21 +5235,25 @@ mod tests {
             .collect();
         let temp = scratch("deep_alpha_list_levels");
 
-        let reported: BTreeMap<String, String> = findings_of(temp.path(), &files, &[])
+        let mut reported: Vec<(String, String)> = findings_of(temp.path(), &files, &[])
             .into_iter()
             .filter(|finding| finding.code == "texture_mip_level_missing")
             .map(|finding| {
                 let [("file", file), ("smallest", smallest)] = finding.context.as_slice() else {
                     panic!("{finding:?}");
                 };
-                let place = match &finding.scope {
-                    IssueScope::Folder(folder) => folder.as_str(),
-                    _ => "Common",
+                let path = match &finding.scope {
+                    IssueScope::Folder(folder) => format!("{}/{file}", folder.as_str()),
+                    IssueScope::File(path) => path.as_str().to_owned(),
+                    scope => panic!("{scope:?}"),
                 };
-                (format!("{place}/{file}"), smallest.clone())
+                assert!(path.ends_with(file.as_str()), "{path} is named {file}");
+                (path, smallest.clone())
             })
             .collect();
 
+        reported.sort();
+        expected.sort();
         assert_eq!(reported, expected);
     }
 

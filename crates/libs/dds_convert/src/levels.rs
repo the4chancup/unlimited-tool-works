@@ -67,6 +67,7 @@ pub(crate) fn with_levels(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::resample::resize_straight_alpha;
     use crate::{BlockCodec, Blocks};
 
     const RED: [u8; 4] = [200, 0, 0, 255];
@@ -118,6 +119,23 @@ mod tests {
         let sources = [source(2..=2, &full_size), source(4..=u32::MAX, &small)];
         let levels = with_levels(flat(32, &[RED]), &sources, &[]).unwrap();
         assert_eq!(colors(&levels), [RED, RED, GREEN, RED, BLUE, BLUE]);
+    }
+
+    // A normal map can hold a direction in its alpha, which must not weigh on its other
+    // channels.
+    #[test]
+    fn a_source_s_image_is_resized_with_each_channel_on_its_own() {
+        let (opaque, faint) = ([200, 100, 0, 255], [0, 50, 100, 51]);
+        let image = Decoded {
+            mips: vec![[opaque, faint, opaque, faint].concat()],
+            ..flat(2, &[RED])
+        };
+        // Halfway between the two texels, in every channel.
+        let mean = [100, 75, 50, 153];
+        let weighted = resize_straight_alpha(&image.mips[0], 2, 2, 1, 1).unwrap();
+        assert_ne!(weighted, mean, "premise: weighing by alpha shows");
+        let levels = with_levels(flat(2, &[RED]), &[source(1..=1, &image)], &[]).unwrap();
+        assert_eq!(colors(&levels), [RED, mean]);
     }
 
     #[test]
@@ -179,11 +197,12 @@ mod tests {
 
     #[test]
     fn the_alpha_list_fades_every_generated_level_from_the_unmultiplied_chain() {
-        // A flat alpha of 127 fades once to 63 on every level: the smaller
-        // levels are generated from the unfaded top level, so a version that
-        // faded the top level first would halve them again to 31.
-        let levels = with_levels(flat(16, &[[200, 0, 0, 127]]), &[], &[127]).unwrap();
+        // A flat alpha of 127 fades once by 128 on every level, to 63.75
+        // rounded to 64: the smaller levels are generated from the unfaded top
+        // level, so a version that faded the top level first would halve them
+        // again to 32.
+        let levels = with_levels(flat(16, &[[200, 0, 0, 127]]), &[], &[128]).unwrap();
         let alphas: Vec<u8> = colors(&levels).iter().map(|color| color[3]).collect();
-        assert_eq!(alphas, vec![63; 5]);
+        assert_eq!(alphas, vec![64; 5]);
     }
 }

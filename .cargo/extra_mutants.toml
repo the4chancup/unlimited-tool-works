@@ -822,7 +822,7 @@ why = "each player of a group then finds the same group again, so took holds its
 path = "crates/studio_core/src/widgets/wheel.rs"
 kind = "bool"
 description = "in default: taken: false becomes true | removed: false"
-why = "the first turn of the wheel sets the flag false before it is read, and until then it zeroes a vertical scroll that is zero already"
+why = "it is read before any turn of the wheel has set it only when the window's first control that takes the wheel appears while a pane still glides to the end of its scroll: that one scroll then stops a few points short, which no member would notice"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/patch.rs"

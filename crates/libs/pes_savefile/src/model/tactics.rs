@@ -1,7 +1,5 @@
-//! `TeamTactics`: the tactics record's contents, version-independent. The
-//! record carries three presets of style flags, sliders, three formations each
-//! and (PES 17+) advanced instructions, plus the shared starting eleven, bench
-//! order, set-piece takers and auto flags.
+//! `TeamTactics`: the tactics record's contents, version-independent: the
+//! team-wide settings and the three presets.
 
 use pes_version::PesVersion;
 
@@ -15,7 +13,8 @@ use crate::schema::schema_for;
 /// A tactics record's contents: the three presets and the team-wide settings.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TeamTactics {
-    /// The three presets the game cycles through.
+    /// The three presets, each stored whether a match can use all three or
+    /// one alone (`switch_presets`).
     pub presets: [TacticsPreset; 3],
     /// Starting eleven as roster slots.
     pub starting_eleven: [u8; 11],

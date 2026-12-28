@@ -257,8 +257,12 @@ view, its logo, its kit's sock band and number glyphs ("Layout conversion" in th
 
 `Converter::convert_levels` gives a texture hand-made mip levels: other images in place of its
 smaller levels, or its levels faded by a list of alpha values, which makes the smaller levels
-first when the file holds none and the list has several values. A BC5 texture stays a normal map
-whatever role the target gives, and no normal map is faded.
+first when the file holds none and the list has several values. Once an image gives one level, every
+level that no image gives is made from the top one, and the smaller levels that the file held are
+dropped. The file's own blocks are never passed through. An image given for a level is
+resized by the same filter with each channel on its own, not on premultiplied colour, because a
+normal map's alpha can hold a direction, which must not weigh on the other channels. A BC5 texture
+stays a normal map whatever role the target gives, and no normal map is faded.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize_straight_alpha`'s reason.
@@ -342,6 +346,8 @@ pub struct LevelFile<'a> {
     pub bytes: &'a [u8],
     /// The format `bytes` is in.
     pub format: SourceFormat,
+    /// What the caller calls the file, to report it by when it can't be decoded.
+    pub name: &'a str,
 }
 
 /// The session cache: finished container bytes by (source hash, source format, target).
@@ -381,8 +387,8 @@ The compiler sends no cube map here: it routes one by `ftex::dds::is_cube_map` b
 (`team_compiler/pipeline.md` step 5), since referee exports carry copies of the template
 `env.dds`.
 
-`decode` also rejects (and `probe`, which reads the same layout, all but the block texture past
-4 GiB and the header with no channel mask):
+`decode` also rejects these, and so does `probe`, which reads the same layout, except for the
+layouts that only the decode refuses, listed below where `probe` is described:
 
 - a zero width or height and a mip count past what the dimensions halve into
   (`log2(larger side) + 1`), as D3D and texconv's default loader do; `ftex`'s own FTEX↔DDS
@@ -446,9 +452,9 @@ for every raster source.
 
 `probe` fails on a header `decode` would fail to read, except the layouts only the decode refuses:
 BC6H and the float and packed formats, a block texture past 4 GiB, an uncompressed pixel
-`decode`'s channel reader does not take, and an FTEX cube map, volume, zero size or mip count past its chain,
-which the FTEX header's read lets through. It also says nothing of the pixel data behind the
-header, so a texture that probes can still fail to decode.
+`decode`'s channel reader does not take (one with no channel mask at all included), and an FTEX
+cube map, volume or mip count past its chain, which the FTEX header's read lets through. It also
+says nothing of the pixel data behind the header, so a texture that probes can still fail to decode.
 
 ### In-memory conversion cache
 
@@ -468,7 +474,8 @@ of times with minor edits to one or two files. Carrying the cache across runs is
 - The cache key includes the source content hash and every output-affecting conversion choice:
   target codec/container, texture role and channel swizzle, and mip/color-space settings, all
   decided by the target: the key is the source hash, the source format and the target. The
-  source hash is computed at materialization and reused. DXT5 color data and DXT5nm normal data
+  source hash is computed at materialization and reused; `convert_levels` makes one of its own, over
+  the level files and the alpha list too. DXT5 color data and DXT5nm normal data
   must not alias merely because they share a codec.
 - Cache misses fall through to the normal decode → mipmap → encode path, or, for a source
   whose blocks the target keeps, to the passthrough, which rewraps them without a decode.

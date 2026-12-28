@@ -762,7 +762,9 @@ TC-TEX-26  GIVEN a player folder whose model uses `body`, holding a red 1024x102
                 THEN its levels 1, 3 and 4 are its top level's color; GIVEN a 2x2 body_mip2.png THEN no size finding
                 names it and level 2 is its color; GIVEN a one-level body.dds of 300x300, there or in Common/ with a
                 link to it, THEN texture_not_pow2 is reported on it, and not on one of 256x256; GIVEN a body_mip2.dds
-                cut short THEN folder_pack_failed names it, not body.png
+                cut short THEN folder_pack_failed names it, not body.png; GIVEN a body_mip4.dds with smaller levels of
+                another color THEN level 4 is its top level's; GIVEN a body.png with a body_mip2.png beside it in
+                Boots/Crocs/, which the player links beside boots.fmdl, THEN level 2 is that file's color
 TC-TEX-27  GIVEN a 256x256 body.png beside body_mip7-9.png; body_mip2.png and body_mip1-3.png beside a body.png; and
                 body_mip0.png beside a body.png
            WHEN each export is compiled
@@ -779,8 +781,9 @@ TC-TEX-28  GIVEN an opaque 256x256 body_mips_alpha255-255-127-0.png, which the m
                 body_mip1.png beside body_mips_alpha255-0.png THEN level 1 is that image, not faded; GIVEN
                 a 16x16 body_mips_alpha255-127-0.dds holding one level, or the same as an .ftex, THEN the texture
                 written has its five levels, faded by the list, on PES 21 and on PES 17; GIVEN it holding two levels
-                THEN it is written with those two and texture_mip_level_missing is reported on it; GIVEN skin.png in a
-                subfolder named body_mips_alpha255-0/ THEN no finding names it; GIVEN
+                THEN it is written with those two, each in its own color, and texture_mip_level_missing is reported on
+                it; GIVEN skin.png in a subfolder named body_mips_alpha255-0/ THEN no finding names it and it is not
+                faded, while body_mips_alpha255-0.png in the subfolder jessie/ is; GIVEN
                 body_mips_alpha255-300.png, or such a list on the model's normal map, THEN texture_mip_invalid is
                 reported, and with pass_through on the first is written under its whole name
 TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, with a green body_mip2.png and an
@@ -789,7 +792,8 @@ TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, wit
            THEN the written jessie/body texture's level 2 is green, arms_mip2.png is not packed, and no level file
                 is written as a texture of its own; GIVEN body_mip0.png beside the target, THEN texture_mip_invalid
                 is reported on it; GIVEN a link to body_mips_alpha255-0.png with a green body_mip1.png beside it,
-                THEN jessie/body's level 1 is green
+                THEN jessie/body's level 1 is green, and a model that names ./jessie/body finds it; GIVEN the
+                player's own body.png of the same bytes as Common/jessie/'s THEN his own level 2 is not green
 TC-TEX-30  GIVEN a DXT5 kit.dds of 2048x2048 that declares 12 levels, with data for the first 10 and
                 5 bytes after them, and slot 05 holding a DXT5 portrait.dds of 128x128 that declares 8,
                 with data for the first 6 and 5 bytes after them

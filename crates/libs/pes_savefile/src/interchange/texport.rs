@@ -658,8 +658,8 @@ impl Texport {
     /// layout's header, a zero 660-byte block and the tail; on 17 a PES 2017
     /// container around `PES17`'s payload template. `serial` is the writer's
     /// serial a 15-17 container carries (the open save's, `EditFile::serial`);
-    /// it is unused on 18-21. 15 and 16 are `NoTemplate`: write by reading a
-    /// real file and replacing its team and players (`team_mut`/`players_mut`).
+    /// it is unused on 18-21. 15 and 16 are `NoTemplate`: no cup asks for a
+    /// file of theirs.
     pub fn new(
         version: PesVersion,
         team: &TeamEntry,
@@ -1498,6 +1498,69 @@ mod tests {
         );
     }
 
+    /// No PES 2015 Texport is among the fixtures, so one is laid out from the
+    /// PES 2015 save's records at the offsets measured on a real file, each
+    /// player's 112-byte record followed by his 68-byte appearance record.
+    #[test]
+    fn a_pes15_texport_is_read_at_its_measured_offsets() {
+        const PLAYERS: usize = 0x51065C;
+        const STRIDE: usize = 112 + 68;
+        let (file, _) = open(PesVersion::Pes15);
+        let team = first_rostered_team(&file);
+        let records = file.team_records(team.id).expect("the team's records");
+        let players = save_players(&file, team);
+        let mut payload = vec![0u8; PLAYERS + team.roster.len() * STRIDE];
+        for (at, record) in [
+            (0x1002C, records.team),
+            (0x101F4, records.roster),
+            (0x10298, records.tactics),
+        ] {
+            payload[at..at + record.len()].copy_from_slice(record);
+        }
+        let (_, appearance) = schema_for(PesVersion::Pes15)
+            .appearance
+            .as_ref()
+            .expect("PES 2015 keeps the appearance apart");
+        for (slot, (player, record)) in players.iter().enumerate() {
+            assert_eq!(
+                team.roster[slot].player_id, player.id,
+                "premise: the filled slots come first"
+            );
+            let written = &mut payload[PLAYERS + slot * STRIDE..][..STRIDE];
+            written[..112].copy_from_slice(record);
+            write_player(player, &mut written[112..], appearance).expect("writes");
+        }
+        let mut container = crate::test_support::fixture_container(PesVersion::Pes15);
+        container.description[..16].copy_from_slice(b"Team Export Data");
+        container.payload = payload;
+        let bytes = container.to_bytes(&test_salt()).expect("encodes");
+
+        let texport = Texport::from_bytes(&bytes, None).expect("opens");
+        assert_eq!(texport.version(), PesVersion::Pes15);
+        assert_eq!(texport.team(), team);
+        let read: Vec<&PlayerEntry> = texport.players().iter().collect();
+        let saved: Vec<&PlayerEntry> = players.iter().map(|(player, _)| *player).collect();
+        assert_eq!(read, saved);
+    }
+
+    /// A PES 17 file cut short is refused as the damaged container it is, not
+    /// as a file of no known version, whether its version is detected or given.
+    #[test]
+    fn a_container_cut_short_is_refused_as_truncated() {
+        let mut bytes = crate::fixtures::pes17_texport();
+        bytes.pop();
+        for version in [None, Some(PesVersion::Pes17)] {
+            let err = Texport::from_bytes(&bytes, version).expect_err("a byte is missing");
+            assert!(
+                matches!(
+                    err,
+                    TexportError::Container(ContainerError::Truncated { .. })
+                ),
+                "{version:?}: {err:?}"
+            );
+        }
+    }
+
     /// A save's description reads `Edit Data`, not `Team Export Data`: the
     /// PES 17 fixture save refuses on both entry paths (detected, and asked
     /// for by name).
@@ -1652,11 +1715,11 @@ mod tests {
         ));
     }
 
-    /// PES 20's layout is derived from its own record sizes (a 528-byte team
-    /// record, not 21's 588), so a 21-sized file is `WrongSize` for it — the
-    /// untested key index never gets to decode anything.
+    /// A PES 20 file is 60 bytes shorter than a 21 one (a 528-byte team
+    /// record, not 588), so a 21 file is `WrongSize` for it before any byte
+    /// is decrypted.
     #[test]
-    fn pes20s_derived_size_refuses_the_21_fixture() {
+    fn pes20s_size_refuses_the_21_fixture() {
         let (_, bytes) = TEDS[2];
         let err = Texport::from_bytes(bytes, Some(PesVersion::Pes20)).expect_err("refused");
         assert!(

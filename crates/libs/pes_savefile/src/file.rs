@@ -973,7 +973,8 @@ mod tests {
     }
 
     /// The position in `players`, by a scan, of the first entry with `id`:
-    /// what every lookup must answer.
+    /// what every lookup answers, unless an edit gave an earlier entry a
+    /// loaded one's id. The lookups then find the loaded one.
     fn scanned(file: &EditFile, id: u32) -> Option<usize> {
         file.players().iter().position(|p| p.id == id)
     }

@@ -570,7 +570,7 @@ SE-GUI-63  GIVEN the PES 17 save open on team 734 under the official rules, Live
                 check returned yet THEN the button is not greyed out and the copied text is
                 `Checking /lit/…`, and with All teams picked and nothing selected `No team is
                 open.`, the notice `Live AATF list copied.`; GIVEN a ruleset whose check fails on team 743 THEN the
-                list holds the failure line and no `All clean`
+                list holds the failure line and no `All clean`, and no line says that the team passes
 SE-GUI-64  GIVEN the save open on a team, no drag held
            WHEN the pointer is over a player row's name
            THEN the cursor is the pointing hand; GIVEN a filter typed THEN it is the arrow
@@ -875,7 +875,12 @@ SE-GUI-16  GIVEN the save open on a team
                 the lib's refusal is drawn under the choices Stats, Aesthetics and Gameplan,
                 in the error colour, Apply disabled, until Stats is unticked; GIVEN the
                 exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML; GIVEN a
-                file that holds one section alone THEN that section is the only choice offered
+                file that holds one section alone THEN that section is the only choice offered;
+                GIVEN the team's own file THEN Apply is disabled under `The team already holds
+                every value of the chosen sections.`; GIVEN on a PES 17 save a file holding
+                Switch Preset Tactics alone, which PES 17 lacks, THEN Apply is disabled and the
+                line, under the note on it, reads `The team already holds every value it can take
+                from the chosen sections.`
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line
@@ -1350,8 +1355,8 @@ SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
                 WHEN the wheel scrolls the table sideways THEN the list stays open, as Pos stays in
                 view; WHEN the wheel scrolls its cell out of view THEN the list closes and nothing is
                 written; GIVEN 8 typed over 72203's Speed WHEN the wheel scrolls the cell out of
-                view THEN it stays out of view until the next digit is typed, which brings it back,
-                both digits in it
+                view THEN it stays out of view until a key changes the text (a digit, Delete,
+                Backspace, a cut or a paste), which brings it back with the text as changed
 SE-GUI-123 GIVEN a player's shirt number changed, on Gameplan
            WHEN the item of its row in the unsaved changes list is hovered, then clicked
            THEN the pointer is a hand and the tooltip `Click to switch to this player`, and the click

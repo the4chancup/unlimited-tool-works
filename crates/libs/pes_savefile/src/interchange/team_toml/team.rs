@@ -196,8 +196,9 @@ impl TeamToml {
     /// Writes the document's present keys into `team`, all-or-nothing: a
     /// cloned team is patched and swapped in only when every key applied (or
     /// was noted and skipped). `team.id` and which player fills each roster
-    /// slot are never written — `id` is informational, and a player
-    /// section's `shirt_number` is written to his slot's number.
+    /// slot are never written: `id` only tells which team the file came from
+    /// (`TeamSection::id`), and a player section's `shirt_number` is written
+    /// to his slot's number.
     ///
     /// A key the target's schema lacks is a `NotInThisVersion` note when the
     /// document's `pes_version` differs from `to`, and a
@@ -681,8 +682,8 @@ mod tests {
     use crate::model::team::Banner;
     use crate::test_support::{FIXTURES, open, test_salt};
 
-    /// `team` with every field defaulted except `id` and `roster`, which Team
-    /// TOML never carries.
+    /// `team` with every field defaulted except `id` and `roster`, since an
+    /// import writes neither the team's id nor which player fills a slot.
     fn blank_slate(team: &TeamEntry) -> TeamEntry {
         TeamEntry {
             id: team.id,

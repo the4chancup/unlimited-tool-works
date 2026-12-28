@@ -243,32 +243,33 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension: the texture `below` names under a name with an alpha list (`alpha_claim`),
-/// else the one nearest by its letters. A file of a kit set (`common_set`) gives its set's name
-/// (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since no link names it
-/// (`common_link_files`).
+/// its extension: the one that differs from it by an alpha list alone (`alpha_claim`), given,
+/// changed or taken away, else the one nearest by its letters. A file of a kit set (`common_set`)
+/// gives its set's name (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since
+/// no link names it (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
-    let missing = fold(below);
-    let listed = common.iter().find(|file| {
-        file.kind == FileKind::Texture && fold(&alpha_claim(&below_common(file))) == missing
-    });
-    if let Some(file) = listed.filter(|_| !names_kit_fallback(below)) {
-        return Some(format!("Common/{}", below_common(file)));
-    }
     let (_, extension) = below.rsplit_once('.')?;
-    let names = common.iter().flat_map(|file| {
-        let path = below_common(file);
-        match common_set(&path) {
-            Some((KitToken::Fallback, set)) => vec![set],
-            Some((_, set)) => vec![set, path],
-            None => vec![path],
-        }
-    });
-    let candidates = names.filter(|path| {
-        path.rsplit_once('.')
-            .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
-    });
-    closest(below, candidates).map(|found| format!("Common/{found}"))
+    let names: Vec<String> = common
+        .iter()
+        .flat_map(|file| {
+            let path = below_common(file);
+            match common_set(&path) {
+                Some((KitToken::Fallback, set)) => vec![set],
+                Some((_, set)) => vec![set, path],
+                None => vec![path],
+            }
+        })
+        .filter(|path| {
+            path.rsplit_once('.')
+                .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
+        })
+        .collect();
+    let without_list = fold(&alpha_claim(below));
+    let renamed = names
+        .iter()
+        .find(|name| fold(&alpha_claim(name)) == without_list);
+    let found = renamed.cloned().or_else(|| closest(below, &names))?;
+    Some(format!("Common/{found}"))
 }
 
 /// Whether `file` is one of `resolved`'s `.common` links whose target is absent
@@ -286,7 +287,8 @@ pub(crate) fn common_target_absent(
 
 /// Whether a `.common` link's target counts as dropped: every `Common/` file it
 /// reaches is ("Dropped link targets": a link naming a kit set falls only with
-/// its last member, a dropped member being a gap the set's completion fills).
+/// the last of them, the file of its own name included, since the set's
+/// completion fills the gap that a dropped one leaves).
 /// A link `common_link_files` finds nothing for is no link to a dropped file. A file
 /// counts as dropped by `common_file_dropped`: itself, or a `Common/` subfolder above it.
 fn common_link_dropped(
@@ -329,8 +331,8 @@ fn first_drop(issues: &[ValidationIssue], key: &str) -> &'static str {
 }
 
 /// The cascade: `link_target_dropped` for each surviving shared folder or player's link
-/// to a dropped target (a `.common` link's: every `Common/` file it reaches, a kit set
-/// falling only with its last member) — the shared folders' `.common` links first, so
+/// to a dropped target (a `.common` link's: every `Common/` file it reaches, as
+/// `common_link_dropped` says) — the shared folders' `.common` links first, so
 /// the players linking a folder one drops follow in the same pass — then
 /// `shared_folder_orphaned` for shared folders no surviving player links, unless the
 /// roster drops the export.

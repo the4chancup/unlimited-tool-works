@@ -306,9 +306,9 @@ pub struct Condition {
     /// The name starts with one of these colour codes (the eight bytes after `\x11c`,
     /// `cc9900ff`; see `pes_savefile`'s "Name colour codes").
     pub name_colors: Vec<String>,
-    /// Fielded at this position in every formation the game can field: all three presets,
-    /// the three formations of a fluid preset, the kick-off formation of the others. A player
-    /// outside the starting eleven: registered there.
+    /// Fielded at this position in every formation of the three presets, which all count
+    /// whether Switch Preset Tactics is on or off: the three formations of a fluid preset, the
+    /// kick-off formation of the others. A player outside the starting eleven: registered there.
     pub fielded_only_at: Option<Position>,
     /// Each value within its inclusive range (`ranges: #{ speed: [90, 99] }`), on the game's
     /// scale; a stat the version lacks fails its range. Height has its own fields above.
@@ -1093,9 +1093,9 @@ The script API, which `libs/aatf`'s crate doc lists too:
 | `team.captain` | the captain's slot; `()` for none |
 | `team.version` | the short number (`21`), as `TeamSettings::versions` spells it |
 | `team.fielded_positions(player, preset)` | the labels of the positions the player is fielded at in preset 1 to 3's formations (a fluid preset's three, another's kick-off one), once each, in the position table's order (GK first, CF last); empty for a player outside the starting eleven; a preset outside 1 to 3 is a script error |
-| `team.fielded_only_at(player, pos)` | whether every formation the game can field from the three presets fields the player at `pos`; for a player outside the starting eleven, whether `pos` is his registered position |
+| `team.fielded_only_at(player, pos)` | whether every formation of the three presets, which all count whether Switch Preset Tactics is on or off, fields the player at `pos` (a fluid preset's three formations, another's kick-off one); for a player outside the starting eleven, whether `pos` is his registered position |
 | `team.formation(preset, formation)` | the formation's eleven slots in order, each `#{ slot, position, x, y }`: the starting-eleven player's roster slot, the position's label and the coordinates as stored; presets and formations numbered as in `formation_shapes`, `()` for a formation the preset cannot field; a preset outside 1 to 3 is a script error |
-| `team.formation_shapes()` | one map per formation the game can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
+| `team.formation_shapes()` | one map per formation the three presets can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
 | `team.man_marking` | whether any of the three presets has a man-marking assignment set |
 | `team.auto_substitution` | the stored setting (0 off); `()` on a version without it |
 | `team.auto_offside_trap`, `.auto_preset_change`, `.auto_attack_defence_levels`, `.auto_lineup` | the flag; `()` on a version without it (the last two before PES 17) |

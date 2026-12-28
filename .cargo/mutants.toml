@@ -817,8 +817,9 @@ exclude_re = [
     "dds_convert/src/dds\\.rs:\\d+:\\d+: replace > with >= in decode_dds",
     # save_editor: the change table's limits (`SUM_ROUNDING`, `label_width`) decide which rows
     # `widest_item` lays out. Each of these only raises limits, so more rows are laid out and the
-    # widest is still among them: the width is the same. They are the file's only `*` outside a
-    # function and `label_width`'s only `-`.
+    # widest is still among them: the width is the same. What is lost is time, most of it to
+    # `/`, whose limit of 64 points lays out nearly every row of a long table; no test can hold
+    # a duration. They are the file's only `*` outside a function and `label_width`'s only `-`.
     "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace \\* with [+/]$",
     "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace - with \\+ in label_width",
     # team_compiler: `plan`'s `to < from` -> `<=` differ on a move onto the same name alone, and

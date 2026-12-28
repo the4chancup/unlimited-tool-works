@@ -164,11 +164,13 @@ mod tests {
     use pes_version::PesVersion;
 
     use super::*;
-    use crate::model::ingame_face::IngameFace;
+    use crate::codec::{runs, tactics_runs};
+    use crate::model::ingame_face::{IngameFace, in_layout};
+    use crate::ops::compare::{compare_players, compare_teams};
     use crate::schema::fields::TeamText;
     use crate::schema::ingame_face::IngameFaceField;
     use crate::schema::schema_for;
-    use crate::test_support::{find_player, payload};
+    use crate::test_support::{FIXTURES, find_player, open, payload};
 
     /// The player's entry of the PES 21 fixture and `f`'s edit of it, with
     /// `f`'s single `compare_players` row.
@@ -200,6 +202,111 @@ mod tests {
         let mut back = b.clone();
         apply_player(&mut back, &row.reversed()).expect("the reversed row applies");
         assert_eq!(&back, a, "the reversed row puts the old value back");
+    }
+
+    /// Flips a bit of `face` that no field of its layout covers: the first
+    /// that `unused` leaves set in an all-set run.
+    fn flip_unnamed_bit(face: &mut IngameFace) {
+        let mut run = face.bytes().to_vec();
+        let unnamed = IngameFace::from_bytes(vec![0xff; run.len()]).unused();
+        let (byte, mask) = unnamed
+            .iter()
+            .enumerate()
+            .find(|(_, mask)| **mask != 0)
+            .expect("the layout leaves a bit uncovered");
+        run[byte] ^= 1 << mask.trailing_zeros();
+        *face = IngameFace::from_bytes(run);
+    }
+
+    // One edit can change a player's fields, his names, his face and the
+    // face's unnamed bits together. The rows of that one comparison apply one
+    // after the other, and reversed they put every value back.
+    #[test]
+    fn all_the_rows_of_one_player_apply_together_both_ways_on_every_version() {
+        for version in FIXTURES {
+            let schema = schema_for(version);
+            let a = open(version).0.players()[0].clone();
+            let mut b = a.clone();
+            let appearance = schema.appearance.iter().map(|(_, record)| *record);
+            for record in std::iter::once(schema.player).chain(appearance) {
+                for (field, _, _) in runs(record) {
+                    let flipped = a.get(field).expect("stored") ^ 1;
+                    b.set(field, flipped).expect("fits");
+                    assert_eq!(b.get(field).expect("stored"), flipped, "{version:?}");
+                }
+            }
+            b.name.push('Z');
+            b.shirt_name.push('Z');
+            let face = &mut b.appearance.ingame_face;
+            let layout = face.layout();
+            for field in IngameFaceField::ALL {
+                if in_layout(field.layout(), layout) {
+                    let flipped = face.get(field).expect("covered") ^ 1;
+                    face.set(field, flipped).expect("fits");
+                }
+            }
+            flip_unnamed_bit(face);
+
+            let rows = compare_players(&a, &b, schema).expect("compares");
+            let mut entry = a.clone();
+            for row in &rows {
+                apply_player(&mut entry, row)
+                    .unwrap_or_else(|error| panic!("{version:?} {row:?}: {error}"));
+            }
+            assert_eq!(entry, b, "{version:?}: every row applied");
+            for row in &rows {
+                apply_player(&mut entry, &row.reversed())
+                    .unwrap_or_else(|error| panic!("{version:?} {row:?} reversed: {error}"));
+            }
+            assert_eq!(entry, a, "{version:?}: every row reversed");
+        }
+    }
+
+    // The same for a team: its record, its texts, its roster and its tactics.
+    #[test]
+    fn all_the_rows_of_one_team_apply_together_both_ways_on_every_version() {
+        for version in FIXTURES {
+            let schema = schema_for(version);
+            let a = open(version).0.teams()[0].clone();
+            let mut b = a.clone();
+            for (field, _, _) in runs(schema.team) {
+                let flipped = a.get(field).expect("stored") ^ 1;
+                b.set(field, flipped).expect("fits");
+                assert_eq!(b.get(field).expect("stored"), flipped, "{version:?}");
+            }
+            for spec in schema.team.texts {
+                b.text_mut(spec.text).expect("stored").push('Z');
+            }
+            for (field, _, _) in runs(schema.roster) {
+                let flipped = a.roster_get(field).expect("stored") ^ 1;
+                b.roster_set(field, flipped).expect("fits");
+                assert_eq!(b.roster_get(field).expect("stored"), flipped, "{version:?}");
+            }
+            for (field, _, _) in tactics_runs(schema.tactic) {
+                let flipped = a.tactics_get(field).expect("stored") ^ 1;
+                b.tactics_set(field, flipped).expect("fits");
+                assert_eq!(
+                    b.tactics_get(field).expect("stored"),
+                    flipped,
+                    "{version:?}"
+                );
+            }
+            // The two are one team, as in every comparison.
+            b.id = a.id;
+
+            let rows = compare_teams(&a, &b, schema).expect("compares");
+            let mut entry = a.clone();
+            for row in &rows {
+                apply_team(&mut entry, row)
+                    .unwrap_or_else(|error| panic!("{version:?} {row:?}: {error}"));
+            }
+            assert_eq!(entry, b, "{version:?}: every row applied");
+            for row in &rows {
+                apply_team(&mut entry, &row.reversed())
+                    .unwrap_or_else(|error| panic!("{version:?} {row:?} reversed: {error}"));
+            }
+            assert_eq!(entry, a, "{version:?}: every row reversed");
+        }
     }
 
     /// Team 701 of the PES 21 fixture and `f`'s edit of it, with `f`'s
@@ -378,19 +485,7 @@ mod tests {
 
     #[test]
     fn a_face_run_row_applies_and_a_stale_one_is_refused() {
-        let (a, b, row) = row_of(|p| {
-            let mut run = p.appearance.ingame_face.bytes().to_vec();
-            // The first bit an all-set run's `unused` leaves set: a bit no
-            // field of the layout covers, so the row is the run row.
-            let covered = IngameFace::from_bytes(vec![0xff; run.len()]).unused();
-            let (byte, mask) = covered
-                .iter()
-                .enumerate()
-                .find(|(_, mask)| **mask != 0)
-                .expect("the layout leaves a bit uncovered");
-            run[byte] ^= 1 << mask.trailing_zeros();
-            p.appearance.ingame_face = IngameFace::from_bytes(run);
-        });
+        let (a, b, row) = row_of(|p| flip_unnamed_bit(&mut p.appearance.ingame_face));
         assert!(matches!(row, PlayerDiff::FaceRun { .. }));
         applies(&a, &row, &b);
         stale(&b, &row, &face_hash(&b.appearance.ingame_face).to_string());
@@ -485,17 +580,7 @@ mod tests {
 
     #[test]
     fn an_overwritten_face_run_row_writes_whatever_the_entry_holds() {
-        let (a, b, row) = row_of(|p| {
-            let mut run = p.appearance.ingame_face.bytes().to_vec();
-            let covered = IngameFace::from_bytes(vec![0xff; run.len()]).unused();
-            let (byte, mask) = covered
-                .iter()
-                .enumerate()
-                .find(|(_, mask)| **mask != 0)
-                .expect("the layout leaves a bit uncovered");
-            run[byte] ^= 1 << mask.trailing_zeros();
-            p.appearance.ingame_face = IngameFace::from_bytes(run);
-        });
+        let (a, b, row) = row_of(|p| flip_unnamed_bit(&mut p.appearance.ingame_face));
         let PlayerDiff::FaceRun { new_bits, .. } = &row else {
             panic!("premise: a FaceRun row: {row:?}")
         };

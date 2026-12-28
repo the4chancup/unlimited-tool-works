@@ -68,8 +68,8 @@ Part of the [Savefile spec](README.md).
     at the golden's literal offsets.
   - `apply` refuses, before any write, a value wider than the target version's field, a text
     the target's field cannot encode or hold, and a NUL.
-  - The 18/19/20/21 key indices and layouts are measured, the 16/17 payload offsets measured on
-    46 real files and PES 15's taken as 16's, unverified.
+  - The 18/19/20/21 key indices and layouts are measured on real files, and so are the 15/16/17
+    payload offsets.
 - **Patch equivalence**: compiling a fixture export against a save, and compiling it without a
   save then applying the produced patch to a copy of that save, yield byte-identical savefiles.
   This holds by construction: the compiler has no second savefile write path, so the local

@@ -100,6 +100,7 @@ crates/libs/pes_savefile/src/
 │   ├── mod.rs          #   the module wiring
 │   ├── fingerprint.rs  #   aesthetics fingerprinting / diff
 │   ├── compare.rs      #   comparator (gameplay + aesthetics)
+│   ├── apply.rs        #   a comparator row written onto a player or a team, and back
 │   ├── fpc.rs          #   maps libs/fpc player presets onto PlayerEntry; interference check
 │   └── *_golden.rs     #   parity goldens (appearance block, compare)
 └── interchange/        # team interchange formats (Team TOML is the one import path)

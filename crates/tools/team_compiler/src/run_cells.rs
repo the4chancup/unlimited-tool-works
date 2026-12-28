@@ -755,7 +755,8 @@ mod tests {
             let found = finding(folder_scope(1, "Players/01 - A"));
             let mut label = export_grid::Cell::new("/co/", export_grid::CellState::FullOk);
             if given {
-                label.messages = vec![found.clone()];
+                // The check and the run number the exports each on its own.
+                label.messages = vec![other_export(&found, 2)];
             }
             let row = Row {
                 key: "co Midcup Map".to_owned(),

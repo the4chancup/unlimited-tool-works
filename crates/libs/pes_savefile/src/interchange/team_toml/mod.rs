@@ -50,11 +50,14 @@ pub struct TeamToml {
     pub roster_breaks: Vec<(u8, u32)>,
 }
 
-/// `[team]`: identity, links and the version-gated colour/kit fields. `id` is
-/// informational only and never applied.
+/// `[team]`: identity, links and the version-gated colour/kit fields.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TeamSection {
-    /// The team id (informational; apply never writes it).
+    /// The id of the team the document came from, which `apply` never writes
+    /// onto the target. `apply` reads it to recognize the source team's own
+    /// `manager_id` and its players' own `base_copy_id`s, and writes the
+    /// target's own in their place. Without it they are written as they
+    /// stand, so the target team gets the source team's coach.
     pub id: Option<u32>,
     /// The team name.
     pub name: Option<String>,
@@ -95,7 +98,7 @@ pub struct TeamEditFlagsSection {
     pub strip: Option<bool>,
 }
 
-/// `[tactics]`: the squad order, set pieces, auto flags and three presets.
+/// `[tactics]`: the team-wide settings and the three presets.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TacticsSection {
     /// The eleven starters as roster slots.

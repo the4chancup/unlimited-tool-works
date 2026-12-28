@@ -30,8 +30,9 @@ pub fn chain_len(width: u32, height: u32) -> u32 {
 }
 
 /// Builds the full mip chain below `top`, down to 1x1. Each output pixel is
-/// the 2x2 box average of the level above, rounded to nearest; on an odd
-/// edge the row or column that exists is averaged alone.
+/// the 2x2 box average of the level above, rounded to nearest. On a side of
+/// 1 the one row or column is averaged alone; on a longer odd side the last
+/// one is left out.
 pub(crate) fn generate(width: u32, height: u32, top: &[u8]) -> Vec<Mip<'static>> {
     let below = chain_len(width, height) - 1;
     let mut chain: Vec<Mip<'static>> = Vec::with_capacity(below as usize);

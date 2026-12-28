@@ -23,6 +23,10 @@ const TITLE: &str = "Team file interchange";
 /// The line under Apply when the chosen sections would change nothing.
 const ALREADY_HOLDS: &str = "The team already holds every value of the chosen sections.";
 
+/// The same line where the notes above it name values the save cannot hold.
+const HOLDS_ALL_IT_CAN: &str =
+    "The team already holds every value it can take from the chosen sections.";
+
 /// Teams of the PES 19 fixture, a cup save whose teams hold real,
 /// distinct players: `/3/`, `/cm/` and `/co/`.
 const THREE: u32 = 701;
@@ -1174,6 +1178,7 @@ fn apply_is_disabled_when_no_section_the_file_holds_is_chosen() {
     );
 }
 
+// SE-GUI-16
 #[test]
 fn the_teams_own_file_changes_nothing_so_apply_is_disabled_and_says_so() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_own_file", THREE);
@@ -1191,6 +1196,35 @@ fn the_teams_own_file_changes_nothing_so_apply_is_disabled_and_says_so() {
         "{lines:#?}"
     );
     assert!(!view.session.as_ref().unwrap().can_undo(), "no undo entry");
+}
+
+// PES 2017 has no preset switch, the one key this file holds: the import
+// changes nothing, but the team does not hold that value either.
+// SE-GUI-16
+#[test]
+fn a_file_of_only_what_the_save_cannot_hold_does_not_say_the_team_holds_it() {
+    let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_only_notes", CO);
+    picked(
+        &mut window,
+        &mut view,
+        "switch.toml",
+        b"pes_version = 19\n\n[tactics]\nswitch_preset_tactics = true\n",
+    );
+
+    assert!(
+        apply_button(&mut window, &mut view).is_disabled(),
+        "Apply is disabled"
+    );
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.iter().any(|line| line.starts_with("Import notes")),
+        "premise: the import has a note: {lines:#?}"
+    );
+    assert_eq!(
+        lines.last().map(String::as_str),
+        Some(HOLDS_ALL_IT_CAN),
+        "{lines:#?}"
+    );
 }
 
 // The game reads no target byte of an instruction that has no target. So a

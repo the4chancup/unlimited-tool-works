@@ -898,6 +898,19 @@ mod tests {
         );
     }
 
+    /// A team id that is no number is refused, not read as another team's.
+    #[test]
+    fn a_tactics_files_team_id_that_is_no_number_is_an_error() {
+        assert_eq!(&NIGHTLY[5..8], b"713", "premise: the file is /cm/'s");
+        let mut bad = NIGHTLY.to_vec();
+        bad[5..8].copy_from_slice(b"/cm");
+        let err = read_tactics(&bad).expect_err("no number");
+        assert!(
+            matches!(&err, LegacyError::BadTeamId(id) if id == "/cm"),
+            "{err:?}"
+        );
+    }
+
     /// An instruction byte the canonical table does not hold is BadInstruction.
     #[test]
     fn an_out_of_table_instruction_is_an_error() {

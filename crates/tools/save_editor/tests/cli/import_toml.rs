@@ -223,6 +223,12 @@ fn a_pes21_document_imports_into_pes18_converted_with_a_note_per_value() {
         ),
         "{messages:?}"
     );
+    assert!(
+        messages.contains(
+            &"Warning import_key_not_in_version (path=tactics.switch_preset_tactics)".to_owned()
+        ),
+        "{messages:?}"
+    );
     let expected = payload_after(&sandbox.path("EDIT18"), |file| {
         let mut target = file.team(team).unwrap().clone();
         let notes = document

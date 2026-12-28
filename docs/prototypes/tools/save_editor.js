@@ -10570,7 +10570,9 @@ function interchangePanel() {
   if (a && a.team === t.id && a.at === snapshot() && dirty())
     c.append(h("div", { class: "row" }, "Applied " + a.label + ". The changes stay unsaved until you click Save."));
   else if (unchanged)
-    c.append(h("div", { class: "row" }, "The team already holds every value of the chosen sections."));
+    c.append(h("div", { class: "row" }, ixWarnings(d).length
+      ? "The team already holds every value it can take from the chosen sections."
+      : "The team already holds every value of the chosen sections."));
   return c;
 }
 

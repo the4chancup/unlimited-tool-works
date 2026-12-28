@@ -67,7 +67,9 @@ the editor exposes them as:
   whatever the choices, drawn alone. An import that would change nothing (the team's own file,
   or one applied already) draws Apply disabled and `The team already holds every value of the
   chosen sections.`, as the patch panel's empty list says so, rather than recording an edit
-  that changes nothing.
+  that changes nothing. When such an import has notes, the file holds values that the team does
+  not, so the line reads `The team already holds every value it can take from the chosen
+  sections.`
 
   The section boxes read Stats, Aesthetics and Gameplan, the cup's own words for the gameplay
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
@@ -133,7 +135,7 @@ the editor exposes them as:
   stay.
 
   Export writes PES 17-21 files from `Texport::new`'s templates and the open save
-  (`plans/pes_savefile/operations.md` "Texport (read + write)"). On a PES 2015-2016 save it
+  (`spec/pes_savefile/operations.md` "Texport (read + write)"). On a PES 2015-2016 save it
   is disabled, its tooltip saying `The editor cannot write a PES 2015 or 2016 Texport`.
 
   A Team TOML's Save dialog suggests the team's name less its slashes (`/f/` gives
