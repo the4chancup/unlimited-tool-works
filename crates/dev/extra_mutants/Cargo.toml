@@ -1,6 +1,6 @@
 [package]
 name = "extra_mutants"
-description = "Lists the mutants cargo-mutants lacks (worklog 5.0b): dropped if-guards, literal-list elements, normalize calls, order statements and flipped bools"
+description = "Lists the mutants cargo-mutants lacks, for the mutation runs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

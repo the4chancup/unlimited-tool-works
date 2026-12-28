@@ -2,18 +2,19 @@
 //! replacing the condition with `false`, elements removed from the literal lists a
 //! `matches!` or a separator method decides by, `.trim()`-style calls stripped,
 //! in-place ordering statements deleted, any other method-call statement deleted
-//! (`call`) and `true`/`false` arguments flipped.
+//! (`call`), `true`/`false` arguments flipped and `for` loops ended after their first
+//! item (`first`).
 //!
 //! A mutant is a text patch, so positions come from `proc_macro2::Span`'s line and column
 //! (columns count chars, not bytes) and are converted to byte offsets against the source.
 
-use proc_macro2::{LineColumn, Span};
+use proc_macro2::{LineColumn, Span, TokenStream};
 use syn::parse::{ParseStream, Parser};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
-    Attribute, Expr, ExprArray, ExprCall, ExprIf, ExprLit, ExprMacro, ExprMethodCall, ExprStruct,
-    ImplItemFn, Item, ItemFn, Lit, Pat, PatOr, Stmt, Token, TraitItemFn,
+    Attribute, Expr, ExprArray, ExprCall, ExprForLoop, ExprIf, ExprLit, ExprMacro, ExprMethodCall,
+    ExprStruct, ImplItemFn, Item, ItemFn, Lit, Pat, PatOr, Stmt, Token, TraitItemFn,
 };
 
 /// The method names whose receiver or arguments decide by a literal list.
@@ -65,8 +66,8 @@ const ORDER_METHODS: &[&str] = &[
 ];
 
 /// One mutant: replacing `text[start..end]` with `replacement` must still parse. `line` is
-/// 1-based and `kind` is `guard`, `literal`, `normalize`, `order` or `bool`, as one row of
-/// the lister's output is built.
+/// 1-based and `kind` is `guard`, `literal`, `normalize`, `order`, `call`, `bool` or `first`,
+/// as one row of the lister's output is built.
 pub(crate) struct Mutant {
     pub(crate) start: usize,
     pub(crate) end: usize,
@@ -368,6 +369,26 @@ impl<'ast> Visit<'ast> for Lister<'_> {
         visit::visit_expr_if(self, expr);
     }
 
+    fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {
+        let start = self.start_of(expr.expr.span());
+        let end = self.end_of(expr.expr.span());
+        let line = self.line_of(start);
+        // Printed from its tokens, not copied: a replacement stands on one line, where a
+        // comment inside the list would hide all that follows it.
+        let list: TokenStream = self.text[start..end]
+            .parse()
+            .expect("the list was parsed as part of the file");
+        self.push(
+            "first",
+            start,
+            end,
+            format!("({list}).into_iter().take(1)"),
+            "the for loop ends after its first item",
+            line,
+        );
+        visit::visit_expr_for_loop(self, expr);
+    }
+
     fn visit_expr_macro(&mut self, expr: &'ast ExprMacro) {
         if expr.mac.path.is_ident("matches") {
             self.matches_mutants(&expr.mac);
@@ -617,9 +638,12 @@ mod tests {
     #[test]
     fn drops_break_and_continue_guards() {
         let text = "fn f(xs: &[u32]) {\n    for x in xs {\n        if *x == 0 {\n            break;\n        }\n        if *x == 1 {\n            continue;\n        }\n    }\n}\n";
-        let mutants = scan(text);
+        // The loop itself gives a `first` mutant, not this test's subject.
+        let mutants: Vec<Mutant> = scan(text)
+            .into_iter()
+            .filter(|m| m.kind == "guard")
+            .collect();
         assert_eq!(mutants.len(), 2);
-        assert!(mutants.iter().all(|m| m.kind == "guard"));
         assert_eq!(&text[mutants[0].start..mutants[0].end], "*x == 0");
         assert_eq!(&text[mutants[1].start..mutants[1].end], "*x == 1");
         assert_patches_parse(text, &mutants);
@@ -895,6 +919,36 @@ mod tests {
             mutant.description,
             "in f: flag: true becomes false | removed: true"
         );
+        assert_patches_parse(text, &mutants);
+    }
+
+    #[test]
+    fn a_for_loop_ends_after_its_first_item() {
+        let text = "fn f(xs: &[Vec<u32>]) {\n    for x in xs {\n        for _ in\n            x\n        {}\n    }\n}\n";
+        let mutants = scan(text);
+        assert_eq!(mutants.len(), 2, "the loop inside the loop has its own");
+        assert!(mutants.iter().all(|m| m.kind == "first"));
+        assert_eq!(&text[mutants[0].start..mutants[0].end], "xs");
+        assert_eq!(mutants[0].replacement, "(xs).into_iter().take(1)");
+        assert_eq!(mutants[0].line, 2);
+        assert_eq!(
+            mutants[0].description,
+            "in f: the for loop ends after its first item | removed: xs"
+        );
+        assert_eq!(&text[mutants[1].start..mutants[1].end], "x");
+        assert_eq!(mutants[1].line, 4, "the list's line, not the `for`'s");
+        assert_patches_parse(text, &mutants);
+    }
+
+    #[test]
+    fn a_for_loops_list_keeps_its_strings_and_loses_its_comments() {
+        let text = "fn f() {\n    for x in [\n        \"a  b\", // two spaces\n        \"c\",\n    ] {}\n}\n";
+        let mutants = scan(text);
+        assert_eq!(mutants.len(), 1);
+        let replacement = &mutants[0].replacement;
+        assert!(!replacement.contains('\n'), "{replacement}");
+        assert!(!replacement.contains("two spaces"), "{replacement}");
+        assert!(replacement.contains("\"a  b\""), "{replacement}");
         assert_patches_parse(text, &mutants);
     }
 
