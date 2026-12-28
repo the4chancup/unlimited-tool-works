@@ -45,16 +45,16 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what they ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: built and reviewed. Its gates run again before the cut, over the fix that the look in PES 2021 asked for.
+- Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
-  `cupkitlinks`, `cupxml2`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
+  `cupkitlinks`, `cupxml2`, `cupmats2`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
-- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`): fixed on
+- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -4443,18 +4443,20 @@ and no phase closes with one outstanding.
         whose stock head turned out to be four such triangles a kilometre under the pitch
         - [/] **cupmats1** 2026-12-28 (`3ac95c101` on `sk/cupmats1`): those 43 are compiled, on every version. A material counts only on a mesh that can be seen.
           One of them (`/vmg/`'s slot 23) still loses his face on PES 2019, until `cupmerge`. Merged after `cut003`, with a changelog line
-        - [ ] **S1cupmats1** the free round over it (Tier 1: the models in a CPK), queued in two parts (`4cc-studio-temp/sk_mips/.tmp/S1cupmats1_a.md`, `_b.md`;
-          don't move that worktree)
+        - [x] **S1cupmats1** the free round over it: not run, since `cupmats2` changes the rule that it would have read. `S1cupmats2` reads both
         - [x] **cupmatslook** 2026-12-28, the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. One player for each type that
           the `face.xml` gives such a model, each beside a copy of himself whose missing material is defined in flat green (`.tmp/lead/ingame_mats17/run/findings.md`; the lead read the pictures
           of six of the eight pairs). The game never closes. It draws the mesh in all six pairs where the green shows. Typed `shirt`, `collar` or `uniform`, it has the picture of the player's
           kit (but the boots of the `uniform` one are white). The hat, the shirt of a player with no `face.xml` and the hand are white. The run's table says that the hand is
           not drawn, which is wrong: its white outline shows over the sleeve (`run/glove_white.png`, by the lead). The face and the body part show no green, so
           they settle nothing. The live save and the CPK slot are back, their hashes read again by the lead
-        - [ ] **cupmats2** those 30 players keep their folders, since the cup was played with them so. On PES 15 to 17 the model is packed as it is, and `model_material_undefined`
-          becomes a Warning that says what the game draws. For PES 18 to 21 the conversion gives such a mesh what PES 2017 shows: the kit's picture for the three kit types, plain white
-          for the others. To find out first: how a converted face model names the kit's picture. The plan's section comes before the code (`plans/team_compiler/pipeline.md`, "A material
-          that no `.mtl` defines"). From `cupxml2`'s commit, on a branch
+        - [/] **cupmats2** 2026-12-28 (`0df25cf54` on `sk/cupmats2`, from `cupxml2`'s commit), by the lead: those 30 players keep their folders, since the cup was played with them so. On PES 15 to 17 the
+          model is packed as it is, and `model_material_undefined` is a Warning that says what the game draws. For PES 18 to 21 the conversion gives such a mesh what PES 2017 shows: the kit's picture
+          for the three kit types, plain white for the others. A `.model` with no `.mtl` at all still leaves the folder out, under a code of its own (`model_mtl_not_found`). On the cup's real exports, for PES 2017
+          and 2019, nobody is left out over a missing material, no conversion fails, and on PES 2019 37 Errors are gone and none is new (`.tmp/lead/cupmats2_trial.log`). 2,560 tests and
+          clippy pass, 14 wrong versions are red (`.tmp/lead/cupmats2_checks.log`). It merges after `cut003` and `cupxml2`, with a changelog line
+        - [ ] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), queued in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
+          to `_e.md`; don't move that worktree)
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
@@ -6322,7 +6324,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick's, reviewed whole by the
           lead and committed on `sk/a3mipsfix2` on 2026-12-28 (`21e99d118`). Its wrong versions are red, but for one that two unit tests held
           already; 3,601 tests and clippy pass (`.tmp/lead/a3mipsfix2_checks.log`). It closes loops that have ended, so it owes no free round. It merges after `libfixes`, whose branch it is on
-        - [ ] **A4mips** Astra's next round, over those fixes: ready, on the branch (`4cc-studio-temp/sk_a3mipsfix2`; don't move that worktree)
+        - [x] **A4mips** 2026-12-28, Astra's next round, over those fixes: 13 of 22 concerns accepted, none on an input that a real export holds, so its loop ends
+          (`.tmp/lead/lowswe_rulings/A4mips_duck_rulings.md`)
+          - [/] **a4mipsfix** 2026-12-28 (`6f6d91042` on `sk/a3mipsfix2`), what it asks for: the message about a missing link names the right texture when its fade list was changed,
+            or when every file of a kit set was given one; six gaps in the tests, and four texts. By the lead. 2,642 tests and clippy pass, and eight wrong versions are red
+            (`.tmp/lead/a4mipsfix_checks.log`). It changes nothing in a save, an export or a CPK, so it owes no round. It merges with `a3mipsfix2`
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -12622,8 +12628,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
-    maintainer's yes. The gates passed on `cfd342cbc` on 2026-12-28, and are owed again over `foot21`'s fix. `sk/libfixes2` merges after it.
+  - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    maintainer's yes. The gates passed on `2e42ef3e` on 2026-12-28, `foot21`'s fix included, on Windows and on the VPS (`.tmp/process/pipeline_20261228_0639.log`). `sk/libfixes2` merges after it.
     - Its mutation run goes since 2026-12-28 at 03:40, from `524359b4`. Its first survivor, in the search for the saves' folders, is answered by an
       assertion, with this line's commit. The commits after it (`foot21`'s fix and this one) are owed a small run of their own
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
@@ -13383,6 +13389,9 @@ points there.
   commits, which the restart would hold up. It closes `VPSTMP`, `MUTDIALOG/driver` and `FEWREV/bonsai`
   - [/] **specnine** 2026-12-28 (`10f8be377` on `sk/untriaged15`), nine sentences of the specification and the plans that the cycle's lead found
     wrong. The code says so of all nine, and they are corrected. It merges with `untriaged15`, after `cut003`
+  - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
+    stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
+    pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
 - [x] **MUTDIALOG** 2026-12-27 (merge `af8fa5990`): a mutant of the PC's driver opened three message boxes on the maintainer's screen, and each kept
   its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
   function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
