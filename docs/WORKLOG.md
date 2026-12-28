@@ -57,6 +57,7 @@ below, and only there: a copy kept here fell behind.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
+- The survivors of `studio_core`'s last whole-crate mutation run (`core1228`), answered but not yet recorded so, and the mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
 - What Astra's round over the exports that the Export upgrader can't upgrade asked for (`a1refusedfix`): fixed, on a branch that waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -3793,6 +3794,12 @@ and no phase closes with one outstanding.
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
   (the help window's 17, the sidebar's 15, the status bar's 11). Some repeat survivors that
   `mutccb771` already gave to a review round's fix slice
+  - [/] **core1228** the eight survivors of the crate's next whole run, at `7892c8ea`, which ended on 2026-12-28 at 14:11. One is a gap: the test of a touchpad's sideways drift over a control moved
+    the pane towards the edge where it stands already, so it could not fail. It drifts the other way now (`51f5f8775`, on `sk/untriaged15`, which merges after `cut003`). The status bar's mark has its test
+    since `742abd738`. The other six need nothing: two are left out by `.cargo/mutants.toml` since `f3a8bf58f`, three are the Linux arms of `pes_process.rs` and `redact.rs`, drawn by this PC's shards, and one only
+    loops for ever, which counts as caught. The one listed as untested, `probe` of `pes_process.rs`, does not compile on Windows, and the cycle files such a mutant as untested, so
+    `tend mutants_diff --checked studio_core` refuses the run. The cycle's lead confirmed the fault on 2026-12-28, and version 0.9.12 of the cycle brings the fix. What is left is that command, once
+    they have said how the run kept here is recorded. Until then `mutants.rolling/studio_core/` stays as it is
   - [x] **sort** 2026-12-18: each survivor's bucket with its evidence, by two searches on a free
     model, then ruled by the lead, who read each exclusion's reason in the code
     (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
@@ -13406,7 +13413,8 @@ points there.
   0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
   suite took 402 s where it had taken 236 to 330. The same message once failed several unrelated tests of one run
   (`4cc-studio-temp/sk_seruled2/.tmp/seruled2_nextest.log`). The ten seconds are egui's own, in debug builds alone. Meanwhile the lead runs
-  nothing heavy beside the gates. The next run, with no such load beside it, passed (`CK1929`). Looked into again if it fails without one
+  nothing heavy beside the gates. The next run, with no such load beside it, passed (`CK1929`). Looked into again if it fails without one.
+  The gates of 2026-12-28 13:59 passed although a list of wrong versions was still building beside their first minutes, which the lead should have let end first
 - [x] **SHAREBRANCH** 2026-12-23: claude-config-share has a lead of its own now, the cycle's, which merges its branches. A change this
   project needs there is a request to that lead
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
@@ -13429,9 +13437,14 @@ points there.
   - [/] **ruledcopies** 2026-12-28 (`191ab0135` on `sk/untriaged15`), three facts that review rulings had corrected in one text and that another still
     stated, found by the cycle's lead: what `pass_through` does to a broken `.mtl`, how a `Capped` note spells its values, and the shares of the logo
     pairs. Checked against the code; two texts on `settings.toml` that say nearly the same are right, and stay. It merges with `untriaged15`
-- [ ] **FIRSTKIND** a new kind of extra mutant, `first`, which ends a `for` loop after its first item: the kind that found the gaps of `loopgaps`. The cycle's lead reports that the
-  maintainer accepted it, for changed lines only, so runs over whole crates leave it out. It waits for version 0.9.11 of the cycle, whose lead will say when it is out and what a row looks like:
-  until then the runner refuses a kind that it doesn't know. Then `crates/dev/extra_mutants` lists the kind, with its tests and its line in `CONTRIBUTING.md` "Mutation runs"
+- [/] **FIRSTKIND** a new kind of extra mutant, `first`, which ends a `for` loop after its first item: the kind that found the gaps of `loopgaps`. The cycle's lead reports that the
+  maintainer accepted it, for changed lines only, so runs over whole crates leave it out. Version 0.9.11 of the cycle, which knows the kind, is out since
+  2026-12-28, but the move waits for 0.9.12, which `core1228` needs too, so that the driver restarts once. In this order: `bonsai.version` to 0.9.12, once the mutation run of `cut003` has ended,
+  since the restart would start it over; both of the driver's lanes restarted, by the steps of the cycle's document on mutation runs; then the merge of `sk/firstkind`, after `cut003`. After some
+  weeks, the cycle's lead is told how many of its survivors gave a useful test and how many were noise
+  - [x] **list** 2026-12-28, by the lead, on `sk/firstkind` (`3caa850f1`): `crates/dev/extra_mutants` lists the kind, with its tests and its text in `CONTRIBUTING.md` "Mutation runs". Five wrong
+    versions are red (`.tmp/lead/perturb_firstkind.log`), and over every crate it lists 2,151 loops, each row in the shape that the cycle reads. The 559 loops of `fmdl`, `pes_savefile`, `aatf` and
+    `aesthetics_export`, planted all at once, compile. No round is owed: tier 3, a later change
 - [x] **WRITEOVER** 2026-12-28, by the lead: a scratch script written under the name of one that was there replaced it, with nothing to say so, four times in one day, the last two after a rule to look first
   was written. All were found again in the sessions' records. The hook `readback_guard.py` now refuses such a write until the old script has been opened. Its tests pass, eight wrong versions are red
   (`.tmp/lead/perturb_readback_writes.log`), and it refused on this session's own record. It is in use on this PC, and in claude-config-share's `main` (`a3becdc`), merged by the
