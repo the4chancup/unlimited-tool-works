@@ -4424,8 +4424,12 @@ and no phase closes with one outstanding.
           19). Both hair players have their hair, near and as far as Edit mode's camera goes, and `cuplevel`'s two players look as on PES 2017. In the match no close picture of either hair player was taken.
           The paired models, the bodies and the renamed files show each part once, but player 13's hair lies at his feet (`headhung`). `hairwhite` is wrong too, and `cupgloves` has its answer for this game. The kits are white there, so
           a kit's picture on a model of the player's own was not compared. The live save and the CPK slot are back, their hashes read again by the lead
-        - [ ] **hairwhite** [before 1.0.0] the converted hair of `/g/`'s slot 15 is white at the sides and the back in PES 2019, where PES 2017 shows it light brown
-          (`.tmp/lead/ingame_cup19/run19/both_11.png`). Its `hair.mtl` uses the `Hair` shader. The cause is not looked for yet
+        - [ ] **hairwhite** [before 1.0.0] the converted hair of `/g/`'s slot 15 shows long white strips at the sides and the back in PES 2019, which PES 2017 doesn't draw (`.tmp/lead/crop11.png`, enlarged
+          from that look's pictures). The strips are the see-through part of the texture: 68% of `hair_parts_col.dds` is transparent, and nearly white there. Their material keeps only fully opaque
+          pixels (`alphatest` 1, `alpharef` 254, `alphablend` 0). The conversion reads `alphablend` alone, so it makes the material opaque, and the cut-off is lost. The look's second hair player has the
+          same material; what is transparent in his texture is brown, so nobody saw it (`.tmp/lead/hair_alpha.py`). In the main cup's upgraded exports, 65 of the 122 `hair.mtl` files have such a
+          material, in 11 exports, and six other `.mtl` files (`.tmp/lead/alpharef_census.py`, which unpacks the compressed ones). That this is the cause comes from the files and the code, not yet from the game. To build: such a material gets on PES 18 to 21 the alpha flags that the game's own hair
+          models have for theirs, which are to be read first; then a look
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
           folder, which come out grey (`skingrey`)
@@ -4434,7 +4438,8 @@ and no phase closes with one outstanding.
           must be hanging it there because of the type. The conversion gives it the `static` bone, as any model without bones, and it stays where the model is placed. In the two cups' 359 files, 15
           entries have the type, 11 of them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. 13 of the 15 models are placed so; `/mu/`'s two stand at the height of a
           head already, and how PES 2017 draws them is not known. No other type has such models (`.tmp/lead/type_census.py`, `type_bounds.txt`, `type_table.py`). So a type does decide something, though
-          `cuplevel` took that out of the plan. To build: on PES 18 to 21, a model without bones that an entry types `head` is bound to the head bone, moved to where it rests
+          `cuplevel` took that out of the plan. First, how PES 2017 draws `/mu/`'s two, with the look of `cupgloves`, which waits for the same game. Then to build: on PES 18 to 21, a model without
+          bones that an entry types `head` is bound to the head bone, moved to where it rests
         - [ ] **skingrey** [before 1.0.0] a model of the player's own whose material is the game's skin (shader `Skin_New`) comes out grey in PES 2019, where PES 2017 shows it as skin: the hands of
           `run19/both_19.png`, and it seems the limbs of `both_14.png`. The conversion has no such family and says so, with the Warning `material_family_approximated`. In the trial's upgraded exports of
           the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. To find out how
