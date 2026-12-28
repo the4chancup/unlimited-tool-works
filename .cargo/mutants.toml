@@ -303,7 +303,12 @@ exclude_re = [
     # so on a three-digit line where the native `up` sits on a two-digit one) is compiled on
     # no tested OS, so its `up -> true` builds and "passes" untouched. The native `up` stays
     # measured.
-    "studio_core/src/shell/first_run\\.rs:1\\d\\d:\\d+: replace FirstRun::up -> bool with true",
+    "studio_core/src/shell/first_run\\.rs:\\d{3}:\\d+: replace FirstRun::up -> bool with true",
+    # studio_core: `updated_notice`'s `last_run < own_version` -> `<=` differs only when both are
+    # the same version, and its one caller, `record_version`, has returned by then: it compares
+    # the two strings first, and a version has a single spelling (`semver` refuses a leading
+    # zero, `semver-1.0.28/src/parse.rs:165`). The function's only `<`.
+    "studio_core/src/shell/mod\\.rs:\\d+:\\d+: replace < with <= in updated_notice",
     # studio_core: the log panel's `at_bottom` guard
     # `max_offset < 0.0` -> `<=` is equivalent: at an end of exactly 0 egui clamps the offset
     # to 0, so `offset.y == max_offset` beside it already holds. `body` has no other `<`;

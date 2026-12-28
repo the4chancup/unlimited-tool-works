@@ -52,7 +52,7 @@ below, and only there: a copy kept here fell behind.
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): the look at it in PES 2019 (`cupxmllook`) waits for the mutation run to end; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
-  `cupkitlinks`, `cupxml2`, `cupmats2`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
+  `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`) wait on their branches for 0.0.3's cut, and so does what two paid reviews asked for, over copied faces (`a1copyfix`) and
   the Compiler's window (`n2cwfix`).
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
@@ -4400,14 +4400,13 @@ and no phase closes with one outstanding.
           Five wrong versions are red (`.tmp/lead/cupxml2_checks.log`). It merges after `cut003` and `cupkitlinks`
         - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
           that worktree)
-        - [ ] **cuplevel** the entries at a level other than 0, and those whose type says another place than the model's name.
-          The level, to be built: four of `/fit/`'s players hide their own face model by listing it at `level="4"`. PES 2017 then draws it neither near nor as far as Edit mode's
-            camera goes, while at level 0 its neck shows in the collar (`cupxmllook`'s pictures, players 20 and 21, read by the lead). For PES 18 to 21 the Compiler takes such an entry like any
-            other, so the neck would show there. The model is to be left out instead, as `hair_d_win32.model` is. Tier 1, with a free round
-          The type, nothing to build but one sentence to take out of the plan once `cupmats2` is merged, which rewrites that section: "An entry's type will also decide between the
-            gloves, the boots and the face" (`plans/team_compiler/pipeline.md`). Most of these entries are hands that the name doesn't say are hands, such as `oral_lefthand_win32.model` typed `gloveL`. On PES 18 to 21 the Compiler already moves
-            the hands of any face model to the gloves (`model_hand_split`), as it did for `/co/`'s players 05 and 06 and `/u/`'s 02. Nearly all the others are models named as boots
-            and typed as face parts, which go to the boots: `cupxmllook` shows one of them in PES 2019 (`PAIR B`)
+        - [/] **cuplevel** 2026-12-28 (`bc93b251d` on `sk/cuplevel`, from `cupmats2`), by the lead: four of `/fit/`'s players hide their own face model by listing it in `face.xml` at
+          `level="4"`, the only entries of the two cups' 359 files that aren't at level 0 (`.tmp/lead/level_census.py`). PES 2017 doesn't draw it, near or as far as Edit mode's camera goes
+          (`cupxmllook`'s pictures, players 20 and 21). On PES 18 to 21 the Compiler now leaves such a model out, with an Info. `/fit/`'s export compiled for PES 2019 before and after: those four faces
+          lose the model and keep the hair, and nothing else changes (`.tmp/lead/cuplevel_trial.py`). 2,374 tests and clippy pass, seven wrong versions are red (`.tmp/lead/cuplevel_checks.log`,
+          `cuplevel_perturb.log`). It merges after `cut003` and `cupmats2`, with a changelog line. `cupxmllook` looks at it in PES 2019.
+          An entry's type needs nothing built, and the plan no longer says that it will: most of those that disagree with the model's name are hands, which go to the gloves anyway
+        - [ ] **S1cuplevel** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_seextras2c/.tmp/S1cuplevel.md`; don't move that worktree)
         - [/] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
           and from the far camera, to see that his hair is there at both. `install.py`'s slot for PES 2019 is `4cc_68_midcup.cpk` since 2026-12-28, because
           `4cc_69_midcup.cpk`, which loads after it, holds a CPK of the maintainer's own that no look replaces. That one holds nothing of the test team's
