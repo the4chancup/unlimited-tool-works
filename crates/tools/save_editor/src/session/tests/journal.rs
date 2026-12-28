@@ -366,6 +366,8 @@ fn an_import_writes_only_the_players_the_roster_names() {
     let name_before = session.file().player(70103).unwrap().name.clone();
     let short_before = session.file().team(701).unwrap().short_name.clone();
     assert_ne!(short_before, "IMP", "premise: a field the import writes");
+    let empty_slot = session.file().team(701).unwrap().roster[usize::from(empty)];
+    assert_ne!(empty_slot.number, 9, "premise: another number is asked for");
 
     use pes_savefile::interchange::team_toml::{PlayerSection, TeamSection};
     let mut document = TeamToml {
@@ -430,6 +432,11 @@ fn an_import_writes_only_the_players_the_roster_names() {
         session.file().team(701).unwrap().short_name,
         "IMP",
         "the team's field imported"
+    );
+    assert_eq!(
+        session.file().team(701).unwrap().roster[usize::from(empty)],
+        empty_slot,
+        "the empty slot keeps its number"
     );
 }
 

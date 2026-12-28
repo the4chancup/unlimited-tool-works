@@ -258,8 +258,8 @@ pub struct HeightSystem {
 pub struct Universal {
     pub registered_position_a: bool,
     /// Presets (1 to 3) in which a starting-eleven player may be fielded only at positions he is
-    /// rated A at, in every formation the game can field from them (counted as for
-    /// `Condition::fielded_only_at`). Empty: no such rule.
+    /// rated A at, in each of their formations that counts for `Condition::fielded_only_at`.
+    /// Empty: no such rule.
     pub fielded_at_a: Vec<u8>,
     pub no_b_ratings: bool,
     /// B ratings count toward the A-position allowance, like extra A positions.
@@ -404,7 +404,7 @@ pub struct TeamSettings {
     /// Auto Lineup Select: By Ability or No Preference (PES 17 to 21).
     pub auto_lineup: Option<bool>,
     /// Banned formation shapes, as defender, midfielder and forward counts (`[3, 4, 3]`), in
-    /// every formation the game can field from any preset. Defenders are CB, LB and RB;
+    /// each formation that counts for `Condition::fielded_only_at`. Defenders are CB, LB and RB;
     /// midfielders DMF, CMF, LMF, RMF and AMF; forwards LWF, RWF, SS and CF.
     pub forbidden_shapes: Vec<[u8; 3]>,
 }
@@ -1093,7 +1093,7 @@ The script API, which `libs/aatf`'s crate doc lists too:
 | `team.captain` | the captain's slot; `()` for none |
 | `team.version` | the short number (`21`), as `TeamSettings::versions` spells it |
 | `team.fielded_positions(player, preset)` | the labels of the positions the player is fielded at in preset 1 to 3's formations (a fluid preset's three, another's kick-off one), once each, in the position table's order (GK first, CF last); empty for a player outside the starting eleven; a preset outside 1 to 3 is a script error |
-| `team.fielded_only_at(player, pos)` | whether every formation of the three presets, which all count whether Switch Preset Tactics is on or off, fields the player at `pos` (a fluid preset's three formations, another's kick-off one); for a player outside the starting eleven, whether `pos` is his registered position |
+| `team.fielded_only_at(player, pos)` | whether every formation of the three presets, which all count whether Switch Preset Tactics is on or off, fields the player at `pos` (a fluid preset's three formations, another's kick-off one); for a player outside the starting eleven, whether `pos` is his registered position; an unknown position is a script error |
 | `team.formation(preset, formation)` | the formation's eleven slots in order, each `#{ slot, position, x, y }`: the starting-eleven player's roster slot, the position's label and the coordinates as stored; presets and formations numbered as in `formation_shapes`, `()` for a formation the preset cannot field; a preset outside 1 to 3 is a script error |
 | `team.formation_shapes()` | one map per formation the three presets can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
 | `team.man_marking` | whether any of the three presets has a man-marking assignment set |

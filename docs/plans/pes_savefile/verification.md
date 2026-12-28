@@ -6,5 +6,5 @@
 
 What exists of this is in `spec/pes_savefile/verification.md` "Verification".
 
-- **Texport write**: import the generated file in the actual game (manual, per version; a `new`
-  file and an edited round-tripped one).
+- **Texport write**: import a Texport that was read, edited and written back in the actual game
+  (manual, per version).

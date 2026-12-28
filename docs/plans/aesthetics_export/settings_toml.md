@@ -53,7 +53,8 @@ side, so the export could not set them and the Save editor left them outside the
 - generation writes both from the save, so an upgraded export keeps each player's values,
   and the aesthetics patch writes them as it writes the other `[appearance]` keys;
 - the Team TOML carries them in its embedded `[appearance]` table, no longer beside the
-  stats, and `diff` tags their rows aesthetics (`spec/pes_savefile/operations.md`);
+  stats, and `diff` tags their rows aesthetics (`spec/pes_savefile/operations.md`
+  "Save-to-save operations");
 - an edit made in PES comes back to the export like the appearance keys' (below).
 
 **From 0.1.0, a pre-match screen that shows the kit.** The pre-match screen's featured player

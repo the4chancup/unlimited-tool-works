@@ -310,8 +310,8 @@ pub struct Universal {
     #[serde(default)]
     pub registered_position_a: bool,
     /// Presets (1 to 3) in which a starting-eleven player may be fielded only at positions he is
-    /// rated A at, in every formation the game can field from them (counted as for
-    /// `Condition::fielded_only_at`). Empty: no such rule.
+    /// rated A at, in each of their formations that counts for `Condition::fielded_only_at`.
+    /// Empty: no such rule.
     #[serde(default)]
     pub fielded_at_a: Vec<u8>,
     /// B ratings are not allowed.
@@ -642,7 +642,7 @@ pub struct TeamSettings {
     #[serde(default)]
     pub auto_lineup: Option<bool>,
     /// Banned formation shapes, as defender, midfielder and forward counts (`[3, 4, 3]`), in
-    /// every formation the game can field from any preset. Defenders are CB, LB and RB;
+    /// each formation that counts for `Condition::fielded_only_at`. Defenders are CB, LB and RB;
     /// midfielders DMF, CMF, LMF, RMF and AMF; forwards LWF, RWF, SS and CF.
     #[serde(default)]
     pub forbidden_shapes: Vec<[u8; 3]>,

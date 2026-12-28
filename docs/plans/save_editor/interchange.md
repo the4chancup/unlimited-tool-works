@@ -15,10 +15,10 @@ the editor exposes them as:
 
   Import goes onto the team selected in the editor and offers the same section choices as
   4ccEditor's squad load (gameplay / aesthetics / tactics), and applies cross-version
-  conversion with a warning list when the file's version differs. The dialog tells a picked
-  file's format by its extension, upper or lower case (`CO.TOML` reads as `co.toml` does):
-  `.toml` a Team TOML, `.4ccs` a squad file, `.4cct` a tactics file, any other name a
-  Texport.
+  conversion, with a warning list when a value of the file does not fit the save. The dialog
+  tells a picked file's format by its extension, upper or lower case (`CO.TOML` reads as
+  `co.toml` does): `.toml` a Team TOML, `.4ccs` a squad file, `.4cct` a tactics file, any
+  other name a Texport.
 
   The window's sentences and labels are in the normal text colour, that of the Skills
   panel's labels, not the weak grey, which read too dark across a whole window of them. The
@@ -75,10 +75,11 @@ the editor exposes them as:
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
   split the fields differently and keep their name). Apply ends their row, at its right edge,
   above the notes. Once applied, `Applied <file>. The changes stay unsaved until you click
-  Save.` stands under it until the next change or Save; before that no line says so, since
-  nothing has changed yet (the patch panel says it after Apply too). An import that puts
-  back what the save's file holds can leave nothing unsaved: the line that the team already
-  holds every value then stands there.
+  Save.` stands under it until the next change or Save. It also goes while a section is ticked
+  that was not applied, since it would read as if that one had been, and while none is ticked.
+  Before Apply no line says so, since nothing has changed yet (the patch panel says it after
+  Apply too). An import that puts back what the save's file holds can leave nothing unsaved:
+  the line that the team already holds every value then stands there.
 
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,

@@ -103,7 +103,7 @@ pub enum TexportError {
     },
     /// `new` cannot synthesize a PES 2015 or 2016 file: there is no
     /// measured template.
-    #[error("no texport template exists for {0:?}; write by editing a read file")]
+    #[error("no texport template exists for {0:?}")]
     NoTemplate(PesVersion),
     /// A 15-17 file whose team, roster and tactics records disagree on the
     /// team id — the invariant every measured texport holds, so the payload

@@ -251,7 +251,7 @@ pub fn face_hash(face: &IngameFace) -> FaceHash;
 /// `ops/compare.rs`. Every difference between two players of the same version: the schema's
 /// stored fields (the player record's, plus the 15/16 appearance record's) through the model,
 /// the two texts, the known ingame-face bits, and the run's measured-unused bits as one row.
-/// `Err` only when a gated field the schema stores is `None` on either side (an entry not
+/// `Err` when a gated field the schema stores is `None` on either side (an entry not
 /// read from a save of this version).
 pub fn compare_players(
     a: &PlayerEntry, b: &PlayerEntry, schema: &VersionSchema,
@@ -1126,8 +1126,8 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
 
   No real `.4cct` exists on this machine. The fixture is transcribed from the reference's write
   walk over the PES 19 fixture save's team 713 (provenance in the fixtures README), and the
-  test's evidence is that the Rust reader's `TeamTactics` equals the schema codec's for that
-  team.
+  test's evidence is that the Rust reader's tactics equal the schema codec's for that team, in all
+  that a `.4cct` holds.
 
 ### Texport (read + write)
 
@@ -1148,7 +1148,7 @@ table (`schema/texport.rs`). Two eras:
     record at `0x1028C`, the tactics record at `0x10330`.
 
   So the roster sits at the tactics offset minus the roster record's size and the team record
-  ends where the roster starts (17: where the coach block starts). In all 46 files the three
+  ends where the roster starts (17: where the coach block starts). In every measured file the three
   records' ids agree (`IdsDisagree` when they do not) and the roster holds the 23 player ids and
   their shirt numbers.
 
@@ -1161,8 +1161,8 @@ table (`schema/texport.rs`). Two eras:
   one (55 texports, 2026-10-15), so slot and packed positions agree on every file measured; a
   gapped roster laid out packed would be refused by the id check, never misread.
 
-  PES 15 lays out as 16 does (the same tactics offset and record sizes): its one real file (team
-  748 `/sci/`, read 2026-10-31) opens, and written back unedited reproduces its payload and
+  PES 15's team, roster and tactics records start where 16's do. Its one real file (team 748
+  `/sci/`, read 2026-10-31) opens, and written back unedited reproduces its payload and
   description byte for byte.
 
   The records are read rather than keeping the target save's team and roster because the file
@@ -1238,8 +1238,8 @@ as it writes 18-21, rather than by editing a real 5.6 MB file the app would have
 real files measured (2026-10-30) put everything but the team's records and emblem in a fixed
 layout. The payload, 5,578,704 bytes, is zero but:
 
-- `0x00..0x30`, the header template (`17`, `0x50`, `0x551f80`, `0x27d8`, `4`, `4`, then `0x0c`
-  at `0x24`), then 32 bytes written zero: they differ in every real file, no digest of the
+- `0x00..0x30`, the header template (`0x17`, `0x50`, `0x551f80`, `0x27d8`, `4`, `4`, then `0x0c`
+  at `0x20`), then 32 bytes written zero: they differ in every real file, no digest of the
   payload tried matches them, and the game imports a file with them zeroed and its records
   changed;
 - the emblem block, `0x50..0x10050`, written zero: the save holds no emblem image (a cup
@@ -1258,9 +1258,9 @@ The container:
   rendered by a script from its SVG, whose shapes are the clover's
   `resources/symbols/f100-4cc-clover-ring.svg` and `f101-4cc-clover-leaves.svg`). The game's
   own (equal in all ten files: PES 2017's logo over a Team Export shield) is not shipped,
-  since the suite ships Konami material only to make files the games read. The container's
-  digests cover whatever PNG it holds: PES 2017 imports a file carrying the clover, but its
-  list shows its own stock picture for every file, so the thumbnail is never seen in game;
+  since the suite ships Konami material only to make files the games read. PES 2017 imports a
+  file carrying the clover, but its list shows its own stock picture for every file, so the
+  thumbnail is never seen in game;
 - the identifier's 64 per-file bytes zero, then `TEXPORT` (the game imports a file with them
   zeroed);
 - the writer's serial, which `new` takes from the caller (the open save's,
@@ -1343,11 +1343,12 @@ instead, per the 2.17f rule.
 Because the game itself consumes these, full compatibility matters in both directions: read
 (the reference already does) **and write** (new; the reference is import-only), so the editor
 can produce a file PES can import. Every player record's appearance id holds the player's own id
-in each export the game wrote (the 18-21 fixtures), so the writer writes it so, whatever the
-save's entry holds.
+in each PES 17 to 21 export the game wrote, so the writer writes it so, whatever the save's
+entry holds.
 
 The round trip `from_bytes` → `to_bytes` is byte-identical on every fixture (the codec and the
-carried bytes cover the whole file). Whether the game accepts a `new` file, and a file whose
-records were edited, is the manual per-version check in [Verification](verification.md).
+carried bytes cover the whole file). PES 2017 to 2021 each imported a `new` file. Whether they
+take a read file whose records were edited is still to be checked by hand
+(`plans/pes_savefile/verification.md` "Verification").
 
 ---

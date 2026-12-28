@@ -870,17 +870,18 @@ SE-GUI-16  GIVEN the save open on a team
                 chosen, runs from the interchange dialog
            THEN the file written equals the CLI's export, and the import changes only the
                 gameplay fields (the team's colours, kits and every motion staying the
-                target's), with a warning list when the file's version differs; GIVEN a PES 19
+                target's), with a warning list when a value does not fit the save; GIVEN a PES 19
                 save on team 701 (/3/) and team 714's file with a 200-letter team name THEN
                 the lib's refusal is drawn under the choices Stats, Aesthetics and Gameplan,
                 in the error colour, Apply disabled, until Stats is unticked; GIVEN the
                 exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML; GIVEN a
                 file that holds one section alone THEN that section is the only choice offered;
-                GIVEN the team's own file THEN Apply is disabled under `The team already holds
-                every value of the chosen sections.`; GIVEN on a PES 17 save a file holding
-                Switch Preset Tactics alone, which PES 17 lacks, THEN Apply is disabled and the
-                line, under the note on it, reads `The team already holds every value it can take
-                from the chosen sections.`
+                GIVEN the team's own file THEN Apply is disabled above `The team already holds
+                every value of the chosen sections.`; GIVEN on a PES 17 save a PES 19 file holding
+                Switch Preset Tactics alone, which no team of PES 17 has, THEN Apply is disabled,
+                and a note on that setting stands above the line `The team already holds every
+                value it can take from the chosen sections.`, as one on a shirt number of 420 does
+                once Apply and Save have written 255
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line
@@ -901,16 +902,20 @@ SE-GUI-67  GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team
                 is on, Apply writes them; WHEN 713's file is picked after the first was
                 applied THEN the first's `Applied` line goes, and Apply writes 713's file
                 onto 701 and reads `Applied cm.toml. The changes stay unsaved until you
-                click Save.`, which no line said before Apply
+                click Save.`, which no line said before Apply; WHEN instead a section is
+                unticked before Apply and ticked after it THEN the `Applied` line goes until it
+                is unticked again
 SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
            WHEN team 714's Team TOML from a PES 21 save, its preset 1 attacking instructions
                 holding Wing-Back, which PES 17 lacks, is picked; then the PES 19 squad file
                 `pes19_squad.4ccs`; and, on a PES 21 save's team 701, whose players fill slots
                 01 to 23, a file naming players 24 and 25
-           THEN the first's notes hold the line `Preset 1 attacking instructions: Wing-Back`;
-                the second's group `Goal celebration 1 motion · 23 players`, opened, lists
-                each player's slot, name and value change (`01`, his name, `127 → 122`); the
-                third's notes are one group, `Empty roster slot · 2 players`; each group stands
+           THEN the first's notes stand under `Import notes (PES 2021 file onto a PES 2017 save)`,
+                each group of players counting as many as the command line's import warns of,
+                and hold the line `Preset 1 attacking instructions: Wing-Back`; the second's
+                group `Goal celebration 1 motion · 23 players`, opened, lists each player's
+                slot, name and value change (`01`, his name, `127 → 122`); the third's notes
+                are one group, `Empty roster slot · 2 players`; each group stands
                 under its code's heading, the headings but Skipped's naming the save's version,
                 coming in the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
                 `Changed to fit …`, whatever order the file gives them, each heading's hover

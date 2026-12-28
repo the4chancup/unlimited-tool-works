@@ -6,7 +6,7 @@ in game.
 
 | File | Used for |
 |---|---|
-| `team_export.png` | the thumbnail of every PES 2017 Team Export file the Save editor writes (`plans/pes_savefile/operations.md`, the Texport writer's container): 320 x 176, the size of the game's own |
+| `team_export.png` | the thumbnail of every PES 2017 Team Export file the Save editor writes (`spec/pes_savefile/operations.md` "Texport (read + write)"): 320 x 176, the size of the game's own |
 
 `team_export.png` is rendered from `team_export.svg` by `scripts/images/render_images.py`:
 the 4cc clover, its ring and leaves taken from the symbols font's

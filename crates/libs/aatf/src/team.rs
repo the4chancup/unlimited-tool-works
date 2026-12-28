@@ -203,7 +203,7 @@ pub enum TeamViewError {
     },
 }
 
-/// The defender/midfielder/forward counts of one formation the game can
+/// The defender/midfielder/forward counts of one formation its preset can
 /// field, presets and formations numbered from 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct FormationShape {
@@ -215,7 +215,7 @@ pub(crate) struct FormationShape {
     pub(crate) shape: [u8; 3],
 }
 
-/// One slot of a formation the game can field: the starting-eleven
+/// One slot of a formation its preset can field: the starting-eleven
 /// player's roster slot, the position and the coordinates as stored.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct FormationSlotView {

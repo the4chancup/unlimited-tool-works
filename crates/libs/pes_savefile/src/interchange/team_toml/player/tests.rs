@@ -604,7 +604,7 @@ fn empty_and_missing_slots() {
     assert!(matches!(err, TeamTomlError::NoSuchSlot { slot: 40 }));
 }
 
-/// The `players` pool contract: an empty slice is a tactics-only dump; a
+/// The `players` pool contract: an empty slice is a team and tactics dump; a
 /// non-empty pool missing a rostered id is `PlayerMissing`, never a
 /// silent drop.
 #[test]
@@ -615,9 +615,9 @@ fn the_player_pool_is_all_or_nothing() {
         .iter()
         .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
         .expect("a rostered team");
-    let tactics_only = TeamToml::from_team(PesVersion::Pes19, team, &[])
-        .expect("an empty pool is a tactics-only dump");
-    assert!(tactics_only.players.is_empty());
+    let no_players = TeamToml::from_team(PesVersion::Pes19, team, &[])
+        .expect("an empty pool is a team and tactics dump");
+    assert!(no_players.players.is_empty());
 
     let missing_id = team
         .roster
@@ -827,6 +827,21 @@ fn one_section(from: PesVersion, slot: usize, section: PlayerSection) -> TeamTom
     }
 }
 
+/// The premises of a document that names `team`'s player at `slot` "FIRST"
+/// and is refused at the slot after his: the name changes him, and the next
+/// slot has a player too.
+fn assert_two_players(file: &EditFile, team: &TeamEntry, slot: usize) {
+    let first = file
+        .player(team.roster[slot].player_id)
+        .expect("the player");
+    assert_ne!(first.name, "FIRST", "premise: the name applies");
+    assert_ne!(
+        team.roster[slot + 1].player_id,
+        0,
+        "premise: a second player"
+    );
+}
+
 /// A `players` map key of 0 (only a built document carries one) is
 /// `NoSuchSlot`, not an underflowing index — `slot - 1` on `u8` would
 /// panic in a debug build.
@@ -919,10 +934,14 @@ fn a_same_version_skill_the_version_lacks_is_an_error() {
     let (file, _) = open(PesVersion::Pes17);
     let (team, slot) = first_slot(&file);
     assert_ne!(team.roster[slot].number, 99, "premise: the number applies");
+    // The number changes the team, and the name the player before the
+    // refused one.
+    assert_two_players(&file, team, slot);
+    let refused = slot + 2;
     for header in ["pes_version = 17\n\n", ""] {
         let doc = TeamToml::parse(&format!(
-            "{header}[players.{0:02}]\nshirt_number = 99\n\n\
-             [players.{0:02}.skills]\nskills = [\"double_touch\"]\n",
+            "{header}[players.{:02}]\nname = \"FIRST\"\nshirt_number = 99\n\n\
+             [players.{refused:02}.skills]\nskills = [\"double_touch\"]\n",
             slot + 1
         ))
         .expect("parses");
@@ -935,7 +954,7 @@ fn a_same_version_skill_the_version_lacks_is_an_error() {
             matches!(
                 err,
                 TeamTomlError::NotInThisVersion { ref path }
-                    if *path == format!("players.{:02}.skills.skills.double_touch", slot + 1)
+                    if *path == format!("players.{refused:02}.skills.skills.double_touch")
             ),
             "{header:?}: {err:?}"
         );
@@ -2146,9 +2165,11 @@ fn unencodable_text_is_refused_at_apply() {
         Some(true),
         "premise: the switch applies"
     );
+    assert_two_players(&file, team, slot);
     let doc = TeamToml::parse(&format!(
         "pes_version = 19\n\n[tactics]\nswitch_preset_tactics = false\n\n\
-         [players.{key:02}]\nshirt_name = \"Ā\"\n"
+         [players.{key:02}]\nname = \"FIRST\"\n\n[players.{:02}]\nshirt_name = \"Ā\"\n",
+        key + 1
     ))
     .expect("parses");
     let mut players = file.players().to_vec();
@@ -2163,12 +2184,13 @@ fn unencodable_text_is_refused_at_apply() {
     assert_eq!(&target, team);
     assert_eq!(players, file.players());
 
-    let section = PlayerSection {
-        name: Some("A\0B".to_string()),
+    let named = |name: &str| PlayerSection {
+        name: Some(name.to_string()),
         ..PlayerSection::default()
     };
     let mut doc = TeamToml::default();
-    doc.players.insert(key, section);
+    doc.players.insert(key, named("FIRST"));
+    doc.players.insert(key + 1, named("A\0B"));
     let mut players = file.players().to_vec();
     let mut target = team.clone();
     let err = doc

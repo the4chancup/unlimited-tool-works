@@ -69,7 +69,7 @@ crates/libs/pes_savefile/src/
 │   ├── pes19.rs        #   + star, 39 skills
 │   ├── pes20.rs        #   20/21 shared (+ mo_drib, tight_pos, aggres, play_attit, strong_hand; 41 skills)
 │   ├── instruction.rs  #   canonical advanced instruction ↔ per-version stored value
-│   ├── texport.rs      #   the 18–21 Texport layout (key index, size, header/coach/tail templates), 15–17 payload offsets
+│   ├── texport.rs      #   the 18–21 Texport layout (key index, size, header/tail templates), 15–17 payload offsets
 │   └── *_golden.rs     #   literal-offset goldens (instruction, playstyle)
 ├── codec/              # the one generic engine
 │   ├── mod.rs          #   CodecError; the read/write dispatch over a &VersionSchema
@@ -95,7 +95,8 @@ crates/libs/pes_savefile/src/
 │       ├── model.rs    #     the completeness invariant, from_player, apply
 │       ├── document.rs #     parse, to_toml, update_toml
 │       ├── fpc.rs      #     the marker presets and the strip-style check inputs
-│       └── narrow.rs   #     the per-version narrowing (settings_value_out_of_range)
+│       ├── narrow.rs   #     the per-version narrowing (settings_value_out_of_range)
+│       └── star_rating.rs #  the minus that a `star_rating` may have
 ├── ops/                # save-to-save operations
 │   ├── mod.rs          #   the module wiring
 │   ├── fingerprint.rs  #   aesthetics fingerprinting / diff
@@ -108,7 +109,7 @@ crates/libs/pes_savefile/src/
     ├── team_toml/      #   Team TOML read/write (full fidelity): document, key tables, apply
     │   ├── mod.rs      #     TeamToml, TeamTomlError, ImportNote
     │   ├── team.rs     #     [team] emit, parse and apply; the TeamToml entry points
-    │   ├── player.rs   #     [players.NN] emit, parse and apply
+    │   ├── player/     #     [players.NN] emit, parse and apply, and its tests
     │   ├── tactics.rs  #     [tactics] emit, parse and apply
     │   ├── items.rs    #     the shared item readers, emit line and apply-side checks
     │   ├── player_keys.rs #  the [players.NN] scalar-key table (player level, stats, positions, edit_flags)

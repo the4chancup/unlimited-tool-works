@@ -42,7 +42,7 @@ use super::items::{
 // From the model
 
 /// The `[players.NN]` map of `team`'s rostered players, keyed by 1-based
-/// roster slot. An empty `players` is a tactics-only dump — no sections. A
+/// roster slot. An empty `players` is a team and tactics dump, no sections. A
 /// non-empty pool that lacks a rostered id is `PlayerMissing`: a partial pool
 /// is a caller bug, and silently dropping players is the loss this crate
 /// exists to avoid.
