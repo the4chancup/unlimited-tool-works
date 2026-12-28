@@ -1205,7 +1205,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_material_undefined",
         CatalogSeverity::Error,
-        r#"A `.model` uses a material name its `.mtl` does not define (the mesh would render with the game's fallback), or no `.mtl` was found for it at all."#,
+        r#"No `.mtl` was found for a `.model`, or its `.mtl` does not define a material name the model uses (the mesh would render with the game's fallback). A name used only by meshes too small to see (under a millimetre) or with no face is let through."#,
         r#"The folder is left out. `pass_through` packs it as it is, but only when a `.mtl` was found."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.

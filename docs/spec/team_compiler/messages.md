@@ -427,7 +427,16 @@ pass-through-eligible, and the logo goes as one unit.
 | `mtl_state_missing` | I | state names absent, defaults used | none |
 | `mtl_state_nonrecommended` | I | `alphablend`/`zwrite` combination not recommended | none |
 | `mtl_state_unknown` | I | a state name outside the seven the schema knows (`shadowcaster` in 18 of Konami's files) | kept verbatim |
-| `model_material_undefined` | E | a material name a `.model` uses has no entry in the `.mtl` it is paired with; the mesh would render with the game's fallback (context: the model, the `.mtl`, the undefined names in the model's order). Also a `.model` the search pairs with no `.mtl` (context: the model) | folder discarded; pass-through-eligible only when a `.mtl` was found (the file packs as it is), never when none was (the `face.xml` must name one) |
+| `model_material_undefined` | E | a material name that a mesh one can see uses has no entry in the `.mtl` the `.model` is paired with ("A material nobody can see" below); the mesh would render with the game's fallback (context: the model, the `.mtl`, the undefined names in the model's order). Also a `.model` the search pairs with no `.mtl` (context: the model) | folder discarded; pass-through-eligible only when a `.mtl` was found (the file packs as it is), never when none was (the `face.xml` must name one) |
+
+**A material nobody can see.** Members hide the head by putting in its place a model with one tiny
+triangle for each of the head's materials, often far below the pitch, beside a `.mtl` that is empty or
+belongs to another model. So a name counts for `model_material_undefined` only when a mesh that can be
+seen uses it: one with at least one face, on any level of detail, whose vertices span a millimetre or
+more on some axis. The largest of those tiny meshes in the Autumn 26 exports spans 0.54 mm, and the
+smallest real mesh with a missing material 10 mm. The model is packed as it is on PES 15 to 17. A
+conversion needs a definition for every name, so the names left out of the check get a plain one there
+(shader `Shadeless`, with no texture). The meshes stay, because they are often all that the model holds.
 
 Red's "no models from Common on PES16" check is intentionally **not** ported: the spec treats the
 PES16 exe as patched to load models from Common (the patch is made when the cup next plays PES

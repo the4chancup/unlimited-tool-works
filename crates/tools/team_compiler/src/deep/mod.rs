@@ -30,7 +30,7 @@
 //! A `.model`, or a `.common` link to one, for which no `.mtl` is found (`mtl_search`) has
 //! every material undefined, `model_material_undefined`, for PES 2015 to 2017. So has a model
 //! folder's `.model` no `.fmdl` of its stem beats for PES 2018 to 2021. The folder is dropped,
-//! `pass_through` or not. One whose `.mtl` lacks a material it binds is
+//! `pass_through` or not. One whose `.mtl` lacks a material that a mesh one can see uses is
 //! `model_material_undefined` too, naming those materials, and may pass through. Which `.mtl`
 //! each model pairs with, and that finding, live in `pairings`. glTF models are not read yet.
 //!
@@ -894,9 +894,9 @@ pub(crate) fn content_findings(
 const LOGO_FILE_INVALID: &str = "logo_file_invalid";
 
 /// `pes_model`'s code for a model material with no entry in the `.mtl` the model uses, which
-/// the deep pass reports for a `.model` whose `.mtl` (`pairings`) lacks a material
-/// it binds, and for one no `.mtl` is found for: every one of its materials is undefined
-/// (`material_finding`).
+/// the deep pass reports for a `.model` whose `.mtl` (`pairings`) lacks a material that a mesh
+/// one can see uses, and for one no `.mtl` is found for: every one of its materials is
+/// undefined (`material_finding`).
 const MODEL_MATERIAL_UNDEFINED: &str = "model_material_undefined";
 
 /// What the deep pass reads a file as, and what checks it.
@@ -2555,7 +2555,7 @@ mod tests {
     use crate::made_sizes::MadeSizes;
     use crate::reader::{ExportSource, SourceKind};
     use crate::test_files::{clean_files, clean_model};
-    use crate::testing::{resolved_export, scratch};
+    use crate::testing::{resolved_export, scratch, shrink};
 
     /// The bytes of `tests/fixtures/<relative>`.
     pub(super) fn fixture(relative: &str) -> Vec<u8> {
@@ -4411,6 +4411,34 @@ mod tests {
                     "spare"
                 ),
             ]
+        );
+    }
+
+    #[test]
+    fn a_material_only_a_mesh_too_small_to_see_binds_is_still_mesh_used() {
+        // Seen or not, the mesh binds the material, which is what the texture lookup asks.
+        let file = pes_model::format::PreFoxModel::read(&card()).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        shrink(&mut model.meshes[0]);
+        let findings = slot_05_findings(
+            "deep_mtl_tiny_used",
+            &[
+                ("face_high.model", model.to_file().unwrap().write().unwrap()),
+                (
+                    "face_high.mtl",
+                    materials_naming(&[("card", &["./gone.dds"])]),
+                ),
+            ],
+        );
+        assert_eq!(
+            findings,
+            [mtl_texture(
+                "mtl_texture_not_found",
+                folder("Players/05 - A"),
+                "face_high.mtl",
+                "./gone.dds",
+                "card"
+            )]
         );
     }
 

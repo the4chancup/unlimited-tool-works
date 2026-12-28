@@ -4411,8 +4411,8 @@ and no phase closes with one outstanding.
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
         `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
         whose stock head turned out to be four such triangles a kilometre under the pitch
-        - [ ] **cupmats1** [after cupxml/cupxml1] those 43: a material counts only on a mesh that can be seen (plan `plans/team_compiler/pipeline.md`, "A material
-          that no `.mtl` defines, on a mesh nobody can see"). It touches what `cupxml1` does. Merged after `cut003`, with a changelog line
+        - [ ] **cupmats1** [after cupxml/cupxml1] those 43: a material counts only on a mesh that can be seen (`spec/team_compiler/messages.md`
+          "Message catalog"). It touches what `cupxml1` does. Merged after `cut003`, with a changelog line
         - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
         - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
           `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One

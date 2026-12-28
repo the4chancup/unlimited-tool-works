@@ -1050,7 +1050,9 @@ TC-MOD-28  GIVEN slot 05 holding boots.glb, boots.model and skin.png (or linking
                 neither
 TC-MOD-29  GIVEN slot 05 holding a boots .model one of whose bones stores a singular matrix, which
            the pes_model reader accepts and the conversion to FMDL cannot invert (or a .model of a
-           face and hands with such a bone, or a face FMDL whose conversion for PES 17 fails)
+           face and hands with such a bone, or a face FMDL whose conversion for PES 17 fails, or,
+           with pass_through on, a face .model with a mesh of two millimetres on a material its
+           .mtl does not define)
            WHEN the export is compiled for PES 21, then again with pass_through on (the FMDL:
                 compiled for PES 17)
            THEN model_conversion_failed is reported naming the file and the part, and that
@@ -1992,6 +1994,14 @@ TC-XML-28  GIVEN slot 05 holding face_high.model, face_high.mtl, hair_high_win32
            THEN both faces hold the meshes of face_high.model and of hair_high_win32.model, the
                 hair's with hair.mtl's materials, and none of hair_d_win32.model's, and no finding
                 names a hair file
+TC-XML-29  GIVEN slot 05 holding face_high.mtl, which defines "skin" alone, and a face_high.model of
+           three meshes: one on "skin", a triangle half a millimetre wide on "eye", and one on
+           "lash" that has no face
+           WHEN the export is compiled for PES 17, then for PES 21
+           THEN neither run reports model_material_undefined; the PES 17 face CPK holds both files
+                byte for byte, and the PES 21 face.fpk's model holds the triangle beside the
+                "skin" mesh; GIVEN instead a triangle two millimetres wide THEN
+                model_material_undefined names eye alone and the folder is left out of both
 TC-XML-30  GIVEN slot 05 holding hat.model, a hat.mtl defining none of its materials, and a
            face.xml naming ./hat.model with team_common_folder/cloth.mtl, a file of Common/ that
            no link of his folder names

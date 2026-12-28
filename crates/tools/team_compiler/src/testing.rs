@@ -53,6 +53,13 @@ pub(crate) fn scratch(name: &str) -> ScratchFolder {
     ScratchFolder { path }
 }
 
+/// Shrinks `mesh` to a hundred-thousandth of its size, too small for anybody to see.
+pub(crate) fn shrink(mesh: &mut pes_model::model::Mesh) {
+    for position in &mut mesh.vertices.positions {
+        *position = position.map(|coordinate| coordinate * 1e-5);
+    }
+}
+
 /// Copies every file under `source` into `target`, folders created as needed.
 pub(crate) fn copy_tree(source: &Path, target: &Path) {
     fs::create_dir_all(target).unwrap();

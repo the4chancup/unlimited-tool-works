@@ -13,7 +13,7 @@
 
 use model_convert::{Converted, NativeModelBundle, Subject, convert, loss, needs_conversion};
 use pes_model::format::PreFoxModel;
-use pes_model::format::mtl::MaterialSet;
+use pes_model::format::mtl::{Material, MaterialSet};
 use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
@@ -296,7 +296,9 @@ pub(super) fn fmdl_for_fox(
 
 /// The `.model` `bytes` read, with the `.mtl` `mtl` defining its materials, a kit
 /// stand-in the `.mtl` names read in the game's spelling, so a model converted for
-/// Fox names what the exes substitute.
+/// Fox names what the exes substitute. A name the `.mtl` lacks that no mesh one can see uses
+/// (`Model::seen_materials`) gets a plain definition; any other is left for the conversion to
+/// refuse.
 pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle> {
     let model = pes_model::model::Model::from_file(&PreFoxModel::read(bytes)?)?;
     let mut mtl = MaterialSet::read(mtl)?;
@@ -305,6 +307,17 @@ pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeM
             path.file_name = game_name;
         }
     });
+    // The import refuses a name with no definition. The mesh stays, since such meshes are often
+    // all that a model holds, and how it is drawn does not matter.
+    for (name, seen) in model.materials.iter().zip(model.seen_materials()) {
+        if !seen && !mtl.materials.iter().any(|material| &material.name == name) {
+            mtl.materials.push(Material {
+                name: name.clone(),
+                shader: "Shadeless".to_owned(),
+                entries: Vec::new(),
+            });
+        }
+    }
     Ok(NativeModelBundle::PreFox { model, mtl })
 }
 
@@ -534,6 +547,7 @@ mod tests {
     use crate::bins::installed::InstalledPaths;
     use crate::processing::EntryTarget;
     use crate::templates::Templates;
+    use crate::testing::shrink;
 
     /// A run's context for `version`, with nothing installed and no memory limit.
     fn context(version: PesVersion) -> CompileContext {
@@ -848,6 +862,44 @@ mod tests {
                 Code::SkeletonRetargeted
             ]
         );
+    }
+
+    #[test]
+    fn a_model_with_a_tiny_mesh_on_a_missing_material_is_moved_for_pre_fox() {
+        // The cap, posed off PES 15's skeleton, with a shrunk copy of its mesh on "hidden",
+        // which the cap's `.mtl` does not define.
+        let file = PreFoxModel::read(&convert_fixture("konami_modD_cap.model")).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        model.materials.push("hidden".to_owned());
+        let mut tiny = model.meshes[0].clone();
+        tiny.material = 1;
+        shrink(&mut tiny);
+        model.meshes.push(tiny);
+        let source = model.to_file().unwrap().write().unwrap();
+        let mut findings = Vec::new();
+
+        let moved = model_for_pre_fox(
+            "cap.model",
+            source.clone(),
+            &convert_fixture("konami_modD_cap.mtl"),
+            &context(PesVersion::Pes15),
+            &mut findings,
+        )
+        .map_err(|failure| failure.context)
+        .unwrap();
+
+        assert!(moved != source, "the cap is moved");
+        let moved =
+            pes_model::model::Model::from_file(&PreFoxModel::read(&moved).unwrap()).unwrap();
+        assert_eq!(moved.materials, model.materials);
+        let drawn = |model: &pes_model::model::Model| -> Vec<(usize, usize)> {
+            model
+                .meshes
+                .iter()
+                .map(|mesh| (mesh.material, mesh.faces.len()))
+                .collect()
+        };
+        assert_eq!(drawn(&moved), drawn(&model));
     }
 
     #[test]

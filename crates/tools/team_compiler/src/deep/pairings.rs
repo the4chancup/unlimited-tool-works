@@ -241,13 +241,12 @@ pub(super) fn used_names<'a>(
 /// the folder's `.mtl`. When it has no `.mtl` (`Pairing::mtl`), the finding
 /// names the model and is not pass-through-eligible: the face's `face.xml` must name a
 /// material set for the model, or the conversion read one, and there is none. When it has one,
-/// the material
-/// names the model binds (a link's: the linked `Common/` model's) that the `.mtl` does not
-/// define are the finding's, in the model's order, naming the model, the `.mtl` and those
-/// names; it is pass-through-eligible: the file packs as it is, and the game renders those
-/// meshes with its fallback material. No finding when every name is defined, when the pairing
-/// is not `compared`, or when either file did not parse (its own `model_broken` or
-/// `mtl_broken` drops it).
+/// the material names that a mesh one can see uses (`MaterialRead::seen`; a link's: the linked
+/// `Common/` model's) and the `.mtl` does not define are the finding's, in the model's order,
+/// naming the model, the `.mtl` and those names; it is pass-through-eligible: the file packs as
+/// it is, and the game renders those meshes with its fallback material. No finding when there
+/// is no such name, when the pairing is not `compared`, or when either file did not parse (its
+/// own `model_broken` or `mtl_broken` drops it).
 pub(super) fn material_finding(
     pairing: &Pairing,
     folder: &ScopePath,
@@ -280,11 +279,11 @@ pub(super) fn material_finding(
 }
 
 /// `model_material_undefined` on `scope` for the model at `model`, which the finding names
-/// `name`, paired with `mtl`: the material names the model binds that the `.mtl` does not
-/// define, in the model's order, naming the `.mtl` (`named_on_folder`); pass-through-eligible,
-/// the file packing as it is. `None` when every name is defined, or when either file did not
-/// parse. `folder_materials` and `common`'s are the materials of the parsed pre-Fox files
-/// (`ContentPass::materials`).
+/// `name`, paired with `mtl`: the material names that a mesh one can see uses
+/// (`MaterialRead::seen`) and the `.mtl` does not define, in the model's order, naming the
+/// `.mtl` (`named_on_folder`); pass-through-eligible, the file packing as it is. `None` when
+/// there is no such name, or when either file did not parse. `folder_materials` and `common`'s
+/// are the materials of the parsed pre-Fox files (`ContentPass::materials`).
 fn undefined_materials(
     name: String,
     model: &ScopePath,
@@ -298,6 +297,7 @@ fn undefined_materials(
     let undefined: Vec<&str> = common
         .materials_of(model, folder_materials)?
         .iter()
+        .filter(|used| used.seen)
         .filter(|used| !defined.iter().any(|material| material.name == used.name))
         .map(|used| used.name.as_str())
         .collect();

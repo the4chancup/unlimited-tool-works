@@ -827,6 +827,7 @@ mod tests {
             name: name.to_owned(),
             paths: paths.iter().map(|path| (*path).to_owned()).collect(),
             mesh_used: false,
+            seen: false,
         }
     }
 

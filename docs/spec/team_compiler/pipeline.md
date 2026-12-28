@@ -518,9 +518,9 @@ independent parallel task (Red: `export_move.py`):
    material). A `.model` whose `.mtl` is a Common file is read with that `.mtl`, which the face
    task's files include for it. A `Common/` `.model` with no `.mtl` in `Common/` is packed as it
    is (a linking player's own `.mtl` may define its materials, or nobody links it; the import
-   has no set to read it with). A flagged model the import cannot read, a material its `.mtl`
-   lacks (`model_material_undefined`, compiled only under `pass_through`), fails as any
-   conversion does.
+   has no set to read it with). A flagged model the import cannot read, one with a mesh that can be
+   seen on a material its `.mtl` lacks (`model_material_undefined`, compiled only under
+   `pass_through`), fails as any conversion does.
 
    Not pre-checked:
    - the models a member's own `face.xml` lists, and the hair the game loads by name beside

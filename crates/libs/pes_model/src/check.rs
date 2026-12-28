@@ -40,9 +40,10 @@
 //!   absent; the game uses its default.
 //! - `mtl_state_unknown` (Info): a state name outside the seven the schema
 //!   knows (`shadowcaster` in 18 Konami files).
-//! - `model_material_undefined` (Error): a `Model` material name with no
-//!   entry of that name in the sibling `.mtl`; the mesh renders with the
-//!   game's fallback.
+//! - `model_material_undefined` (Error): a `Model` material name that a
+//!   mesh one can see uses (`Model::seen_materials`), with no entry of
+//!   that name in the sibling `.mtl`; the mesh renders with the game's
+//!   fallback.
 
 use std::collections::{HashMap, HashSet};
 
@@ -379,8 +380,9 @@ pub fn check_bundle(model: &Model, set: &MaterialSet) -> Vec<Finding> {
         .iter()
         .map(|material| material.name.as_str())
         .collect();
+    let seen = model.seen_materials();
     for (index, name) in model.materials.iter().enumerate() {
-        if !defined.contains(name.as_str()) {
+        if seen[index] && !defined.contains(name.as_str()) {
             findings.push(finding(
                 "model_material_undefined",
                 Subject::Material(index),
@@ -978,6 +980,18 @@ mod tests {
             Subject::Material(0),
             1,
         )));
+
+        // The same name on a mesh too small to see is let through.
+        for position in &mut model.meshes[0].vertices.positions {
+            *position = position.map(|coordinate| coordinate * 1e-5);
+        }
+        let findings = check_bundle(&model, &set(CAP_MTL));
+        assert!(
+            findings
+                .iter()
+                .all(|finding| finding.code != "model_material_undefined"),
+            "{findings:?}"
+        );
 
         // The `.mtl` rules run too: a material name listed twice.
         let findings = check_bundle(
