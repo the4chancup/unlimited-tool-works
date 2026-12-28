@@ -68,7 +68,9 @@ approach in production, in `Engines/stages/lib/dxt.py` + the `texture2ddecoder` 
 - **Mipmaps**: each mip level is decoded and re-encoded individually.
   - A DDS/FTEX source keeps its own mip count whatever its codec, uncompressed included (Konami
     ships single-mip pre-Fox textures; on Fox the Compiler's deep pass refuses a mipped
-    texture with neither side a power of two, as `texture_not_pow2`).
+    texture with neither side a power of two, as `texture_not_pow2`). The one exception is a
+    single-mip source given a list of several alpha values: it gets the full chain, for the
+    values to have levels to fade.
   - A raster source gets the full chain down to 1×1 by 2×2 box averaging on straight alpha (odd
     sides floor, never below 1).
 
@@ -430,8 +432,9 @@ pass, which checks every texture of an export and must not pay a decode for each
 - a raster source's through the `image` decoder's dimensions;
 - a JPEG XL's through `jxl`'s basic info.
 
-`Probe.mipmaps` is the level count the converted texture carries: a DDS or FTEX source's own
-count, and for a raster source the full chain down to 1x1, which conversion generates.
+`Probe.mipmaps` is the level count the converted texture carries, unless hand-made levels or a
+list of alpha values change it: a DDS or FTEX source's own count, and for a raster source the
+full chain down to 1x1, which conversion generates.
 `Probe.uncompressed` is true for a DDS or FTEX in no block codec this crate keeps: stored
 uncompressed, `Decoded::uncompressed`'s notion read from the header, or in a format `decode`
 refuses (BC6H, the float and packed formats). It is false for a block codec this crate keeps and

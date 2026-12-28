@@ -599,7 +599,8 @@ it is canonical 0x10 here and absent before PES 20.
 
 Three instructions take one of the team's own players as their target, its roster slot in the
 entry's `player`: `counter_target`, `defensive` and `anchoring` (`Instruction::takes_player`).
-Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
+Under `tight_marking` it is the slot of the opponent to mark, which the editor shows as "An
+opponent". Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
 
 ```rust
 /// `model/instruction.rs`. The canonical advanced instruction, in the reference editor's

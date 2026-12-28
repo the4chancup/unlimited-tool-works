@@ -323,7 +323,8 @@ adapted throughout to the new export format.
    found in such folders across the VGL26 exports are outdated FPC-dedicated diffs.
 
    A face file left in a player folder with no face model, with or without the marker
-   (`face_diff.bin`, `face_diff.xml`, `fcl_hair_sim.fclo`), is not read and is reported as
+   (`face_diff.bin`, `face_diff.xml`, on PES 18-21 `fcl_hair_sim.fclo`, and on PES 15-17 the
+   member's own `face.xml` under the marker), is not read and is reported as
    `face_file_not_used`, by `check` too. It is an Info, since the output is what it would be
    without the file, and 467 face folders of the VGL26 exports hold one. Under the marker the
    reroute itself reports nothing: the marker is the member's own instruction.

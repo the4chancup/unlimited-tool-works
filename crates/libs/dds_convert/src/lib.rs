@@ -264,9 +264,10 @@ pub struct Probe {
     pub width: u32,
     /// Level-0 height in pixels.
     pub height: u32,
-    /// The level count the converted texture carries: a DDS or FTEX
-    /// source's own, a raster source's full chain down to 1x1, which
-    /// conversion generates.
+    /// The level count the converted texture carries, unless hand-made
+    /// levels or a list of alpha values change it: a DDS or FTEX source's
+    /// own, a raster source's full chain down to 1x1, which conversion
+    /// generates.
     pub mipmaps: u32,
     /// True when the source is a DDS or FTEX in no block codec this crate
     /// keeps: stored uncompressed, the notion [`Decoded::uncompressed`]
