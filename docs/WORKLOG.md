@@ -4399,7 +4399,8 @@ and no phase closes with one outstanding.
           that worktree)
         - [/] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), in five parts
           (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree). Parts a and c are ruled (2026-12-28, `.tmp/lead/lowswe_rulings/S1cupxml1_a_duck_rulings.md` and `_c`), two accepted
-          in each: three wrong facts in texts, and a crash of the whole compile, which no real export meets. Their fixes are `cupreview`'s. The others are queued
+          in each: three wrong facts in texts, and a crash of the whole compile, which no real export meets. Parts b, d and e are ruled too (`_bde` there): texts, comments and
+          four tests that passed on wrong code, and nothing that changes what a real export gives, so the free loop ends here. All fixes are `cupreview`'s. Left: the last lines of two runs that had not closed
         - [/] **cupxml2** 2026-12-28 (`7cf309a42` on `sk/cupxml2`, from `cupkitlinks`), by the lead: a single model of `Common/` that an entry names with no link, on PES 18 to 21: nothing brought it in, so the
           player lacks a body, hands, limbs or his kit there. 44 players of three teams of the cup have such an entry (18 of `/an/`, 16 of `/u/`, 10 of
           `/vm/`), all at level 0, and each has a model of his own in his folder too, so his xml is followed already (`.tmp/lead/common_entries.py` and
@@ -4465,7 +4466,8 @@ and no phase closes with one outstanding.
       - [/] **cupreview** 2026-12-28 (`b307b3569` on `sk/cupreview`, from `cuplevel`'s commit), by the lead: what the review rounds over this chain of branches ask for, gathered on one
         branch at its end. So far `S1cupfix1`'s and `S1cupxml1_a`'s: a wrapped texture that ends right after a whole level no longer keeps a header that states more of them (PES 15 to 17),
         and seven texts are put right. 3,290 tests and clippy pass over the four crates, five wrong versions are red (`.tmp/lead/cupreview_checks.log`). And `S1cupxml1_c`'s: a `.mtl` that a `face.xml` names in a subfolder
-        of `Common/` comes in by itself on PES 18 to 21, where the compile could crash when another player's link had led to it (`.tmp/lead/cupreview4_checks.log`). It merges after `cut003` and `cuplevel`
+        of `Common/` comes in by itself on PES 18 to 21, where the compile could crash when another player's link had led to it (`.tmp/lead/cupreview4_checks.log`). No real export has such a
+        file, so whether that fix stays is on the questions page (`common-subfolder-mtl`), and the branch waits for the answer. It merges after `cut003` and `cuplevel`
       - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
