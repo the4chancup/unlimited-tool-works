@@ -45,15 +45,14 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- A look in PES 2017 at a player's own kit clothes (`kitnamed`), started at 18:52.
-- Skin on a player's own hands on PES 2018 to 2021 (`skingrey`): written, its checks run.
+- Kit clothes of a player's own that name a picture (`kitnamed`): being built.
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look, and four of these five have their fix; its other fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look, and all five have their fix; its other fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what three paid reviews asked for, over copied faces (`a1copyfix`),
   the Compiler's window (`n2cwfix`) and the Export upgrader's Save field (`a1savefix`). The fix for the skates that refuse `/xs/`'s export (`cupgloves`) waits there too.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4469,15 +4468,18 @@ and no phase closes with one outstanding.
           (`.tmp/lead/kitgrey_trial.log`). A goalkeeper who wears such clothes gets the outfield player's kit in a match, because the stand-in for the goalkeeper's kit has another name and an export doesn't say who keeps goal.
           It merges after `cut003` and `headhung`, with a changelog line. Left: `S1hairhead`, which reads it with the other fixes
         - [~] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed `uniform` or `shirt`: 18 players of the cup have one (`.tmp/lead/skingrey/coloured_meshes.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
-          of the player's skin. PES 2017 probably draws the kit over it, since the specification says so of the type `uniform`, though a material of the shader `Basic_C` kept its picture. The conversion keeps the picture, so those 15 would wear their skin as a shirt in PES 2019.
-          Next: a look in PES 2017 with a flat green picture on such materials, and with kit materials without a picture on a model of another type. It runs since 2026-12-28 18:52 (`.tmp/lead/ingame_look17d/brief_look17d.md`)
-        - [~] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
+          of the player's skin. The conversion keeps that picture, so those 15 would wear their skin as a shirt in PES 2019. A look in PES 2017 on 2026-12-28 gave one of them a flat green picture, with another type, shader or no picture each time (`.tmp/lead/ingame_look17d/run/body_kits.png`).
+          The game draws the kit when the shader is a kit's and the model's type is one of clothes, and then over the named picture too. On a model typed `parts` the green shows, and without a picture the clothes are grey. With the shader `Basic_C` they are white. The two shorts of `/mlp/`'s show the kit.
+          So `kitgrey`'s rule, which goes by the shader alone, is mended too: no model of the cup has a kit's shader without a picture on another type, so nothing changes there. Being built on `sk/gamepics` by a sidekick (`.tmp/lead/brief_kitnamed.md`). The shader `Sleeve` counts
+          as a kit's, as in the game's own `uniform.mtl`, which was not looked at in the game: one player of `/o/` has it. After it: the trial on the cup's exports, `S1hairhead` and the look `fixes19`
+        - [/] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
           one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands were in the same look, on players
           with black skin, so that a skin the game put there can be told from a picture named in the file (`.tmp/lead/ingame_look19b/run/hands.png`). The game puts none there: on the placeholder the hands are white, and with the name `arm_mat` too.
           Naming PES 2019's own arm picture gives light skin with dark patches, because the picture is laid out for other hands. PES 2017 fills in one of its `skin_bsm_1` to `skin_bsm_6`, and PES 2018 to 2021 have the same six as
           `skin_color_1_bsm` to `skin_color_6_bsm`, laid out alike (`.tmp/lead/skingrey/skin_pairs.png`: PES 2017, PES 2019, and the arm picture tried before). So a converted skin
-          material with no picture gets the light one. Being built on `sk/gamepics`, by the lead. Only `/xs/`'s gloves folder needs it: `/fit/`'s old skin picture is named in a `.mtl` that no model of his uses
+          material with no picture gets the light one (`1fcd8d9f3`, on `sk/gamepics`, by the lead). Only `/xs/`'s gloves folder needs it: `/fit/`'s old skin picture is named in a `.mtl` that no model of his uses.
+          2,381 tests and clippy pass, and five wrong versions are red. The trial on the main cup's exports, which have no such hands, changes nothing (`.tmp/lead/skingrey2.log`). Left: `S1hairhead`, and the look `fixes19`
         - [/] **gamepics** [before 1.0.0] a converted material that names a picture of the older game's own keeps PES 2017's path for it (`model/character/face/common/face_eyelash.dds`), and PES 2019 has no file there. For five players of the
           look `hairlook` this was read in the compiled CPK (`.tmp/lead/skingrey/lash_*.txt`). The cup's exports name such a picture hundreds of times (`.tmp/lead/skingrey/mtl_census.txt`): the eyelashes' colour in 102 folders, and the relief or
           shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `skin_nrm`, `shirts_nrm`, `socks_nrm`), and not all: `head_normal_default` and
