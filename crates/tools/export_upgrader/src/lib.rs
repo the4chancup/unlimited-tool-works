@@ -48,6 +48,7 @@ pub mod test_exports;
 #[cfg(test)]
 mod test_support;
 mod texture_pairs;
+mod undrawn_gloves;
 mod upgrade;
 mod view;
 

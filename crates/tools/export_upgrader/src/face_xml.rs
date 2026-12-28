@@ -71,6 +71,17 @@ fn xml_text(payload: &[u8]) -> Option<(bool, &str)> {
     })
 }
 
+/// `input`'s XML text, unwrapped and past a BOM, for a pass that only reads
+/// it; `None` when the read or the unwrap fails or it is not UTF-8.
+fn read_xml_text(
+    input: &str,
+    read: &mut impl FnMut(&str) -> Result<Vec<u8>, SourceFailure>,
+) -> Option<String> {
+    let (_, payload) = read_face_xml(input, read)?;
+    let (_, text) = xml_text(&payload)?;
+    Some(text.to_owned())
+}
+
 /// The member `face.xml` files to write instead of copying: output path
 /// and contents. One is here when its input is WESYS-wrapped (written
 /// unwrapped, step 1) or a `path`/`material` value changed.
@@ -212,13 +223,10 @@ pub(crate) fn kept_common_files(
         if !is_member_face_xml(output) {
             continue;
         }
-        let Some((_, payload)) = read_face_xml(input, &mut read) else {
+        let Some(text) = read_xml_text(input, &mut read) else {
             continue;
         };
-        let Some((_, text)) = xml_text(&payload) else {
-            continue;
-        };
-        let Ok(document) = Document::parse(text) else {
+        let Ok(document) = Document::parse(&text) else {
             continue;
         };
         for attribute in document
@@ -263,13 +271,10 @@ pub(crate) fn named_paths(
     read: &mut impl FnMut(&str) -> Result<Vec<u8>, SourceFailure>,
 ) -> BTreeSet<String> {
     let mut named = BTreeSet::new();
-    let Some((_, payload)) = read_face_xml(input, read) else {
+    let Some(text) = read_xml_text(input, read) else {
         return named;
     };
-    let Some((_, text)) = xml_text(&payload) else {
-        return named;
-    };
-    let Ok(document) = Document::parse(text) else {
+    let Ok(document) = Document::parse(&text) else {
         return named;
     };
     for attribute in document
@@ -283,6 +288,34 @@ pub(crate) fn named_paths(
         named.insert(vtree::fold_name(&name.replace('*', "win32")));
     }
     named
+}
+
+/// The models that the `glove.xml` at `input` lists: each one's `type` and
+/// its folded path below the folder (`./oral_x_*.model` → `oral_x_win32.model`,
+/// the `*` read as `win32`, as the compiler reads it). A line without a type,
+/// or whose path is not below the folder (`./`), is left out; empty when the
+/// file does not read, unwrap or parse.
+pub(crate) fn typed_models(
+    input: &str,
+    read: &mut impl FnMut(&str) -> Result<Vec<u8>, SourceFailure>,
+) -> Vec<(String, String)> {
+    let Some(text) = read_xml_text(input, read) else {
+        return Vec::new();
+    };
+    let Ok(document) = Document::parse(&text) else {
+        return Vec::new();
+    };
+    document
+        .descendants()
+        .filter(|node| node.has_tag_name("model"))
+        .filter_map(|model| {
+            let below = model.attribute("path")?.strip_prefix("./")?;
+            Some((
+                model.attribute("type")?.to_owned(),
+                vtree::fold_name(&below.replace('*', "win32")),
+            ))
+        })
+        .collect()
 }
 
 /// `text`, a parseable `face.xml`, with the `path` and `material`
