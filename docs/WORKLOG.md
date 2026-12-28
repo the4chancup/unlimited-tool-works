@@ -4432,23 +4432,24 @@ and no phase closes with one outstanding.
           Konami's own PES 2019 hair has it (`.tmp/lead/hairflags/konami_flags.py`). Fixed on `sk/hairwhite`, from `sk/cupreview`, by the lead: a material with `alphatest` 1 and an `alpharef` above 0 gets the flag. Five
           wrong versions are red (`.tmp/lead/hairwhite_checks.log`). It merges after `cut003` and `cupreview`. Left:
           - [ ] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
-            parts out there too, and nobody has seen it do so. A player with that one value changed is in the PES 2017 look that `headhung` waits for; if his hair shows no strips there, the condition on the `alpharef` goes
+            parts out there too, and nobody has seen it do so. A player with that one value changed is in the prepared PES 2017 look (`.tmp/lead/ingame_look17b/`); if his hair shows no strips there, the condition on the `alpharef` goes. The review queue is paused for that look since 15:03
           - [ ] **hairlook** the hair in PES 2019 with the fix, in one look with `headhung`'s
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
         - [x] **gloves19** 2026-12-28, no fault of the save: in PES 2019 two of these players wear gloves (`run19/both_12.png`, `both_19.png`) though their `settings.toml` says `gloves = false`. The first
           has the goalkeeper gloves of the save that the test save was made from (`gloves_id = 1`, read with `export-toml`), which a Midcup export keeps. The second wears the hand models of his own gloves
           folder, which come out grey (`skingrey`)
-        - [ ] **headhung** [before 1.0.0] a model that `face.xml` types `head` lies on the ground between the player's feet in PES 2019, where PES 2017 shows it on his head: the hair of `/out/`'s test player 13
-          (`.tmp/lead/ingame_cup19/run19/both_13.png`), which that look's report had missed. Such a model has no bone, and its heights are counted from the head (-0.15 to 0.17 m for that hair), so the game
-          must be hanging it there because of the type. The conversion gives it the `static` bone, as any model without bones, and it stays where the model is placed. In the two cups' 359 files, 15
-          entries have the type, 11 of them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. 13 of the 15 models are placed so; `/mu/`'s two stand at the height of a
-          head already, and how PES 2017 draws them is not known. No other type has such models (`.tmp/lead/type_census.py`, `type_bounds.txt`, `type_table.py`). So a type does decide something, though
-          `cuplevel` took that out of the plan. First, how PES 2017 draws `/mu/`'s two, in one look with `cupgloves` and `hairzero`, which is prepared (`.tmp/lead/ingame_look17b/`: the CPK, the save and
-          `brief_look17b.md`) and waits behind the review queue. Then to build: on PES 18 to 21, a model without bones that an entry types `head` is bound to the head bone, moved to where it rests
+        - [/] **headhung** [before 1.0.0] a model that `face.xml` types `head` lies on the ground between the player's feet in PES 2019, where PES 2017 shows it on his head: the hair of `/out/`'s test player 13
+          (`.tmp/lead/ingame_cup19/run19/both_13.png`), which that look's report had missed. Such a model has no bone, and its vertices are stored in the frame of the head bone, whose axes are turned: x points up and y
+          back. So the game hangs it there because of the type, while the conversion gave it the `static` bone, as any model without bones. In the two cups' 359 files, 15 entries have the type, 11 of
+          them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
+          and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
+          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. Left: to see it in PES 2019 (`hairlook`), and the round `S1hairhead`. The PES 2017 look (`.tmp/lead/ingame_look17b/`) shows `/mu/`'s two as well
         - [ ] **skingrey** [before 1.0.0] a model of the player's own whose material is the game's skin (shader `Skin_New`) comes out grey in PES 2019, where PES 2017 shows it as skin: the hands of
           `run19/both_19.png`, and it seems the limbs of `both_14.png`. The conversion has no such family and says so, with the Warning `material_family_approximated`. In the trial's upgraded exports of
-          the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. To find out how
-          the game's own models get their skin there
+          the cup, 42 of 639 player folders have an `.mtl` that names the shader, in 6 of 29 exports (`.tmp/lead/skin_mtl.txt`); how many of their meshes use it is not counted. The hands' material
+          names no colour texture, since PES 2017 gives it the player's skin. PES 2021 does the same for its own arms and hands, whose material is named `arm_mat`: it binds one of `arm_1_bsm` to `arm_6_bsm`,
+          by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). Whether it does so for a player's own model is not known. To try in the look `hairlook`, on the hands of player 19: the material
+          named `arm_mat`, and the texture `arm_1_bsm` named in the file
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -4521,7 +4522,7 @@ and no phase closes with one outstanding.
         `gloveL`, where `/xs/`'s own says `parts` and `uniform`. With the two models renamed by hand, the export upgrades clean and compiles for both games with no Error
         (2026-12-28, `.tmp/lead/ingame_cup19/make_export.log`). In PES 2017 that is not enough: neither the skates nor the socks are drawn, and the legs end at the shorts
         (`run17/findings.md` beside that log, player 19). Next: the same export there with `/xs/`'s own types in the CPK's `glove.xml`, to see whether the types are the cause. That
-        look is prepared, in one with `headhung`'s, and waits behind the review queue, because it concerns one player on PES 2017 alone. The
+        look is prepared, in one with `hairzero`'s, and goes once the running reviews end. The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. In PES 2019 the renamed models are drawn, but in the wrong place: the skates and the socks hang at
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
