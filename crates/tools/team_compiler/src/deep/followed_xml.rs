@@ -16,8 +16,9 @@ use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
 use super::{relative, user_xml_findings};
+use crate::face_xml::UndefinedLook;
 use crate::messages::Code;
-use crate::mtl_search::XmlMaterials;
+use crate::mtl_search::{XmlMaterial, XmlMaterials};
 use crate::plan::roles::{
     FolderModels, below_common, file_stem, is_user_face_xml, role_files, selected_common_model,
 };
@@ -35,7 +36,7 @@ pub(crate) struct FollowedXmls {
     /// The Errors of each xml, which drop its folder, and `xml_model_unlisted` on each `.model`
     /// that no entry of its folder's xml names, which drops that file.
     pub(crate) findings: Vec<ContentFinding>,
-    /// The `.mtl` that each `.model` is converted with, where the xml says one.
+    /// What the entries say of the materials of the models they name.
     pub(crate) materials: XmlMaterials,
     /// The export paths of the xmls that were followed, any other being `xml_ignored_fox`, and of
     /// `links`: the files that get no note on their name.
@@ -176,11 +177,17 @@ fn follow_entries(
                 .attribute("path")
                 .is_some_and(|path| names_file(path, &below))
         });
-        let material = match entry {
-            Some(entry) => entry
-                .attribute("material")
-                .and_then(|material| material_of(&reference(material), &below, files)),
-            None if loaded_by_name(&below) => hair_file(HAIR_MATERIAL, FileKind::Mtl, files),
+        let (material, undefined) = match entry {
+            Some(entry) => (
+                entry
+                    .attribute("material")
+                    .and_then(|material| material_of(&reference(material), &below, files)),
+                look_of(entry),
+            ),
+            None if loaded_by_name(&below) => (
+                hair_file(HAIR_MATERIAL, FileKind::Mtl, files),
+                UndefinedLook::White,
+            ),
             None => {
                 found.findings.push(ContentFinding {
                     code: Code::XmlModelUnlisted.as_str(),
@@ -192,13 +199,20 @@ fn follow_entries(
                 continue;
             }
         };
-        if let Some(material) = material {
-            found
-                .materials
-                .insert(model.path.clone(), material.path.clone());
-        }
+        let said = XmlMaterial {
+            mtl: material.map(|material| material.path.clone()),
+            undefined,
+        };
+        found.materials.insert(model.path.clone(), said);
     }
     follow_common(&entries, files, found);
+}
+
+/// How the type of `entry` shows a material that its `.mtl` does not define.
+fn look_of(entry: &ModelElement) -> UndefinedLook {
+    entry
+        .attribute("type")
+        .map_or(UndefinedLook::White, UndefinedLook::of)
 }
 
 /// Adds to `found` a link for each of `entries`, those of the xml of the folder whose files are
@@ -247,11 +261,13 @@ fn follow_common(entries: &[&ModelElement], files: &FaceFiles, found: &mut Follo
         let material = entry.attribute("material").and_then(|material| {
             material_of(&reference(material), below_common(&model.path), files)
         });
-        if let Some(material) = material {
-            found
-                .materials
-                .entry(link)
-                .or_insert_with(|| material.path.clone());
+        let said = found.materials.entry(link).or_insert_with(|| XmlMaterial {
+            mtl: None,
+            undefined: look_of(entry),
+        });
+        // The first entry that names a `.mtl` for the model gives it.
+        if said.mtl.is_none() {
+            said.mtl = material.map(|material| material.path.clone());
         }
     }
 }
@@ -349,7 +365,7 @@ mod tests {
         found
             .materials
             .iter()
-            .map(|(model, mtl)| (model.as_str(), mtl.as_str()))
+            .filter_map(|(model, said)| Some((model.as_str(), said.mtl.as_ref()?.as_str())))
             .collect()
     }
 

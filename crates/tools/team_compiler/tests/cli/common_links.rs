@@ -3032,7 +3032,7 @@ fn a_common_mtl_no_search_reads_is_not_checked_on_pes_21() {
     assert_eq!(
         findings_of(&lines, "co Midcup Boots"),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=boots.model)",
+            "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=boots.model)",
             format!(
                 "Error mtl_broken [DropFile] at Common/boots.mtl (file=boots.mtl, error={error})"
             )
@@ -3106,12 +3106,13 @@ fn a_common_mtl_a_link_s_search_falls_back_to_is_checked_on_pes_21() {
     assert_eq!(
         findings_of(&lines, "co Midcup Legs"),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=legs.model.common, mtl=Common/materials.mtl, materials=card)",
+            "Warning model_material_undefined [Keep] at Players/05 - A (file=legs.model.common, mtl=Common/materials.mtl, materials=card)",
             format!(
                 "Error mtl_broken [DropFile] at Common/legs.mtl (file=legs.mtl, error={error})"
             )
             .as_str(),
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=legs.model.common)",
         ],
         "{lines:#?}"
     );
@@ -3680,7 +3681,7 @@ fn a_dropped_common_model_draws_no_undefined_material_finding() {
     assert!(
         findings
             .iter()
-            .all(|line| !line.contains("model_material_undefined")),
+            .all(|line| !line.contains("model_mtl_not_found")),
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");

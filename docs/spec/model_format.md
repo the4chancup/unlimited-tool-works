@@ -180,7 +180,8 @@ Rules:
 **What this replaces.** Two older ways of getting "the kit texture" onto a model existed:
 
 - The pre-Fox `uniform` model type in `face.xml`, which makes the game ignore the material's diffuse
-  path and use the active kit texture plus the kit config's pattern normal map. It is a native game
+  path and use the active kit texture plus the kit config's pattern normal map. Not with every material:
+  in PES 2017 a `Basic_C` one kept the texture its path named (seen 2026-12-28). It is a native game
   feature and stays available on pre-Fox targets through the model-name suffix (a model whose
   name's suffix is `uniform` gets the type; the suffix table in the Aesthetics export spec's "Model
   names"); it has no Fox counterpart and is not part of the cross-engine format.
@@ -294,8 +295,7 @@ player folder of its own, `aesthetics_export/player_folders.md` "Subfolders"):
   really is: `Common/jessie/` for `jessie/legs.model.common`, a link mirroring `Common/`'s
   tree), then the link's folder, then the model folder, each for all three kinds.
 
-A model the search finds no `.mtl` for has every material undefined, which is
-`model_material_undefined` (E).
+A model the search finds no `.mtl` for is `model_mtl_not_found` (E).
 
 This is Red's `find_mtl_file` (`xml_editing.py`), with two differences that change nothing for a
 real export:

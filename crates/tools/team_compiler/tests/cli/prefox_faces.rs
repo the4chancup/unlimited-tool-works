@@ -776,8 +776,7 @@ fn a_model_with_no_mtl_drops_its_folder_and_a_face_without_face_neck_gets_the_du
         &small_dds(),
     );
     sandbox.complete_for(export, PesVersion::Pes17, &[]);
-    let undefined =
-        "Error model_material_undefined [DropFolder] at Players/05 - A (file=hat.model)";
+    let undefined = "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=hat.model)";
 
     let check = sandbox.run(&pes17(&sandbox), &["check"]);
     let lines = check.messages();
@@ -1805,7 +1804,7 @@ fn a_common_model_link_below_a_subfolder_names_the_common_model_and_mtl_at_its_p
     sandbox.write(&format!("{common}/jessie/skin.dds"), &small_dds());
     sandbox.write(&format!("{common}/cloth.dds"), &small_dds());
 
-    // No `model_material_undefined`: the link's search finds `Common/jessie/legs.mtl`.
+    // No `model_mtl_not_found`: the link's search finds `Common/jessie/legs.mtl`.
     let entries = compile_pes17(&sandbox, export, &CLEAN);
 
     let face = nested_entries(&entries[&face_cpk(5)]);
@@ -1991,7 +1990,7 @@ fn a_model_link_whose_only_mtl_is_a_broken_common_one_drops_its_folder() {
     let broken =
         format!("Error mtl_broken [DropFile] at Common/legs.mtl (file=legs.mtl, error={error})");
     let undefined =
-        "Error model_material_undefined [DropFolder] at Players/05 - A (file=legs.model.common)";
+        "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=legs.model.common)";
     complete_pes17(&sandbox, export);
 
     let check = sandbox.run(&pes17(&sandbox), &["check"]);
@@ -2044,7 +2043,7 @@ fn a_common_mtl_naming_an_invalid_common_path_drops_the_linking_player_s_folder(
     let invalid = "Error mtl_common_path_invalid [DropFile] at Common/legs.mtl \
                    (file=legs.mtl, attribute=path, value=model/character/uniform/common/o/env.dds)";
     let undefined =
-        "Error model_material_undefined [DropFolder] at Players/05 - A (file=legs.model.common)";
+        "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=legs.model.common)";
     complete_pes17(&sandbox, export);
 
     let compile = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
@@ -2551,7 +2550,7 @@ fn an_edit_hair_file_and_an_unsuffixed_shared_boots_model_drop_their_folders_at_
 
 // TC-XML-08
 #[test]
-fn a_model_material_its_mtl_does_not_define_drops_the_folder_at_check_and_compile() {
+fn a_model_with_no_mtl_drops_its_folder_and_one_whose_mtl_lacks_its_material_is_kept() {
     let sandbox = Sandbox::new("prefox_material_undefined");
     let export = "co Midcup Skin";
     // The card head's model with its one material, `card`, renamed `skin`; its material set
@@ -2567,32 +2566,25 @@ fn a_model_material_its_mtl_does_not_define_drops_the_folder_at_check_and_compil
     );
     sandbox.write(&format!("{player}/face_high.mtl"), &card_materials());
     sandbox.write(&format!("{player}/skin.dds"), &small_dds());
-    // A clean player beside it, so the CPK is written and slot 05's absence observable.
-    let clean = format!("exports/{export}/Players/07 - B");
-    sandbox.write(&format!("{clean}/face_high.model"), &card_model());
-    sandbox.write(&format!("{clean}/face_high.mtl"), &card_materials());
-    sandbox.write(&format!("{clean}/skin.dds"), &small_dds());
-    let undefined = "Error model_material_undefined [DropFolder] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=skin)";
+    let no_mtl = format!("exports/{export}/Players/07 - B");
+    sandbox.write(&format!("{no_mtl}/face_high.model"), &card_model());
+    let findings = [
+        "Warning model_material_undefined [Keep] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=skin)",
+        "Error model_mtl_not_found [DropFolder] at Players/07 - B (file=face_high.model)",
+    ];
 
-    check_pes17_fails(
-        &sandbox,
-        export,
-        &[
-            undefined,
-            "Info export_identified [Keep] (team=/co/, id=714)",
-        ],
-    );
+    check_pes17_fails(&sandbox, export, &[&findings[..], &CLEAN[..1]].concat());
     let compile = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
     let lines = compile.messages();
     assert_eq!(
         findings_of(&lines, export),
-        [&[undefined][..], &CLEAN[..]].concat(),
+        [&findings[..], &CLEAN[..]].concat(),
         "{lines:#?}"
     );
     assert_eq!(compile.exit_code(), 1, "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(entries.contains_key(&face_cpk(7)), "{:?}", entries.keys());
-    assert!(!entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
+    assert!(entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
+    assert!(!entries.contains_key(&face_cpk(7)), "{:?}", entries.keys());
 }
 
 // TC-MOD-66

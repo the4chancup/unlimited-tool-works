@@ -104,7 +104,7 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
-    /// The `.mtl` that the members' `face.xml` files name for their folders' models on PES 18-21
+    /// What the members' `face.xml` files say of the materials of their folders' models on PES 18-21
     /// (`deep::FollowedXmls::materials`), which planning gives the tasks converting them; empty
     /// on PES 15-17 and when the deep pass did not run. Read only beside `resolved`.
     pub(crate) xml_materials: XmlMaterials,

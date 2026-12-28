@@ -321,10 +321,10 @@ alone, and the players linking a `Common/` one follow `link_target_dropped`.
 The `.mtl` checks (`mtl_material_duplicate`, `mtl_state_*`) are in "XML/MTL content checks"
 below. The deep pass runs them on every `.mtl` it reads: on PES 15-17 every one, on PES 18-21
 the one a selected `.model` or a Common `.model` link pairs with, in a model folder or in
-`Common/` (the `mtl_texture_not_found` row). It also reports `model_material_undefined` for
-each pre-Fox `.model` (or `.common` link to one) of a model folder, pairing it with the `.mtl`
-the face step's search finds (`spec/model_format.md` "Pre-Fox: the `.mtl` a `.model` uses"), so
-`check` reports it too.
+`Common/` (the `mtl_texture_not_found` row). It also reports `model_mtl_not_found` and
+`model_material_undefined` for each pre-Fox `.model` (or `.common` link to one) of a model folder,
+pairing it with the `.mtl` the face step's search finds (`spec/model_format.md` "Pre-Fox: the
+`.mtl` a `.model` uses"), so `check` reports them too.
 
 **Textures** (file-scoped):
 
@@ -427,16 +427,25 @@ pass-through-eligible, and the logo goes as one unit.
 | `mtl_state_missing` | I | state names absent, defaults used | none |
 | `mtl_state_nonrecommended` | I | `alphablend`/`zwrite` combination not recommended | none |
 | `mtl_state_unknown` | I | a state name outside the seven the schema knows (`shadowcaster` in 18 of Konami's files) | kept verbatim |
-| `model_material_undefined` | E | a material name that a mesh one can see uses has no entry in the `.mtl` the `.model` is paired with ("A material nobody can see" below); the mesh would render with the game's fallback (context: the model, the `.mtl`, the undefined names in the model's order). Also a `.model` the search pairs with no `.mtl` (context: the model) | folder discarded; pass-through-eligible only when a `.mtl` was found (the file packs as it is), never when none was (the `face.xml` must name one) |
+| `model_mtl_not_found` | E | a `.model` for which no `.mtl` is found, or whose `face.xml` entry names one that the checks dropped (context: the model) | folder discarded, never passed through: the `face.xml` must name a `.mtl` |
+| `model_material_undefined` | W | a material name that a mesh one can see uses has no entry in the `.mtl` the `.model` is paired with (context: the model, the `.mtl`, the undefined names in the model's order) | none: "A material that the `.mtl` does not define" below |
 
-**A material nobody can see.** Members hide the head by putting in its place a model with one tiny
-triangle for each of the head's materials, often far below the pitch, beside a `.mtl` that is empty or
-belongs to another model. So a name counts for `model_material_undefined` only when a mesh that can be
-seen uses it: one with at least one face, on any level of detail, whose vertices span a millimetre or
-more on some axis. The largest of those tiny meshes in the Autumn 26 exports spans 0.54 mm, and the
-smallest real mesh with a missing material 10 mm. The model is packed as it is on PES 15 to 17. A
-conversion needs a definition for every name, so the names left out of the check get a plain one there
-(shader `Shadeless`, with no texture). The meshes stay, because they are often all that the model holds.
+**A material that the `.mtl` does not define.** PES 2017 draws its meshes all the same: with the picture of the player's
+kit when `face.xml` types the model `shirt`, `collar` or `uniform`, and in plain white otherwise. Members of the Autumn 26
+cup played with such models, so we compile them, and do not leave the player out.
+
+- On PES 15 to 17 the model is packed as it is.
+- On PES 18 to 21 the conversion needs a definition for every name. It gives each missing one the lit shader (`Basic_C`)
+  and a texture that looks as in PES 2017: the kit stand-in `dummy_kit` (`spec/model_format.md` "Kit-dependent assets")
+  for the three types and for `uniform_sub`, PES 2015's name for `uniform`, and `dummy_bsm`, a plain white texture that
+  PES 2018 to 2021 all hold, for any other type. A model that no `face.xml` entry names has the type that its name gives it
+  on PES 15 to 17. The stand-in is the outfield player's, on a goalkeeper too.
+
+The Warning leaves out the names that only meshes nobody can see use. Members hide the head by putting in its place a
+model with one tiny triangle for each of the head's materials, often far below the pitch, beside a `.mtl` that is empty or
+belongs to another model. A mesh can be seen when it has at least one face, on any level of detail, and its vertices span a
+millimetre or more on some axis. The largest of those tiny meshes in the Autumn 26 exports spans 0.54 mm, and the smallest
+real mesh with a missing material 10 mm.
 
 Red's "no models from Common on PES16" check is intentionally **not** ported: the spec treats the
 PES16 exe as patched to load models from Common (the patch is made when the cup next plays PES

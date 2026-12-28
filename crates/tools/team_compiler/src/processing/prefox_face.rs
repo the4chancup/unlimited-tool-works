@@ -40,8 +40,8 @@ use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::{named_on_folder, relative};
 use crate::face_diff;
 use crate::face_xml::{
-    WrittenChild, XmlEntry, face_xml, packed_model_name, ratio, user_face_xml, version_type,
-    xml_path,
+    UndefinedLook, WrittenChild, XmlEntry, face_xml, packed_model_name, ratio, user_face_xml,
+    version_type, xml_path,
 };
 use crate::kit_variants::{fallback, member_kit, packed_fallback_stem, representative};
 use crate::messages::Code;
@@ -650,7 +650,7 @@ fn face_contents(
         let material_of = |file: &FileDescriptor| {
             mtl_for(&file.path, source_path, source_files, common).expect(
                 "the deep pass drops a folder holding a `.model`, or a link to one, no `.mtl` is \
-                 found for (`model_material_undefined`)",
+                 found for (`model_mtl_not_found`)",
             )
         };
         // The skeletons of this source's FMDLs, each its FMDL's bind pose, paired by path stem.
@@ -1010,7 +1010,8 @@ fn face_contents(
                 );
                 let split = split_face_model(
                     &model_name,
-                    || pre_fox_bundle(&source, mtl),
+                    // The look is any: the parts are packed with the export's `.mtl`.
+                    || pre_fox_bundle(&source, mtl, UndefinedLook::White),
                     source.len(),
                     ctx,
                     findings,

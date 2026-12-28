@@ -40,7 +40,7 @@
 //!   absent; the game uses its default.
 //! - `mtl_state_unknown` (Info): a state name outside the seven the schema
 //!   knows (`shadowcaster` in 18 Konami files).
-//! - `model_material_undefined` (Error): a `Model` material name that a
+//! - `model_material_undefined` (Warning): a `Model` material name that a
 //!   mesh one can see uses (`Model::seen_materials`), with no entry of
 //!   that name in the sibling `.mtl`; the mesh renders with the game's
 //!   fallback.
@@ -127,7 +127,7 @@ pub const CODES: &[(&str, Severity)] = &[
     ("mtl_state_nonrecommended", Severity::Info),
     ("mtl_state_missing", Severity::Info),
     ("mtl_state_unknown", Severity::Info),
-    ("model_material_undefined", Severity::Error),
+    ("model_material_undefined", Severity::Warning),
 ];
 
 /// A finding of `code`, at the severity `CODES` gives it.
@@ -456,7 +456,7 @@ mod tests {
                 ("mtl_state_nonrecommended", Severity::Info),
                 ("mtl_state_missing", Severity::Info),
                 ("mtl_state_unknown", Severity::Info),
-                ("model_material_undefined", Severity::Error),
+                ("model_material_undefined", Severity::Warning),
             ]
         );
     }
@@ -976,7 +976,7 @@ mod tests {
         let findings = check_bundle(&model, &set(CAP_MTL));
         assert!(findings.contains(&finding(
             "model_material_undefined",
-            Severity::Error,
+            Severity::Warning,
             Subject::Material(0),
             1,
         )));

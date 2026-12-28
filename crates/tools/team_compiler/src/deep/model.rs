@@ -658,7 +658,7 @@ mod tests {
         assert_eq!(
             findings,
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "legs.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -688,7 +688,7 @@ mod tests {
         assert_eq!(
             findings,
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "kit_boots.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -721,20 +721,20 @@ mod tests {
         );
         let undefined: Vec<&ContentFinding> = findings
             .iter()
-            .filter(|finding| finding.code == "model_material_undefined")
+            .filter(|finding| finding.code == "model_mtl_not_found")
             .collect();
         assert_eq!(
             undefined,
             [
                 &ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/06 - C"),
                     context: vec![("file", "hat.model.common".to_owned())],
                     disposition: Disposition::DropFolder,
                     pass_through_eligible: false,
                 },
                 &ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/07 - D"),
                     context: vec![("file", "arm.fmdl.common".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -758,7 +758,7 @@ mod tests {
         };
         // A Common `.model` with no `.mtl` anywhere; one an FMDL of its stem beats loads the
         // FMDL, which carries its materials.
-        let codes = ["model_material_undefined", "mtl_texture_not_found"];
+        let codes = ["model_mtl_not_found", "mtl_texture_not_found"];
         assert_eq!(
             found(
                 "deep_fox_model_link_undefined",
@@ -772,7 +772,7 @@ mod tests {
                 &codes,
             ),
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "hat.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -827,7 +827,7 @@ mod tests {
             findings,
             [
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/05 - B"),
                     context: vec![("file", "legs.model.common".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -855,13 +855,13 @@ mod tests {
                 ("mtl", mtl.to_owned()),
                 ("materials", materials.to_owned()),
             ],
-            disposition: Disposition::DropFolder,
-            pass_through_eligible: true,
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
         }
     }
 
     #[test]
-    fn a_pre_fox_model_material_its_mtl_lacks_is_undefined_and_may_pass_through() {
+    fn a_pre_fox_model_material_its_mtl_lacks_is_undefined_and_its_folder_kept() {
         // Konami's referee card binds `judge_card_red`; the card head's material set defines
         // only `card`, which the card head's model binds.
         let temp = scratch("deep_pre_fox_named_undefined");
@@ -930,7 +930,7 @@ mod tests {
             assert_eq!(
                 findings,
                 [ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/05 - B"),
                     context: vec![("file", "face_high.model".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -992,7 +992,7 @@ mod tests {
                     "card"
                 ),
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/05 - B"),
                     context: vec![("file", "face_high.model".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -1242,13 +1242,13 @@ mod tests {
         let mtl_error = MaterialSet::read(b"not a material set")
             .unwrap_err()
             .to_string();
-        // The model with no `.mtl` beside it has every material undefined too.
+        // The model has no `.mtl` beside it either.
         assert_eq!(
             findings,
             [
                 broken("model_broken", "Players/03 - A", "boots.model", model_error),
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/03 - A"),
                     context: vec![("file", "boots.model".to_owned())],
                     disposition: Disposition::DropFolder,

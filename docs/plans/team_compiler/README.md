@@ -811,7 +811,9 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
            WHEN it is compiled for PES 21
            THEN the aesthetics patch gives 71405 and 71412 the star rating 0 and the other six 7;
            GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
-                that uses it, linked from his folder, THEN his star rating is 7 too
+                that uses it, linked from his folder, THEN his star rating is 7 too; GIVEN instead a
+                .model whose face.xml types it shirt and whose .mtl does not define its material, THEN
+                it is 7, and 0 when the type is parts or the .mtl defines the material with skin.dds
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

@@ -824,16 +824,11 @@ fn skin_materials() -> Vec<u8> {
     skin.into_bytes()
 }
 
-/// Writes slot 05 holding `model` as `face_high.model` and `skin_materials` as its `.mtl`, and
-/// a clean slot 07, so that a CPK is written when slot 05 is left out.
+/// Writes slot 05 holding `model` as `face_high.model` and `skin_materials` as its `.mtl`.
 fn write_skin_face(sandbox: &Sandbox, export: &str, model: &[u8]) {
     let player = slot_05(export);
     sandbox.write(&format!("{player}/face_high.model"), model);
     sandbox.write(&format!("{player}/face_high.mtl"), &skin_materials());
-    let clean = format!("exports/{export}/Players/07 - B");
-    sandbox.write(&format!("{clean}/face_high.model"), &card_model());
-    sandbox.write(&format!("{clean}/face_high.mtl"), &card_materials());
-    sandbox.write(&format!("{clean}/skin.dds"), &small_dds());
 }
 
 /// The face package of slot 05 of team 714 on PES 21.
@@ -841,104 +836,72 @@ const FACE_71405_FPK: &str = "Asset/model/character/face/real/71405/#Win/face.fp
 
 // TC-XML-29
 #[test]
-fn a_missing_material_only_a_tiny_or_faceless_mesh_uses_leaves_the_face_in() {
-    let export = "co Midcup Tiny";
-    let source = card_with_triangle(0.0005);
-    let compiled = |version: u8| {
-        let sandbox = Sandbox::new(&format!("conversion_tiny_mesh_{version}"));
-        write_skin_face(&sandbox, export, &source);
-        let (code, lines, entries) = compiled_for(&sandbox, version, "", export);
+fn a_model_with_missing_materials_is_compiled_and_only_one_that_can_be_seen_is_reported() {
+    let export = "co Midcup Small";
+    let eye = "Warning model_material_undefined [Keep] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=eye)";
+    let faceless =
+        "Warning model_mesh_empty [Keep] at Players/05 - A (file=face_high.model, count=1)";
+    for (name, width, reported) in [
+        ("conversion_tiny_mesh", 0.0005, &[faceless][..]),
+        ("conversion_small_mesh", 0.002, &[faceless, eye]),
+    ] {
+        let source = card_with_triangle(width);
+        let compiled = |version: u8| {
+            let sandbox = Sandbox::new(&format!("{name}_{version}"));
+            write_skin_face(&sandbox, export, &source);
+            let (code, lines, entries) = compiled_for(&sandbox, version, "", export);
+            let found: Vec<&String> = lines
+                .iter()
+                .filter(|line| !line.starts_with("Info"))
+                .collect();
+            assert_eq!(found, reported, "{name}, PES {version}");
+            assert_eq!(code, 0, "{name}, PES {version}");
+            entries
+        };
+
+        let entries = compiled(17);
+        let face = nested_entries(&entries[&face_cpk(5)]);
+        let folder = face_folder(5);
         assert!(
-            lines.iter().all(|line| !line.starts_with("Error")),
-            "PES {version}: {lines:#?}"
+            face[&format!("{folder}oral_face_high_win32.model")] == source,
+            "{name}"
         );
-        assert_eq!(code, 0, "PES {version}: {lines:#?}");
-        entries
-    };
+        assert!(
+            face[&format!("{folder}face_high.mtl")] == skin_materials(),
+            "{name}"
+        );
 
-    let entries = compiled(17);
-    let face = nested_entries(&entries[&face_cpk(5)]);
-    let folder = face_folder(5);
-    assert!(face[&format!("{folder}oral_face_high_win32.model")] == source);
-    assert!(face[&format!("{folder}face_high.mtl")] == skin_materials());
-
-    let entries = compiled(21);
-    // Every face of the source, the triangle's included, and the material each is drawn with.
-    assert_eq!(
-        fmdl_faces(&entries, FACE_71405_FPK, "face_high.fmdl"),
-        model_faces_fox_winding(&source)
-    );
-    let package = fpk::FpkFile::read(&entries[FACE_71405_FPK]).unwrap();
-    let file = fmdl::FmdlFile::read(package.get("face_high.fmdl").unwrap()).unwrap();
-    let model = fmdl::Model::from_file(&file).unwrap();
-    let drawn: Vec<(&str, usize)> = model
-        .meshes
-        .iter()
-        .filter(|mesh| !mesh.faces.is_empty())
-        .map(|mesh| {
-            let material = &model.materials[mesh.material];
-            (material.name.as_str(), mesh.faces.len())
-        })
-        .collect();
-    let card_faces = model_faces_fox_winding(&card_model()).len();
-    assert_eq!(drawn, [("skin", card_faces), ("eye", 1)]);
-}
-
-// TC-XML-29
-#[test]
-fn a_missing_material_a_mesh_of_two_millimetres_uses_leaves_the_folder_out() {
-    let export = "co Midcup Small";
-    for version in [17, 21] {
-        let sandbox = Sandbox::new(&format!("conversion_small_mesh_{version}"));
-        write_skin_face(&sandbox, export, &card_with_triangle(0.002));
-
-        let (code, lines, entries) = compiled_for(&sandbox, version, "", export);
-
-        let errors: Vec<&String> = lines
-            .iter()
-            .filter(|line| line.starts_with("Error"))
-            .collect();
+        let entries = compiled(21);
+        // Every face of the source, the triangle's included, and the material each is drawn with.
         assert_eq!(
-            errors,
-            [
-                "Error model_material_undefined [DropFolder] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=eye)"
-            ],
-            "PES {version}"
+            fmdl_faces(&entries, FACE_71405_FPK, "face_high.fmdl"),
+            model_faces_fox_winding(&source),
+            "{name}"
         );
-        assert_eq!(code, 1, "PES {version}");
-        let held = |player: &str| entries.keys().any(|path| path.contains(player));
-        assert!(held("71407"), "PES {version}: {:?}", entries.keys());
-        assert!(!held("71405"), "PES {version}: {:?}", entries.keys());
+        let package = fpk::FpkFile::read(&entries[FACE_71405_FPK]).unwrap();
+        let file = fmdl::FmdlFile::read(package.get("face_high.fmdl").unwrap()).unwrap();
+        let model = fmdl::Model::from_file(&file).unwrap();
+        let drawn: Vec<(&str, &str, usize)> = model
+            .meshes
+            .iter()
+            .filter(|mesh| !mesh.faces.is_empty())
+            .map(|mesh| {
+                let material = &model.materials[mesh.material];
+                let (name, shader) = (material.name.as_str(), material.shader.as_str());
+                (name, shader, mesh.faces.len())
+            })
+            .collect();
+        let card_faces = model_faces_fox_winding(&card_model()).len();
+        // `skin` is unlit in the `.mtl`; `eye`, which the `.mtl` lacks, is lit.
+        assert_eq!(
+            drawn,
+            [
+                ("skin", "fox3dfw_constant_srgb_ndr_solid", card_faces),
+                ("eye", "fox3ddf_blin", 1)
+            ],
+            "{name}"
+        );
     }
-}
-
-// TC-MOD-29
-#[test]
-fn a_mesh_that_can_be_seen_on_a_missing_material_fails_its_conversion_under_pass_through() {
-    let export = "co Midcup Small";
-    let sandbox = Sandbox::new("conversion_small_mesh_pass_through");
-    write_skin_face(&sandbox, export, &card_with_triangle(0.002));
-
-    let (code, lines, entries) =
-        compiled_for(&sandbox, 21, "[compiler]\npass_through = true\n", export);
-
-    let errors: Vec<&String> = lines
-        .iter()
-        .filter(|line| line.starts_with("Error"))
-        .collect();
-    assert_eq!(
-        errors,
-        [
-            "Error model_material_undefined [PassedThrough] at Players/05 - A (file=face_high.model, mtl=face_high.mtl, materials=eye)",
-            "Error model_conversion_failed [DropPart] at Players/05 - A (model=face_high.model, error=material `eye` bound by the model has no `.mtl` definition, stage=conversion, part=face)",
-        ]
-    );
-    assert_eq!(code, 1);
-    assert!(
-        !entries.contains_key(FACE_71405_FPK),
-        "{:?}",
-        entries.keys()
-    );
 }
 
 // TC-MOD-29

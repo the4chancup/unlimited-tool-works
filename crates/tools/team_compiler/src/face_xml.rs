@@ -90,6 +90,27 @@ pub(crate) fn is_generated_type(xml_type: &str) -> bool {
         || ["gloveL", "gloveR", "handL", "handR", "uniform_sub"].contains(&xml_type)
 }
 
+/// What the game draws on a mesh whose material no `.mtl` defines, as PES 2017 does
+/// (`spec/team_compiler/messages.md` "Message catalog").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UndefinedLook {
+    /// The picture of the kit the player wears.
+    Kit,
+    /// Plain white.
+    White,
+}
+
+impl UndefinedLook {
+    /// The look on a model that a `face.xml` types `xml_type`.
+    pub(crate) fn of(xml_type: &str) -> UndefinedLook {
+        match xml_type {
+            // `uniform_sub` is PES 2015's name for `uniform` (`version_type`).
+            "shirt" | "collar" | "uniform" | "uniform_sub" => UndefinedLook::Kit,
+            _ => UndefinedLook::White,
+        }
+    }
+}
+
 /// The `face.xml` type `xml_type` is written as for `version`: `uniform` is `uniform_sub` on
 /// PES 2015, every other type, and every type on the other versions, as it is. The rewrite is
 /// reported as `xml_uniform_pes15`.

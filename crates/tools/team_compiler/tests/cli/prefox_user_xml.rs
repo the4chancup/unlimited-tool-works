@@ -189,7 +189,7 @@ fn on_pes_17_a_face_diff_bin_the_xml_s_dif_replaces_is_not_checked() {
 
 // TC-XML-12
 #[test]
-fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_drops_the_folder() {
+fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_is_a_warning() {
     let sandbox = Sandbox::new("user_xml_common_undefined");
     let export = "co Midcup Xml";
     let legs = r#"type="parts" path="team_common_folder/legs.model" material="./legs.mtl""#;
@@ -221,15 +221,15 @@ fn a_member_s_xml_pairing_a_common_model_with_a_mtl_lacking_its_materials_drops_
     assert_eq!(
         findings_of(&lines, export),
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=Common/legs.model, mtl=legs.mtl, materials=card)",
+            "Warning model_material_undefined [Keep] at Players/05 - A (file=Common/legs.model, mtl=legs.mtl, materials=card)",
             IDENTIFIED,
             "Info team_colors_missing [Keep] ()",
         ],
         "{lines:#?}"
     );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(!entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
+    assert!(entries.contains_key(&face_cpk(5)), "{:?}", entries.keys());
 }
 
 // TC-XML-09

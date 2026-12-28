@@ -1050,9 +1050,7 @@ TC-MOD-28  GIVEN slot 05 holding boots.glb, boots.model and skin.png (or linking
                 neither
 TC-MOD-29  GIVEN slot 05 holding a boots .model one of whose bones stores a singular matrix, which
            the pes_model reader accepts and the conversion to FMDL cannot invert (or a .model of a
-           face and hands with such a bone, or a face FMDL whose conversion for PES 17 fails, or,
-           with pass_through on, a face .model with a mesh of two millimetres on a material its
-           .mtl does not define)
+           face and hands with such a bone, or a face FMDL whose conversion for PES 17 fails)
            WHEN the export is compiled for PES 21, then again with pass_through on (the FMDL:
                 compiled for PES 17)
            THEN model_conversion_failed is reported naming the file and the part, and that
@@ -1367,7 +1365,7 @@ TC-MOD-81  GIVEN Common/boots.mtl naming ./skin.dds and Common/skin.dds, Boots/C
            WHEN the export is compiled for PES 21
            THEN Crocs' boots package holds boots.model converted with Common's boots.mtl, its
                 model names skin in /Assets/pes16/model/character/common/714/sourceimages/,
-                and neither model_material_undefined nor file_not_used is reported
+                and neither model_mtl_not_found nor file_not_used is reported
 TC-MOD-82  GIVEN Common/boots.mtl naming ./skin.dds and Common/skin.dds, and Faces/Round holding
            fcl_hair.fmdl, boots.model, materials.mtl and boots.mtl.common, slot 05 linking it
            as his face
@@ -1802,7 +1800,7 @@ TC-CHK-08  GIVEN slot 05's face_high.model holding a mesh over a hard .model lim
 TC-CHK-09  GIVEN Common/ holding legs.model and a legs.mtl with ztest 0, slot 05 holding
            legs.model.common, and pass_through on
            WHEN the export is compiled for PES 17
-           THEN mtl_state_invalid is reported as passed through, no model_material_undefined
+           THEN mtl_state_invalid is reported as passed through, no model_mtl_not_found
                 is reported, and slot 05's face CPK is written
 ```
 
@@ -1864,12 +1862,13 @@ TC-XML-07  GIVEN a .mtl whose mesh-used material names a missing texture, and an
                 written); GIVEN instead a Common model the run drops whose .mtl names a
                 missing texture, WHEN the export is compiled for PES 17, THEN
                 mtl_texture_unused_missing is reported for the .mtl and no
-                model_material_undefined names the model
-TC-XML-08  GIVEN slot 05 holding face_high.model binding material "skin" and no readable .mtl
-           defining that name (a Common one the check drops counts as none)
+                model_mtl_not_found names the model
+TC-XML-08  GIVEN slot 05 holding face_high.model binding material "skin" and no readable .mtl (a
+           Common one the check drops counts as none)
            WHEN the export is checked or compiled for PES 17
-           THEN model_material_undefined is reported (naming skin, when a .mtl was read) and the
-                folder is dropped
+           THEN model_mtl_not_found is reported and the folder is dropped; GIVEN instead a
+                face_high.mtl that does not define skin THEN model_material_undefined names skin
+                and the face CPK is written
 TC-XML-09  GIVEN slot 05 holding body_uniform.model and its own face.xml naming
            ./body_uniform.model
            WHEN the export is compiled for PES 16
@@ -1886,7 +1885,7 @@ TC-XML-12  GIVEN slot 05 holding face_high.model, face_high.mtl, a legs.mtl defi
            team_common_folder/legs.model with material ./legs.mtl
            WHEN the export is compiled for PES 17
            THEN model_material_undefined is reported naming Common/legs.model, legs.mtl and
-                the undefined names, and the folder is left out of the CPK
+                the undefined names, and slot 05's face CPK is written
 TC-XML-13  GIVEN slot 05 holding face_high.model, face_high.mtl, a face.xml carrying a <dif>
            and a face_diff.bin shorter than its counts
            WHEN the export is compiled for PES 17
@@ -2010,15 +2009,15 @@ TC-XML-29  GIVEN slot 05 holding face_high.mtl, which defines "skin" alone, and 
            WHEN the export is compiled for PES 17, then for PES 21
            THEN neither run reports model_material_undefined; the PES 17 face CPK holds both files
                 byte for byte, and the PES 21 face.fpk's model holds the triangle beside the
-                "skin" mesh; GIVEN instead a triangle two millimetres wide THEN
-                model_material_undefined names eye alone and the folder is left out of both
+                "skin" mesh, on a lit material; GIVEN instead a triangle two millimetres wide THEN
+                the packages hold the same and model_material_undefined names eye alone
 TC-XML-30  GIVEN slot 05 holding hat.model, a hat.mtl defining none of its materials, and a
            face.xml naming ./hat.model with team_common_folder/cloth.mtl, a file of Common/ that
            no link of his folder names
            WHEN the export is compiled for PES 21
            THEN the face is hat.model with cloth.mtl's materials, whose texture is in the team's
                 Common output; GIVEN instead a hat.mtl defining them all and a cloth.mtl that is no
-                material set THEN mtl_broken names Common/cloth.mtl, model_material_undefined names
+                material set THEN mtl_broken names Common/cloth.mtl, model_mtl_not_found names
                 hat.model, and his folder is dropped
 TC-XML-31  GIVEN slot 05 holding pants_kitF.model, pants_kit2.model, a .mtl of each one's name, and a
            face.xml naming ./pants_kitN.model with ./pants_kitN.mtl
@@ -2038,8 +2037,8 @@ TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_ki
                 WHEN it is compiled for PES 21 THEN his fcl_hair.fmdl holds parts_kit2.model's
                 mesh with parts.mtl's material, not parts_kit3.model's, and
                 kit_variant_model_left_out is reported on his folder, naming parts_kitN.model
-                and parts_kit2.model; GIVEN a parts.mtl without that model's material THEN he is
-                left out by model_material_undefined, naming Common/parts_kit2.model; GIVEN no
+                and parts_kit2.model; GIVEN a parts.mtl without that model's material THEN
+                model_material_undefined names Common/parts_kit2.model and he is kept; GIVEN no
                 variant that can be read THEN he is left out by link_target_dropped, naming
                 Common/parts_kit2.model
 TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face_high.model,
@@ -2048,6 +2047,16 @@ TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face
            WHEN the export is compiled for PES 21
            THEN his fcl_hair.fmdl holds legs.model's mesh with parts.mtl's material; GIVEN also the
                 empty link legs.model.common in his folder THEN it holds that mesh once
+TC-XML-34  GIVEN players holding a .model on a material its .mtl does not define: hat.model that a
+           face.xml types shirt, collar, uniform or head, or that no xml names, and body_uniform.model
+           that a face.xml types parts, or that no xml names; and Common/legs.model with such a
+           Common/legs.mtl, which the face.xml of two players types shirt, one of the two with no
+           material attribute, and which another player links with legs.model.common
+           WHEN the export is compiled for PES 21
+           THEN model_material_undefined is reported on each folder, naming Common/legs.model where
+                a face.xml names that model, and that material names the kit
+                stand-in dummy_kit in the team's Common folder for the types shirt, collar and uniform and
+                for the body_uniform.model that no xml names, and the game's dummy_bsm for the others
 ```
 
 **Kits**
@@ -2497,7 +2506,7 @@ TC-CMN-34  GIVEN a Common/boots.mtl that does not parse, linked by slot 05's
            WHEN the export is checked or compiled for PES 21
            THEN a Common .mtl is read only when a .model's material search reaches it:
                 beside boots.fmdl nothing is reported; beside boots.model mtl_broken drops
-                it and model_material_undefined drops slot 05
+                it and model_mtl_not_found drops slot 05
 TC-CMN-35  GIVEN Common/spare.fmdl and Common/spare.skl, which no link names
            WHEN the export is compiled for PES 21
            THEN nothing is built from them and no finding reports them unused

@@ -13,13 +13,24 @@
 
 use model_convert::{Converted, NativeModelBundle, Subject, convert, loss, needs_conversion};
 use pes_model::format::PreFoxModel;
-use pes_model::format::mtl::{Material, MaterialSet};
+use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet, Sampler};
 use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
+use crate::face_xml::UndefinedLook;
 use crate::messages::Code;
 use crate::paths;
+use crate::user_face_xml::TEAM_COMMON_FOLDER;
+
+/// What the materials of a `.model` converted for PES 18-21 are read from.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SourceMaterials<'a> {
+    /// The bytes of the `.mtl` that defines them.
+    pub(super) mtl: &'a [u8],
+    /// How a material that this `.mtl` does not define is shown.
+    pub(super) undefined: UndefinedLook,
+}
 
 /// What the materials of a model converted to the other engine's format are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,7 +147,9 @@ pub(super) fn model_for_pre_fox(
         // The `.model`, its IR and the `.model` written, charged at the source's size, an
         // estimate of each form, while they are built.
         let _conversion_charge = ctx.budget.charge(source.len());
-        let bundle = pre_fox_bundle(&source, mtl).map_err(|error| failed(name, error))?;
+        // The look is any: the material set it goes to is dropped, and the member's `.mtl` packed.
+        let bundle = pre_fox_bundle(&source, mtl, UndefinedLook::White)
+            .map_err(|error| failed(name, error))?;
         if !needs_conversion(&bundle, ctx.version) {
             return Ok(source);
         }
@@ -234,20 +247,21 @@ fn stock_collar_materials(model: &mut pes_model::model::Model, version: PesVersi
 }
 
 /// The `.model` `name` (as its findings name it, `named_on_folder`), `bytes`, converted for
-/// `ctx.version`, a PES 18-21 target, `mtl` being the bytes of the `.mtl` its search found
+/// `ctx.version`, a PES 18-21 target, `source` holding the `.mtl` its search found
 /// (`mtl_search::mtl_for`), or a collar's, the templates' `uniform.mtl`, which defines its
 /// materials, the FMDL's materials as `materials` says. Charged, reported and failed as
 /// `fmdl_for_pre_fox` is, the FMDL written checked by `fmdl`'s check.
 pub(super) fn model_for_fox(
     name: &str,
     bytes: &[u8],
-    mtl: &[u8],
+    source: SourceMaterials,
     ctx: &CompileContext,
     findings: &mut Vec<Finding>,
     materials: ConvertedMaterials,
 ) -> Result<FoxConversion, TaskFailure> {
     let _conversion_charge = ctx.budget.charge(bytes.len());
-    let bundle = pre_fox_bundle(bytes, mtl).map_err(|error| failed(name, error))?;
+    let bundle =
+        pre_fox_bundle(bytes, source.mtl, source.undefined).map_err(|error| failed(name, error))?;
     let (converted, losses) = fox_written(name, bundle, ctx.version, materials)?;
     findings.extend(
         losses
@@ -296,10 +310,13 @@ pub(super) fn fmdl_for_fox(
 
 /// The `.model` `bytes` read, with the `.mtl` `mtl` defining its materials, a kit
 /// stand-in the `.mtl` names read in the game's spelling, so a model converted for
-/// Fox names what the exes substitute. A name the `.mtl` lacks that no mesh one can see uses
-/// (`Model::seen_materials`) gets a plain definition; any other is left for the conversion to
-/// refuse.
-pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle> {
+/// Fox names what the exes substitute. The conversion refuses a name with no definition, so each
+/// one the `.mtl` lacks gets one that looks as `undefined` says (`undefined_material`).
+pub(super) fn pre_fox_bundle(
+    bytes: &[u8],
+    mtl: &[u8],
+    undefined: UndefinedLook,
+) -> anyhow::Result<NativeModelBundle> {
     let model = pes_model::model::Model::from_file(&PreFoxModel::read(bytes)?)?;
     let mut mtl = MaterialSet::read(mtl)?;
     pes_model::ops::paths::rewrite_texture_paths(&mut mtl, |path| {
@@ -307,18 +324,40 @@ pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeM
             path.file_name = game_name;
         }
     });
-    // The import refuses a name with no definition. The mesh stays, since such meshes are often
-    // all that a model holds, and how it is drawn does not matter.
-    for (name, seen) in model.materials.iter().zip(model.seen_materials()) {
-        if !seen && !mtl.materials.iter().any(|material| &material.name == name) {
-            mtl.materials.push(Material {
-                name: name.clone(),
-                shader: "Shadeless".to_owned(),
-                entries: Vec::new(),
-            });
+    for name in &model.materials {
+        if !mtl.materials.iter().any(|material| &material.name == name) {
+            mtl.materials.push(undefined_material(name, undefined));
         }
     }
     Ok(NativeModelBundle::PreFox { model, mtl })
+}
+
+/// A lit material `name` that shows on PES 18-21 what `look` says: the kit's stand-in, which the
+/// modded exes replace with the kit's picture, or the game's own white placeholder.
+fn undefined_material(name: &str, look: UndefinedLook) -> Material {
+    let path = match look {
+        UndefinedLook::Kit => format!("{TEAM_COMMON_FOLDER}dummy_kit.dds"),
+        UndefinedLook::White => {
+            format!("{}sourceimages/dummy_bsm.dds", paths::FOX_COMMON_DIRECTORY)
+        }
+    };
+    Material {
+        name: name.to_owned(),
+        shader: "Basic_C".to_owned(),
+        entries: vec![MaterialEntry::Sampler(Sampler {
+            name: "DiffuseMap".to_owned(),
+            path,
+            srgb: Some(true),
+            minfilter: None,
+            maxfilter: None,
+            magfilter: None,
+            mipfilter: None,
+            uaddr: None,
+            vaddr: None,
+            waddr: None,
+            maxaniso: None,
+        })],
+    }
 }
 
 /// The FMDL `bytes` read, with the `.skl` `skeleton` as its bind pose when there is one.
@@ -549,6 +588,14 @@ mod tests {
     use crate::templates::Templates;
     use crate::testing::shrink;
 
+    /// The materials of the `.mtl` `mtl`, which defines every one the model uses.
+    fn defined_by(mtl: &[u8]) -> SourceMaterials<'_> {
+        SourceMaterials {
+            mtl,
+            undefined: UndefinedLook::White,
+        }
+    }
+
     /// A run's context for `version`, with nothing installed and no memory limit.
     fn context(version: PesVersion) -> CompileContext {
         CompileContext::new(
@@ -609,7 +656,7 @@ mod tests {
         let Ok(converted) = model_for_fox(
             "card.model",
             &source,
-            &mtl,
+            defined_by(&mtl),
             &context(PesVersion::Pes21),
             &mut findings,
             ConvertedMaterials::Converted,
@@ -658,7 +705,7 @@ mod tests {
         let Ok(converted) = model_for_fox(
             "cap.model",
             &source,
-            &mtl,
+            defined_by(&mtl),
             &context(version),
             &mut findings,
             ConvertedMaterials::Converted,
@@ -760,7 +807,7 @@ mod tests {
         let Ok(_) = model_for_fox(
             "card.model",
             &card_source,
-            &card_mtl,
+            defined_by(&card_mtl),
             &ctx,
             &mut findings,
             ConvertedMaterials::Converted,
@@ -786,7 +833,7 @@ mod tests {
             failure(model_for_fox(
                 "card.model",
                 &far_card,
-                &mtl,
+                defined_by(&mtl),
                 &context(PesVersion::Pes21),
                 &mut findings,
                 ConvertedMaterials::Converted
@@ -1007,7 +1054,7 @@ mod tests {
             failure(model_for_fox(
                 "collar_12.model",
                 &source,
-                ctx.templates.uniform_mtl(),
+                defined_by(ctx.templates.uniform_mtl()),
                 &ctx,
                 &mut findings,
                 ConvertedMaterials::StockCollar,

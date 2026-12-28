@@ -27,12 +27,12 @@
 //! reported as `vertex_too_far_from_origin` and never passes through. A file that does not
 //! parse is `model_broken` or `mtl_broken`.
 //!
-//! A `.model`, or a `.common` link to one, for which no `.mtl` is found (`mtl_search`) has
-//! every material undefined, `model_material_undefined`, for PES 2015 to 2017. So has a model
-//! folder's `.model` no `.fmdl` of its stem beats for PES 2018 to 2021. The folder is dropped,
-//! `pass_through` or not. One whose `.mtl` lacks a material that a mesh one can see uses is
-//! `model_material_undefined` too, naming those materials, and may pass through. Which `.mtl`
-//! each model pairs with, and that finding, live in `pairings`. glTF models are not read yet.
+//! A `.model`, or a `.common` link to one, for which no `.mtl` is found (`mtl_search`) is
+//! `model_mtl_not_found` for PES 2015 to 2017. So is a model folder's `.model` no `.fmdl` of its
+//! stem beats for PES 2018 to 2021. The folder is dropped, `pass_through` or not. One whose
+//! `.mtl` lacks a material that a mesh one can see uses is `model_material_undefined`, a Warning
+//! naming those materials. Which `.mtl` each model pairs with, and those two findings, live in
+//! `pairings`. glTF models are not read yet.
 //!
 //! It also checks every texture of those folders, of `Common/`, of the kits (but one the target
 //! does not emit), every portrait and a refs export's `ref_marker.dds` from its header alone:
@@ -514,7 +514,7 @@ pub(crate) fn content_findings(
     };
     // A model's `.mtl` search looks only among the `Common/` files the report keeps: planning
     // sees the export after the drops, so the face task searches the same files, and a model
-    // whose only `.mtl` is a dropped Common one is `model_material_undefined` here rather than
+    // whose only `.mtl` is a dropped Common one is `model_mtl_not_found` here rather than
     // a material the face task cannot find. Under `pass_through` a file whose every Error is
     // eligible is kept and packed, so it is found here too: leaving it out would drop a
     // player for a file `compile` packs. On PES 15-17 a subfolder's file is kept too: a
@@ -570,7 +570,7 @@ pub(crate) fn content_findings(
             common_mtl_findings(&export.common, &mut common, &kept_common);
             // The texture findings may drop a `Common/` `.mtl` (`mtl_common_path_invalid`):
             // it is no kept Common file for the players' `.mtl` search — remove it, as the
-            // initial filter did, so the pairing finds `model_material_undefined` rather than
+            // initial filter did, so the pairing finds `model_mtl_not_found` rather than
             // materials that do not exist. Its materials may stay: from here on they are read
             // only through a pairing, which takes its `.mtl` from the kept files.
             let dropped: BTreeSet<&ScopePath> = export
@@ -895,8 +895,7 @@ const LOGO_FILE_INVALID: &str = "logo_file_invalid";
 
 /// `pes_model`'s code for a model material with no entry in the `.mtl` the model uses, which
 /// the deep pass reports for a `.model` whose `.mtl` (`pairings`) lacks a material that a mesh
-/// one can see uses, and for one no `.mtl` is found for: every one of its materials is
-/// undefined (`material_finding`).
+/// one can see uses (`material_finding`).
 const MODEL_MATERIAL_UNDEFINED: &str = "model_material_undefined";
 
 /// What the deep pass reads a file as, and what checks it.
@@ -1375,8 +1374,9 @@ struct ReadFolder<'a> {
 /// each model `pairings` pairs (on
 /// pre-Fox each `.model` with a role and each typed `.common` link to one, on Fox each
 /// `.model` no FMDL beats and each `.common` link loading a Common `.model`),
-/// `model_material_undefined` (`material_finding`, its `.mtl` among the folder's files or
-/// `common`'s), right after the model's own findings; each read `.mtl`'s texture lookup
+/// `model_mtl_not_found` or `model_material_undefined` (`material_finding`, its `.mtl` among
+/// the folder's files or `common`'s), right after the model's own findings; each read `.mtl`'s
+/// texture lookup
 /// (`materials::texture_findings`), right after the `.mtl`'s own findings, and on Fox that of
 /// a `Common/` `.mtl` a model pairs with, against `Common/`'s textures, right after the model's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
@@ -3659,8 +3659,8 @@ mod tests {
                 ("mtl", "other.mtl".to_owned()),
                 ("materials", "card".to_owned()),
             ],
-            disposition: Disposition::DropFolder,
-            pass_through_eligible: true,
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
         };
         assert_eq!(findings, std::slice::from_ref(&undefined));
         // A Warning on the xml keeps the folder, so the comparison still runs.
@@ -3710,7 +3710,7 @@ mod tests {
             &[],
             )
         };
-        // No `xml_model_not_found` and no `model_material_undefined`: the reference is found.
+        // No `xml_model_not_found` and no `model_mtl_not_found`: the reference is found.
         // His own xml beside the link is the one finding.
         assert_eq!(
             findings_on(PesVersion::Pes17),
@@ -3893,7 +3893,7 @@ mod tests {
 
     #[test]
     fn an_xml_that_cannot_be_read_drops_its_folder_with_one_finding_and_compares_no_material() {
-        // The model has no `.mtl`: the search would make it `model_material_undefined`.
+        // The model has no `.mtl`: the search would make it `model_mtl_not_found`.
         let broken = |name: &str, xml: &[u8]| {
             slot_05_findings(name, &[("hat.model", card()), ("face.xml", xml.to_vec())])
         };
@@ -4222,7 +4222,7 @@ mod tests {
     }
 
     #[test]
-    fn a_pre_fox_shared_folder_s_mtl_link_is_unread_its_model_s_materials_undefined() {
+    fn a_pre_fox_shared_folder_s_mtl_link_is_unread_and_its_model_has_no_mtl() {
         // A shared folder's `.mtl.common` link has no role on pre-Fox: the `.mtl` search sees
         // no `Common/` file for it (`pairings`), so its `.model` has no material set at all.
         let temp = scratch("deep_shared_mtl_link");
@@ -4245,7 +4245,7 @@ mod tests {
         assert_eq!(
             findings,
             [dropping(
-                "model_material_undefined",
+                "model_mtl_not_found",
                 "Boots/Crocs",
                 &[("file", "boots.model")]
             )]

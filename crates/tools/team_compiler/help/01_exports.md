@@ -133,7 +133,8 @@ have the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF
 
 A `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for
 `body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes
-before one in the player's folder.
+before one in the player's folder. A material of the model that the `.mtl` does not define gives a
+warning, and shows as plain white or as the player's kit.
 
 **Models made for the other games**
 

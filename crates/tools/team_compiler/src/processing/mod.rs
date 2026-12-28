@@ -31,13 +31,14 @@ use vtree::ScopePath;
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
 use crate::deep::named_on_folder;
+use crate::face_xml::UndefinedLook;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
 use crate::plan::{BuildTask, TaskGroup, TaskKind, keeps_installed};
 use crate::templates::Templates;
-use conversion::ConvertedMaterials;
+use conversion::{ConvertedMaterials, SourceMaterials};
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
 pub(crate) use materialize::{EntryTarget, TEST_BINS_PREFIX};
 use materialize::{TaskOutput, materialize};
@@ -359,7 +360,11 @@ pub(crate) fn process_task(
                 Engine::Fox => conversion::model_for_fox(
                     name,
                     &bytes,
-                    uniform_mtl,
+                    SourceMaterials {
+                        mtl: uniform_mtl,
+                        // Any: a collar's materials become the stock ones, or are refused.
+                        undefined: UndefinedLook::White,
+                    },
                     ctx,
                     &mut findings,
                     ConvertedMaterials::StockCollar,

@@ -272,6 +272,8 @@ pub(crate) enum Code {
     /// A `path` or `material` of a member's own `face.xml` naming, by `./` or by the
     /// uniform Common folder, a file the export does not hold; the folder is left out.
     XmlModelNotFound,
+    /// A `.model` that no `.mtl` is found for; the folder is left out.
+    ModelMtlNotFound,
     /// A `path` or `material` of a member's own `face.xml` below the uniform Common folder
     /// (`team_common_folder/` its team's Common written short) naming a folder there
     /// other than `team_folder`,
@@ -653,7 +655,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 169] = [
+    const ALL: [Code; 170] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -724,6 +726,7 @@ impl Code {
         Code::XmlModelTypeMissing,
         Code::XmlModelPathMissing,
         Code::XmlModelNotFound,
+        Code::ModelMtlNotFound,
         Code::XmlCommonPathInvalid,
         Code::XmlOralPrefixMissing,
         Code::XmlElementUnknown,
@@ -898,6 +901,7 @@ impl Code {
             Code::XmlModelTypeMissing => "xml_model_type_missing",
             Code::XmlModelPathMissing => "xml_model_path_missing",
             Code::XmlModelNotFound => "xml_model_not_found",
+            Code::ModelMtlNotFound => "model_mtl_not_found",
             Code::XmlCommonPathInvalid => "xml_common_path_invalid",
             Code::XmlOralPrefixMissing => "xml_oral_prefix_missing",
             Code::XmlElementUnknown => "xml_element_unknown",

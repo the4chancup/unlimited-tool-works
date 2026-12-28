@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use aesthetics_export::{FileDescriptor, FileKind, common_link_target};
 use vtree::ScopePath;
 
-use crate::face_xml::{ORAL_PREFIX, WIN32_SUFFIX};
+use crate::face_xml::{ORAL_PREFIX, UndefinedLook, WIN32_SUFFIX, xml_type};
 use crate::plan::roles::{below_common, common_fallback, file_stem, linked_common_mtls};
 use crate::texture_lookup::split;
 
@@ -34,8 +34,7 @@ use crate::texture_lookup::split;
 /// its path (`is_common_file`). One that names a kit set counts as every `.mtl` of it, each under
 /// its own name, so a kit's model finds its kit's. The model's stem the name match reads is
 /// `match_stem`'s. `None`
-/// when the search finds no `.mtl`: the model has every material undefined
-/// (`model_material_undefined`).
+/// when the search finds no `.mtl` (`model_mtl_not_found`).
 pub(crate) fn mtl_for<'a>(
     model: &ScopePath,
     folder: &ScopePath,
@@ -71,11 +70,33 @@ pub(crate) fn mtl_for<'a>(
         .or_else(|| first_of_kinds(&mtls_in(folder, folder, files, common), &model_stem))
 }
 
-/// The `.mtl` that a member's `face.xml` gives each `.model` of its folder on PES 18 to 21, and
-/// each `.common` link to a model of `Common/`, or a kit set of them, that it names, both by their
-/// export paths (`deep::followed_xml`). A model is not in it when no xml names a `.mtl` for it, and
-/// the map is empty on PES 15 to 17.
-pub(crate) type XmlMaterials = BTreeMap<ScopePath, ScopePath>;
+/// What a member's `face.xml` says on PES 18 to 21 of the materials of each `.model` of its folder
+/// that it names, and of each `.common` link to a model of `Common/`, or a kit set of them, both by
+/// their export paths (`deep::followed_xml`). The map is empty on PES 15 to 17.
+pub(crate) type XmlMaterials = BTreeMap<ScopePath, XmlMaterial>;
+
+/// What an entry of a `face.xml` says of its model's materials.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct XmlMaterial {
+    /// The `.mtl` it names; `None` when it names none of the export's.
+    pub(crate) mtl: Option<ScopePath>,
+    /// How its type shows a material that the `.mtl` does not define.
+    pub(crate) undefined: UndefinedLook,
+}
+
+/// How the game shows a material that the `.mtl` of the `.model` at `model` does not define on PES
+/// 18 to 21: by the type that `named` holds for `file`, the model itself or the `.common` link that
+/// brings it in, else by the type that the model's name gives (`face_xml::xml_type`).
+pub(crate) fn undefined_look(
+    file: &ScopePath,
+    model: &ScopePath,
+    named: &XmlMaterials,
+) -> UndefinedLook {
+    match named.get(file) {
+        Some(entry) => entry.undefined,
+        None => UndefinedLook::of(&xml_type(file_stem(model.name()))),
+    }
+}
 
 /// The `.mtl` that `model` is converted with on PES 18 to 21: the one `named` gives it, else the
 /// one the search finds (`mtl_for`, whose parameters these are).
@@ -90,7 +111,7 @@ pub(crate) fn fox_mtl_for<'a>(
     common: &'a [FileDescriptor],
     named: &XmlMaterials,
 ) -> Option<&'a FileDescriptor> {
-    match named.get(model) {
+    match named.get(model).and_then(|entry| entry.mtl.as_ref()) {
         Some(mtl) => files.iter().chain(common).find(|file| &file.path == mtl),
         None => mtl_for(model, folder, files, common),
     }

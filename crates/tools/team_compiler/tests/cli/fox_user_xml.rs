@@ -92,6 +92,9 @@ fn converted(package: &[u8], name: &str, textures: &[&str]) -> (Vec<String>, Vec
     (materials, named)
 }
 
+/// The game's own textures of the characters, as an FMDL names their folder.
+const GAME_COMMON: &str = "/Assets/pes16/model/character/common/sourceimages/";
+
 /// Slot 05's texture home, and the team's Common output, as an FMDL names them.
 const HOME_05: &str = "/Assets/pes16/model/character/common/714/05 - A/sourceimages/";
 const COMMON: &str = "/Assets/pes16/model/character/common/714/sourceimages/";
@@ -258,7 +261,7 @@ fn an_entry_s_broken_common_mtl_leaves_the_folder_out_and_no_other_mtl_takes_its
     assert_eq!(
         findings,
         [
-            "Error model_material_undefined [DropFolder] at Players/05 - A (file=hat.model)",
+            "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=hat.model)",
             format!(
                 "Error mtl_broken [DropFile] at Common/cloth.mtl (file=cloth.mtl, error={error})"
             )
@@ -408,25 +411,29 @@ fn on_pes_21_an_entry_that_names_a_model_of_common_brings_it_once() {
 
 // TC-XML-32
 #[test]
-fn a_set_of_common_an_entry_names_leaves_the_folder_out_as_a_model_of_his_would() {
-    let undefined = "Error model_material_undefined [DropFolder] at Players/05 - A \
+fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
+    let undefined = "Warning model_material_undefined [Keep] at Players/05 - A \
                      (file=Common/parts_kit2.model, mtl=parts.mtl, materials=cloth)";
     let dropped = "Error link_target_dropped [DropFolder] at Players/05 - A \
                    (link=parts_kitN.model.common, target=Common/parts_kit2.model, finding=model_broken)";
-    for (name, file, bytes, expected) in [
+    let one_kit = "Warning kit_variant_model_left_out [Keep] at Players/05 - A \
+                   (model=parts_kitN.model, used=parts_kit2.model)";
+    for (name, file, bytes, expected, exit) in [
         // The `.mtl` that the entry gives the set lacks its material.
         (
             "fox_xml_common_kit_set_mtl",
             &["Players/05 - A/parts.mtl"][..],
             set_defining("other", "skin"),
-            undefined,
+            &[undefined, one_kit][..],
+            0,
         ),
         // No model of the set can be read.
         (
             "fox_xml_common_kit_set_broken",
             &["Common/parts_kit2.model", "Common/parts_kit3.model"],
             b"not a model".to_vec(),
-            dropped,
+            &[dropped],
+            1,
         ),
     ] {
         let sandbox = Sandbox::new(name);
@@ -439,10 +446,110 @@ fn a_set_of_common_an_entry_names_leaves_the_folder_out_as_a_model_of_his_would(
 
         let on_folder: Vec<&String> = findings
             .iter()
-            .filter(|line| line.contains("Players/05 - A"))
+            .filter(|line| line.contains("Players/05 - A") && !line.starts_with("Info"))
             .collect();
-        assert_eq!(on_folder, [expected], "{findings:#?}");
-        assert_eq!(code, 1, "{name}");
+        assert_eq!(on_folder, expected, "{findings:#?}");
+        assert_eq!(code, exit, "{name}");
+    }
+}
+
+// TC-XML-34
+#[test]
+fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_for_others() {
+    let sandbox = Sandbox::new("fox_missing_material_look");
+    let kit = format!("{COMMON}dummy_kit.dds");
+    let white = format!("{GAME_COMMON}dummy_bsm.dds");
+    let lacking = set_defining("other", "skin");
+    write(&sandbox, "Common/legs.model", &card_binding("kit"));
+    write(&sandbox, "Common/legs.mtl", &lacking);
+    let cases = [
+        // The type of the entry, whatever the model's name says.
+        (5, "hat", Some("shirt"), &kit),
+        (6, "hat", Some("collar"), &kit),
+        (7, "hat", Some("uniform"), &kit),
+        (8, "hat", Some("head"), &white),
+        (9, "body_uniform", Some("parts"), &white),
+        // The type that the name gives, with no xml.
+        (10, "body_uniform", None, &kit),
+        (11, "hat", None, &white),
+    ];
+    for (slot, stem, xml_type, _) in cases {
+        let player = format!("Players/{slot:02} - A");
+        write(
+            &sandbox,
+            &format!("{player}/{stem}.model"),
+            &card_binding("kit"),
+        );
+        write(&sandbox, &format!("{player}/{stem}.mtl"), &lacking);
+        if let Some(xml_type) = xml_type {
+            let entry =
+                format!(r#"type="{xml_type}" path="./{stem}.model" material="./{stem}.mtl""#);
+            write(
+                &sandbox,
+                &format!("{player}/face.xml"),
+                face_xml(&[&entry]).as_bytes(),
+            );
+        }
+    }
+    // A model of `Common/`, by an entry and by his own link.
+    write_folder(
+        &sandbox,
+        EXPORT,
+        "12 - A",
+        "face_high",
+        &face_xml(&[
+            FACE_HIGH,
+            r#"type="shirt" path="team_common_folder/legs.model" material="team_common_folder/legs.mtl""#,
+        ]),
+    );
+    write(&sandbox, "Players/13 - A/legs.model.common", b"");
+    // By an entry that leaves the `.mtl` to the search, with no link in his folder.
+    write_folder(
+        &sandbox,
+        EXPORT,
+        "14 - A",
+        "face_high",
+        &face_xml(&[
+            FACE_HIGH,
+            r#"type="shirt" path="team_common_folder/legs.model""#,
+        ]),
+    );
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    let reported: Vec<&String> = findings
+        .iter()
+        .filter(|line| !line.starts_with("Info"))
+        .collect();
+    assert_eq!(reported.len(), 10, "{findings:#?}");
+    assert!(
+        reported
+            .iter()
+            .all(|line| line.starts_with("Warning model_material_undefined [Keep]")),
+        "{findings:#?}"
+    );
+    let unlinked = "Warning model_material_undefined [Keep] at Players/14 - A \
+                    (file=Common/legs.model, mtl=Common/legs.mtl, materials=kit)";
+    assert!(
+        reported.iter().any(|line| *line == unlinked),
+        "{findings:#?}"
+    );
+    assert_eq!(code, 0);
+    let linked = [
+        (12, "", None, &kit),
+        (13, "", None, &white),
+        (14, "", None, &kit),
+    ];
+    for (slot, _, xml_type, texture) in cases.into_iter().chain(linked) {
+        assert_eq!(
+            converted(
+                face_of(&entries, slot),
+                "fcl_hair.fmdl",
+                &["dummy_kit.dds", "dummy_bsm.dds"]
+            ),
+            (vec!["kit".to_owned()], vec![texture.clone()]),
+            "slot {slot}, {xml_type:?}"
+        );
     }
 }
 

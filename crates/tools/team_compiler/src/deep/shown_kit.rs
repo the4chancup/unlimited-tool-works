@@ -1,5 +1,6 @@
 //! Which model folders show the team's kit: those holding a model that uses a texture the game
-//! changes with the kit picked (`spec/model_format.md` "Kit-dependent assets (`kitN`)").
+//! changes with the kit picked (`spec/model_format.md` "Kit-dependent assets (`kitN`)"), or a
+//! material that the game shows as the kit because no `.mtl` defines it.
 //! Planning reads them for the star rating of a player whose body is hidden
 //! (`plan::patch::patch_team`).
 
@@ -10,8 +11,10 @@ use fmdl::ops::paths::TexturePath;
 use vtree::ScopePath;
 
 use super::model::MaterialRead;
-use super::pairings::{Pairing, used_names};
+use super::pairings::{Pairing, undefined_names, used_names};
 use super::{KeptCommon, ReadFolder};
+use crate::face_xml::UndefinedLook;
+use crate::mtl_search::undefined_look;
 use crate::paths::kit_stand_in_game_name;
 use crate::plan::roles::{PlayerFile, player_file, selected_common_model};
 use crate::texture_lookup::split;
@@ -27,7 +30,8 @@ fn follows_kit(path: &str) -> bool {
 }
 
 /// Whether a model of the folder `read`, its own or a `Common/` one it links, has a mesh using a
-/// texture that follows the kit. `used_textures` are the texture paths of the folder's own
+/// texture that follows the kit, or a material that its `.mtl` does not define and that the game
+/// shows as the kit (`undefined_look`). `used_textures` are the texture paths of the folder's own
 /// FMDLs, `pairings` its `.model`s with their `.mtl`s, and `materials` the materials of both.
 /// A file the pass did not read is in none of them. A linked FMDL counts on PES 18 to 21 alone:
 /// the earlier games store no star rating.
@@ -55,7 +59,15 @@ pub(super) fn shows_kit(
         .chain(linked)
         .flatten()
         .any(|texture| follows_kit(&format!("{}{}", texture.directory, texture.file_name)));
+    let undefined_shows = || {
+        pairings.iter().any(|pairing| {
+            pairing.model.is_some_and(|model| {
+                undefined_look(&pairing.file.path, model, read.xml_materials) == UndefinedLook::Kit
+            }) && !undefined_names(pairing, common, materials).is_empty()
+        })
+    };
     fmdl_shows
+        || undefined_shows()
         || pairings
             .iter()
             .filter_map(|pairing| pairing.mtl)

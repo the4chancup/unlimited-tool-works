@@ -28,10 +28,11 @@ use vtree::ScopePath;
 
 use crate::bins::Rgb;
 use crate::bins::shared_ids::SharedIds;
+use crate::face_xml::UndefinedLook;
 use crate::kit_variants::{self, model_variant_sets};
 use crate::messages::{Code, tool_message};
 use crate::mip_levels;
-use crate::mtl_search::{XmlMaterials, fox_mtl_for};
+use crate::mtl_search::{XmlMaterials, fox_mtl_for, undefined_look};
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
 use ids::{PlannedModelIds, assigned_shared_ids, folder_ids};
 use item_rows::{RowPlayer, export_rows};
@@ -265,8 +266,9 @@ pub(crate) struct ModelFolder {
     /// player's boots and gloves resolve a `.mtl.common` link there too (`ModelFolder::roles`),
     /// and point a copied Common `.mtl` at the textures among them.
     pub(crate) common_files: Vec<FileDescriptor>,
-    /// The `.mtl` that the `face.xml` files of the export name for their folders' `.model` files
-    /// on PES 18-21, which the Models tasks convert each with (`mtl_search::fox_mtl_for`). Empty
+    /// What the `face.xml` files of the export say of the materials of their folders' `.model`
+    /// files on PES 18-21, which the Models tasks convert each by (`mtl_search::fox_mtl_for`,
+    /// `mtl_search::undefined_look`). Empty
     /// for a shared boots or gloves folder, whose xml nothing follows, and on PES 15-17.
     pub(crate) xml_materials: XmlMaterials,
     /// The export paths of the player folder's **hand-split parts** (`hand_split_parts`): its
@@ -575,8 +577,20 @@ impl ModelFolder {
     /// The `Common/` `.mtl` that a `face.xml` names for the folder's `.model` at `model`
     /// (`xml_materials`); `None` when it names one of the folder's own, or none.
     fn xml_common_material(&self, model: &ScopePath) -> Option<&FileDescriptor> {
-        let named = self.xml_materials.get(model)?;
+        let named = self.xml_materials.get(model)?.mtl.as_ref()?;
         self.common_files.iter().find(|file| &file.path == named)
+    }
+
+    /// How PES 18-21 shows a material that the `.mtl` of the `.model` at `model`, one of the
+    /// folder's sources' or a `Common/` one that a link of theirs loads, does not define
+    /// (`mtl_search::undefined_look`).
+    pub(crate) fn undefined_look(&self, model: &ScopePath) -> UndefinedLook {
+        let link = self
+            .common_models
+            .iter()
+            .find(|common| &common.model.path == model)
+            .map(|common| &common.link);
+        undefined_look(link.unwrap_or(model), model, &self.xml_materials)
     }
 
     /// The package the folder's own files feed, which its pre-Fox models
@@ -2509,7 +2523,7 @@ fn common_models(
                 let material = (!fmdl).then(|| {
                     fox_mtl_for(&file.path, source, files, common, xml_materials).expect(
                         "the deep pass drops a folder holding a link to a `.model` no `.mtl` \
-                         is found for (`model_material_undefined`)",
+                         is found for (`model_mtl_not_found`)",
                     )
                 });
                 Some(CommonModel {
@@ -2538,6 +2552,7 @@ fn task(export_id: ExportId, team_id: u16, kind: TaskKind) -> BuildTask {
 
 #[cfg(test)]
 mod tests {
+    use crate::mtl_search::XmlMaterial;
     use studio_core::Severity;
 
     use super::*;
@@ -2970,7 +2985,11 @@ mod tests {
             export.xml_materials = mtl
                 .map(|mtl| {
                     let link = scope_path("Players/05 - A/pants_kitN.model.common");
-                    (link, scope_path(mtl))
+                    let said = XmlMaterial {
+                        mtl: Some(scope_path(mtl)),
+                        undefined: UndefinedLook::White,
+                    };
+                    (link, said)
                 })
                 .into_iter()
                 .collect();

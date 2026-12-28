@@ -425,6 +425,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The folder is left out."#,
     ),
     (
+        "model_mtl_not_found",
+        CatalogSeverity::Error,
+        r#"No `.mtl` was found for a `.model`."#,
+        r#"The folder is left out. Put the `.mtl` that defines the model's materials beside it, with the same name."#,
+    ),
+    (
         "xml_common_path_invalid",
         CatalogSeverity::Error,
         r#"A `path` or `material` of a member's `face.xml` goes into the common folder but starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."#,
@@ -1204,9 +1210,9 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     ),
     (
         "model_material_undefined",
-        CatalogSeverity::Error,
-        r#"No `.mtl` was found for a `.model`, or its `.mtl` does not define a material name the model uses (the mesh would render with the game's fallback). A name used only by meshes too small to see (under a millimetre) or with no face is let through."#,
-        r#"The folder is left out. `pass_through` packs it as it is, but only when a `.mtl` was found."#,
+        CatalogSeverity::Warning,
+        r#"The `.mtl` of a `.model` does not define a material that the model uses. A material used only by meshes with no face, or too small to see (under a millimetre), is not reported."#,
+        r#"The model is compiled. The game shows that material as the player's kit when `face.xml` gives the model the type `shirt`, `collar` or `uniform`, and as plain white otherwise. For another look, define the material in the `.mtl`."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.
     (

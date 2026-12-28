@@ -74,9 +74,6 @@ the model's name says another place (47 entries, such as `glovel_xeno.model` typ
 We follow the xml in the Compiler, and do not have the Export upgrader rename the `.mtl` files after the models: one file often serves several
 models of a folder, so it would become several copies, which a member would then have to edit together.
 
-**A material that no `.mtl` defines, on a mesh that can be seen.** It leaves the folder out (`model_material_undefined`,
-`spec/team_compiler/messages.md` "Message catalog") until a look in the game shows what PES 2017 draws there (worklog `cupmatslook`).
-
 In **Format conversion** (step 1): duplicate sources within the selected representation are
 ambiguous and drop the folder (`model_source_ambiguous`).
 

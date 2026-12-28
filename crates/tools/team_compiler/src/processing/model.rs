@@ -19,7 +19,7 @@ use model_convert::skeletons::skeletons;
 use pes_version::Engine;
 use vtree::ScopePath;
 
-use super::conversion::{ConvertedMaterials, failed, fmdl_for_fox, model_for_fox};
+use super::conversion::{ConvertedMaterials, SourceMaterials, failed, fmdl_for_fox, model_for_fox};
 use super::materialize::PackageFiles;
 use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, part_names, take};
 use crate::deep::named_on_folder;
@@ -194,7 +194,7 @@ pub(super) fn package(
                         )
                         .expect(
                             "the deep pass drops a folder holding a selected `.model` no `.mtl` \
-                             is found for (`model_material_undefined`)",
+                             is found for (`model_mtl_not_found`)",
                         );
                         // A Common set's stems resolve in `Common/`, where the deep pass checked
                         // them: a texture of the folder's of one of those stems shadows nothing.
@@ -206,7 +206,10 @@ pub(super) fn package(
                             "a package converting a `.model` reads its source's `.mtl` files \
                              (`TaskKind::files`)",
                         );
-                        Some(mtl.as_slice())
+                        Some(SourceMaterials {
+                            mtl,
+                            undefined: folder.undefined_look(&file.path),
+                        })
                     } else {
                         None
                     };
@@ -226,7 +229,7 @@ pub(super) fn package(
                     let mtl = if file.kind == FileKind::Model(ModelFormat::PesModel) {
                         let mtl = folder.common_material(&file.path).expect(
                             "planning resolves a Common `.model`'s `.mtl`, the deep pass having \
-                             dropped a folder linking one with none (`model_material_undefined`)",
+                             dropped a folder linking one with none (`model_mtl_not_found`)",
                         );
                         // The player's own `.mtl`, which the search prefers to `Common/`'s,
                         // set the stems: they are looked for in his folder first.
@@ -238,7 +241,10 @@ pub(super) fn package(
                             "a package converting a Common `.model` reads the `.mtl` planning \
                              resolved for it (`TaskKind::files`)",
                         );
-                        Some(mtl.as_slice())
+                        Some(SourceMaterials {
+                            mtl,
+                            undefined: folder.undefined_look(&file.path),
+                        })
                     } else {
                         None
                     };
@@ -641,8 +647,8 @@ fn skeleton_conflict(parts: &[&str]) -> TaskFailure {
 }
 
 /// Converts `part`, a model that the task's findings name `model`, for the Fox target: a
-/// `.model`, with `mtl`, the material set its search found, becomes an FMDL
-/// (`conversion::model_for_fox`); an FMDL (`mtl` `None`) is packed as it is unless the
+/// `.model`, with `materials`, those of the `.mtl` its search found, becomes an FMDL
+/// (`conversion::model_for_fox`); an FMDL (`materials` `None`) is packed as it is unless the
 /// pre-check finds it posed off the version's skeleton, when it is moved onto it
 /// (`conversion::fmdl_for_fox`). The skeleton the conversion writes takes the path a member's
 /// `.skl` of the part's stem would: beside one, they are two skeletons of the part, one when
@@ -655,19 +661,19 @@ fn skeleton_conflict(parts: &[&str]) -> TaskFailure {
 fn convert_part(
     part: &mut Part,
     model: &str,
-    mtl: Option<&[u8]>,
+    materials: Option<SourceMaterials>,
     owner: ModelPackage,
     package: ModelPackage,
     ctx: &CompileContext,
     findings: &mut Vec<Finding>,
 ) -> Result<(), TaskFailure> {
     let mut reported = Vec::new();
-    match mtl {
-        Some(mtl) => {
+    match materials {
+        Some(materials) => {
             let converted = model_for_fox(
                 model,
                 &part.bytes,
-                mtl,
+                materials,
                 ctx,
                 &mut reported,
                 ConvertedMaterials::Converted,

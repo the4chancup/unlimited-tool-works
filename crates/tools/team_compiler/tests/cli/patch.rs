@@ -12,8 +12,10 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{pes_settings, pes21_settings, tracer_kit};
+use crate::fox_user_xml::set_defining;
 use crate::models::conflicting_boots;
 use crate::prefox_faces::{card_model, materials_naming, materials_with_texture, small_dds};
+use crate::prefox_user_xml::face_xml;
 use crate::{clean_model, clean_model_naming_in};
 
 /// The patch in `sandbox`'s output folder, parsed back.
@@ -535,6 +537,37 @@ fn a_model_with_an_mtl_and_a_linked_common_model_show_the_kit_too() {
             "{name}"
         );
     }
+}
+
+// TC-SAV-23
+#[test]
+fn a_missing_material_that_the_game_shows_as_the_kit_shows_the_kit() {
+    let sandbox = Sandbox::new("patch_star_missing_material");
+    let export = "exports/co Midcup Star";
+    for (slot, xml_type, material) in [
+        (5, "shirt", "other"),
+        (6, "parts", "other"),
+        (7, "shirt", "card"),
+    ] {
+        let player = format!("{export}/Players/{slot:02} - A");
+        write_rated_player(&sandbox, &player, "7", Some("fpc_on"));
+        write_star_textures(&sandbox, &player);
+        sandbox.write(&format!("{player}/cap.model"), &card_model());
+        sandbox.write(
+            &format!("{player}/cap.mtl"),
+            &set_defining(material, "skin"),
+        );
+        let entry = format!(r#"type="{xml_type}" path="./cap.model" material="./cap.mtl""#);
+        sandbox.write(
+            &format!("{player}/face.xml"),
+            face_xml(&[&entry]).as_bytes(),
+        );
+    }
+
+    assert_eq!(
+        patched_stars(&sandbox, export),
+        BTreeMap::from([(5, Some(7)), (6, Some(0)), (7, Some(0))])
+    );
 }
 
 // A referee export compiled beside a team export adds no `[[teams]]` entry to the patch.

@@ -115,6 +115,7 @@ mod tests {
 
     use super::*;
     use crate::bins::installed::InstalledPaths;
+    use crate::face_xml::UndefinedLook;
     use crate::messages::Code;
     use crate::processing::EntryTarget;
     use crate::processing::conversion::{fox_bundle, pre_fox_bundle};
@@ -197,7 +198,7 @@ mod tests {
         let source = fixture("body.model");
         let mtl = fixture("body.mtl");
         let mut findings = Vec::new();
-        let read = || pre_fox_bundle(&source, &mtl);
+        let read = || pre_fox_bundle(&source, &mtl, UndefinedLook::White);
         let split = split_face_model("body.model", read, source.len(), &ctx, &mut findings)
             .map_err(|failure| failure.context)
             .unwrap();
@@ -267,7 +268,10 @@ mod tests {
         };
 
         assert_eq!(
-            codes("body.model", pre_fox_bundle(&source, &mtl).unwrap()),
+            codes(
+                "body.model",
+                pre_fox_bundle(&source, &mtl, UndefinedLook::White).unwrap()
+            ),
             [Code::BoneFoldedForVersion, Code::SkeletonRetargeted]
         );
         assert_eq!(
@@ -281,7 +285,7 @@ mod tests {
         let ctx = context();
         let mtl = fixture("body.mtl");
         let mut findings = Vec::new();
-        let read = || pre_fox_bundle(b"not a model", &mtl);
+        let read = || pre_fox_bundle(b"not a model", &mtl, UndefinedLook::White);
         let Err(failure) = split_face_model("body.model", read, 1, &ctx, &mut findings) else {
             panic!("a model that does not read cannot be split");
         };
@@ -303,18 +307,24 @@ mod tests {
     #[test]
     fn a_model_the_split_cannot_convert_fails_the_task_naming_it() {
         let ctx = context();
-        // The `.mtl` parses but defines no material the model binds: the bundle builds,
-        // `convert_hand_split`'s import fails, and the task fails naming the model.
-        let mut set = MaterialSet::read(&fixture("body.mtl")).unwrap();
-        set.materials[0].name = "not_body_mat".to_owned();
-        let mtl = set.write();
+        // Both files parse, so the bundle builds; the import then cannot invert the matrix of
+        // the model's first bone.
+        let mut model = parsed(&fixture("body.model"));
+        model.bones[0].matrix = [0.0; 12];
+        let source = model.to_file().unwrap().write().unwrap();
         let mut findings = Vec::new();
-        let read = || pre_fox_bundle(&fixture("body.model"), &mtl);
+        let read = || pre_fox_bundle(&source, &fixture("body.mtl"), UndefinedLook::White);
         let Err(failure) = split_face_model("body.model", read, 1, &ctx, &mut findings) else {
-            panic!("a model binding an undefined material cannot be split");
+            panic!("a model with a singular bone matrix cannot be split");
         };
         assert_eq!(failure.code, Code::ModelConversionFailed);
-        assert_eq!(failure.context[0], ("model", "body.model".to_owned()));
+        assert_eq!(
+            failure.context[..2],
+            [
+                ("model", "body.model".to_owned()),
+                ("error", "bone 0's stored matrix is singular".to_owned())
+            ]
+        );
         assert!(findings.is_empty());
     }
 

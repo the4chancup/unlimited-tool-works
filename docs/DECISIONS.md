@@ -23634,3 +23634,16 @@ them. In 43, no mesh with the missing material can be seen: members hide the hea
 these meshes spans 0.54 mm, and the smallest real one with a missing material 10 mm.
 Not chosen: dropping those meshes, since a model often holds nothing else; and a Warning for them, because nothing is lost.
 Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A material that no `.mtl` defines, on a mesh nobody can see"; worklog `cupmats1`.
+
+## 2026-12-28 — team_compiler — a player whose `.mtl` lacks a material is compiled, with a Warning
+Decision: `model_material_undefined` is a Warning and leaves nobody out. On PES 15 to 17 the model is packed as it is. On PES 18 to 21 each
+missing material gets a definition that shows what PES 2017 does: the kit, through the stand-in `dummy_kit`, when the model's type is `shirt`,
+`collar` or `uniform`, and white, through the game's own `dummy_bsm`, for any other. Such a kit counts for the star rating of a player with
+`fpc_on`. A `.model` with no `.mtl` at all still leaves the folder out, under a code of its own, `model_mtl_not_found`.
+Why: 30 players of the Autumn 26 cup and its qualifiers were left out over it, though the cup was played with them. A look in PES 2017 showed that the game draws
+those meshes, and how. It could not settle the types `face_neck` and `parts`. We take white for them too, as on the hat, the hand and the shirt with no
+`face.xml`.
+Not chosen: dropping the mesh on PES 18 to 21, which would show a player without his clothes; and keeping the Error with `pass_through` as the way
+round it, because that setting lets every other fault through too.
+Not covered: a goalkeeper gets the outfield player's kit, since his stand-in has another name and an export does not say who keeps goal.
+Plan: moved to `spec/team_compiler/messages.md` "XML/MTL content checks", "A material that the `.mtl` does not define"; worklog `cupmats2`.

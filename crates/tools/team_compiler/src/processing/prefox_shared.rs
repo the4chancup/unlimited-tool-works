@@ -60,7 +60,7 @@ use crate::texture_lookup::TextureFolders;
 
 /// What the deep pass guarantees of every `.model` a task reads on pre-Fox.
 const MTL_FOUND: &str = "the deep pass drops a folder holding a `.model` no `.mtl` is found for \
-                         (`model_material_undefined`)";
+                         (`model_mtl_not_found`)";
 
 /// One `.model` of the output, or an `.fmdl` converted to one, with the source folder it was
 /// found in: a `.model`'s `.mtl` is searched for there (`mtl_for`), a combined folder's never
