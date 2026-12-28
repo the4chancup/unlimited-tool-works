@@ -45,15 +45,14 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: built and reviewed (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
-- The second look in PES 2017 at see-through parts (`hairzero`).
-- Shirts, shorts and socks of a player's own that come out grey in PES 2019 (`kitgrey`): the fix tried on the cup's exports.
+- A look in PES 2017 at a player's own kit clothes (`kitnamed`), started at 18:52.
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
   the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
-- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `skingrey`, `gamepics`) was in the second look; its fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
+- What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look, and four of these five have their fix; its other fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what three paid reviews asked for, over copied faces (`a1copyfix`),
   the Compiler's window (`n2cwfix`) and the Export upgrader's Save field (`a1savefix`). The fix for the skates that refuse `/xs/`'s export (`cupgloves`) waits there too.
 - What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
@@ -4434,11 +4433,13 @@ and no phase closes with one outstanding.
           material, in 11 exports, and six other `.mtl` files (`.tmp/lead/alpharef_census.py`, which unpacks the compressed ones). The cup's wiki names the FMDL flag that turns transparency on (alpha flag 128), and
           Konami's own PES 2019 hair has it (`.tmp/lead/hairflags/konami_flags.py`). Fixed on `sk/hairwhite`, from `sk/cupreview`, by the lead: a material with `alphatest` 1 and an `alpharef` above 0 gets the flag. Five
           wrong versions are red (`.tmp/lead/hairwhite_checks.log`). It merges after `cut003` and `cupreview`. Left:
-          - [~] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
+          - [/] **hairzero** the same for an `alpharef` of 0, which 567 materials of 26 exports of the cup have over a texture with empty parts (`.tmp/lead/hairflags/cutoff_census.txt`). The wiki says that PES 2017 leaves those
             parts out there too. The PES 2017 look of 2026-12-28 showed it for the shader `Hair` alone (`.tmp/lead/ingame_look17b/run/hair_side.png`): the hair is the same at 254, at 0 and with no such line at all, so that shader leaves them out by itself.
-            It can't speak for the 567, none of which has that shader: 292 have `Basic_C`, 177 `Shadeless`, 97 `Basic_CNSR` and one `Basic_CNS` (`.tmp/lead/hairflags/ref0_shaders.py`). So the condition stays for now. Of the cup's 222 `Hair` materials, one with empty parts gets no
-            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. Left: a second PES 2017 look, started on 2026-12-28 at 17:44 (`.tmp/lead/ingame_look17c/brief_look17c.md`): for each of the three shaders, one of the cup's
-            whole-body models three times (as it is, `alpharef` 128, `alphatest` 0), with a picture of four colours, each with its own alpha
+            It can't speak for the 567, none of which has that shader: 292 have `Basic_C`, 177 `Shadeless`, 97 `Basic_CNSR` and one `Basic_CNS` (`.tmp/lead/hairflags/ref0_shaders.py`). So the condition stayed until those were looked at. Of the cup's 222 `Hair` materials, one with empty parts gets no
+            flag, on the clothes of `/mu/`'s 16 (`hair_shader_states.py` there), who is in `hairlook`. The second PES 2017 look of 2026-12-28 answers it: for each of the three shaders, one of the cup's
+            whole-body models three times (as it is, `alpharef` 128, `alphatest` 0), with a picture of four colours, each with its own alpha. At `alpharef` 0 the empty parts are real holes, as at 128: the kit or the model's inside shows through (`.tmp/lead/ingame_look17c/holes.png`).
+            With `alphatest` 0 they are drawn: they hide what is behind them, and only look clear against the menu. So the condition "above 0" goes from the conversion. What PES 2017 draws solid at an alpha of 64 comes out dithered in the newer games, which is the price: of the cup's
+            materials with `alpharef` 0 and no `alphablend`, 586 have empty parts, and on 17 more than a fifth of what is drawn is half see-through (`.tmp/lead/hairflags/half_share.txt`). Left: the change on `sk/gamepics`, before `S1hairhead`
           - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
             with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
           - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with `headhung`'s fix once that is built, to be briefed then
@@ -4451,7 +4452,7 @@ and no phase closes with one outstanding.
           them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
           and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
           is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). It merges after `cut003` and `hairwhite`. In PES 2019 the hair, the headphones and the hat are on the head now (`.tmp/lead/ingame_look19b/run/`, `p05_front.png`, `p06_front.png`, `p13_body.png`). Left: the round `S1hairhead`. PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
-        - [~] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
+        - [/] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
           (`.tmp/lead/skingrey/kit_pairs.png`, PES 2017 on the left). Its material names no colour picture, because PES 2017 fills in the kit, and the converted material then has no place for a colour. PES 2019's own shorts and
           socks have one, on a placeholder that the game replaces. In the cup it is 23 players of `/co/`, `/g/` and `/mlp/`, and the socks of one gloves folder of `/xs/` (`.tmp/lead/skingrey/kit_count.py`). The look's report had seen the grey, and left it
           out because its brief said that kits were no part of the look. Two ways to mend it: the kit stand-in (`team_kit`), which Sider or FoxDen replaces, or the game's own material name (`uni_shirts`, `uni_socks`), if
@@ -4459,10 +4460,11 @@ and no phase closes with one outstanding.
           itself they show it, crest, stripes and hems where the model has them, and the socks yellow. So the fix is the stand-in, which Sider or FoxDen replaces in a match (Edit mode will show the stand-in). Built on `sk/kitgrey`, from `sk/headhung`, by the lead:
           a material with the shader `Shirt_NB`, `Pants_NB` or `Uniform` that names no colour picture gets the stand-in, as those of the game's own `uniform.mtl` name none. The shader decides and not the model's type, since three of `/mlp/`'s players wear the game's
           shorts under two other types. In the cup it is 22 players of `/co/` and `/mlp/` (`.tmp/lead/skingrey/colourless_meshes.txt`). Such a material counts for the star rating too. Committed as `352788f7e`: 2,380 tests and clippy pass, and ten wrong versions
-          are red (`.tmp/lead/kitgrey_verify.log`). It merges after `cut003` and `headhung`, with a changelog line. Left: the trial on the cup's exports, which runs (`.tmp/lead/kitgrey_trial.log`), and `S1hairhead`, which reads it with the two fixes above
-        - [ ] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed `uniform` or `shirt`: 18 players of the cup have one (`.tmp/lead/skingrey/coloured_meshes.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
+          are red (`.tmp/lead/kitgrey_verify.log`). On the main cup's exports, compiled for PES 2019 before and after, 36 materials of those 22 players get the stand-in, no finding changes, and what still has no picture is eight heads' wrinkles and a television
+          (`.tmp/lead/kitgrey_trial.log`). It merges after `cut003` and `headhung`, with a changelog line. Left: `S1hairhead`, which reads it with the two fixes above
+        - [~] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed `uniform` or `shirt`: 18 players of the cup have one (`.tmp/lead/skingrey/coloured_meshes.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
           of the player's skin. PES 2017 probably draws the kit over it, since the specification says so of the type `uniform`, though a material of the shader `Basic_C` kept its picture. The conversion keeps the picture, so those 15 would wear their skin as a shirt in PES 2019.
-          Next: a look in PES 2017 with a flat green picture on such materials, and with kit materials without a picture on a model of another type. It is built (`.tmp/lead/ingame_look17d/brief_look17d.md`), and starts once the one of `hairzero` has ended
+          Next: a look in PES 2017 with a flat green picture on such materials, and with kit materials without a picture on a model of another type. It runs since 2026-12-28 18:52 (`.tmp/lead/ingame_look17d/brief_look17d.md`)
         - [/] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
           one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands were in the same look, on players
@@ -4471,12 +4473,19 @@ and no phase closes with one outstanding.
           One gloves folder of the cup needs it
         - [/] **gamepics** [before 1.0.0] a converted material that names a picture of the older game's own keeps PES 2017's path for it (`model/character/face/common/face_eyelash.dds`), and PES 2019 has no file there. For five players of the
           look `hairlook` this was read in the compiled CPK (`.tmp/lead/skingrey/lash_*.txt`). The cup's exports name such a picture hundreds of times (`.tmp/lead/skingrey/mtl_census.txt`): the eyelashes' colour in 102 folders, and the relief or
-          shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `shirts_nrm`, `socks_nrm`), and not all: `skin_nrm`, `head_normal_default` and
+          shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `skin_nrm`, `shirts_nrm`, `socks_nrm`), and not all: `head_normal_default` and
           `hair_parts_roughness` stand in none of its archives under those names. What a missing one looks like isn't known. The eyes of players 11 and 12 look the same in both games from a few steps away (`.tmp/lead/skingrey/lash_pairs.png`), and
           `hairlook` looks at five players' lashes closely. After it: a table from the old pictures to the new ones, or a neutral one where none exists.
           The same five players have a mesh that shades the eyes, whose `.mtl` names `./eye_occlusion.dds`, a picture that no file of theirs gives. So a flat patch on the white of their eyes
           may come from that one, and doesn't prove that the eyelashes' path is at fault. The look settles little (`.tmp/lead/ingame_look19b/run/eyes.png`): players 12 and 13 have dark lids, as PES 2017 draws 12's, and the lids of 11, 2 and 3, one face
-          behind bright glasses, look paler than in PES 2017. All five name the same missing picture, so its lack alone doesn't make a lid pale. To look at without the glasses, or to leave
+          behind bright glasses, look paler than in PES 2017. All five name the same missing picture, so its lack alone doesn't make a lid pale. To look at without the glasses, or to leave.
+          Of the 23 pictures of the game that the cup names, PES 2019 has 14 under the same name, most of them in the folder of its shared pictures (`common/sourceimages/`), and the eyelashes' there as `face_eyelash_alp`
+          (`.tmp/lead/skingrey/pics_versions.txt`). PES 2018 has the same ones, and PES 2020 and 2021 have no relief for shirts, shorts and sleeves in the two archives looked at.
+          The same name doesn't mean the same picture (`.tmp/lead/skingrey/pics/pairs.png`): the lashes are laid out alike in both games, while the reliefs of the skin and the socks are drawn for other models.
+          Built on `sk/gamepics`, from `sk/kitgrey`, by the lead: a converted material names `face_eyelash_alp` for the lashes, and for a relief or a shine of the older game's own it gets what a material without one gets today (`dummy_nrm`, `dummy_srm`).
+          The first version (`da31d5815`) was wrong, and only the trial on the cup's exports showed it (`.tmp/lead/gamepics_trial.log`): it also dropped 22 pictures of `/o/`'s own, whose `.mtl` files write the game's path while the player's folder holds a file of that name.
+          Now such a file comes first, as it did before (`d9b2387df`): 2,381 tests and clippy pass, ten wrong versions are red, and in the trial 340 pictures change in 128 packages, all of them the game's own, and no finding does (`.tmp/lead/gamepics2.log`).
+          It merges after `cut003` and `kitgrey`. Left: the round `S1hairhead`, which reads it too, and a look at the lashes in PES 2019
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
