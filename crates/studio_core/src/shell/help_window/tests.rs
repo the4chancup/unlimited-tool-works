@@ -1367,6 +1367,7 @@ fn f1_opens_nothing_under_a_tool_s_dialog() {
 
     set(false);
     idle(&egui_ctx, &mut app, 2);
+    assert_eq!(app.help_window.showing(), None, "the first press is spent");
     frame(&egui_ctx, &mut app, press(), true);
     assert!(app.help_window.showing().is_some(), "the dialog is gone");
 }

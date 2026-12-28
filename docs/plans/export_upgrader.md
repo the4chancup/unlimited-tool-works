@@ -739,6 +739,8 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 copied, its To still his folder; WHEN the window of a folder two players wear is opened
                 THEN it stays shared, each wearer's window showing From the folder, To the
                 link in that wearer's folder, and the sentence naming both wearers; WHEN the
+                window of a folder that the upgrade paired with its wearer is opened THEN the
+                sentence says that he wears another ID in the save; WHEN the
                 Portraits cell's window is opened THEN it has no To until a Portraits/ write
                 is planned, then To `Portraits`; WHEN the left-out cell's window is opened
                 THEN it lists each left-out path and says they are not carried, and a

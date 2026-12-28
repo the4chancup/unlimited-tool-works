@@ -477,6 +477,12 @@ fn f1_opens_nothing_while_an_update_downloads() {
 
     drop(go_on);
     frame_until_text(&egui_ctx, &mut shell.app, READY_SENTENCE);
+    assert_eq!(shell.app.help_window.showing(), None, "nor once it ends");
+    let press = vec![key(egui::Key::F1, true)];
+    frame(&egui_ctx, &mut shell.app, press, true);
+    let nodes = frame(&egui_ctx, &mut shell.app, Vec::new(), true).nodes;
+    assert!(shell.app.help_window.showing().is_some(), "the help opens");
+    assert!(!has_text(&nodes, READY_SENTENCE), "in the dialog's place");
 }
 
 // ST-UPD-03

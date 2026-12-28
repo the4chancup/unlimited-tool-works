@@ -115,6 +115,7 @@ fn with_no_save_a_team_export_is_not_read() {
     draw_empty(&mut w);
     read_to_end(&mut w);
 
+    assert_eq!(w.tool.reads.ready(), [false, true]);
     let team = grid_row(&w, "co Spring");
     assert_eq!(team.label.state, CellState::Unchecked);
     assert!(
