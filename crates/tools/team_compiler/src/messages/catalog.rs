@@ -488,7 +488,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "xml_model_unlisted",
         CatalogSeverity::Warning,
         r#"A `.model` sits in a folder whose own `face.xml` does not list it (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside."#,
-        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are packed whether or not the xml lists them, the game loading them by name. PES 2018 to 2021 have no use for `hair_d_win32.model`, so it is left out there."#,
+        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are used whether or not the xml lists them, because PES 2015 to 2017 load them by name. PES 2018 to 2021 have no use for `hair_d_win32.model`, so it is always left out there, with no message."#,
     ),
     (
         "xml_ignored_fox",

@@ -175,6 +175,12 @@ fn a_model_the_xml_leaves_out_stays_out_when_the_deep_pass_has_a_finding_too() {
         &format!("{folder}/skin.mtl"),
         &materials_naming("absent"),
     );
+    // So does the set that the search gives the model left out, which nothing reads.
+    write(
+        &sandbox,
+        &format!("{folder}/body.mtl"),
+        &set_defining("hat", "unread"),
+    );
 
     let (code, findings, entries) = compiled(&sandbox);
 
@@ -347,6 +353,12 @@ fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
         );
         write(&sandbox, &format!("{player}/{texture}.dds"), &small_dds());
     }
+    // The one that the search by name would take.
+    write(
+        &sandbox,
+        &format!("{player}/pants.mtl"),
+        &set_defining("other", "away"),
+    );
     write(
         &sandbox,
         &format!("{player}/face.xml"),
@@ -615,8 +627,14 @@ fn an_entry_into_a_subfolder_names_the_model_and_the_mtl_there() {
     );
     write(
         &sandbox,
-        &format!("{player}/boots/boots.mtl"),
+        &format!("{player}/boots/leather.mtl"),
         &card_materials(),
+    );
+    // The one that the search by name would take.
+    write(
+        &sandbox,
+        &format!("{player}/boots/boots.mtl"),
+        &set_defining("other", "skin"),
     );
     write(&sandbox, &format!("{player}/boots/skin.dds"), &small_dds());
     // Of the same name, directly in the folder.
@@ -629,7 +647,7 @@ fn an_entry_into_a_subfolder_names_the_model_and_the_mtl_there() {
         &sandbox,
         &format!("{player}/face.xml"),
         face_xml(&[
-            r#"type="parts" path="./boots/oral_boots_*.model" material="./boots/boots.mtl""#,
+            r#"type="parts" path="./boots/oral_boots_*.model" material="./boots/leather.mtl""#,
         ])
         .as_bytes(),
     );
@@ -727,6 +745,12 @@ fn on_pes_21_an_xml_s_errors_drop_its_folder_and_its_dif_and_warnings_say_nothin
     ] {
         write_folder(&sandbox, EXPORT, folder, "face_high", xml);
     }
+    // Slot 05's Error hides what the deep pass would say of his `.mtl`.
+    write(
+        &sandbox,
+        "Players/05 - A/face_high.mtl",
+        &materials_naming("absent"),
+    );
     let bin = face_diff_fixture("plain.bin");
     write(&sandbox, "Players/07 - C/face_diff.bin", &bin);
 
