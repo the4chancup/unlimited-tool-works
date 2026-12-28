@@ -351,6 +351,61 @@ fn on_pes_21_an_entry_that_names_a_kit_s_set_in_common_brings_the_set_s_fallback
     );
 }
 
+// TC-XML-33
+#[test]
+fn on_pes_21_an_entry_that_names_a_model_of_common_brings_it_once() {
+    for (name, linked) in [
+        ("fox_xml_common_model", false),
+        ("fox_xml_common_model_linked", true),
+    ] {
+        let sandbox = Sandbox::new(name);
+        write_folder(
+            &sandbox,
+            EXPORT,
+            "05 - A",
+            "face_high",
+            &face_xml(&[
+                FACE_HIGH,
+                r#"type="parts" path="team_common_folder/legs.model" material="./parts.mtl""#,
+            ]),
+        );
+        write(
+            &sandbox,
+            "Players/05 - A/parts.mtl",
+            &set_defining("cloth", "skin"),
+        );
+        write(&sandbox, "Common/legs.model", &card_of(2, "cloth"));
+        // The search by name would take it.
+        write(&sandbox, "Common/legs.mtl", &set_defining("other", "skin"));
+        if linked {
+            write(&sandbox, "Players/05 - A/legs.model.common", b"");
+        }
+
+        let (code, findings, entries) = compiled(&sandbox);
+
+        // The note on a model's name is about his own link, not about the entry.
+        let note = "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=legs.model.common)";
+        let expected: &[&str] = if linked {
+            &[IDENTIFIED, note, NO_COLORS]
+        } else {
+            &[IDENTIFIED, NO_COLORS]
+        };
+        assert_eq!(findings, expected, "{name}");
+        assert_eq!(code, 0, "{name}");
+        let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+        assert_eq!(
+            fmdl_faces(&entries, face, "fcl_hair.fmdl"),
+            model_faces_fox_winding(&card_of(2, "cloth")),
+            "{name}"
+        );
+        assert_eq!(
+            converted(face_of(&entries, 5), "fcl_hair.fmdl", &["skin.dds"]),
+            (vec!["cloth".to_owned()], vec![format!("{HOME_05}skin.dds")]),
+            "{name}"
+        );
+    }
+}
+
 // TC-XML-32
 #[test]
 fn a_set_of_common_an_entry_names_leaves_the_folder_out_as_a_model_of_his_would() {

@@ -336,8 +336,7 @@ nothing to name.
   (`team_common_folder/pants_kitN.model`).
 
   A `.common` link is also the xml-less way to what a pre-Fox `face.xml` does by naming
-  `.../common/<team>/jessie/oral_body_*.model`. On PES 18-21 it is the only way for a single
-  model.
+  `.../common/<team>/jessie/oral_body_*.model`.
   A `Common/` subfolder file no link names and no linked model or `.mtl` brings is
   `file_not_used` there (`team_compiler/pipeline.md` step 6).
 

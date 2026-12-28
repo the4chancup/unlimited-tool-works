@@ -156,9 +156,9 @@ packed whether or not the xml lists them, because the game loads them by name. T
 file of the folder as `./body.model`.
 
 PES 2018 to 2021 have no `face.xml`, but the Compiler follows yours for them too: it converts the
-`.model` files that the xml names, each with the `.mtl` named beside it. The `.fmdl` files of the
-folder are compiled whatever the xml says. `hair_d_win32.model` is left out, because it is the hair
-of a player seen from far away, and those versions have no such model.
+`.model` files that the xml names, in the folder or in `Common`, each with the `.mtl` named beside
+it. The `.fmdl` files of the folder are compiled whatever the xml says. `hair_d_win32.model` is left
+out, because it is the hair of a player seen from far away, and those versions have no such model.
 
 **Kits**
 

@@ -72,9 +72,9 @@ pub(crate) fn mtl_for<'a>(
 }
 
 /// The `.mtl` that a member's `face.xml` gives each `.model` of its folder on PES 18 to 21, and
-/// each `.common` link to a kit set of `Common/` models that it names, both by their export paths
-/// (`deep::followed_xml`). A model is not in it when no xml names a `.mtl` for it, and the map is
-/// empty on PES 15 to 17.
+/// each `.common` link to a model of `Common/`, or a kit set of them, that it names, both by their
+/// export paths (`deep::followed_xml`). A model is not in it when no xml names a `.mtl` for it, and
+/// the map is empty on PES 15 to 17.
 pub(crate) type XmlMaterials = BTreeMap<ScopePath, ScopePath>;
 
 /// The `.mtl` that `model` is converted with on PES 18 to 21: the one `named` gives it, else the

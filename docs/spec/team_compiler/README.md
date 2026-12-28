@@ -2042,6 +2042,12 @@ TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_ki
                 left out by model_material_undefined, naming Common/parts_kit2.model; GIVEN no
                 variant that can be read THEN he is left out by link_target_dropped, naming
                 Common/parts_kit2.model
+TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face_high.model,
+           face_high.mtl, parts.mtl and a face.xml naming ./face_high.model with ./face_high.mtl and
+           team_common_folder/legs.model with ./parts.mtl
+           WHEN the export is compiled for PES 21
+           THEN his fcl_hair.fmdl holds legs.model's mesh with parts.mtl's material; GIVEN also the
+                empty link legs.model.common in his folder THEN it holds that mesh once
 ```
 
 **Kits**

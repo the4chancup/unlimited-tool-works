@@ -1,9 +1,9 @@
 //! A member's own `face.xml` on PES 18 to 21 (`spec/team_compiler/messages.md` "User-supplied
 //! `face.xml`"). Those games read no such file, but an export made for the older ones says in it
 //! which `.mtl` each model takes, so the compiler follows it for the `.model` files of its
-//! folder, and for the kit sets of models in `Common/` that it names. It is read once, before the
-//! rest of the deep pass, which runs on the export without the models that no entry names, and
-//! with a `.common` link for each such set.
+//! folder, and for the models of `Common/` that it names. It is read once, before the rest of the
+//! deep pass, which runs on the export without the models that no entry names, and with a
+//! `.common` link for each entry that names a model of `Common/`, or a kit set of them.
 
 use std::collections::BTreeSet;
 
@@ -40,9 +40,9 @@ pub(crate) struct FollowedXmls {
     /// The export paths of the xmls that were followed, any other being `xml_ignored_fox`, and of
     /// `links`: the files that get no note on their name.
     pub(crate) followed: BTreeSet<ScopePath>,
-    /// The `.common` links that stand for the entries naming a kit set of models in `Common/`,
-    /// each with the path of its xml's folder (`linked_set`). No file of the export is behind
-    /// one: `add_links` puts them among the folder's files.
+    /// The `.common` links that stand for the entries naming a model of `Common/`, or a kit set of
+    /// them, each with the path of its xml's folder (`common_link`). No file of the export is
+    /// behind one: `add_links` puts them among the folder's files.
     pub(crate) links: Vec<(ScopePath, FileDescriptor)>,
 }
 
@@ -71,7 +71,7 @@ impl FollowedXmls {
 ///
 /// An xml is followed where a face reads the folder (a player folder that gets a face, or a
 /// shared `Faces/` one) and the folder holds a `.model` to compile (`FolderModels::passed_over`),
-/// so one in a folder with none is ignored even when it names a set of `Common/`.
+/// so one in a folder with none is ignored even when it names a model of `Common/`.
 /// Each speaks for its own folder alone, a player's beside the one of the face he links.
 ///
 /// The findings are only those that choose what is compiled. The Warnings and the Infos of an
@@ -154,7 +154,7 @@ pub(crate) fn follow_xmls(
 /// `xml_model_unlisted` on a model that none names. The near hair needs no entry, as in the games
 /// that load it by name (`loaded_by_name`), and takes `hair.mtl` then. A model with no `.mtl` here
 /// is left to the search by name (`mtl_search::fox_mtl_for`). Then the link of each entry naming a
-/// kit set of models in `Common/`, with its `.mtl` (`follow_sets`).
+/// model of `Common/`, or a kit set of them, with its `.mtl` (`follow_common`).
 fn follow_entries(
     xml: &UserFaceXml,
     models: &[&FileDescriptor],
@@ -198,16 +198,14 @@ fn follow_entries(
                 .insert(model.path.clone(), material.path.clone());
         }
     }
-    follow_sets(&entries, files, found);
+    follow_common(&entries, files, found);
 }
 
 /// Adds to `found` a link for each of `entries`, those of the xml of the folder whose files are
-/// `files`, that names a kit set of models in `Common/` (`linked_set`), with the `.mtl` that the
-/// entry gives the model the link loads. A set that a link of the folder's own, or an entry
-/// before, brings already gets no second link, which would double the model.
-///
-/// An entry naming one model of `Common/` brings nothing in: the member adds a link for it.
-fn follow_sets(entries: &[&ModelElement], files: &FaceFiles, found: &mut FollowedXmls) {
+/// `files`, that names a model of `Common/`, or a kit set of them (`common_link`), with the `.mtl`
+/// that the entry gives the model the link loads. A model that a link of the folder's own, or an
+/// entry before, brings already gets no second link, which would double it.
+fn follow_common(entries: &[&ModelElement], files: &FaceFiles, found: &mut FollowedXmls) {
     // Each link of the folder, with the model it loads.
     let mut links: Vec<(ScopePath, &ScopePath)> = files
         .own
@@ -222,7 +220,7 @@ fn follow_sets(entries: &[&ModelElement], files: &FaceFiles, found: &mut Followe
     for entry in entries {
         let Some((link, model)) = entry
             .attribute("path")
-            .and_then(|path| linked_set(&reference(path), files))
+            .and_then(|path| common_link(&reference(path), files))
         else {
             continue;
         };
@@ -259,27 +257,24 @@ fn follow_sets(entries: &[&ModelElement], files: &FaceFiles, found: &mut Followe
 }
 
 /// The `.common` link in the folder of `files` that stands for `path`, an entry's, when it names
-/// a kit set of models in `Common/` (`Players/05 - A/parts_kitN.model.common` for
-/// `team_common_folder/oral_parts_kitN_win32.model`, named as `Common/` spells the set), with
-/// the model that such a link loads. `None` for any other path.
-fn linked_set<'a>(
+/// a model of the export's `Common/` (`Players/05 - A/legs.model.common` for
+/// `team_common_folder/legs.model`) or a kit set of them (`parts_kitN.model.common` there for
+/// `team_common_folder/oral_parts_kitN_win32.model`), named as `Common/` spells it, with the model
+/// that such a link loads. `None` for any other path.
+fn common_link<'a>(
     path: &Reference,
     files: &FaceFiles<'a>,
 ) -> Option<(ScopePath, &'a FileDescriptor)> {
     let Reference::Common { file_name } = path else {
         return None;
     };
-    let names_a_set = matches!(
-        kit_token(file_stem(split(file_name).1)),
-        Some((KitToken::Reference, _))
-    );
-    if !names_a_set {
-        return None;
-    }
-    let member = resolve(path, files, FileKind::Model(ModelFormat::PesModel))?;
-    let (_, set) = kit_path_token(below_common(&member.path))?;
-    let model = selected_common_model(files.common, &set, Engine::Fox)?;
-    let link = ScopePath::new(&format!("{}/{set}.common", files.folder.as_str()))
+    let below = below_common(&resolve(path, files, FileKind::Model(ModelFormat::PesModel))?.path);
+    let linked = match kit_token(file_stem(split(file_name).1)) {
+        Some((KitToken::Reference, _)) => kit_path_token(below)?.1,
+        Some((KitToken::Variant(_) | KitToken::Fallback, _)) | None => below.to_owned(),
+    };
+    let model = selected_common_model(files.common, &linked, Engine::Fox)?;
+    let link = ScopePath::new(&format!("{}/{linked}.common", files.folder.as_str()))
         .expect("a folder's path and a path below `Common/` make a path");
     Some((link, model))
 }
@@ -544,8 +539,8 @@ mod tests {
     }
 
     #[test]
-    fn an_entry_naming_a_set_of_common_gets_a_link_and_its_mtl_one_naming_a_model_nothing() {
-        let temp = scratch("follow_common_sets");
+    fn an_entry_naming_a_model_or_a_set_of_common_gets_one_link_and_its_mtl() {
+        let temp = scratch("follow_common");
         let mut files = junk(&[
             "Players/05 - A/hat.model",
             "Players/05 - A/hat.mtl",
@@ -559,9 +554,13 @@ mod tests {
             "Common/pants_kitF.mtl",
             "Common/jessie/socks_kit4.model",
             "Common/legs.model",
-            "Common/scarf_kit2.model",
+            "Common/legs.mtl",
+            "Common/jessie/oral_Hand_L_win32.model",
+            "Common/unnamed.model",
         ]);
         let set = "team_common_folder/oral_pants_kitN_*.model";
+        let legs = "team_common_folder/legs.model";
+        let hand = "team_common_folder/jessie/oral_hand_l_*.model";
         files.extend([
             (
                 "Players/05 - A/face.xml",
@@ -571,15 +570,21 @@ mod tests {
                     (set, "team_common_folder/pants_kitN.mtl"),
                     ("team_common_folder/pants_kitN.model", "./z.mtl"),
                     ("team_common_folder/jessie/socks_kitN.model", "./z.mtl"),
-                    ("team_common_folder/legs.model", "./z.mtl"),
-                    ("team_common_folder/scarf_kit2.model", "./z.mtl"),
+                    (legs, "team_common_folder/legs.mtl"),
+                    (legs, "./z.mtl"),
+                    (hand, "./z.mtl"),
                 ]),
             ),
-            // A link of his own brings the set in, and takes the entry's `.mtl`.
+            // A link of his own brings each in, and takes the entry's `.mtl`.
             ("Players/06 - B/pants_kitN.model.common", Vec::new()),
+            ("Players/06 - B/legs.model.common", Vec::new()),
             (
                 "Players/06 - B/face.xml",
-                xml(&[("./hat.model", "./hat.mtl"), (set, "./z.mtl")]),
+                xml(&[
+                    ("./hat.model", "./hat.mtl"),
+                    (set, "./z.mtl"),
+                    (legs, "./z.mtl"),
+                ]),
             ),
         ]);
 
@@ -599,6 +604,11 @@ mod tests {
                     "Players/05 - A",
                     "Players/05 - A/jessie/socks_kitN.model.common"
                 ),
+                ("Players/05 - A", "Players/05 - A/legs.model.common"),
+                (
+                    "Players/05 - A",
+                    "Players/05 - A/jessie/oral_Hand_L_win32.model.common"
+                ),
             ]
         );
         assert_eq!(
@@ -606,14 +616,20 @@ mod tests {
             [
                 ("Players/05 - A/hat.model", "Players/05 - A/hat.mtl"),
                 (
+                    "Players/05 - A/jessie/oral_Hand_L_win32.model.common",
+                    "Players/05 - A/z.mtl"
+                ),
+                (
                     "Players/05 - A/jessie/socks_kitN.model.common",
                     "Players/05 - A/z.mtl"
                 ),
+                ("Players/05 - A/legs.model.common", "Common/legs.mtl"),
                 (
                     "Players/05 - A/pants_kitN.model.common",
                     "Common/pants_kitF.mtl"
                 ),
                 ("Players/06 - B/hat.model", "Players/06 - B/hat.mtl"),
+                ("Players/06 - B/legs.model.common", "Players/06 - B/z.mtl"),
                 (
                     "Players/06 - B/pants_kitN.model.common",
                     "Players/06 - B/z.mtl"

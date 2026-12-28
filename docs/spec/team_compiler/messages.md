@@ -492,10 +492,10 @@ follows it there for the folder's `.model` files, and writes none:
   Warnings and the Infos are not reported, because they are about the xml that is written. Nor is
   anything about the `<dif>`: PES 18-21 take the face diff from the folder's own file;
 - a `.fmdl` carries its own materials, so the xml says nothing about it;
-- an entry that names a kit's set of models in `Common/` (`team_common_folder/pants_kitN.model`)
-  brings in the set's fallback, as a `.common` link to the set does, with the `.mtl` the entry
-  names. An entry that names a single `Common/` model brings nothing in: the folder needs a
-  `.common` link for it.
+- an entry that names a model of `Common/` (`team_common_folder/legs.model`) brings it in as a
+  `.common` link to it does, with the `.mtl` the entry names. One that names a kit's set of models
+  (`team_common_folder/pants_kitN.model`) brings in the set's fallback. A model that the folder also
+  has a link for is there once.
 
 `hair_d_win32.model` is compiled into nothing on PES 18-21, with an xml or without. It is the hair of
 the low-detail player whom PES 15-17 draw far from the camera, and it takes its material,
