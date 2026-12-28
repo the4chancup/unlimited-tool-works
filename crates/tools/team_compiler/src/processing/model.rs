@@ -181,6 +181,7 @@ pub(super) fn package(
                 } if owner == package || hand_split => {
                     let mut part = part(name, PartTextures::Folder);
                     let model = named_on_folder(&file.path, &folder.path);
+                    let xml_type = folder.model_type(&file.path);
                     let mtl = if file.kind == FileKind::Model(ModelFormat::PesModel) {
                         // A combined source's search resolves its `.mtl.common` links in
                         // `Common/` as the folder's own does: `folder.common_files` holds
@@ -208,7 +209,7 @@ pub(super) fn package(
                         );
                         Some(SourceMaterials {
                             mtl,
-                            undefined: folder.undefined_look(&file.path),
+                            xml_type: &xml_type,
                         })
                     } else {
                         None
@@ -226,6 +227,7 @@ pub(super) fn package(
                 } if owner == package || hand_split => {
                     let mut part = part(name, PartTextures::Common);
                     let model = named_on_folder(&file.path, &folder.path);
+                    let xml_type = folder.model_type(&file.path);
                     let mtl = if file.kind == FileKind::Model(ModelFormat::PesModel) {
                         let mtl = folder.common_material(&file.path).expect(
                             "planning resolves a Common `.model`'s `.mtl`, the deep pass having \
@@ -243,7 +245,7 @@ pub(super) fn package(
                         );
                         Some(SourceMaterials {
                             mtl,
-                            undefined: folder.undefined_look(&file.path),
+                            xml_type: &xml_type,
                         })
                     } else {
                         None

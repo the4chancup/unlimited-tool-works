@@ -76,7 +76,7 @@ pub(crate) fn xml_type(stem: &str) -> String {
         None => NATIVE_TYPES
             .into_iter()
             .find(|native| ends_with_name(stem, native))
-            .unwrap_or("parts"),
+            .unwrap_or(DEFAULT_TYPE),
     };
     xml_type.to_owned()
 }
@@ -126,6 +126,13 @@ pub(crate) fn version_type(version: PesVersion, xml_type: &str) -> &str {
         | PesVersion::Pes21 => xml_type,
     }
 }
+
+/// The `face.xml` type of a model whose name gives none.
+pub(crate) const DEFAULT_TYPE: &str = "parts";
+
+/// The `face.xml` type of a model that hangs on the player's head: PES 15 to 17 read the vertices
+/// of one without bones in the head bone's own frame, whose axes are not the player's.
+pub(crate) const HEAD_TYPE: &str = "head";
 
 /// What precedes a type the `face.xml` table does not know, in a model's name
 /// (`cape_model_type_cape`).

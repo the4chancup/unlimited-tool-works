@@ -503,6 +503,112 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
     }
 }
 
+/// The low and the high corner of the box around `positions`.
+fn corners<'a>(positions: impl Iterator<Item = &'a [f32; 3]>) -> [[f32; 3]; 2] {
+    positions.fold([[f32::MAX; 3], [f32::MIN; 3]], |[low, high], position| {
+        [
+            std::array::from_fn(|axis| low[axis].min(position[axis])),
+            std::array::from_fn(|axis| high[axis].max(position[axis])),
+        ]
+    })
+}
+
+// TC-XML-36
+#[test]
+fn on_pes_21_a_model_without_bones_typed_head_stands_on_the_head() {
+    let boneless = edited_card(|model| {
+        assert!(!model.bones.is_empty(), "the card has bones to take away");
+        model.bones.clear();
+        for mesh in &mut model.meshes {
+            mesh.bone_group.clear();
+            mesh.vertices.bone_indices = None;
+            mesh.vertices.bone_weights = None;
+        }
+    });
+    let source = pes_model::format::PreFoxModel::read(&boneless).unwrap();
+    let source = pes_model::model::Model::from_file(&source).unwrap();
+    let as_stored = corners(
+        source
+            .meshes
+            .iter()
+            .flat_map(|mesh| &mesh.vertices.positions),
+    );
+    // The head bone rests 1.6401 up and 0.0543 forward. Its own x points up, its y back, and its
+    // z against the player's x.
+    let [low, high] = as_stored;
+    let on_the_head = [
+        [-high[2], 1.6401 + low[0], 0.0543 - high[1]],
+        [-low[2], 1.6401 + high[0], 0.0543 - low[1]],
+    ];
+    let boned = card_model();
+    let cases = [
+        // The type of the entry, whatever the model's name says.
+        (5, "hat", Some("head"), &boneless, on_the_head),
+        (
+            6,
+            "hat_model_type_head",
+            Some("parts"),
+            &boneless,
+            as_stored,
+        ),
+        // The type that the name gives, with no xml.
+        (7, "hat_model_type_head", None, &boneless, on_the_head),
+        (8, "hat", None, &boneless, as_stored),
+        // A model with bones of its own stands where they hold it.
+        (9, "hat", Some("head"), &boned, as_stored),
+    ];
+    let sandbox = Sandbox::new("fox_typed_head");
+    for (slot, stem, xml_type, model, _) in cases {
+        let player = format!("Players/{slot:02} - A");
+        write(&sandbox, &format!("{player}/{stem}.model"), model);
+        write(&sandbox, &format!("{player}/{stem}.mtl"), &card_materials());
+        write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+        if let Some(xml_type) = xml_type {
+            let entry =
+                format!(r#"type="{xml_type}" path="./{stem}.model" material="./{stem}.mtl""#);
+            write(
+                &sandbox,
+                &format!("{player}/face.xml"),
+                face_xml(&[&entry]).as_bytes(),
+            );
+        }
+    }
+
+    let (code, findings, entries) = compiled(&sandbox);
+
+    assert_eq!(code, 0, "{findings:#?}");
+    for (slot, stem, xml_type, _, expected) in cases {
+        let package = fpk::FpkFile::read(face_of(&entries, slot)).unwrap();
+        let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+        let model = Model::from_file(&file).unwrap();
+        let stands = corners(
+            model
+                .meshes
+                .iter()
+                .flat_map(|mesh| &mesh.vertices.positions),
+        );
+        let near = stands
+            .iter()
+            .flatten()
+            .zip(expected.iter().flatten())
+            .all(|(at, wanted)| (at - wanted).abs() < 1e-3);
+        assert!(
+            near,
+            "slot {slot}, {stem} typed {xml_type:?}: {stands:?}, not {expected:?}"
+        );
+        let follows_the_head = model.meshes.iter().all(|mesh| {
+            mesh.bone_group
+                .iter()
+                .any(|bone| model.bones[*bone].name == "sk_head")
+        });
+        assert_eq!(
+            follows_the_head,
+            expected == on_the_head || slot == 9,
+            "slot {slot}"
+        );
+    }
+}
+
 // TC-XML-34
 #[test]
 fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_for_others() {

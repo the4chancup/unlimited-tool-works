@@ -31,7 +31,7 @@ use vtree::ScopePath;
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
 use crate::deep::named_on_folder;
-use crate::face_xml::UndefinedLook;
+use crate::face_xml::DEFAULT_TYPE;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
@@ -362,8 +362,9 @@ pub(crate) fn process_task(
                     &bytes,
                     SourceMaterials {
                         mtl: uniform_mtl,
-                        // Any: a collar's materials become the stock ones, or are refused.
-                        undefined: UndefinedLook::White,
+                        // A collar has no `face.xml`, and its materials become the stock ones, or
+                        // are refused.
+                        xml_type: DEFAULT_TYPE,
                     },
                     ctx,
                     &mut findings,

@@ -17,7 +17,7 @@ use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
 use super::{relative, user_xml_findings};
-use crate::face_xml::UndefinedLook;
+use crate::face_xml::DEFAULT_TYPE;
 use crate::messages::Code;
 use crate::mtl_search::{XmlMaterial, XmlMaterials};
 use crate::plan::roles::{
@@ -185,16 +185,16 @@ fn follow_entries(
                 .attribute("path")
                 .is_some_and(|path| names_file(path, &below))
         };
-        let (material, undefined) = match entries.iter().find(names_it) {
+        let (material, xml_type) = match entries.iter().find(names_it) {
             Some(entry) => (
                 entry
                     .attribute("material")
                     .and_then(|material| material_of(&reference(material), &below, files)),
-                look_of(entry),
+                type_of(entry),
             ),
             None if loaded_by_name(&below) => (
                 hair_file(HAIR_MATERIAL, FileKind::Mtl, files),
-                UndefinedLook::White,
+                DEFAULT_TYPE.to_owned(),
             ),
             None => {
                 let level = at_other_levels
@@ -222,7 +222,7 @@ fn follow_entries(
         }
         let said = XmlMaterial {
             mtl: material.map(|material| material.path.clone()),
-            undefined,
+            xml_type,
         };
         found.materials.insert(model.path.clone(), said);
     }
@@ -264,11 +264,10 @@ fn add_link(link: ScopePath, files: &FaceFiles, found: &mut FollowedXmls) {
     }
 }
 
-/// How the type of `entry` shows a material that its `.mtl` does not define.
-fn look_of(entry: &ModelElement) -> UndefinedLook {
-    entry
-        .attribute("type")
-        .map_or(UndefinedLook::White, UndefinedLook::of)
+/// The type `entry` gives its model. An entry with none is an Error, which drops its folder
+/// (`xml_model_type_missing`).
+fn type_of(entry: &ModelElement) -> String {
+    entry.attribute("type").unwrap_or(DEFAULT_TYPE).to_owned()
 }
 
 /// Adds to `found` a link for each of `entries`, those of the xml of the folder whose files are
@@ -308,7 +307,7 @@ fn follow_common(entries: &[&ModelElement], files: &FaceFiles, found: &mut Follo
         });
         let said = found.materials.entry(link).or_insert_with(|| XmlMaterial {
             mtl: None,
-            undefined: look_of(entry),
+            xml_type: type_of(entry),
         });
         // The first entry that names a `.mtl` for the model gives it.
         if let (None, Some(material)) = (&said.mtl, material) {

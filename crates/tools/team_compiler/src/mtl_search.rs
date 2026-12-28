@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use aesthetics_export::{FileDescriptor, FileKind, common_link_target};
 use vtree::ScopePath;
 
-use crate::face_xml::{ORAL_PREFIX, UndefinedLook, WIN32_SUFFIX, xml_type};
+use crate::face_xml::{ORAL_PREFIX, WIN32_SUFFIX, xml_type};
 use crate::plan::roles::{below_common, common_fallback, file_stem, linked_common_mtls};
 use crate::texture_lookup::split;
 
@@ -70,31 +70,27 @@ pub(crate) fn mtl_for<'a>(
         .or_else(|| first_of_kinds(&mtls_in(folder, folder, files, common), &model_stem))
 }
 
-/// What a member's `face.xml` says on PES 18 to 21 of the materials of each `.model` of its folder
-/// that it names, and of each `.common` link to a model of `Common/`, or a kit set of them, both by
-/// their export paths (`deep::followed_xml`). The map is empty on PES 15 to 17.
+/// What a member's `face.xml` says on PES 18 to 21 of each `.model` of its folder that it names,
+/// and of each `.common` link to a model of `Common/`, or a kit set of them, both by their export
+/// paths (`deep::followed_xml`). The map is empty on PES 15 to 17.
 pub(crate) type XmlMaterials = BTreeMap<ScopePath, XmlMaterial>;
 
-/// What an entry of a `face.xml` says of its model's materials.
+/// What an entry of a `face.xml` says of its model.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct XmlMaterial {
     /// The `.mtl` it names; `None` when it names none of the export's.
     pub(crate) mtl: Option<ScopePath>,
-    /// How its type shows a material that the `.mtl` does not define.
-    pub(crate) undefined: UndefinedLook,
+    /// The type it gives the model.
+    pub(crate) xml_type: String,
 }
 
-/// How the game shows a material that the `.mtl` of the `.model` at `model` does not define on PES
-/// 18 to 21: by the type that `named` holds for `file`, the model itself or the `.common` link that
-/// brings it in, else by the type that the model's name gives (`face_xml::xml_type`).
-pub(crate) fn undefined_look(
-    file: &ScopePath,
-    model: &ScopePath,
-    named: &XmlMaterials,
-) -> UndefinedLook {
+/// The `face.xml` type of the `.model` at `model` on PES 18 to 21: the one that `named` holds for
+/// `file`, the model itself or the `.common` link that brings it in, else the one that the model's
+/// name gives (`face_xml::xml_type`).
+pub(crate) fn model_type(file: &ScopePath, model: &ScopePath, named: &XmlMaterials) -> String {
     match named.get(file) {
-        Some(entry) => entry.undefined,
-        None => UndefinedLook::of(&xml_type(file_stem(model.name()))),
+        Some(entry) => entry.xml_type.clone(),
+        None => xml_type(file_stem(model.name())),
     }
 }
 

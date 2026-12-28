@@ -11,6 +11,7 @@
 //! `vertex_too_far_from_origin`): what the source passed, the conversion may still have moved
 //! or split past a limit.
 
+use model_convert::affine::Affine;
 use model_convert::{Converted, NativeModelBundle, Subject, convert, loss, needs_conversion};
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet, Sampler};
@@ -18,18 +19,19 @@ use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
-use crate::face_xml::UndefinedLook;
+use crate::face_xml::{HEAD_TYPE, UndefinedLook};
 use crate::messages::Code;
 use crate::paths;
 use crate::user_face_xml::TEAM_COMMON_FOLDER;
 
-/// What the materials of a `.model` converted for PES 18-21 are read from.
+/// What a `.model` converted for PES 18-21 is read with.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct SourceMaterials<'a> {
-    /// The bytes of the `.mtl` that defines them.
+    /// The bytes of the `.mtl` that defines its materials.
     pub(super) mtl: &'a [u8],
-    /// How a material that this `.mtl` does not define is shown.
-    pub(super) undefined: UndefinedLook,
+    /// Its `face.xml` type, which says how a material that this `.mtl` does not define is shown
+    /// (`UndefinedLook`), and whether the model hangs on the head (`hang_on_head`).
+    pub(super) xml_type: &'a str,
 }
 
 /// What the materials of a model converted to the other engine's format are.
@@ -260,8 +262,13 @@ pub(super) fn model_for_fox(
     materials: ConvertedMaterials,
 ) -> Result<FoxConversion, TaskFailure> {
     let _conversion_charge = ctx.budget.charge(bytes.len());
-    let bundle =
-        pre_fox_bundle(bytes, source.mtl, source.undefined).map_err(|error| failed(name, error))?;
+    let mut bundle = pre_fox_bundle(bytes, source.mtl, UndefinedLook::of(source.xml_type))
+        .map_err(|error| failed(name, error))?;
+    if let NativeModelBundle::PreFox { model, .. } = &mut bundle
+        && source.xml_type == HEAD_TYPE
+    {
+        hang_on_head(model);
+    }
     let (converted, losses) = fox_written(name, bundle, ctx.version, materials)?;
     findings.extend(
         losses
@@ -270,6 +277,23 @@ pub(super) fn model_for_fox(
             .filter_map(|loss| reported(name, loss)),
     );
     Ok(converted)
+}
+
+/// Binds `model`, one of the type `HEAD_TYPE`, to the head bone when it has no bone at all. Its
+/// vertices are in that bone's own frame, so the bone gets the identity as its pose, and the
+/// conversion moves the model to where the version's head rests, turned as that bone is.
+fn hang_on_head(model: &mut pes_model::model::Model) {
+    if !model.bones.is_empty() {
+        return;
+    }
+    model.bones.push(pes_model::format::Bone {
+        name: "sk_head".to_owned(),
+        matrix: Affine::IDENTITY.0,
+    });
+    for mesh in &mut model.meshes {
+        mesh.bone_group = vec![0];
+        mesh.vertices.bone_indices = Some(vec![[0; 4]; mesh.vertices.positions.len()]);
+    }
 }
 
 /// The member's FMDL `name` (as its findings name it, `named_on_folder`), `bytes`, for a PES
@@ -592,7 +616,7 @@ mod tests {
     fn defined_by(mtl: &[u8]) -> SourceMaterials<'_> {
         SourceMaterials {
             mtl,
-            undefined: UndefinedLook::White,
+            xml_type: "parts",
         }
     }
 

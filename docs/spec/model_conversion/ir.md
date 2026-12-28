@@ -489,7 +489,9 @@ ancient templates the 16→21 converter met) therefore gets, on `ir_to_fmdl`, a 
 added once to the model, with every such mesh's vertices fully weighted to it
 (`static_bone_added`, one finding per mesh). The bone has an identity matrix, `global_position`
 `[0.2, 0, 0, 1]` and `local_position` zero, the converter's values. Its name is one Konami's own
-skeleton lacks, so the game leaves the mesh static.
+skeleton lacks, so the game leaves the mesh static. A model that a `face.xml` hangs on the head gets
+no `static`, because the Compiler binds it to the head bone before the conversion
+(`spec/team_compiler/messages.md` "User-supplied `face.xml`").
 
 The bone is not in any table, so the export also emits an SKL. The compiler packs it as the
 slot's skeleton in place of the template, as it packs a member's `.skl` of that stem

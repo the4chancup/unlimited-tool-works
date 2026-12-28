@@ -502,6 +502,12 @@ follows it there for the folder's `.model` files, and writes none:
   Edit mode, as far as the camera goes), and players of the Autumn 26 cup hide their own face model that way,
   while a converted model shows at every distance. So a `.model` that only such entries name is left
   out (`xml_level_lod`), except `hair_high_win32.model` again, which PES 2017 loads by name all the same;
+- a `.model` without bones that its entry types `head` is bound to the head bone. The older games
+  hang such a model on the head and read its vertices in that bone's own frame, where x points up
+  and y back, so unbound it would lie at the player's feet. The models of the type in the Autumn 26
+  cups are all made so: hair, hats, a horn, whole heads. A model whose name gives the type
+  (`hat_model_type_head.model`) is bound too where no xml names it. No other type moves a model, and
+  one with bones stays where they hold it;
 - the Errors above drop the folder there too, since a file with one cannot be followed. The other
   Warnings and Infos are not reported, because they are about the xml that is written. Nor is
   anything about the `<dif>`: PES 18-21 take the face diff from the folder's own file;
