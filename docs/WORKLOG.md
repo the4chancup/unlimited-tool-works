@@ -55,7 +55,7 @@ below, and only there: a copy kept here fell behind.
 - What the first trial on the Autumn Cup's exports found (`cupexports`): what the first look at it in PES 2019 showed (`hairwhite`, `headhung`, `kitgrey`, `skingrey`, `gamepics`) was in the second look, and all five have their fix; its other fixes (`cupfix1`, `cupxml1`, `cupmats1`, `cupmerge`, `cupfaces`,
   `cupkitlinks`, `cupxml2`, `cupmats2`, `cuplevel`, `cupreview`) wait on their branches for 0.0.3's cut, and so does what three paid reviews asked for, over copied faces (`a1copyfix`),
   the Compiler's window (`n2cwfix`) and the Export upgrader's Save field (`a1savefix`). The fix for the skates that refuse `/xs/`'s export (`cupgloves`) waits there too.
-- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
+- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`, `fshirtfix2`; `libfixes2`; `a3mipsfix2`; `a4mipsfix`): fixed on
   two branches, which wait for 0.0.3's cut.
 - Tests for mistakes that no test would have caught (`slicegaps`, `foot17`, `loopgaps`), and a check that two leagues' rulesets lacked (`vgllineup`): written, on a branch that waits for 0.0.3's cut.
 - The mutant that ends a loop after its first item (`FIRSTKIND`), written on a branch.
@@ -4552,8 +4552,10 @@ and no phase closes with one outstanding.
           for the three kit types, plain white for the others. A `.model` with no `.mtl` at all still leaves the folder out, under a code of its own (`model_mtl_not_found`). On the cup's real exports, for PES 2017
           and 2019, nobody is left out over a missing material, no conversion fails, and on PES 2019 37 Errors are gone and none is new (`.tmp/lead/cupmats2_trial.log`). 2,560 tests and
           clippy pass, 14 wrong versions are red (`.tmp/lead/cupmats2_checks.log`). It merges after `cut003` and `cupxml2`, with a changelog line
-        - [ ] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), queued in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
-          to `_e.md`; don't move that worktree)
+        - [/] **S1cupmats2** the free round over it and `cupmats1` (Tier 1: the models in a CPK), in five parts (`4cc-studio-temp/review_areas/.tmp/S1cupmats2_a.md`
+          to `_e.md`; don't move that worktree). Parts a to c are ruled, 2026-12-28 (`.tmp/lead/lowswe_rulings/S1cupmats2_{a,b,c}_duck_rulings.md`): eight concerns accepted, and none changes what is compiled. Five are
+          sentences and comments that leave out a case or say what the program no longer does, two are test cases to add, and one is `xml_type_unknown`, which calls types seen in the game untested. Left: parts d and e, queued; then
+          one fix for all five, on `sk/gamepics` once `S1hairhead` has ended there
       - [/] **cupfaces** 2026-12-28 (`a1222e083`, on `sk/cupfaces`, which waits for 0.0.3's cut): 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
@@ -11204,8 +11206,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
         - [/] **fshirtfix** (in `libfixes`) what the round accepted: the Import window no longer says that the team holds every value when notes name some it
           could not take; four gaps in the tests; five sentences in docs and comments
-        - [ ] **A2fshirt** Astra's second round over the same surface, owed by the round rule: next after `A1saveargs`. Its brief is ready
-          (`4cc-studio-temp/review_a2fshirt/.tmp/A2fshirt.md`; don't move that worktree)
+        - [x] **A2fshirt** 2026-12-28, Astra's second round over the same surface: eleven of nineteen accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a2fshirt.md`)
+          - [/] **fshirtfix2** what it asks for, written on `sk/libfixes2` (worktree `4cc-studio-temp/review_a2fshirt`), not built, tested or committed yet: the Import window's `Applied` line goes while a section is ticked that was not
+            applied; four gaps in the tests; six sentences in docs and scenarios
+          - [ ] **A3fshirt** [after fshirtfix2] Astra's third round, over those fixes alone, after `A1n1upgrader` and `A2parallelrun`. Its brief is still to write
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
