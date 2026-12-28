@@ -740,9 +740,10 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
 
 // TC-XML-37
 #[test]
-fn on_pes_21_a_kit_material_with_no_colour_picture_gets_the_kit_s_stand_in() {
+fn on_pes_21_a_kit_or_skin_material_with_no_colour_picture_gets_the_kit_s_stand_in_or_skin() {
     let sandbox = Sandbox::new("fox_kit_material");
     let kit = Some(format!("{COMMON}dummy_kit.dds"));
+    let skin = Some(format!("{GAME_COMMON}skin_color_1_bsm.dds"));
     let own = Some(format!("{COMMON}skin.dds").replace("/714/", "/714/08 - A/"));
     let cases = [
         (5, "Shirt_NB", "shirt", false, &kit),
@@ -750,6 +751,15 @@ fn on_pes_21_a_kit_material_with_no_colour_picture_gets_the_kit_s_stand_in() {
         (7, "Uniform", "uniform", false, &kit),
         (8, "Shirt_NB", "shirt", true, &own),
         (9, "Basic_C", "shirt", false, &None),
+        (10, "Skin_New", "parts", false, &skin),
+        (
+            11,
+            "Skin_New",
+            "parts",
+            true,
+            &own.as_ref()
+                .map(|path| path.replace("/08 - A/", "/11 - A/")),
+        ),
     ];
     for (slot, shader, xml_type, coloured, _) in cases {
         let player = format!("Players/{slot:02} - A");

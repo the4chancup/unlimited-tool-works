@@ -23697,3 +23697,14 @@ those with empty parts, which costs a decode and would not help the 16, since 15
 where it adds nothing: leaving it out would take a condition of its own, and many members' files have the flag there.
 Not seen in the game yet: a converted material with an `alpharef` of 0 in PES 2019.
 Plan: `spec/model_conversion/ir.md` "Material sources per format" edited; worklog `hairzero`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a skin material that names no picture gets the light skin
+Decision: when a `.model` is converted for PES 18 to 21, a material with the shader `Skin_New` that names no colour picture gets the game's picture of
+the arms and legs in the default skin colour, Light (`skin_color_1_bsm`).
+Why: PES 2017 fills in the player's skin there, and PES 2019 draws the converted material grey. The picture is laid out as PES 2017's `skin_bsm_1` (compared side
+by side), unlike the newer games' `arm_1_bsm`, which was tried in the game and gave dark patches. One export made for the Autumn 26 cup needs it: `/xs/`'s hands, whose
+one wearer is Light.
+Not chosen: the picture of the player's own skin colour, since players of several colours can share a gloves folder, which is packed once; and the newer
+games' picture for a material that names one of PES 2017's six (`skin_bsm_1` to `skin_bsm_6`), since no model of the cup uses such a material.
+Not seen in the game yet: the new picture on converted hands.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 widened; worklog `skingrey`.

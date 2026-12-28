@@ -2080,10 +2080,12 @@ TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a
 TC-XML-37  GIVEN players each holding cap.model with a .mtl of one material, which a face.xml types:
            three whose material names no DiffuseMap, on the shader Shirt_NB typed shirt, Pants_NB typed
            pants_nocloth and Uniform typed uniform; one on Shirt_NB whose DiffuseMap is ./skin.dds;
-           and one on Basic_C that names no DiffuseMap
+           one on Basic_C that names no DiffuseMap; and two on Skin_New typed parts, one that names no
+           DiffuseMap and one whose DiffuseMap is ./skin.dds
            WHEN the export is compiled for PES 21
            THEN the colour picture of the first three is the kit stand-in dummy_kit in the team's
-                Common folder, the fourth's is his own skin.dds, and the fifth has none
+                Common folder, the fourth's is his own skin.dds, the fifth has none, the sixth's is the
+                game's skin_color_1_bsm, and the seventh's is his own skin.dds
 TC-XML-38  GIVEN players each holding cap.model with a .mtl of one material on Basic_CNSR: slot 05's names
                 pictures of the game's own, model/character/face/common/face_eyelash.dds as its
                 DiffuseMap, model/character/body/skin_nrm.dds as its NormalMap and

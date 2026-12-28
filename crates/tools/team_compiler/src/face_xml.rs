@@ -117,9 +117,20 @@ impl UndefinedLook {
 /// game's own (`uniform.mtl`).
 pub(crate) fn is_filled_with_kit(material: &Material) -> bool {
     ["Shirt_NB", "Pants_NB", "Uniform"].contains(&material.shader.as_str())
-        && !material.entries.iter().any(|entry| {
-            matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap")
-        })
+        && !names_a_colour(material)
+}
+
+/// Whether PES 2015 to 2017 fill `material` with the skin of the player: it has the shader of the
+/// game's arms and legs, and names no colour picture.
+pub(crate) fn is_filled_with_skin(material: &Material) -> bool {
+    material.shader == "Skin_New" && !names_a_colour(material)
+}
+
+/// Whether `material` names a colour picture.
+fn names_a_colour(material: &Material) -> bool {
+    material.entries.iter().any(
+        |entry| matches!(entry, MaterialEntry::Sampler(sampler) if sampler.name == "DiffuseMap"),
+    )
 }
 
 /// The `face.xml` type `xml_type` is written as for `version`: `uniform` is `uniform_sub` on

@@ -218,6 +218,11 @@ Rules:
   the stand-in `dummy_kit`: the outfield player's, on a goalkeeper too. The shader tells such a
   material, and not the model's type, because members give the game's shorts two types
   (`pants_nocloth` and `pants_sub`).
+- **A skin material that names no picture.** PES 2015 to 2017 also fill in the player's skin on a
+  material with the shader `Skin_New` and no `DiffuseMap`, such as a pair of hands. The conversion
+  gives it the game's picture of the default skin colour, Light (`skin_color_1_bsm`, laid out as PES
+  2017's `skin_bsm_1`). We don't pick the picture by the player's own colour, because players of
+  several colours can share a gloves folder.
 
 ---
 

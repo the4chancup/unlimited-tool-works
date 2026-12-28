@@ -19,7 +19,7 @@ use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
-use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_filled_with_kit};
+use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_filled_with_kit, is_filled_with_skin};
 use crate::messages::Code;
 use crate::paths;
 use crate::user_face_xml::TEAM_COMMON_FOLDER;
@@ -269,6 +269,8 @@ pub(super) fn model_for_fox(
         for material in &mut mtl.materials {
             if is_filled_with_kit(material) {
                 material.entries.push(colour(kit_stand_in()));
+            } else if is_filled_with_skin(material) {
+                material.entries.push(colour(light_skin()));
             }
         }
         if source.xml_type == HEAD_TYPE {
@@ -376,6 +378,16 @@ fn undefined_material(name: &str, look: UndefinedLook) -> Material {
         shader: "Basic_C".to_owned(),
         entries: vec![colour(path)],
     }
+}
+
+/// The path of the game's picture of the arms and legs with the skin colour Light, the default one,
+/// laid out as the older games' own. The player's colour does not choose it, because players of
+/// several colours can share a gloves folder.
+fn light_skin() -> String {
+    format!(
+        "{}sourceimages/skin_color_1_bsm.dds",
+        paths::FOX_COMMON_DIRECTORY
+    )
 }
 
 /// The path of the kit's stand-in, which the modded exes replace with the kit's picture.
