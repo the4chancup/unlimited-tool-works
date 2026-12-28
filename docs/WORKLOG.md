@@ -11215,7 +11215,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **A2fshirt** 2026-12-28, Astra's second round over the same surface: eleven of nineteen accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a2fshirt.md`)
           - [/] **fshirtfix2** 2026-12-28 (`d8679e8d7` on `sk/libfixes2`), what it asks for, by the lead: the Import window's `Applied` line goes while a section is ticked that was not applied; four gaps in the tests; six sentences in docs and
             scenarios. The two crates' 2,215 tests and clippy pass, and eight wrong versions are red (`.tmp/lead/fshirtfix2_lib.log`, `fshirtfix2_editor.log`, `fshirtfix2_wrong.log`). It merges after `cut003` with the rest of its branch, unless
-            the card `import-lines-003` takes it into 0.0.3. Left: a look at the line in the built window, both sides of the case, and `A3fshirt`
+            the card `import-lines-003` takes it into 0.0.3. In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`). Left: `A3fshirt`
           - [ ] **A3fshirt** Astra's third round, over those fixes alone, after `A1n1upgrader` and `A2parallelrun`. Its brief is ready (`4cc-studio-temp/review_a2fshirt/.tmp/A3fshirt.md`; don't move that worktree)
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
