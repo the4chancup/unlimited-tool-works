@@ -247,8 +247,8 @@ fn stock_collar_materials(model: &mut pes_model::model::Model, version: PesVersi
 }
 
 /// The `.model` `name` (as its findings name it, `named_on_folder`), `bytes`, converted for
-/// `ctx.version`, a PES 18-21 target, `source` holding the `.mtl` its search found
-/// (`mtl_search::mtl_for`), or a collar's, the templates' `uniform.mtl`, which defines its
+/// `ctx.version`, a PES 18-21 target, `source` holding the `.mtl` it takes
+/// (`mtl_search::fox_mtl_for`), or a collar's, the templates' `uniform.mtl`, which defines its
 /// materials, the FMDL's materials as `materials` says. Charged, reported and failed as
 /// `fmdl_for_pre_fox` is, the FMDL written checked by `fmdl`'s check.
 pub(super) fn model_for_fox(

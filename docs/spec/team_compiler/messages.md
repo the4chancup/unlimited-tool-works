@@ -493,8 +493,9 @@ which `.mtl` each model takes, and few of those files are named after the model.
 follows it there for the folder's `.model` files, and writes none:
 
 - a `.model` that an entry names is converted with the `.mtl` the entry names, in place of the one
-  the search by name would find. Where the entry has no `material`, or one that is a path of the
-  game's, the search finds it after all. A `.model` that no entry names is left out
+  the search by name would find. One in a subfolder of `Common/` comes in with the textures beside
+  it, as a `.common` link would bring them. Where the entry has no `material`, or one that is a path
+  of the game's, the search finds it after all. A `.model` that no entry names is left out
   (`xml_model_unlisted`), except `hair_high_win32.model`, which takes `hair.mtl` as it does on PES
   15-17;
 - an entry at a `level` other than 0 brings nothing in. PES 2017 doesn't draw its model up close (seen in

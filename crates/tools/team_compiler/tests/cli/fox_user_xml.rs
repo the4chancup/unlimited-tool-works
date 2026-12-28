@@ -279,6 +279,56 @@ fn an_entry_s_broken_common_mtl_leaves_the_folder_out_and_no_other_mtl_takes_its
     );
 }
 
+// TC-XML-30
+#[test]
+fn an_entry_brings_in_the_mtl_of_a_common_subfolder_that_it_names() {
+    // Whether or not the link of another player, whose folder is dropped, names the file too.
+    for (name, linked) in [
+        ("fox_xml_common_mtl_below_linked", true),
+        ("fox_xml_common_mtl_below", false),
+    ] {
+        let sandbox = Sandbox::new(name);
+        let player = "Players/05 - A";
+        write(&sandbox, &format!("{player}/hat.model"), &card_model());
+        write(
+            &sandbox,
+            &format!("{player}/face.xml"),
+            face_xml(&[
+                r#"type="parts" path="./hat.model" material="team_common_folder/sub/cloth.mtl""#,
+            ])
+            .as_bytes(),
+        );
+        write(&sandbox, "Common/sub/cloth.mtl", &card_materials());
+        write(&sandbox, "Common/sub/skin.dds", &small_dds());
+        if linked {
+            write(&sandbox, "Players/06 - B/face_high.fmdl", b"not a model");
+            write(&sandbox, "Players/06 - B/sub/cloth.mtl.common", b"");
+        }
+
+        let (code, findings, entries) = compiled(&sandbox);
+
+        let dropped = findings
+            .iter()
+            .any(|line| line.contains("[DropFolder] at Players/06 - B"));
+        assert_eq!(dropped, linked, "{name}: {findings:?}");
+        assert!(
+            findings
+                .iter()
+                .all(|line| !line.starts_with("Error") || line.contains("06 - B")),
+            "{name}: {findings:?}"
+        );
+        assert_eq!(code, u8::from(linked), "{name}");
+        let below = "/Assets/pes16/model/character/common/714/sub/sourceimages/skin.dds";
+        assert_eq!(
+            converted(face_of(&entries, 5), "fcl_hair.fmdl", &["skin.dds"]),
+            (vec!["card".to_owned()], vec![below.to_owned()]),
+            "{name}"
+        );
+        let packed = "Asset/model/character/common/714/sub/sourceimages/#windx11/skin.ftex";
+        assert!(entries.contains_key(packed), "{name}: {:?}", entries.keys());
+    }
+}
+
 // TC-XML-31
 #[test]
 fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
