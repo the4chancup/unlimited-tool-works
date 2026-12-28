@@ -23781,3 +23781,12 @@ Why: their rules pages ask for every support setting to be off, and the game kee
 ruleset has the same check (2026-12-27). Of 827 different PES 2019 teams read from real saves, 46 have it on.
 Not chosen: turning the automatic attack and defence levels off as well, since the pages' next rule allows them at fixed values.
 Plan: none open; `spec/aatf_rules.md` "VGL26".
+## 2026-12-28 — export_upgrader — A gloves folder's model that is no glove or hand is left out with a Warning
+Decision: a `.model` that its gloves folder's `glove.xml` types as neither a glove nor a hand is a leftover (`leftover_dropped`), and the rest of the folder migrates.
+Until now such a model refused the whole export.
+Why: PES 2017 draws no such model, seen in Edit mode with /xs/'s inline skates and socks, so the upgraded export loses nothing that showed in the cup.
+Not chosen: ending its name in `_gloveL`, so that the Compiler packs it with the left hand. PES 2017 still draws nothing, and PES 2019 draws the skates and the
+socks at the waist. Nor moving it into the wearer's player folder as a part of his face: he has the game's own face, which such a part would replace.
+Only the folder's own `glove.xml` decides. A model that it does not name, or whose folder has no such file, still refuses the export, since no real export showed
+what the game does with one.
+Plan: `spec/export_upgrader.md` step 10 "Leftovers" and EU-PLY-27; RD-95 in `spec/team_compiler/red_divergences.md`.

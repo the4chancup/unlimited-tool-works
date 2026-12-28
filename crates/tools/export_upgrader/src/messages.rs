@@ -499,7 +499,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that the export's referee list leaves out, a team color past the fourth in the Team Note)."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a model in a gloves folder whose `glove.xml` types it as neither a glove nor a hand, a referee's folder that the export's referee list leaves out, a team color past the fourth in the Team Note)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (
