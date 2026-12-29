@@ -49,7 +49,7 @@ fn folder_command(folder: &Path) -> std::process::Command {
         use std::os::windows::process::CommandExt;
         let folder = explorer_path(folder);
         let mut command = std::process::Command::new("explorer");
-        // A `\` at the path's end, as a drive's root has, would escape the closing quote.
+        // The `\` that ends a drive's root would escape the closing quote.
         if folder.as_os_str().as_encoded_bytes().ends_with(b"\\") {
             command.arg(folder);
         } else {
@@ -70,12 +70,14 @@ fn folder_command(folder: &Path) -> std::process::Command {
     }
 }
 
-/// `path` as explorer can take it, whole and with `\` alone. For a path that holds a `/` or a
-/// `..`, or that is relative, explorer opens another folder (Documents, or This PC) and
-/// reports nothing. A path the system cannot make whole stays as it was given.
+/// `path` as explorer can take it, whole and with `\` alone, none of them at its end but for a
+/// root's. For a path that holds a `/` or a `..`, or that is relative, explorer opens another
+/// folder (Documents, or This PC) and reports nothing. A path the system cannot make whole
+/// stays relative.
 #[cfg(windows)]
 fn explorer_path(path: &Path) -> PathBuf {
-    std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
+    let whole = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    whole.components().collect()
 }
 
 /// `path` in quotes, for explorer's command line: it splits an unquoted path at a comma, and
@@ -234,6 +236,7 @@ mod tests {
         let cases = [
             ("C:/Data/UTW/formations", r#""C:\Data\UTW\formations""#),
             ("C:/Data/UTW/exports,old", r#""C:\Data\UTW\exports,old""#),
+            ("C:/Data/UTW/exports,old/", r#""C:\Data\UTW\exports,old""#),
             // In quotes, the root's own `\` would escape the closing one.
             ("C:/", r"C:\"),
         ];

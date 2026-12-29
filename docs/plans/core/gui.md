@@ -1061,7 +1061,9 @@ pointer.
 touchpad's. A touchpad's events come as a stream of small deltas added up, so a touchpad steps
 once per notch's worth. A mouse line is not counted in points, because egui's line is 40 points
 on the desktop, so counted in points it would not step until the second notch. A wheel turned
-with Shift held scrolls sideways and is no notch.
+with Shift held scrolls sideways and is no notch. Neither is a touchpad's scroll that goes more
+sideways than up or down: the pane takes it whole, unless a control's own turn is still going,
+which drifts sideways too.
 
 The wheel steps once a frame at most, the rest of a fast turn stepping on the next frames, so
 each notch is its own undo step in an editor, which seals its entry between frames.
@@ -2297,8 +2299,8 @@ ST-WHEEL-01 GIVEN a scroll area taller than its view holding a drag value at 180
                  frame and 178 on the next, one step a frame, and stays 178, the offset
                  unchanged; GIVEN notches of such a turn not stepped yet WHEN the pointer leaves
                  the drag value and comes back THEN it steps no more, and the area has not
-                 scrolled; WHEN a notch turns over it with Shift held THEN it steps nothing and
-                 the area scrolls sideways
+                 scrolled; WHEN a notch turns over it with Shift held, or a touchpad scrolls more
+                 sideways than up over it THEN it steps nothing and the area scrolls sideways
 ST-WHEEL-02 GIVEN ST-WHEEL-01's scroll area
             WHEN the wheel turns over the area's empty space and, under 500 ms later, again with
                  the pointer over the drag value

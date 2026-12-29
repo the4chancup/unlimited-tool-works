@@ -2943,7 +2943,7 @@ fn the_switch_notice_tells_the_folders_apart_and_not_their_spellings() {
     }
 
     let name = "Pro Evolution Soccer 2019";
-    for (case, folder, kind) in [
+    let mut cases = vec![
         (
             "same_folder",
             running_folder.join("..").join(name),
@@ -2954,7 +2954,13 @@ fn the_switch_notice_tells_the_folders_apart_and_not_their_spellings() {
             dir.join("installed").join(name),
             NoticeKind::Warning,
         ),
-    ] {
+    ];
+    // Windows takes any letter case for the same folder.
+    if cfg!(windows) {
+        let lower = running_folder.with_file_name(name.to_lowercase());
+        cases.push(("another_case", lower, NoticeKind::Info));
+    }
+    for (case, folder, kind) in cases {
         assert_ne!(folder, running_folder, "{case}: the premise");
         let (a, calls_a) = stub("a", "A", None);
         let mut settings = test_settings(&dir);
