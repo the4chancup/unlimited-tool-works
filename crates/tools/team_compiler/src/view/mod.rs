@@ -79,6 +79,9 @@ pub(crate) enum Intent {
     /// A click on the button under a finding in a cell's window: the rename that fixes it
     /// ([`crate::fixes`]).
     FixFinding(FixClick),
+    /// The table of the players changed in PES: Bring into the exports, for the edits ticked in it
+    /// ([`PesEdits::ticked`]).
+    BringEdits,
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -319,6 +322,7 @@ pub(crate) fn show(
         detail.state.go_to(cell.clone());
     }
     let ui = &mut default_width(ui);
+    detail.pes_edits.leave_out(detail.picks.unticked());
     let mut intent = toolbar::show(ui, ctx, panel, rows, log, detail);
     if detail.empty_folder.is_none() {
         legend(ui, detail);
@@ -409,7 +413,9 @@ pub(crate) fn show(
             }
         }
     }
-    detail.pes_edits.show(ui);
+    if detail.pes_edits.show(ui) {
+        intent = Some(Intent::BringEdits);
+    }
     // The question waits for an open close prompt: egui draws the newer dialog on top, so it would
     // hide the prompt.
     if detail.run_close != RunClose::Asking

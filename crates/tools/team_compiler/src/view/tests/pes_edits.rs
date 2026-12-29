@@ -1,6 +1,8 @@
 //! The players changed in PES since the last compile, in the window: when they are looked for, the
-//! notice, the button beside Compile, and the table that both open. What a search finds is in
-//! `pes_edits/tests.rs`.
+//! notice, the button beside Compile, and the table that both open. The table's boxes and what they
+//! bring are in `pes_edits/bring.rs`, and what a search finds in the crate's `pes_edits/tests.rs`.
+
+mod bring;
 
 use studio_core::{ActionEffect, Notice, NoticeAction, NoticeKind};
 
@@ -8,7 +10,7 @@ use super::save_question::notices;
 use super::*;
 use crate::Asked;
 use crate::pes_edits::tests::{SNUFFY, Scene, free_kick, kicks};
-use crate::pes_edits::{Edit, PlayerEdits, watch_file};
+use crate::pes_edits::{Edit, PlayerEdits, PlayerFiles, SavedValue, watch_file};
 
 const TITLE: &str = "Players changed in PES";
 const BUTTON: &str = "Bring in PES edits";
@@ -60,29 +62,50 @@ fn notice(text: &str) -> Notice {
     }
 }
 
-/// The texts of the table's lines, from top to bottom and left to right: every label of the frame
-/// between the table's sentence and its Close button.
-fn table(nodes: &[accesskit::Node]) -> Vec<String> {
-    let sentence = "The next compile writes the exports' values over these changes:";
+/// The table's sentence when a change in it has a box, and when none has.
+const TICK: &str = "Tick the changes to bring into the exports:";
+const NONE: &str = "None of these changes can be brought into the exports:";
+
+/// The table's cells, from top to bottom and left to right: every label and box of the frame
+/// between the table's sentence and its buttons, a box's text after `[x]` or `[ ]`.
+fn cells(nodes: &[accesskit::Node]) -> Vec<(egui::Rect, String)> {
     let above = nodes
         .iter()
-        .find(|node| node.value() == Some(sentence))
+        .find(|node| matches!(node.value(), Some(TICK | NONE)))
         .and_then(node_rect)
         .expect("the table's sentence");
-    let close = node_rect(button(nodes, "Close")).unwrap();
+    let right = ["Close", "Bring into the exports"]
+        .into_iter()
+        .find(|label| labeled(nodes, label))
+        .expect("the table's last button");
+    let right = node_rect(button(nodes, right)).unwrap();
     let mut cells: Vec<(egui::Rect, String)> = nodes
         .iter()
-        .filter(|node| node.role() == accesskit::Role::Label)
-        .filter_map(|node| Some((node_rect(node)?, node.value()?.to_owned())))
+        .filter_map(|node| {
+            let text = match node.role() {
+                accesskit::Role::Label => node.value()?.to_owned(),
+                accesskit::Role::CheckBox => {
+                    let ticked = node.toggled() == Some(accesskit::Toggled::True);
+                    format!("[{}] {}", if ticked { "x" } else { " " }, node.label()?)
+                }
+                _ => return None,
+            };
+            Some((node_rect(node)?, text))
+        })
         .filter(|(rect, _)| {
             rect.top() > above.bottom()
-                && rect.bottom() < close.top()
+                && rect.bottom() < right.top()
                 && rect.left() >= above.left()
-                && rect.right() <= close.right()
+                && rect.right() <= right.right()
         })
         .collect();
     cells.sort_by_key(|(rect, _)| (rect.center().y.round() as i32, rect.left() as i32));
-    cells.into_iter().map(|(_, text)| text).collect()
+    cells
+}
+
+/// The texts of the table's cells.
+fn table(nodes: &[accesskit::Node]) -> Vec<String> {
+    cells(nodes).into_iter().map(|(_, text)| text).collect()
 }
 
 #[test]
@@ -107,7 +130,7 @@ fn an_edit_made_before_the_start_is_told_under_another_tool_and_show_opens_the_t
             "Export",
             "PES",
             "/co/ 05 - Snuffy",
-            "Free kick motion",
+            "[x] Free kick motion",
             "2",
             "5"
         ]
@@ -117,7 +140,7 @@ fn an_edit_made_before_the_start_is_told_under_another_tool_and_show_opens_the_t
     let nodes = settled_frame(&mut window, &mut tool, ctx);
     assert!(shows_text(&nodes, TITLE), "still open");
     assert_eq!(notices(&scene.requests), []);
-    let nodes = click_labeled(&mut window, &nodes, "Close", &mut tool, ctx);
+    let nodes = click_labeled(&mut window, &nodes, "Cancel", &mut tool, ctx);
     assert!(!shows_text(&nodes, TITLE));
     // So does Esc.
     tool.notice_followed();
@@ -228,7 +251,7 @@ fn the_same_edits_are_told_once_and_one_more_is_told_again() {
 
 // A compile writes the save first and the record after it.
 #[test]
-fn a_compile_s_own_writes_are_no_edits_and_what_it_left_is_told_after_it() {
+fn a_compile_s_own_writes_are_no_edits_and_what_it_left_stays_listed() {
     let scene = two_exports("view_pes_edits_run");
     let ctx = &scene.ctx;
     for id in [71405, 70207] {
@@ -272,7 +295,7 @@ fn a_compile_s_own_writes_are_no_edits_and_what_it_left_is_told_after_it() {
     assert_eq!(end[0].text, "Compiled 1 export");
 
     searched(&mut tool, ctx);
-    assert_eq!(notices(&scene.requests), [notice(ONE_PLAYER)]);
+    assert_eq!(notices(&scene.requests), [], "told before the compile");
     tool.notice_followed();
     let nodes = settled_frame(&mut window, &mut tool, ctx);
     assert_eq!(table(&nodes)[3], "/a/ 07 - Goku");
@@ -375,18 +398,27 @@ fn a_change_of_the_settings_looks_again_before_any_check() {
     assert_eq!(tool.detail.pes_edits.summary(), None);
 }
 
-/// A made-up player `id` with `count` edits.
+/// A made-up player `id` with `count` edits, whose values in PES are numbered after his slot: `5.0`.
 fn player(id: u32, count: usize) -> PlayerEdits {
     use pes_savefile::interchange::aesthetics_patch::PatchKey;
     let edit = |number: usize| Edit {
         key: PatchKey::Name,
         setting: "Arm movement (dribbling) motion".to_owned(),
         export: "Worn in winter".to_owned(),
-        save: format!("{number}"),
+        save: format!("{}.{number}", id % 100),
+        value: Ok(SavedValue::Name(format!("{number}"))),
+        changed_in_both: false,
     };
+    let folder = PathBuf::from(format!("co Midcup Spring/Players/{id}"));
     PlayerEdits {
         id,
         label: format!("/co/ {:02} - Snuffy", id % 100),
+        row: "co Midcup Spring".to_owned(),
+        files: Some(PlayerFiles {
+            settings: folder.join("settings.toml"),
+            ingame_face: folder.join("ingame_face.toml"),
+        }),
+        shared_with: Vec::new(),
         edits: (0..count).map(edit).collect(),
     }
 }
@@ -397,7 +429,15 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
     let ctx = settings_only_context();
     let (log, mut panel, mut detail) =
         (RunLog::default(), LogPanel::new(TOOL_ID), GridDetail::new());
-    let players: Vec<PlayerEdits> = (71401..=71423).map(|id| player(id, 40)).collect();
+    let players: Vec<PlayerEdits> = (71401..=71408).map(|id| player(id, 40)).collect();
+    // What tells each line of the table: a player's label, or an edit's value in PES.
+    let expected: Vec<String> = players
+        .iter()
+        .flat_map(|player| {
+            let edits = player.edits.iter().map(|edit| edit.save.clone());
+            std::iter::once(player.label.clone()).chain(edits)
+        })
+        .collect();
     detail.pes_edits.replace(players);
     detail.pes_edits.open();
     let mut window = Headless::new();
@@ -407,16 +447,20 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
     }
     let lines = table(&nodes);
     assert_eq!(lines[3], "/co/ 01 - Snuffy");
-    assert!(lines.len() < 60, "{} texts drawn", lines.len());
+    // Counted wherever they are in the frame: what is out of the list's sight is laid out too.
+    let drawn = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::CheckBox)
+        .count();
+    assert!(drawn < 20, "{drawn} boxes drawn");
 
-    let sentence = "The next compile writes the exports' values over these changes:";
     let top = node_rect(
         nodes
             .iter()
-            .find(|node| node.value() == Some(sentence))
+            .find(|node| node.value() == Some(TICK))
             .unwrap(),
     );
-    let close = node_rect(button(&nodes, "Close")).unwrap();
+    let close = node_rect(button(&nodes, "Cancel")).unwrap();
     let list = close.top() - top.unwrap().bottom();
     // The list's 280, the frame's 4 under it, and the gaps over and under the list.
     assert!((280.0..=304.0).contains(&list), "{list}");
@@ -432,15 +476,54 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
     assert_eq!(cut, Vec::<&str>::new());
 
     let at = egui::pos2(close.left() - 100.0, close.top() - 60.0);
-    for _ in 0..3 {
-        view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, wheel_notches(at, -1000.0));
+    let drawn_lines = |nodes: &[accesskit::Node]| -> Vec<(usize, egui::Rect)> {
+        let lines = cells(nodes).into_iter().filter_map(|(rect, text)| {
+            let line = expected.iter().position(|line| *line == text)?;
+            Some((line, rect))
+        });
+        lines.collect()
+    };
+    let mut last_drawn = drawn_lines(&nodes).last().unwrap().0;
+    let mut frames = 0;
+    while last_drawn < expected.len() - 1 {
+        frames += 1;
+        assert!(frames < 2000, "the list ends at line {last_drawn}");
+        nodes =
+            view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, wheel_notches(at, -3.0));
+        let lines = drawn_lines(&nodes);
+        for pair in lines.windows(2) {
+            let [(above, over), (below, under)] = [pair[0], pair[1]];
+            assert_eq!(below, above + 1, "each line once, in order");
+            let is_player = expected[below].starts_with('/');
+            let apart = under.center().y - over.center().y;
+            let expected = if is_player { 26.0 } else { 21.0 };
+            assert_eq!(apart.round(), expected, "between lines {above} and {below}");
+        }
+        let first = lines[0].0;
+        assert!(first <= last_drawn + 1, "{last_drawn} then {first}");
+        last_drawn = lines.last().unwrap().0;
     }
-    let nodes = view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, Vec::new());
-    let lines = table(&nodes);
-    assert_eq!(lines[..3], ["Setting", "Export", "PES"], "the titles stay");
-    assert_eq!(
-        lines.last().map(String::as_str),
-        Some("39"),
-        "the last edit"
-    );
+    // A last frame lets the scroll come to its end.
+    for _ in 0..3 {
+        nodes =
+            view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, wheel_notches(at, -3.0));
+    }
+    let cells = cells(&nodes);
+    let texts: Vec<&str> = cells.iter().map(|(_, text)| text.as_str()).collect();
+    assert_eq!(texts[..3], ["Setting", "Export", "PES"], "the titles stay");
+    let (last, text) = cells.last().unwrap();
+    assert_eq!(text, "8.39", "the last edit");
+    // The list's frame ends 10 over the buttons, and leaves 4 under its lines.
+    assert!(last.bottom() <= close.top() - 14.0 + 0.5, "{last:?}");
+
+    detail.pes_edits.close();
+    // The last turns of the wheel run out while the table is closed.
+    for _ in 0..30 {
+        view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, Vec::new());
+    }
+    detail.pes_edits.open();
+    for _ in 0..3 {
+        nodes = view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, Vec::new());
+    }
+    assert_eq!(drawn_lines(&nodes)[0].0, 0, "opened again at its top");
 }

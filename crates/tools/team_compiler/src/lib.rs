@@ -48,7 +48,7 @@ mod validation;
 mod view;
 mod written_menus;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -72,7 +72,7 @@ use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::{Code, TOOL_ID};
-use crate::pes_edits::{EditSearch, PlayerEdits, WatchFile};
+use crate::pes_edits::{Brought, EditSearch, PlayerEdits, WatchFile};
 use crate::row_actions::RowAction;
 use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
@@ -125,9 +125,9 @@ pub struct Tool {
     /// The settings that search last started with, kept as `checked_settings` are. It is there
     /// without them until the view is first shown, which starts the first check.
     searched_settings: Option<(CommonSettings, toml::Table)>,
-    /// The edits that the last search found, which a notice was given for: each player's ID, the
-    /// key and the save's value.
-    noticed_edits: Vec<(u32, PatchKey, String)>,
+    /// The edits that the last search found, all of which a notice was given for: by player ID, each
+    /// edit's key and the save's value.
+    noticed_edits: BTreeMap<u32, Vec<(PatchKey, String)>>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
     /// What a `UTW --gui compiler` launch asked this window to start with.
@@ -178,7 +178,7 @@ impl Tool {
             checked_settings: None,
             edit_search: EditSearch::new(edits_watch()),
             searched_settings: None,
-            noticed_edits: Vec::new(),
+            noticed_edits: BTreeMap::new(),
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
             asked: None,
@@ -313,7 +313,7 @@ impl Tool {
     /// search takes the place of one still in flight.
     fn make_way(&mut self) {
         self.live_check.let_go();
-        self.detail.pes_edits = Default::default();
+        self.detail.pes_edits.replace(Vec::new());
     }
 
     /// Says why a click could not do what it is for: `error` in a line of the log, and in a
@@ -358,22 +358,31 @@ impl Tool {
     }
 
     /// Hands `players`, those a search found, to the window, and says in the status bar how many
-    /// they are, unless the last such notice was about the same edits. Its Show opens their table
-    /// (`notice_followed`).
+    /// they are when one of their edits was not there at the search before. The notice's Show opens
+    /// their table (`notice_followed`).
     fn edits_found(&mut self, ctx: &ToolContext, players: Vec<PlayerEdits>) {
-        let edits: Vec<(u32, PatchKey, String)> = players
+        let edits: BTreeMap<u32, Vec<(PatchKey, String)>> = players
             .iter()
-            .flat_map(|player| {
+            .map(|player| {
                 let edits = player.edits.iter();
-                edits.map(|edit| (player.id, edit.key, edit.save.clone()))
+                let edits = edits.map(|edit| (edit.key, edit.save.clone()));
+                (player.id, edits.collect())
             })
             .collect();
         self.detail.pes_edits.replace(players);
-        if edits == self.noticed_edits {
+        let told = |player: &u32, edit| {
+            let before = self.noticed_edits.get(player);
+            before.is_some_and(|before| before.contains(edit))
+        };
+        let any_new = edits
+            .iter()
+            .any(|(player, edits)| edits.iter().any(|edit| !told(player, edit)));
+        // An edit that is gone is forgotten, so that one made again after a compile wrote over it
+        // is told.
+        self.noticed_edits = edits;
+        if !any_new {
             return;
         }
-        // Emptied with the list, so that an edit made again after a compile wrote over it is told.
-        self.noticed_edits = edits;
         let Some(text) = self.detail.pes_edits.summary() else {
             return;
         };
@@ -385,6 +394,35 @@ impl Tool {
                 effect: ActionEffect::ShowInTool(TOOL_ID.to_owned()),
             }),
         });
+    }
+
+    /// A click on Bring into the exports: the ticked edits are written into the exports, whose
+    /// check then starts as after any change made from the window, and the search with it. The files
+    /// that could not be written are refused ([`Tool::refuse`]) in one line: the first one's reason,
+    /// then how many more there are.
+    fn bring_edits(&mut self, ctx: &ToolContext) {
+        let Brought { rows, refused } = pes_edits::bring(self.detail.pes_edits.ticked());
+        self.detail.pes_edits.close();
+        match refused.as_slice() {
+            [] => ctx.notify(Notice {
+                text: self.detail.pes_edits.brought_text(),
+                kind: NoticeKind::Success,
+                action: None,
+            }),
+            [only] => self.refuse(ctx, only),
+            [first, _] => self.refuse(ctx, &format!("{first} (1 more file not changed)")),
+            [first, others @ ..] => {
+                let others = others.len();
+                self.refuse(ctx, &format!("{first} ({others} more files not changed)"));
+            }
+        }
+        if rows.is_empty() {
+            return;
+        }
+        for row in &rows {
+            self.live_check.mark_row(row);
+        }
+        self.start_check(ctx, Reach::Changed);
     }
 
     /// Starts the check of what the member just changed from the row keyed `row`, which is
@@ -409,7 +447,7 @@ impl Tool {
         if self.searched_settings.as_ref() == Some(&settings) {
             return;
         }
-        self.detail.pes_edits = Default::default();
+        self.detail.pes_edits.replace(Vec::new());
         if self.checked_settings.is_some() {
             self.detail.dpfl_dialog = None;
             self.id_notes.close_questions();
@@ -974,6 +1012,7 @@ impl StudioTool for Tool {
                 None => self.answer_question(ctx, ui.ctx(), button),
             },
             Some(Intent::FixFinding(click)) => self.fix_finding(ctx, &click),
+            Some(Intent::BringEdits) => self.bring_edits(ctx),
             None => {}
         }
     }

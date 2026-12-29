@@ -421,7 +421,7 @@ pub(crate) fn show(
                 }
                 // Left of Compile in the right-to-left row, and gone while a run is in flight,
                 // whose start empties the list.
-                if let Some(tip) = detail.pes_edits.summary()
+                if let Some(tip) = detail.pes_edits.button_tip()
                     && before_compile_button(ui, "Bring in PES edits", &tip).clicked()
                 {
                     detail.pes_edits.open();

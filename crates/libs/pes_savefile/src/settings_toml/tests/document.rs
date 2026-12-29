@@ -600,6 +600,40 @@ fn update_toml_keeps_an_inline_table_inline() {
 }
 
 #[test]
+fn an_ingame_face_file_is_updated_in_place() {
+    let update = |text: &str, face: &str| {
+        let mut document: DocumentMut = text.parse().expect("document parses");
+        let face = IngameFaceSettings::parse(face).expect("the face parses");
+        face.update_toml(&mut document).expect("update");
+        document.to_string()
+    };
+    for (text, face, updated) in [
+        // The keys at the top level and in a table, each with its comment.
+        (
+            "# mine\niris_color = \"blue\"  # as in the art\n[face]\njawline = 1  # wide\nchin_width = 2\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n",
+            "# mine\niris_color = \"green\"  # as in the art\n[face]\njawline = -3  # wide\nchin_width = 2\n",
+        ),
+        // On the lines that show them unset.
+        (
+            "# iris_color = \"black\"  # a\n[face]\n# jawline = 0  # b\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n",
+            "iris_color = \"green\"  # a\n[face]\njawline = -3  # b\n",
+        ),
+        // In a file without them.
+        (
+            "[hair]\nlength = 5\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n",
+            "iris_color = \"green\"\n[hair]\nlength = 5\n\n[face]\njawline = -3\n",
+        ),
+        ("", "[face]\njawline = -3\n", "[face]\njawline = -3\n"),
+        ("[face]\njawline = 1\n", "", "[face]\njawline = 1\n"),
+    ] {
+        assert_eq!(update(text, face), updated, "{text:?} with {face:?}");
+    }
+}
+
+#[test]
 fn a_value_the_kind_cannot_represent_is_refused_everywhere() {
     // `set` refuses it.
     let mut settings = PlayerSettings::default();

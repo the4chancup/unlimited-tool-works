@@ -1,145 +1,429 @@
 //! The players changed in PES in the window (the draft's `bringEdits`): what the last search found,
-//! and the table that lists it, which the toolbar's button and the notice's Show open.
+//! and the table that lists it, which the toolbar's button and the notice's Show open. The member
+//! ticks there the changes to bring into the exports.
 
-use egui::RichText;
-use studio_core::widgets::{modal, modal_buttons, modal_sentence_gap};
+use std::collections::BTreeSet;
 
-use super::upgrade_dpfl::list_box;
-use crate::pes_edits::PlayerEdits;
+use egui::{Rangef, RichText};
+use studio_core::widgets::{add_enabled, checkbox, modal, modal_buttons, modal_sentence_gap};
+
+use super::upgrade_dpfl::{list_box, text_width};
+use crate::pes_edits::{Edit, NoBox, PlayerEdits};
 
 /// The table's content width (the draft's `width:460px`).
 const WIDTH: f32 = 460.0;
 /// The list's most height before it scrolls, its column titles included (the draft's
 /// `max-height:280px`).
 const LIST_HEIGHT: f32 = 280.0;
-/// How far a setting stands in from its player's line.
-const INDENT: f32 = 8.0;
-/// Where the Export and the PES columns start, and where the last one ends, short of the scroll
-/// bar. The longest name of a setting fits its column.
-const EXPORT_X: f32 = 206.0;
-const PES_X: f32 = 321.0;
+/// Where the last column ends, short of the scroll bar.
 const END_X: f32 = 436.0;
 /// The room between two columns.
 const COLUMN_GAP: f32 = 8.0;
+/// The room over a player's line that the other lines don't have (the draft's `.who`).
+const PLAYER_GAP: f32 = 5.0;
+/// The width that a value keeps beside a long note, about eight characters: the note is cut
+/// before it.
+const VALUE_WIDTH: f32 = 64.0;
+
+/// The places in the list of a player and of one of his edits.
+type Place = (usize, usize);
 
 /// What the last search for players changed in PES found, and whether the table over it is open.
 #[derive(Default)]
 pub(crate) struct PesEdits {
+    /// Every player the search found.
+    found: Vec<PlayerEdits>,
+    /// The grid rows of the exports unticked in the compile column.
+    unticked: BTreeSet<String>,
+    /// The players listed: those found but for the unticked exports', whose edits the next compile
+    /// leaves in the save.
     players: Vec<PlayerEdits>,
     /// The table's lines: a player, then each of his edits, by their places in `players`. Another
     /// save put in the place of the compiled one makes thousands of them, so a frame draws only
     /// those in view.
     lines: Vec<(usize, Option<usize>)>,
+    /// The edits whose box is ticked.
+    ticked: BTreeSet<Place>,
+    /// The columns as the list's texts need them, measured in the table's first frame.
+    columns: Option<Columns>,
     open: bool,
+    /// Whether the table opened since it was last drawn: its list then starts at the top, not where
+    /// it was scrolled to before.
+    from_top: bool,
+}
+
+/// Where each column starts and ends, from the left of the list.
+#[derive(Debug, Clone, Copy)]
+struct Columns {
+    setting: Rangef,
+    export: Rangef,
+    pes: Rangef,
+    note: Rangef,
 }
 
 impl PesEdits {
-    /// Takes what a search found. A list that changed closes the table.
-    pub(crate) fn replace(&mut self, players: Vec<PlayerEdits>) {
+    /// Takes what a search found.
+    pub(crate) fn replace(&mut self, found: Vec<PlayerEdits>) {
+        if found != self.found {
+            self.found = found;
+            self.list_players();
+        }
+    }
+
+    /// Leaves out the players of the exports whose grid rows are `unticked` in the compile column.
+    pub(super) fn leave_out(&mut self, unticked: &BTreeSet<String>) {
+        if *unticked != self.unticked {
+            self.unticked = unticked.clone();
+            self.list_players();
+        }
+    }
+
+    /// Lists the players found but for those left out. A list that changed closes the table, and
+    /// its ticks go.
+    fn list_players(&mut self) {
+        let found = self.found.iter();
+        let listed = found.filter(|player| !self.unticked.contains(&player.row));
+        let players: Vec<PlayerEdits> = listed.cloned().collect();
         if players == self.players {
             return;
         }
-        self.lines = players
-            .iter()
-            .enumerate()
-            .flat_map(|(at, player)| {
-                std::iter::once((at, None))
-                    .chain((0..player.edits.len()).map(move |edit| (at, Some(edit))))
-            })
-            .collect();
-        self.players = players;
+        let lines = players.iter().enumerate().flat_map(|(at, player)| {
+            std::iter::once((at, None))
+                .chain((0..player.edits.len()).map(move |edit| (at, Some(edit))))
+        });
+        let places = players.iter().enumerate().flat_map(|(at, player)| {
+            let edits = player.edits.iter().enumerate();
+            let ticked = edits.filter(|(_, edit)| player.starts_ticked(edit));
+            ticked.map(move |(edit, _)| (at, edit))
+        });
+        self.lines = lines.collect();
+        self.ticked = places.collect();
+        self.columns = None;
         self.open = false;
+        self.players = players;
     }
 
     /// Opens the table, when there is anything to list.
     pub(crate) fn open(&mut self) {
         self.open = !self.players.is_empty();
+        self.from_top = true;
     }
 
-    /// `3 players changed in PES since the last compile`: the notice, and the button's tooltip.
-    /// `None` when there are none.
+    /// Closes the table. Its ticks stay for when it opens again on the same list.
+    pub(crate) fn close(&mut self) {
+        self.open = false;
+    }
+
+    /// `3 players changed in PES since the last compile`: the notice's text. `None` when there are
+    /// none.
     pub(crate) fn summary(&self) -> Option<String> {
         let count = self.players.len();
-        let noun = if count == 1 { "player" } else { "players" };
-        (count > 0).then(|| format!("{count} {noun} changed in PES since the last compile"))
+        (count > 0).then(|| {
+            format!(
+                "{} changed in PES since the last compile",
+                players_text(count)
+            )
+        })
     }
 
-    /// Draws the table while it is open.
-    pub(super) fn show(&mut self, ui: &egui::Ui) {
+    /// The tooltip of Bring in PES edits, the [`PesEdits::summary`]; `None` while the button does
+    /// not stand beside Compile, since it never promises what cannot be done: an edit has to have a
+    /// box, or an archive that the member can unpack.
+    pub(super) fn button_tip(&self) -> Option<String> {
+        let mut edits = self.players.iter().flat_map(|player| &player.edits);
+        if edits.any(|edit| matches!(edit.value, Ok(_) | Err(NoBox::Archive))) {
+            self.summary()
+        } else {
+            None
+        }
+    }
+
+    /// The ticked edits, each with its player.
+    pub(crate) fn ticked(&self) -> impl Iterator<Item = (&PlayerEdits, &Edit)> {
+        self.ticked.iter().map(|(player, edit)| {
+            let player = &self.players[*player];
+            (player, &player.edits[*edit])
+        })
+    }
+
+    /// `PES edits of 2 players brought into the exports`: the notice once the ticked edits are.
+    pub(crate) fn brought_text(&self) -> String {
+        let players: BTreeSet<usize> = self.ticked.iter().map(|(player, _)| *player).collect();
+        format!(
+            "PES edits of {} brought into the exports",
+            players_text(players.len())
+        )
+    }
+
+    /// Draws the table while it is open. Returns whether Bring into the exports was clicked.
+    pub(super) fn show(&mut self, ui: &egui::Ui) -> bool {
         if !self.open {
-            return;
+            return false;
         }
         let id = egui::Id::unique("compiler_pes_edits");
         let response = modal(ui.ctx(), id, "Players changed in PES", |ui| {
             ui.set_width(WIDTH);
-            ui.label("The next compile writes the exports' values over these changes:");
+            let mut edits = self.players.iter().flat_map(|player| &player.edits);
+            let any_box = edits.any(|edit| edit.value.is_ok());
+            ui.label(if any_box {
+                "Tick the changes to bring into the exports:"
+            } else {
+                "None of these changes can be brought into the exports:"
+            });
             modal_sentence_gap(ui);
             list_box(ui, |ui| self.list(ui));
-            modal_buttons(ui, |ui| ui.button("Close").clicked())
+            modal_buttons(ui, |ui| {
+                if !any_box {
+                    return (false, ui.button("Close").clicked());
+                }
+                let bring = egui::Button::new("Bring into the exports");
+                let bring = add_enabled(ui, !self.ticked.is_empty(), bring);
+                (bring.clicked(), ui.button("Cancel").clicked())
+            })
         });
-        self.open = !(response.inner || response.should_close());
+        let (bring, close) = response.inner;
+        if close || response.should_close() {
+            self.close();
+        }
+        bring
     }
 
     /// The table's column titles, and its lines scrolling under them.
-    fn list(&self, ui: &mut egui::Ui) {
+    fn list(&mut self, ui: &mut egui::Ui) {
+        let columns = *self
+            .columns
+            .get_or_insert_with(|| Columns::measured(ui, &self.players));
         let height = ui.spacing().interact_size.y;
         let top = ui.cursor().top();
-        let titles = ["Setting", "Export", "PES"].map(|title| RichText::new(title).strong());
-        row(ui, height, 0.0, titles);
+        titles(ui, height, columns);
         let titles_height = ui.cursor().top() - top;
-        egui::ScrollArea::vertical()
-            .id_salt("pes_edits")
+        let mut area = egui::ScrollArea::vertical();
+        if std::mem::take(&mut self.from_top) {
+            area = area.vertical_scroll_offset(0.0);
+        }
+
+        let pitch = height + ui.spacing().item_spacing.y;
+        let (players, lines) = (&self.players, &self.lines);
+        let line_top = |line: usize| line as f32 * pitch + (lines[line].0 + 1) as f32 * PLAYER_GAP;
+        let total = lines.len() as f32 * pitch - ui.spacing().item_spacing.y
+            + players.len() as f32 * PLAYER_GAP;
+        let mut clicked = None;
+        area.id_salt("pes_edits")
             .max_height(LIST_HEIGHT - titles_height)
             .auto_shrink([false, true])
-            .show_rows(ui, height, self.lines.len(), |ui, range| {
-                for (player, edit) in &self.lines[range] {
-                    let player = &self.players[*player];
-                    match edit.map(|edit| &player.edits[edit]) {
-                        None => player_line(ui, height, &player.label),
-                        Some(edit) => row(
-                            ui,
-                            height,
-                            INDENT,
-                            [
-                                RichText::new(&edit.setting),
-                                RichText::new(&edit.export).monospace(),
-                                RichText::new(&edit.save).monospace(),
-                            ],
-                        ),
+            .show_viewport(ui, |ui, view| {
+                ui.set_height(total);
+                let origin = ui.max_rect().left_top();
+                let in_view = (0..lines.len())
+                    .skip_while(|line| line_top(*line) + height <= view.top())
+                    .take_while(|line| line_top(*line) < view.bottom());
+                for line in in_view {
+                    let (at, edit) = lines[line];
+                    let rect = egui::Rect::from_min_size(
+                        origin + egui::vec2(0.0, line_top(line)),
+                        egui::vec2(END_X, height),
+                    );
+                    // An id that stays the line's while the list scrolls, so that a pressed box
+                    // does not hand its state to the next one.
+                    let id = egui::Id::unique(("compiler_pes_edits", line));
+                    let ui = &mut ui.new_child(egui::UiBuilder::new().scope_id(id).max_rect(rect));
+                    let player = &players[at];
+                    let Some(edit) = edit else {
+                        player_line(ui, player);
+                        continue;
+                    };
+                    let place = (at, edit);
+                    let edit = &player.edits[edit];
+                    let mut ticked = self.ticked.contains(&place);
+                    if edit_line(ui, columns, edit, &mut ticked) {
+                        clicked = Some((place, ticked));
                     }
                 }
             });
+        if let Some((place, ticked)) = clicked {
+            self.tick(place, ticked);
+        }
+    }
+
+    /// Ticks the box of the edit at `place`, or unticks it. A folder's file holds one value of a
+    /// setting, so a tick takes away those of the folder's other players on another value of it.
+    fn tick(&mut self, place: Place, ticked: bool) {
+        if !ticked {
+            self.ticked.remove(&place);
+            return;
+        }
+        let players = &self.players;
+        let edit_at = |(player, edit): Place| (&players[player], &players[player].edits[edit]);
+        let (player, edit) = edit_at(place);
+        self.ticked.retain(|other| {
+            let (other_player, other) = edit_at(*other);
+            other.key != edit.key || other.value == edit.value || other_player.files != player.files
+        });
+        self.ticked.insert(place);
     }
 }
 
-/// A row of the table, its first cell `indent` points in. A text too long for its column is cut,
-/// and shows whole in a tooltip.
-fn row(ui: &mut egui::Ui, height: f32, indent: f32, [setting, export, pes]: [RichText; 3]) {
-    let line = line(ui, height);
-    cell(ui, line, indent..=EXPORT_X - COLUMN_GAP, setting);
-    cell(ui, line, EXPORT_X..=PES_X - COLUMN_GAP, export);
-    cell(ui, line, PES_X..=END_X, pes);
+impl Columns {
+    /// The columns that the edits of `players` need. Each text is measured once: a long list
+    /// repeats the same few.
+    fn measured(ui: &egui::Ui, players: &[PlayerEdits]) -> Columns {
+        let widest = |title: &str, monospace: bool, text: fn(&Edit) -> &str| {
+            let edits = players.iter().flat_map(|player| &player.edits);
+            let texts: BTreeSet<&str> = edits.map(text).collect();
+            let cells = texts.into_iter().map(|text| {
+                let text = RichText::new(text);
+                if monospace { text.monospace() } else { text }
+            });
+            cells
+                .chain([RichText::new(title).strong()])
+                .map(|text| text_width(ui, text))
+                .fold(0.0, f32::max)
+        };
+        let widths = column_widths(
+            names_x(ui) + widest("Setting", false, |edit| &edit.setting),
+            widest("Export", true, |edit| &edit.export),
+            widest("PES", true, |edit| &edit.save),
+            widest("", false, |edit| note(edit).unwrap_or_default()),
+        );
+        let mut left = 0.0;
+        let [setting, export, pes, note] = widths.map(|width| {
+            let column = Rangef::new(left, left + width);
+            left = column.max + COLUMN_GAP;
+            column
+        });
+        Columns {
+            setting,
+            export,
+            pes,
+            note,
+        }
+    }
 }
 
-/// The line that names a player, over the whole width.
-fn player_line(ui: &mut egui::Ui, height: f32, label: &str) {
-    let line = line(ui, height);
-    cell(ui, line, 0.0..=END_X, RichText::new(label).strong());
+/// The widths of the four columns, from those that their texts need. Room left over is shared out
+/// in proportion. Short of room, the setting keeps its width, then each value a part of its own,
+/// then the note; what the note leaves goes to the two values, evenly but for one that needs less.
+fn column_widths(setting: f32, export: f32, pes: f32, note: f32) -> [f32; 4] {
+    let room = END_X - 3.0 * COLUMN_GAP;
+    let needed = [setting, export, pes, note];
+    let sum: f32 = needed.iter().sum();
+    if sum <= room {
+        return needed.map(|width| width * room / sum);
+    }
+    let kept = export.min(VALUE_WIDTH) + pes.min(VALUE_WIDTH);
+    let note = note.min((room - setting - kept).max(0.0));
+    let left = room - setting - note;
+    let export = export.min((left - pes).max(left / 2.0));
+    [setting, export, pes.min(left - export), note]
 }
 
-/// Takes the room of a line `height` tall.
-fn line(ui: &mut egui::Ui, height: f32) -> egui::Rect {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(END_X, height), egui::Sense::hover());
-    rect
+/// `1 player`, `3 players`.
+fn players_text(count: usize) -> String {
+    let noun = if count == 1 { "player" } else { "players" };
+    format!("{count} {noun}")
 }
 
-/// `text` in `line`, between the points `x` from its left.
-fn cell(ui: &mut egui::Ui, line: egui::Rect, x: std::ops::RangeInclusive<f32>, text: RichText) {
-    let across = line.left() + x.start()..=line.left() + x.end();
+/// The words at the end of `edit`'s row, if any.
+fn note(edit: &Edit) -> Option<&'static str> {
+    match edit.value {
+        Err(no_box) => no_box.words(),
+        Ok(_) => edit.changed_in_both.then_some("changed in both"),
+    }
+}
+
+/// How far the name of a setting stands from the left: a box and the room after it.
+fn names_x(ui: &egui::Ui) -> f32 {
+    ui.spacing().icon_width + ui.spacing().icon_spacing
+}
+
+/// The line of the columns' titles.
+fn titles(ui: &mut egui::Ui, height: f32, columns: Columns) {
+    let (line, _) = ui.allocate_exact_size(egui::vec2(END_X, height), egui::Sense::hover());
+    let mut title = |column, title: &str| {
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(line));
+        cell(ui, column, RichText::new(title).strong());
+    };
+    title(columns.setting, "Setting");
+    title(columns.export, "Export");
+    title(columns.pes, "PES");
+}
+
+/// The line that names a player, and says what holds for all of his edits.
+fn player_line(ui: &mut egui::Ui, player: &PlayerEdits) {
+    let mut text = egui::text::LayoutJob::default();
+    let mut append = |part: RichText| {
+        let font = egui::FontSelection::Default;
+        part.append_to(&mut text, ui.style(), font, egui::Align::Center);
+    };
+    append(RichText::new(&player.label).strong());
+    if let Some(note) = player_note(player) {
+        append(RichText::new(format!("  {note}")).weak());
+    }
+    cell(ui, Rangef::new(0.0, END_X), text);
+}
+
+/// What a player's line says after his name.
+fn player_note(player: &PlayerEdits) -> Option<String> {
+    if player.files.is_none() {
+        return Some("In an archive: unpack it first".to_owned());
+    }
+    // The words are about bringing his edits, so they need one that can be brought.
+    if player.edits.iter().all(|edit| edit.value.is_err()) {
+        return None;
+    }
+    let slots: Vec<String> = player
+        .shared_with
+        .iter()
+        .map(|slot| format!("{slot:02}"))
+        .collect();
+    let (last, others) = slots.split_last()?;
+    Some(if others.is_empty() {
+        format!("Shares his folder with {last}, who gets this too")
+    } else {
+        let others = others.join(", ");
+        format!("Shares his folder with {others} and {last}, who get this too")
+    })
+}
+
+/// The line of `edit`, with a box when it can be brought. Returns whether the box was clicked,
+/// `ticked` then being its new state.
+fn edit_line(ui: &mut egui::Ui, columns: Columns, edit: &Edit, ticked: &mut bool) -> bool {
+    let has_box = edit.value.is_ok();
+    let clicked = if has_box {
+        let ui = &mut cell_ui(ui, columns.setting);
+        checkbox(ui, ticked, edit.setting.as_str()).changed()
+    } else {
+        let name = Rangef::new(names_x(ui), columns.setting.max);
+        cell(ui, name, RichText::new(&edit.setting));
+        false
+    };
+    cell(ui, columns.export, RichText::new(&edit.export).monospace());
+    cell(ui, columns.pes, RichText::new(&edit.save).monospace());
+    if let Some(note) = note(edit) {
+        let note = RichText::new(note);
+        let note = if has_box {
+            note.color(ui.visuals().warn_fg_color)
+        } else {
+            note.weak()
+        };
+        cell(ui, columns.note, note);
+    }
+    clicked
+}
+
+/// `text` in the line of `ui`, in `column`. A text too long for it is cut, and shows whole in a
+/// tooltip.
+fn cell(ui: &mut egui::Ui, column: Rangef, text: impl Into<egui::WidgetText>) {
+    cell_ui(ui, column).add(egui::Label::new(text).truncate());
+}
+
+/// The part of the line of `ui` in `column`.
+fn cell_ui(ui: &mut egui::Ui, column: Rangef) -> egui::Ui {
+    let line = ui.max_rect();
+    let across = line.left() + column.min..=line.left() + column.max;
     ui.new_child(
         egui::UiBuilder::new()
             .max_rect(egui::Rect::from_x_y_ranges(across, line.y_range()))
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     )
-    .add(egui::Label::new(text).truncate());
 }

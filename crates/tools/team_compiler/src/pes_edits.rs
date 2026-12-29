@@ -6,19 +6,30 @@
 //! then the save, then the exports of the teams with an edited player. The next compile's values
 //! come from an export's listing, its small metadata and its players' settings alone, so what only
 //! a model tells is not known here: which folders the deep pass drops, and which players get
-//! gloves out of a face model.
+//! gloves out of a body model, where the last compile's ID stands in ([`next_id_source`]).
+//!
+//! An edit can be brought into the export when the next compile would then write the save's value,
+//! which is asked of the steps that the compile itself takes (`no_boxes`). [`bring()`] writes the
+//! edits that the member picked into the players' files.
+
+mod bring;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use aesthetics_export::{ExportIdentity, PlayerFolder, ValidatedAestheticsExport, ValidatedRoster};
+use aesthetics_export::{
+    ExportIdentity, FileDescriptor, FpcDirective, PlayerFolder, PlayerIndex, PlayerSlot,
+    ValidatedAestheticsExport, ValidatedRoster,
+};
 use anyhow::{Context, anyhow};
 use crossbeam_channel::{Receiver, TryRecvError, bounded};
 use pes_savefile::interchange::aesthetics_patch::{PatchKey, PatchPlayer, PatchTeam};
 use pes_savefile::model::names::display_name;
-use pes_savefile::settings_toml::{PlayerSettings, SettingKey};
-use pes_version::PesVersion;
+use pes_savefile::settings_toml::{
+    AppearanceSettings, NameSetting, PlayerSettings, SettingKey, SettingsError,
+};
+use pes_version::{Engine, PesVersion};
 use pipeline::{FolderChange, FolderWatch};
 use studio_core::ToolContext;
 
@@ -26,14 +37,17 @@ use crate::check::installed_paths;
 use crate::check::live::rows::label_text;
 use crate::cli::{self, RunInputs};
 use crate::compile::locate_save;
+use crate::fixes::path_on_disk;
 use crate::output::compile_record;
 use crate::output::savefile::{self, Located};
 use crate::plan::item_rows::{IdSource, ItemTable, id_source};
 use crate::plan::patch::{can_lose_star_rating, patch_names, written_look};
-use crate::reader;
+use crate::reader::{self, SourceKind};
 use crate::validation::{
-    CheckedSource, refuse_duplicate_teams, run_budget, run_pool, settings_check,
+    CheckedSource, apply_directive, refuse_duplicate_teams, run_budget, run_pool, settings_check,
 };
+
+pub(crate) use bring::{Brought, bring};
 
 /// A player with edits that the next compile would write over.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,8 +56,29 @@ pub(crate) struct PlayerEdits {
     pub(crate) id: u32,
     /// His export's label in the grid, his slot and his folder's player name: `/a/ 07 - Snuffy`.
     pub(crate) label: String,
+    /// The key of his export's row in the grid.
+    pub(crate) row: String,
+    /// His folder's files; `None` in an archive, which nothing is written into.
+    pub(crate) files: Option<PlayerFiles>,
+    /// The other slots that wear his folder, edited or not.
+    pub(crate) shared_with: Vec<u8>,
     /// His edits, at least one.
     pub(crate) edits: Vec<Edit>,
+}
+
+impl PlayerEdits {
+    /// Whether the box of `edit`, one of his, starts ticked. It does not where bringing the edit
+    /// would undo what the member did in the export, or change another player.
+    pub(crate) fn starts_ticked(&self, edit: &Edit) -> bool {
+        edit.value.is_ok() && !edit.changed_in_both && self.shared_with.is_empty()
+    }
+}
+
+/// Where the settings files of a player's folder are on the disk, each there or not.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct PlayerFiles {
+    pub(crate) settings: PathBuf,
+    pub(crate) ingame_face: PathBuf,
 }
 
 /// One value edited in PES, its words as a member reads them.
@@ -56,6 +91,82 @@ pub(crate) struct Edit {
     pub(crate) export: String,
     /// The value in the save.
     pub(crate) save: String,
+    /// The save's value for the export's file to take, or why the edit cannot be brought.
+    pub(crate) value: Result<SavedValue, NoBox>,
+    /// Whether the next compile's value is not the one that the last compile left either: the member
+    /// changed the export too.
+    pub(crate) changed_in_both: bool,
+}
+
+/// A value of the save, with the setting it is for.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum SavedValue {
+    /// The name as stored, colour codes included.
+    Name(String),
+    ShirtName(String),
+    /// A setting's stored value, a stock boots or gloves ID included.
+    Setting(SettingKey, u8),
+}
+
+impl SavedValue {
+    /// The value that `save` holds for `key`; `None` for an ID too big for any settings file.
+    fn of(save: &PatchPlayer, key: PatchKey) -> Option<SavedValue> {
+        let setting = |key, stored: Option<u8>| Some(SavedValue::Setting(key, stored?));
+        let id = |id: Option<u16>| u8::try_from(id?).ok();
+        match key {
+            PatchKey::Name => save.name.clone().map(SavedValue::Name),
+            PatchKey::ShirtName => save.shirt_name.clone().map(SavedValue::ShirtName),
+            PatchKey::BootsId => setting(SettingKey::BootsId, id(save.boots_id)),
+            PatchKey::GlovesId => setting(SettingKey::GlovesId, id(save.gloves_id)),
+            PatchKey::Appearance(key) => setting(key, stored(save.appearance.as_ref()?, key)),
+        }
+    }
+
+    /// Sets the value in `settings`. `Err` when no settings file can hold it.
+    fn put(&self, settings: &mut PlayerSettings) -> Result<(), SettingsError> {
+        match self {
+            SavedValue::Name(name) => settings.name = Some(NameSetting::Explicit(name.clone())),
+            SavedValue::ShirtName(name) => settings.shirt_name = Some(name.clone()),
+            SavedValue::Setting(key, stored) => return settings.set(*key, *stored),
+        }
+        Ok(())
+    }
+}
+
+/// Why an edit cannot be brought into the export, so that its row has no box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NoBox {
+    /// The export is an archive, which the player's line says for all of his edits.
+    Archive,
+    /// One of the folder's settings files was refused.
+    RefusedFile,
+    /// The setting's file is `ingame_face.toml`, and the folder has none. It is never created: it
+    /// would put the game's own head on the player, or have his folder refused beside a face model.
+    NoIngameFace,
+    /// The ID is the one of the player's own models, or of a shared folder he links.
+    Models,
+    /// The ID is past the game's stock ones, the only ones that a settings file takes.
+    NotStock,
+    /// The folder's marker decides the value.
+    Marker(FpcDirective),
+    /// The target version, or the file, does not take the value.
+    OutOfRange,
+}
+
+impl NoBox {
+    /// The words at the end of the edit's row; `None` where the player's line says it.
+    pub(crate) fn words(self) -> Option<&'static str> {
+        Some(match self {
+            NoBox::Archive => return None,
+            NoBox::RefusedFile => "error in his settings file",
+            NoBox::NoIngameFace => "no ingame_face.toml",
+            NoBox::Models => "set by his models",
+            NoBox::NotStock => "not a stock ID",
+            NoBox::Marker(FpcDirective::On) => "set by his fpc_on",
+            NoBox::Marker(FpcDirective::Off) => "set by his fpc_off",
+            NoBox::OutOfRange => "outside the game's range",
+        })
+    }
 }
 
 /// What makes the watch over a file that a search is about to read; `None` when it is not watched.
@@ -371,8 +482,7 @@ fn export_edits(
             let id = slot.player_id(*team);
             let edited = edited.get(&id)?;
             let player = &export.players[index.0];
-            let next = next_entry(inputs, checked, export, player, &edited.recorded);
-            let edits = overwritten(edited, &next, inputs.common.pes_version);
+            let edits = overwritten(inputs, checked, export, player, edited);
             (!edits.is_empty()).then(|| PlayerEdits {
                 id,
                 label: format!(
@@ -381,25 +491,66 @@ fn export_edits(
                     slot.get(),
                     player.player_name
                 ),
+                row: checked.source.file_name.clone(),
+                files: player_files(checked, player),
+                shared_with: others_of(slots, *slot, *index),
                 edits,
             })
         })
         .collect()
 }
 
-/// What the next compile writes of a player of `player`, a folder of `checked`'s `export`; `None`
-/// for a value it leaves as the save has it. `recorded`, what the last compile left of him, stands
-/// in for what only the deep pass and planning know: the ID his own models take, and whether his
-/// models show the kit, which decides his star rating.
+/// The slots besides `slot` that `slots` gives the folder at `index` to.
+fn others_of(
+    slots: &BTreeMap<PlayerSlot, PlayerIndex>,
+    slot: PlayerSlot,
+    index: PlayerIndex,
+) -> Vec<u8> {
+    slots
+        .iter()
+        .filter(|(other, folder)| **other != slot && **folder == index)
+        .map(|(other, _)| other.get())
+        .collect()
+}
+
+/// Whether `checked`'s export is an archive.
+fn is_archive(checked: &CheckedSource) -> bool {
+    match checked.source.kind {
+        SourceKind::Folder => false,
+        SourceKind::Zip | SourceKind::SevenZ => true,
+    }
+}
+
+/// The settings files of `player`, a folder of `checked`'s export; `None` in an archive. A file
+/// that is there keeps the case its name is written in.
+fn player_files(checked: &CheckedSource, player: &PlayerFolder) -> Option<PlayerFiles> {
+    if is_archive(checked) {
+        return None;
+    }
+    let folder = path_on_disk(&checked.messages, &player.path);
+    let folder = checked.source.path.join(folder);
+    let file = |there: &Option<FileDescriptor>, name: &str| {
+        folder.join(there.as_ref().map_or(name, |file| file.path.name()))
+    };
+    Some(PlayerFiles {
+        settings: file(&player.settings, "settings.toml"),
+        ingame_face: file(&player.ingame_face, "ingame_face.toml"),
+    })
+}
+
+/// What the next compile writes of a player of `player`, a folder of `checked`'s `export`, with
+/// `settings`; `None` for a value it leaves as the save has it. `recorded`, what the last compile
+/// left of him, stands in for what only the deep pass and planning know: the ID his own models
+/// take, and whether his models show the kit, which decides his star rating.
 fn next_entry(
     inputs: &RunInputs,
     checked: &CheckedSource,
     export: &ValidatedAestheticsExport,
     player: &PlayerFolder,
+    settings: Option<&PlayerSettings>,
     recorded: &PatchPlayer,
 ) -> PatchPlayer {
     let version = inputs.common.pes_version;
-    let settings = checked.settings.get(&player.path);
     let refused = checked.settings_refused.contains(&player.path);
 
     let mut appearance = written_look(settings, refused, version);
@@ -414,17 +565,20 @@ fn next_entry(
         look.presentation.star = recorded_star;
     }
 
-    let id = |table: ItemTable, recorded: Option<u16>| {
-        let engine = version.engine();
-        match id_source(export, player, settings, table, engine, inputs.hide_ids) {
-            IdSource::Models => recorded,
+    let id = |table: ItemTable, recorded_id: Option<u16>| {
+        let id = match next_id_source(inputs, export, player, settings, table, recorded) {
+            IdSource::Models => recorded_id,
             // A refused settings file holds these back with his look.
             IdSource::Settings(_) | IdSource::Default(_) if refused => None,
             IdSource::Settings(id) => Some(u16::from(id)),
-            // A base copy can get a plain pair in place of boots ID 0.
-            IdSource::Default(_) if player.base_copy.is_some() => recorded,
             IdSource::Default(id) => u16::try_from(id).ok(),
             IdSource::Save => None,
+        };
+        let bare_copy = table == ItemTable::Boots && id == Some(0) && player.base_copy.is_some();
+        match version.engine() {
+            // The write gives a base copy a plain pair in place of boots ID 0.
+            Engine::PreFox if bare_copy => recorded_id,
+            Engine::PreFox | Engine::Fox => id,
         }
     };
     let write_names = export.root.write_names;
@@ -440,23 +594,140 @@ fn next_entry(
     }
 }
 
-/// The edits of `edited` that `next`, what the next compile writes of him, has another value for.
-fn overwritten(edited: &Edited, next: &PatchPlayer, version: PesVersion) -> Vec<Edit> {
-    let changed_by_next = edited.save.differing_keys(next, version);
-    edited
-        .save
-        .differing_keys(&edited.recorded, version)
-        .into_iter()
-        .filter(|key| changed_by_next.contains(key))
-        .filter_map(|key| {
+/// Where the next compile takes the ID of `player` for `table` from: [`id_source`], but for gloves
+/// that the last compile gave an ID past the stock ones. Those may come out of a body model, whose
+/// hands a compile splits off into gloves, and no listing shows it.
+fn next_id_source(
+    inputs: &RunInputs,
+    export: &ValidatedAestheticsExport,
+    player: &PlayerFolder,
+    settings: Option<&PlayerSettings>,
+    table: ItemTable,
+    recorded: &PatchPlayer,
+) -> IdSource {
+    let made_gloves = |id| id > *fpc::HideIds::GLOVES.end();
+    if table == ItemTable::Gloves && recorded.gloves_id.is_some_and(made_gloves) {
+        return IdSource::Models;
+    }
+    let engine = inputs.common.pes_version.engine();
+    id_source(export, player, settings, table, engine, inputs.hide_ids)
+}
+
+/// The edits of `edited`, a player of `player`, that the next compile has another value for.
+fn overwritten(
+    inputs: &RunInputs,
+    checked: &CheckedSource,
+    export: &ValidatedAestheticsExport,
+    player: &PlayerFolder,
+    edited: &Edited,
+) -> Vec<Edit> {
+    let version = inputs.common.pes_version;
+    let settings = checked.settings.get(&player.path);
+    let Edited { recorded, save } = edited;
+    let next = next_entry(inputs, checked, export, player, settings, recorded);
+    let changed_by_next = save.differing_keys(&next, version);
+    let changed_in_export = next.differing_keys(recorded, version);
+    let mut keys = save.differing_keys(recorded, version);
+    keys.retain(|key| changed_by_next.contains(key));
+    let no_boxes = no_boxes(inputs, checked, export, player, edited, &keys);
+    keys.into_iter()
+        .zip(no_boxes)
+        .filter_map(|(key, no_box)| {
             Some(Edit {
                 key,
                 setting: setting_name(key),
-                export: value_words(next, key, version)?,
-                save: value_words(&edited.save, key, version)?,
+                export: value_words(&next, key, version)?,
+                save: value_words(save, key, version)?,
+                value: match no_box {
+                    Some(no_box) => Err(no_box),
+                    None => Ok(SavedValue::of(save, key)?),
+                },
+                changed_in_both: changed_in_export.contains(&key),
             })
         })
         .collect()
+}
+
+/// For each of `keys`, edits of `edited`, why it cannot be brought into the files of his folder
+/// `player`, or `None` when the next compile would then write the save's value.
+fn no_boxes(
+    inputs: &RunInputs,
+    checked: &CheckedSource,
+    export: &ValidatedAestheticsExport,
+    player: &PlayerFolder,
+    edited: &Edited,
+    keys: &[PatchKey],
+) -> Vec<Option<NoBox>> {
+    let version = inputs.common.pes_version;
+    let not_kept = |player: &PlayerFolder| {
+        entry_once_brought(inputs, checked, export, player, edited, keys)
+            .differing_keys(&edited.save, version)
+    };
+    let changed_again = not_kept(player);
+    // A value that is kept once the marker is out of the way is the marker's to decide.
+    let changed_without_marker = not_kept(&PlayerFolder {
+        fpc: None,
+        ..player.clone()
+    });
+    let from_models = |table| {
+        let settings = checked.settings.get(&player.path);
+        next_id_source(inputs, export, player, settings, table, &edited.recorded)
+            == IdSource::Models
+    };
+    let refused = checked.settings_refused.contains(&player.path);
+    keys.iter()
+        .map(|key| {
+            if is_archive(checked) {
+                return Some(NoBox::Archive);
+            }
+            if refused {
+                return Some(NoBox::RefusedFile);
+            }
+            let no_face_file = player.ingame_face.is_none();
+            match key {
+                PatchKey::Appearance(key) if key.is_ingame_face() && no_face_file => {
+                    Some(NoBox::NoIngameFace)
+                }
+                PatchKey::BootsId if from_models(ItemTable::Boots) => Some(NoBox::Models),
+                PatchKey::GlovesId if from_models(ItemTable::Gloves) => Some(NoBox::Models),
+                _ if !changed_again.contains(key) => None,
+                PatchKey::BootsId | PatchKey::GlovesId => Some(NoBox::NotStock),
+                PatchKey::Name | PatchKey::ShirtName | PatchKey::Appearance(_) => {
+                    let marker = player.fpc.filter(|_| !changed_without_marker.contains(key));
+                    Some(marker.map_or(NoBox::OutOfRange, NoBox::Marker))
+                }
+            }
+        })
+        .collect()
+}
+
+/// What the next compile writes of `edited`, a player of `player`, once the folder's files hold the
+/// save's value for each of `keys`: those values take the steps that a compile takes a file's
+/// through. One that no file can hold is left out.
+fn entry_once_brought(
+    inputs: &RunInputs,
+    checked: &CheckedSource,
+    export: &ValidatedAestheticsExport,
+    player: &PlayerFolder,
+    edited: &Edited,
+    keys: &[PatchKey],
+) -> PatchPlayer {
+    let settings = checked.settings.get(&player.path);
+    let mut settings = settings.cloned().unwrap_or_default();
+    for value in keys
+        .iter()
+        .filter_map(|key| SavedValue::of(&edited.save, *key))
+    {
+        if let Err(error) = value.put(&mut settings) {
+            log::debug!("{}: cannot be brought: {error}", player.path);
+        }
+    }
+    settings.narrow_to(inputs.common.pes_version);
+    if let Some(directive) = player.fpc {
+        apply_directive(directive, &mut settings, inputs.hide_ids);
+    }
+    let recorded = &edited.recorded;
+    next_entry(inputs, checked, export, player, Some(&settings), recorded)
 }
 
 /// The name of `key` in the table.
@@ -480,17 +751,22 @@ fn value_words(player: &PatchPlayer, key: PatchKey, version: PesVersion) -> Opti
         PatchKey::BootsId => player.boots_id.map(|id| id.to_string()),
         PatchKey::GlovesId => player.gloves_id.map(|id| id.to_string()),
         PatchKey::Appearance(key) => {
-            let look = PlayerSettings {
-                appearance: player.appearance.clone()?,
-                ..PlayerSettings::default()
-            };
-            let stored = look.get(key)?;
+            let stored = stored(player.appearance.as_ref()?, key)?;
             Some(match key.screen_label() {
                 Some(_) => key.value_words(version, u32::from(stored)),
                 None => key.file_words(stored),
             })
         }
     }
+}
+
+/// The stored value that `look` holds for `key`.
+fn stored(look: &AppearanceSettings, key: SettingKey) -> Option<u8> {
+    let settings = PlayerSettings {
+        appearance: look.clone(),
+        ..PlayerSettings::default()
+    };
+    settings.get(key)
 }
 
 #[cfg(test)]

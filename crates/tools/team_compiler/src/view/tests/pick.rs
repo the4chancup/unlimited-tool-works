@@ -293,8 +293,8 @@ fn the_picked_export_is_kept_by_the_restart_and_by_its_refusal() {
 }
 
 /// The Compile button's menu entries that show and hide the compile column.
-const SHOW: &str = "Show the compile column";
-const HIDE: &str = "Hide the compile column";
+pub(super) const SHOW: &str = "Show the compile column";
+pub(super) const HIDE: &str = "Hide the compile column";
 const NONE_TICKED: &str = "No export is ticked";
 
 /// The disabled folder export of /a/.
@@ -307,7 +307,10 @@ fn add_off(root: &Path) {
 }
 
 /// The compile column's box on the row labelled `label`, if it has one.
-fn tick_box<'a>(nodes: &'a [accesskit::Node], label: &str) -> Option<&'a accesskit::Node> {
+pub(super) fn tick_box<'a>(
+    nodes: &'a [accesskit::Node],
+    label: &str,
+) -> Option<&'a accesskit::Node> {
     let line = cell_rect(nodes, label).y_range();
     nodes
         .iter()

@@ -36,9 +36,23 @@ with `.bak` added to its name.
 **Changes made in PES**
 
 When you change players in PES's Edit mode, the next compile writes the values of their exports over
-your changes. **Bring in PES edits** stands beside Compile while there are any: click it to compare
-each changed setting in the export and in PES. To keep a change, write it in the player's
-`settings.toml` before you compile, or in his `ingame_face.toml` for the in-game face and hair.
+your changes. **Bring in PES edits** stands beside Compile while you can still keep any of them:
+click it to compare each changed setting in the export and in PES. To keep changes, tick them and
+click **Bring into the exports**, which writes them into the players' `settings.toml` and
+`ingame_face.toml`.
+
+Two kinds of changes start unticked: settings that you changed in the export too since the last
+compile, marked "changed in both", and those of players who share their folder with others, who
+would get them too.
+
+Changes with no box can't be brought in, and the table says why. Two of the reasons are yours to
+change:
+
+- **In an archive**: unpack the `.zip` or `.7z` into a folder, and take the archive out of the exports
+  folder.
+- **no ingame_face.toml**: PES draws the in-game face and hair only for players whose folder has that
+  file. If the player should wear them, add an empty file with that name to his folder, which must
+  have no face model and no `.face` link.
 
 **`quick_compile.bat`**
 

@@ -1,5 +1,8 @@
 //! What a search finds of a real compile's record: the save edited after it, the exports as the
-//! compile read them or changed since. The window's side is in `view/tests/pes_edits.rs`.
+//! compile read them or changed since. What is brought into the exports is in `tests/bring.rs`, and
+//! the window's side in `view/tests/pes_edits.rs`.
+
+mod bring;
 
 use std::fs;
 
@@ -74,8 +77,13 @@ impl Scene {
         fs::write(path, text).unwrap();
     }
 
+    /// The text of the file at `path` in the exports folder.
+    pub(crate) fn read(&self, path: &str) -> String {
+        fs::read_to_string(self.exports().join(path)).unwrap()
+    }
+
     /// Runs `compile`, which writes the save and the record.
-    fn compile(&self) {
+    pub(crate) fn compile(&self) {
         let tool = Tool::new();
         let matches = tool.cli_command().get_matches_from([TOOL_ID, "compile"]);
         assert_eq!(tool.cli_run(&matches, &self.ctx).unwrap(), 0);
@@ -94,14 +102,19 @@ impl Scene {
     }
 
     /// The player `id` as the save holds him.
-    fn player(&self, id: u32) -> PlayerEntry {
+    pub(crate) fn player(&self, id: u32) -> PlayerEntry {
         let save = EditFile::load(&self.save()).unwrap();
         save.player(id).unwrap().clone()
     }
 
+    /// The players that a search finds.
+    fn players(&self) -> Vec<PlayerEdits> {
+        search(&self.ctx, |_, _| None).players
+    }
+
     /// What a search finds: a line for each edit.
     fn found(&self) -> Vec<String> {
-        lines(&search(&self.ctx, |_, _| None).players)
+        lines(&self.players())
     }
 }
 
@@ -354,22 +367,32 @@ fn an_id_is_listed_only_when_the_next_compile_writes_one() {
     assert_eq!(scene.found(), Vec::<String>::new());
 }
 
-// On PES 2015 to 2017 a base copy's player gets a plain pair where the default is 0.
+// On PES 2015 to 2017 a base copy's player gets a plain pair where the default is 0. His gloves get 0.
 #[test]
 fn a_base_copy_s_boots_are_held_against_the_pair_the_last_compile_gave() {
     let copy = "a Full Spring/Players/05 - Goku/71405.copy";
     let scene = Scene::compiled("pes_edits_plain_boots", &[(copy, "")]);
     let mut inputs = cli::check_inputs(&scene.ctx).unwrap();
-    inputs.common.pes_version = PesVersion::Pes17;
-    let wearing = |boots: u16| PatchPlayer {
+    let wearing = |(boots, gloves): (u16, u16)| PatchPlayer {
         boots_id: Some(boots),
+        gloves_id: Some(gloves),
         ..PatchPlayer::from_player(&scene.player(70205)).unwrap()
     };
-    let [recorded, save] = [61, 38].map(wearing);
-    let edited = BTreeMap::from([(70205, Edited { recorded, save })]);
-    let exports = read_exports(&inputs, &edited).unwrap();
-    let players = export_edits(&inputs, &exports[0], &edited);
-    assert_eq!(lines(&players), ["/a/ 05 - Goku: Boots ID 61 -> 38"]);
+    for (version, boots) in [(PesVersion::Pes17, 61), (PesVersion::Pes21, 0)] {
+        inputs.common.pes_version = version;
+        let [recorded, save] = [(61, 7), (38, 9)].map(wearing);
+        let edited = BTreeMap::from([(70205, Edited { recorded, save })]);
+        let exports = read_exports(&inputs, &edited).unwrap();
+        let players = export_edits(&inputs, &exports[0], &edited);
+        assert_eq!(
+            lines(&players),
+            [
+                format!("/a/ 05 - Goku: Boots ID {boots} -> 38"),
+                "/a/ 05 - Goku: Gloves ID 0 -> 9".to_owned()
+            ],
+            "{version:?}"
+        );
+    }
 }
 
 // The boots' own model takes the ID that the last compile gave it, whatever his file authors.

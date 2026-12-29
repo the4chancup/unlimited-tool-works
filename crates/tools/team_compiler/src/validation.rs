@@ -1227,17 +1227,22 @@ fn apply_marker(
     let Some(directive) = player.fpc else {
         return Vec::new();
     };
-    let preset = fpc::preset(
-        match directive {
-            FpcDirective::On => fpc::Preset::Hide,
-            FpcDirective::Off => fpc::Preset::Unhide,
-        },
-        hide_ids,
-    );
-    settings
-        .entry(player.path.clone())
-        .or_default()
-        .apply_fpc_preset(&preset)
+    let settings = settings.entry(player.path.clone()).or_default();
+    apply_directive(directive, settings, hide_ids)
+}
+
+/// Applies the preset of the marker `directive` to one folder's `settings`, and returns the keys that
+/// it changed of those they had set.
+pub(crate) fn apply_directive(
+    directive: FpcDirective,
+    settings: &mut PlayerSettings,
+    hide_ids: fpc::HideIds,
+) -> Vec<String> {
+    let preset = match directive {
+        FpcDirective::On => fpc::Preset::Hide,
+        FpcDirective::Off => fpc::Preset::Unhide,
+    };
+    settings.apply_fpc_preset(&fpc::preset(preset, hide_ids))
 }
 
 /// The `fpc_on`/`fpc_off` markers' findings on each mapped player folder of `resolved`
