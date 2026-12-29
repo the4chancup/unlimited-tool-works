@@ -1599,7 +1599,7 @@ SE-GUI-39  GIVEN the PES 21 save with team 718's preset 1, team 722's three pres
                 and WHEN he is dragged to another spot instead THEN `3-3-1-3` still
 SE-GUI-40  GIVEN the PES 21 save open on a player whose registered position is not SS
            WHEN the SS label of his Playable positions is clicked
-           THEN his registered position is SS (General info's combo reads it, the SS cell is
+           THEN his registered position is SS (Main stats' combo reads it, the SS cell is
                 outlined) as one undoable edit, his ratings unchanged; WHEN Undo is invoked
                 THEN the earlier position is back
 SE-GUI-31  GIVEN the common settings' FPC hide IDs set to 60 (boots) and 12 (gloves), "Edit

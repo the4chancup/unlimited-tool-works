@@ -560,9 +560,10 @@ fn an_imported_copy_is_listed_after_the_builtins_and_picked() {
 
 /// Enter on a ruleset's row picks it and closes the list, a built-in's and
 /// an imported copy's alike; on the current one's it closes the list and
-/// changes nothing.
+/// changes nothing. On an imported copy's × it closes the list and asks
+/// whether to remove the copy.
 #[test]
-fn enter_on_a_rulesets_row_picks_it_and_closes_the_list() {
+fn enter_on_a_rulesets_row_or_its_x_does_what_it_says_and_closes_the_list() {
     let mut view = SaveView::new();
     view.open(&fixture(PesVersion::Pes21, "ruleset_picker_enter"));
     let cup = aatf::official_file().replacen("name: \"4cc Autumn 26\"", "name: \"Cup Rules\"", 1);
@@ -573,6 +574,7 @@ fn enter_on_a_rulesets_row_picks_it_and_closes_the_list() {
         ("cup.4ccrules", "/vt/ League 11", "vtl11"),
         ("vtl11", "/vt/ League 11", "vtl11"),
         ("vtl11", "Cup Rules", "cup.4ccrules"),
+        ("cup.4ccrules", "Remove Cup Rules", "cup.4ccrules"),
     ] {
         assert_eq!(view.aatf_ruleset, from, "premise: the ruleset in use");
         let nodes = draw(&mut window, &mut view);
@@ -588,6 +590,11 @@ fn enter_on_a_rulesets_row_picks_it_and_closes_the_list() {
             |ui| show(ui, &mut view, &|| Vec::new()),
         );
         assert_eq!(view.aatf_ruleset, to, "Enter on {row:?} from {from}");
+        assert_eq!(
+            view.rules_dialog.is_some(),
+            row.starts_with("Remove"),
+            "Enter on {row:?} asks only for the ×"
+        );
         let nodes = draw(&mut window, &mut view);
         assert!(
             !nodes.iter().any(|node| node.role() == Role::ListBox),

@@ -716,7 +716,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      button's, as with the unheld segments of the foot and hand toggles.
 
      A click on a position's label makes it the registered position, the same undoable edit
-     as General info's combo, where the eye already is when choosing among the ratings.
+     as Main stats' combo, where the eye already is when choosing among the ratings.
 
      A field's label in these panels and in Ability stats is drawn in the normal text colour,
      as the checkboxes' labels are, not the weak one: the weak grey read too dark beside them.

@@ -417,9 +417,10 @@ fn held_alone(
 /// Under every built-in ruleset, the mark of a required card and of the free
 /// cards not all held stands beside the header of the panel that draws the
 /// card. The free cards have one mark for them all: it goes where the skills
-/// among them are drawn, and to the COM playing styles when all are COM
-/// styles. No built-in ruleset has that, nor free cards that are all tricks,
-/// so files are made for them.
+/// among them are drawn, to Skills when they are drawn on two panels, and to
+/// the COM playing styles when all are COM styles. No built-in ruleset has
+/// the last two, nor free cards that are all tricks, so files are made for
+/// them.
 #[test]
 fn a_cards_mark_stands_on_the_panel_that_draws_it() {
     use aatf::Severity::{Error, Suggestion};
@@ -452,6 +453,7 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
         ("noaside.4ccrules", com_alone.replace("tricks", "moves")),
         ("com.4ccrules", com_alone),
         ("tricks.4ccrules", with_free("rabona", "double_touch")),
+        ("split.4ccrules", with_free("rabona", "heading")),
         // A required card that the ruleset's own panel does not draw.
         (
             "skill.4ccrules",
@@ -503,21 +505,24 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
         let what = format!("{ruleset}, the free cards");
         let (nodes, shapes) = held_alone(&mut window, &mut view, &ruleset, Suggestion, kind);
         let marked = marked_card_panel(&window, &nodes, &shapes, &what);
-        for card in marked_for {
-            assert_eq!(
-                marked,
-                panel_drawing(&nodes, card),
-                "{what}: {}",
-                card.label()
-            );
-        }
-        seen.insert(("free", marked));
+        let drawn: std::collections::BTreeSet<_> = marked_for
+            .iter()
+            .map(|card| panel_drawing(&nodes, *card))
+            .collect();
+        let cards = if drawn.len() == 1 {
+            assert!(drawn.contains(&marked), "{what}: {marked}, not {drawn:?}");
+            "free"
+        } else {
+            "free, on two panels"
+        };
+        seen.insert((cards, marked));
     }
     let expected = [
         ("free", "COM playing styles"),
         ("free", "Free cards"),
         ("free", "Skills"),
         ("free", "Tricks"),
+        ("free, on two panels", "Skills"),
         ("required", "Free cards"),
         ("required", "Skills"),
     ];

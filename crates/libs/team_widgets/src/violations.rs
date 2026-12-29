@@ -571,7 +571,8 @@ fn team_header(ui: &mut egui::Ui, team: &TeamViolations<'_>, editing: bool) {
     };
     job.append(&words, 0.0, egui::TextFormat::simple(font.clone(), strong));
     append_name(&mut job, team.team_name, &font);
-    head_label(ui, job);
+    fill_plain(&mut job, strong);
+    ui.label(job);
 }
 
 /// A rostered player's head as the lists draw one (`Player <id> -
@@ -622,14 +623,6 @@ fn group_header(ui: &mut egui::Ui, team: &TeamViolations<'_>, slot: Option<u8>) 
         },
     };
     ui.label(job);
-}
-
-/// `job` drawn as one label, a name's plain runs (the `PLACEHOLDER` sections
-/// `append_name` leaves) taking the strong text colour, as the player list
-/// draws them.
-fn head_label(ui: &mut egui::Ui, mut job: egui::text::LayoutJob) -> egui::Response {
-    fill_plain(&mut job, ui.visuals().strong_text_color());
-    ui.label(job)
 }
 
 /// The tooltip of a row whose click switches the view to its player: the
@@ -1084,13 +1077,19 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             if *limit >= 0 {
                 format!("{held}, over the limit of {limit}")
             } else {
-                // The extra A positions took more cards than he may hold.
+                // The extra positions took more cards than he may hold.
                 let held = match non_free {
                     0 => String::new(),
                     _ => format!("{held}, where "),
                 };
+                let ratings = if wording.ruleset.universal.b_uses_a_allowance {
+                    "A and B"
+                } else {
+                    "A"
+                };
                 format!(
-                    "{held}the extra A positions use up every card the rules allow, and {} more",
+                    "{held}the extra {ratings} positions use up every card the rules allow, and \
+                     {} more",
                     limit.unsigned_abs()
                 )
             }
@@ -2376,11 +2375,28 @@ mod tests {
         }
     }
 
-    /// A card limit below zero is worded by its cause, the extra A positions,
-    /// after the cards he holds when he holds any; at zero it is a limit
-    /// like any other.
+    /// A card limit below zero is worded by its cause, the extra A positions
+    /// (A and B where the ruleset counts both), after the cards he holds when
+    /// he holds any; at zero it is a limit like any other.
     #[test]
-    fn a_card_limit_below_zero_names_the_extra_a_positions() {
+    fn a_card_limit_below_zero_names_the_extra_positions() {
+        let vtl11 = aatf::builtin("vtl11").expect("a built-in ruleset");
+        let kind = aatf::ViolationKind::Cards {
+            non_free: 0,
+            limit: -1,
+        };
+        assert_eq!(
+            sentence(
+                &violation(Some(1), aatf::Severity::Error, kind),
+                701,
+                Wording {
+                    ruleset: vtl11.ruleset(),
+                    ..official_17()
+                }
+            ),
+            "the extra A and B positions use up every card the rules allow, and 1 more",
+            "/vt/ League 11, whose B ratings count toward the A allowance"
+        );
         for (non_free, limit, expected) in [
             (1, 0, "1 non-free card, over the limit of 0"),
             (2, 0, "2 non-free cards, over the limit of 0"),

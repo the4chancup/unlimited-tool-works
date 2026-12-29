@@ -3108,7 +3108,7 @@ const RULESETS = {
       { card: "pinpoint_crossing", tiers: ["regular", "buffed"] },
       { card: "captaincy", captain: true }, { card: "trickster" } ] },
   vtl11: { label: "/vt/ League 11", logo: "assets/logos/vtl11.png",
-    page: "https://implyingrigged.info/wiki//vt/_League_11", tiers: [
+    page: "https://implyingrigged.info/wiki//vt/_League_11", b_uses_a_allowance: true, tiers: [
     { id: "gold", label: "Gold", rate: 99, form: 8, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
       stats: { place_kicking: 94, defensive_prowess: 65, ball_winning: 94, speed: 94, physical_contact: 94, stamina: 94 },
       name_color: "cc9900ff",
@@ -9053,11 +9053,12 @@ function violationSentence(rule, kv, sev) {
     case "NameColor": return v("expected") === undefined
       ? "name color " + v("color", "none") + ", which belongs to another tier"
       : "name color " + v("color", "none") + ", where his tier wants " + v("expected");
-    // Below zero, the extra A positions took more cards than the player may hold.
+    // Below zero, the extra positions took more cards than the player may hold.
     case "Cards": return Number(v("limit")) >= 0
       ? countOf(v("non_free"), "non-free card") + ", over the limit of " + v("limit")
       : (Number(v("non_free")) ? countOf(v("non_free"), "non-free card") + ", where " : "")
-        + "the extra A positions use up every card the rules allow, and " + -v("limit") + " more";
+        + "the extra " + (RULESETS[D.ruleset].b_uses_a_allowance ? "A and B" : "A")
+        + " positions use up every card the rules allow, and " + -v("limit") + " more";
     case "MinCards": return countOf(v("non_free"), "non-free skill card or extra position",
       "non-free skill cards and extra positions") + ", under the minimum of " + v("min");
     case "SkillCardCap": return countOf(v("count"), "skill card") + ", over the cap of " + v("max");
