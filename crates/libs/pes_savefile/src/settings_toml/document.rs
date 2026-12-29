@@ -941,8 +941,8 @@ impl IngameFaceSettings {
         set_values(document, "", values)
     }
 
-    /// The face as the appearance table that the walks over the keys read,
-    /// every other key `None`.
+    /// An appearance table with the face's keys alone, in the form that
+    /// `get_appearance` reads.
     fn appearance(&self) -> AppearanceSettings {
         AppearanceSettings {
             iris_color: self.iris_color,

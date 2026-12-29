@@ -566,7 +566,9 @@ fn player_files(checked: &CheckedSource, player: &PlayerFolder) -> Option<Player
 /// What the next compile writes of a player of `player`, a folder of `checked`'s `export`, with
 /// `settings`; `None` for a value it leaves as the save has it. `recorded`, what the last compile
 /// left of him, stands in for what only the deep pass and planning know: the ID his own models
-/// take, and whether his models show the kit, which decides his star rating.
+/// take, and whether his models show the kit, which decides his star rating. A recorded rating of
+/// 0 counts as decided by his models even when his file gave the 0, since the record holds the
+/// value alone, and a rating wrongly offered would be written as 0 again.
 fn next_entry(
     inputs: &RunInputs,
     checked: &CheckedSource,

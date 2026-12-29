@@ -112,6 +112,12 @@ fn a_stock_boots_id_is_brought_and_the_id_of_a_folder_s_models_has_no_box() {
     bring_all(&scene);
     assert_eq!(scene.read(&settings), "boots_id = 45\n");
 
+    // The game's default boots, an ID like the others.
+    scene.edit(71405, |player| player.appearance.boots_id = 0);
+    bring_all(&scene);
+    assert_eq!(scene.read(&settings), "boots_id = 0\n");
+    assert_eq!(boxes(&scene), Vec::<String>::new());
+
     // One past the stock ones, which a byte still holds.
     scene.edit(71405, |player| player.appearance.boots_id = 101);
     assert_eq!(boxes(&scene), ["05 Boots ID: not a stock ID"]);
@@ -350,19 +356,28 @@ fn a_name_is_brought_with_its_colour_codes() {
     let scene = Scene::compiled(
         "pes_edits_bring_name",
         &[
-            (&settings, "name = true  # the folder's\n"),
+            (
+                &settings,
+                "name = true  # the folder's\nshirt_name = \"SNUFFY\"\n",
+            ),
             ("co Midcup Spring/write_names", ""),
         ],
     );
     let coloured = "\x11cFF0000FFSnaffy";
-    scene.edit(71405, |player| player.name = coloured.to_owned());
+    scene.edit(71405, |player| {
+        player.name = coloured.to_owned();
+        player.shirt_name = "SNAFFY".to_owned();
+    });
     bring_all(&scene);
     let text = scene.read(&settings);
-    let name = PlayerSettings::parse(&text).unwrap().name;
-    assert_eq!(name, Some(NameSetting::Explicit(coloured.to_owned())));
-    assert!(text.ends_with("  # the folder's\n"), "{text}");
+    let written = PlayerSettings::parse(&text).unwrap();
+    let name = NameSetting::Explicit(coloured.to_owned());
+    assert_eq!(written.name, Some(name));
+    assert_eq!(written.shirt_name.as_deref(), Some("SNAFFY"));
+    assert!(text.contains("  # the folder's\n"), "{text}");
     scene.compile();
-    assert_eq!(scene.player(71405).name, coloured);
+    let player = scene.player(71405);
+    assert_eq!((&*player.name, &*player.shirt_name), (coloured, "SNAFFY"));
 }
 
 #[test]
