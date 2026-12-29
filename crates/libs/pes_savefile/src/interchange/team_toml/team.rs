@@ -1478,7 +1478,7 @@ mod tests {
     #[test]
     fn an_unencodable_instruction_is_a_note_and_no_table_is_silent() {
         let text = "pes_version = 19\n\n[tactics.preset_1.instructions]\n\
-            attack = [{ instruction = \"wing_back\", player = 3 }, { instruction = \"off\", player = 2 }]\n\
+            attack = [{ instruction = \"defensive\", player = 3 }, { instruction = \"off\", player = 2 }]\n\
             defence = [{ instruction = \"wing_back\", player = 1 }, { instruction = \"off\", player = 2 }]\n";
         let doc = TeamToml::parse(text).expect("parses");
 
@@ -1512,7 +1512,7 @@ mod tests {
             vec![
                 ImportNote::NotEncodable {
                     path: "tactics.preset_1.instructions.attack".to_string(),
-                    label: "wing_back".to_string()
+                    label: "defensive".to_string()
                 },
                 ImportNote::NotEncodable {
                     path: "tactics.preset_1.instructions.defence".to_string(),
@@ -1527,7 +1527,7 @@ mod tests {
         let stored = target.tactics.presets[0]
             .attack_instructions
             .expect("PES 17 has instructions");
-        assert_eq!(stored[0], off, "wing_back fell back to Off, with nobody");
+        assert_eq!(stored[0], off, "defensive fell back to Off, with nobody");
         assert_eq!(
             stored[1],
             AdvancedInstruction {

@@ -69,7 +69,7 @@ impl Instruction {
     ];
 
     /// Whether the instruction is given to one of the team's own players,
-    /// picked with it: the instructions whose target-player field applies.
+    /// picked with it. Tight Marking is not: its target is an opponent.
     pub fn takes_player(self) -> bool {
         matches!(
             self,
