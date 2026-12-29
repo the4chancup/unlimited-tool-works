@@ -961,8 +961,8 @@ fn apply_preset(
 }
 
 /// One side's two entries re-encoded for `to`; an instruction the version
-/// cannot store becomes `Off` (stored 0) with nobody as its player, since no
-/// save holds a player beside `Off`, and a `NotEncodable` note.
+/// cannot store becomes `Off` (stored 0) with nobody as its player, and a
+/// `NotEncodable` note.
 fn encode_side(
     to: PesVersion,
     entries: [InstructionEntry; 2],

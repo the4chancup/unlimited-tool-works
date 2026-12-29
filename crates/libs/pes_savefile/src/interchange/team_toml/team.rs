@@ -1395,17 +1395,23 @@ mod tests {
             }
         }
 
-        // Same version: the flag is supported, so `false` writes as it does
-        // under `gated` — the save stores it.
+        // A flag that the save stores is written when `false` too, whichever
+        // version the document is from.
         let (file17, _) = open(PesVersion::Pes17);
         let team17 = file17.teams().first().expect("a team");
-        let doc = TeamToml::parse("pes_version = 17\n\n[team.edit_flags]\nstrip = false\n")
+        for from in [17, 15] {
+            let doc = TeamToml::parse(&format!(
+                "pes_version = {from}\n\n[team.edit_flags]\nstrip = false\n"
+            ))
             .expect("parses");
-        let mut target = team17.clone();
-        target.edit_flags.strip = Some(true);
-        doc.apply(PesVersion::Pes17, &mut target, &mut [])
-            .expect("applies");
-        assert_eq!(target.edit_flags.strip, Some(false));
+            let mut target = team17.clone();
+            target.edit_flags.strip = Some(true);
+            let notes = doc
+                .apply(PesVersion::Pes17, &mut target, &mut [])
+                .expect("applies");
+            assert!(notes.is_empty(), "from {from}: {notes:?}");
+            assert_eq!(target.edit_flags.strip, Some(false), "from {from}");
+        }
     }
 
     /// (c) A foreign document's unsupported key is a note; the target's own
