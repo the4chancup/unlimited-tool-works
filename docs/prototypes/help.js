@@ -507,7 +507,7 @@ const BUILD_HELP = {
           "code": "xml_type_unknown",
           "effect": "Kept as written, but the compiler cannot vouch for it.",
           "severity": "Warning",
-          "when": "In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates."
+          "when": "In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler does not know."
         },
         {
           "code": "xml_level_lod",
@@ -651,7 +651,7 @@ const BUILD_HELP = {
           "code": "skeleton_retargeted",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A converted model's pose was moved from its source version's skeleton onto the target's (bones moved by more than a small tolerance)."
+          "when": "A converted model was moved to fit the skeleton of the version compiled for, where its bones, or the head it hangs on, stand elsewhere (by more than a small tolerance)."
         },
         {
           "code": "bone_matrix_unknown",

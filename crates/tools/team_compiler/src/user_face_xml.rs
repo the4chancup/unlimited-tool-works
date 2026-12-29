@@ -18,7 +18,7 @@ use vtree::ScopePath;
 
 use crate::deep::relative;
 use crate::face_diff::{self, FaceDiffError};
-use crate::face_xml::{is_generated_type, unpacked_stem};
+use crate::face_xml::{is_known_type, unpacked_stem};
 use crate::kit_variants::{kit_fallback_stem, member_kit, representative};
 use crate::messages::Code;
 use crate::plan::roles::{
@@ -531,7 +531,7 @@ const PES16_PREFIXES: [&str; 3] = ["face_high_", "hair_high_", "oral_"];
 ///   (`xml_oral_prefix_missing`); a `<dif>` beside a `face_diff.xml` (`xml_dif_conflict`; a
 ///   `face_diff.bin` beside it is the dual-engine layout, no finding).
 /// - Warnings, kept: an unknown element (`xml_element_unknown`) or `<model>` attribute
-///   (`xml_attribute_unknown`), a type the compiler does not generate (`xml_type_unknown`), a
+///   (`xml_attribute_unknown`), a type the compiler does not know (`xml_type_unknown`), a
 ///   `ratio` that is no finite number (`xml_ratio_invalid`), a reference the compiler cannot
 ///   resolve (`xml_path_unchecked`), more than one `face_neck` entry
 ///   (`xml_face_neck_multiple`, once, after the entries), and each `.model` of the folder's
@@ -630,7 +630,7 @@ fn model_findings(
         }
     }
     if let Some(xml_type) = xml_type
-        && !is_generated_type(xml_type)
+        && !is_known_type(xml_type)
     {
         findings.push(kept(
             Code::XmlTypeUnknown,
@@ -1589,7 +1589,7 @@ mod tests {
 
     #[test]
     fn what_the_compiler_cannot_vouch_for_is_kept_and_warned() {
-        let cases: [(&str, &[&str]); 10] = [
+        let cases: [(&str, &[&str]); 11] = [
             (
                 r#"<extra a="1">text</extra>"#,
                 &["xml_element_unknown [Keep] (element=extra)"],
@@ -1605,6 +1605,11 @@ mod tests {
             (
                 // Every type the compiler itself generates is known, `handL`/`handR` included.
                 r#"<model type="uniform_sub" path="./face_high.model"/><model type="gloveL" path="./face_high.model"/><model type="handL" path="./face_high.model"/><model type="handR" path="./face_high.model"/>"#,
+                &[],
+            ),
+            (
+                // Those it never generates but the game was seen to draw.
+                r#"<model type="head" path="./face_high.model"/><model type="collar" path="./face_high.model"/><model type="pants_sub" path="./face_high.model"/>"#,
                 &[],
             ),
             (

@@ -221,7 +221,7 @@ savefile messages are new.
 | `fpc_gloves_checkbox_winter_gloves` | W | `libs/fpc`'s rule on any player: the gloves checkbox on with gloves ID 0, whatever the FPC marker (context: the player); the ID is the one `settings_toml.md` resolves, and a `Midcup` player whose gloves keep the save's ID is not checked, `check` reading no save | written as authored |
 | `material_texture_unused` | I | a texture role the target engine has no sampler for (e.g. `metalness` on pre-Fox); from a conversion, also a native sampler of the source engine's material table the target does not carry (context: `model`; `material`, the index; `texture`, the role or the sampler name) | role dropped for that engine |
 | `bone_folded_for_version` | I | a used bone that the target PES version's skeleton lacks, or whose name is another bone's there, had its weights transferred to the bone the fold table names (see "Skeleton retargeting" in the Model conversion spec); on the folder (context: `model`, the source as `model_conversion_failed` names it; `bone`, `<bone> -> <target>`) | none |
-| `skeleton_retargeted` | I | the model's bind pose was re-bound from its source version's skeleton to the target's (bones moved more than tolerance); on the folder (context: `model`, the source as `model_conversion_failed` names it; `bones`, how many moved) | none |
+| `skeleton_retargeted` | I | the model's bind pose was re-bound from its source version's skeleton to the target's (bones moved more than tolerance), or the model has no bones and was bound to the target's head bone ("User-supplied `face.xml`"); on the folder (context: `model`, the source as `model_conversion_failed` names it; `bones`, how many moved) | none |
 | `bone_matrix_unknown` | W | neither the `.skl` paired with a converted FMDL nor PES 21's skeleton tables, which stand in for a missing one, know one of its bones, so the bone's bind matrix is the identity: the mesh it skins sits where the identity puts it (context: `model`; `bone`, the index; `name`, the bone's) | none |
 | `bone_slot_dropped` | W | a mesh's vertex weighted a bone slot past the mesh's bone group; the slot was zeroed and the vertex's weights renormalized, so it skins differently (context: `model`; `mesh`, the index; `count`, the slots dropped) | none |
 | `bone_folded_by_position` | W | a used bone the target version lacks with no fold-table entry was folded onto the nearest target body bone by rest position, a guess (context: `model`; `bone`, `<bone> -> <target>`) | none |
@@ -411,7 +411,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_dif_conflict` | E | two sources for one datum in one folder: on PES 15-17, the xml carries a `<dif>` and the folder also has `face_diff.xml`, or, on either engine, the folder has both `face_diff.bin` and `face_diff.xml`. A `<dif>` beside a `face_diff.bin` is no conflict: it is the dual-engine layout of the current referee exports, the xml's `<dif>` going out on PES 15-17 (the `face_diff.bin` ignored there with no finding, as a file only the other engine reads) and the `face_diff.bin` on PES 18-21 (where no xml's `<dif>` is read) | folder discarded |
 | `xml_element_unknown` | W | a child of `<config>` other than `<model>`/`<dif>` | kept verbatim |
 | `xml_attribute_unknown` | W | a `<model>` attribute other than `level`/`type`/`path`/`material`/`ratio` | kept verbatim |
-| `xml_type_unknown` | W | `type` not in the generated vocabulary (the type table plus `uniform_sub`) | kept verbatim |
+| `xml_type_unknown` | W | `type` that is neither in the generated vocabulary (the type table plus `uniform_sub`) nor one of those seen in the game, `head`, `collar` and `pants_sub` | kept verbatim |
 | `xml_level_lod` | I | `level` other than `0`: the model's LoD level; higher levels are uncommon but known to work. On PES 18-21, only on a `.model` of the folder that no entry names at level 0, `hair_high_win32.model` aside (context: `file`, `level`) | kept verbatim on PES 15-17; on PES 18-21 file not emitted, nor read by the deep pass |
 | `xml_ratio_invalid` | W | `ratio` that is not a number | kept verbatim |
 | `xml_path_unchecked` | W | `path`/`material` in a form the compiler cannot resolve (`model/character/face/common/…` or any other game path): not verified to exist | kept as written, but a `common_folder/` path written in its long form |
@@ -469,10 +469,9 @@ checks it carefully, and the severity line is drawn by evidence, not by taste:
   `oral_`/`face_high_`/`hair_high_` name rule, and two sources for the face diff. These are Red's
   checks (`xml_check.py`), each added after real breakage, plus the two structural
   impossibilities Red happened not to test (a missing `path`, a doubled diff).
-- **Warning**: everything outside the vocabulary the compiler's own generator emits, because
-  that vocabulary is all it can vouch for: an unknown element or attribute, a `type` not in the
-  type table (the game draws some of those, such as `collar`, but a misspelt one looks the same to
-  the compiler), a non-numeric `ratio`, a path in a form the
+- **Warning**: everything outside the vocabulary the compiler can vouch for, which is what its own
+  generator emits and what the game was seen to draw: an unknown element or attribute, a `type` it
+  does not know (one more of the game's, or a misspelt one), a non-numeric `ratio`, a path in a form the
   compiler cannot resolve (`model/character/face/common/…` and any other game path). For such a
   path the compiler says it did not check, while Red let only `model/character/face/common/…`
   through silently and reported any other form it could not resolve as an Error for a model or
@@ -510,8 +509,8 @@ without one is `xml_ignored_fox`):
 - a `.model` without bones that its entry types `head` is bound to the head bone. The older games
   hang such a model on the head and read its vertices in that bone's own frame, where x points up
   and y back, so unbound it would lie at the player's feet. The models of the type in the Autumn 26
-  cups are all made so: hair, hats, a horn, whole heads. A model whose name gives the type
-  (`hat_model_type_head.model`) is bound too where no xml names it. No other type moves a model, and
+  cups are all made so: hair, hats, a horn, whole heads. In a folder without an xml, a model whose
+  name gives the type (`hat_model_type_head.model`) is bound too. No other type moves a model, and
   one with bones stays where they hold it;
 - the Errors above drop the folder there too, since a file with one cannot be followed. The other
   Warnings and Infos are not reported, because they are about the xml that is written. Nor is
@@ -540,9 +539,8 @@ The compiler always re-serializes the xml it emits (it has to, for the ID substi
 appended entries), so comments, whitespace and the encoding declaration of the source never reach
 the game: the checks above are about content, not formatting.
 
-New knowledge moves a row: when an experiment shows a value works, it joins the generated
-vocabulary and stops warning; when one shows a value crashes, it becomes an error with the crash
-as its citation.
+New knowledge moves a row: when an experiment shows a value works, it joins that vocabulary and
+stops warning; when one shows a value crashes, it becomes an error with the crash as its citation.
 
 How a `path` or `material` is resolved and written follows Red's rules (`xml_check.py`
 `listed_file_check`, `update_xml_for_renamed_common_models`), since the one real member xml in

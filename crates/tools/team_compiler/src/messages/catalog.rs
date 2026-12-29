@@ -457,7 +457,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_type_unknown",
         CatalogSeverity::Warning,
-        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates."#,
+        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler does not know."#,
         r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
@@ -601,7 +601,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "skeleton_retargeted",
         CatalogSeverity::Info,
-        r#"A converted model's pose was moved from its source version's skeleton onto the target's (bones moved by more than a small tolerance)."#,
+        r#"A converted model was moved to fit the skeleton of the version compiled for, where its bones, or the head it hangs on, stand elsewhere (by more than a small tolerance)."#,
         r#"Nothing to do."#,
     ),
     (
