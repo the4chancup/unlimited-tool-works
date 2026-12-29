@@ -23,6 +23,7 @@ use team_widgets::violations::{
 
 use crate::session::rules::{self, TeamCheck};
 use crate::view::aatf_check::{self, CheckKey, TeamsCheck};
+use crate::view::team::text_width;
 use crate::view::{SaveView, edit_settled, info_strip, multi_aatf};
 
 /// The pop-out and dock icons' size, the draft's `.live-icon`.
@@ -36,6 +37,12 @@ const WINDOW_SIZE: egui::Vec2 = egui::vec2(460.0, 360.0);
 /// the draft's `right: 16px; bottom: 40px`: where the dock stood, out of the
 /// floating panels' top-right spot.
 const WINDOW_INSET: egui::Vec2 = egui::vec2(16.0, 40.0);
+
+/// The count line's mark while a newer edit is checked.
+const CHECKING_MARK: &str = "checking\u{2026}";
+
+/// The copy button's label.
+const COPY_LABEL: &str = "Copy to clipboard";
 
 /// The pop-out icon's tooltip and accessible name.
 const POP_OUT_TOOLTIP: &str = "Open Live AATF in a window of its own";
@@ -251,14 +258,10 @@ fn select(view: &mut SaveView, player: SelectedPlayer) {
 /// the room `ui` has left beside the mark is cut with an ellipsis, a hover
 /// then showing all of it.
 fn headline(ui: &mut egui::Ui, listing: &Listing<'_>) {
-    let mark = (listing.checking && listing.held.is_some()).then_some("checking\u{2026}");
+    let mark = (listing.checking && listing.held.is_some()).then_some(CHECKING_MARK);
     if let Some(line) = count_line(listing) {
         let mark_room = mark.map_or(0.0, |mark| {
-            let font = egui::TextStyle::Body.resolve(ui.style());
-            let galley =
-                ui.painter()
-                    .layout_no_wrap(mark.to_owned(), font, egui::Color32::PLACEHOLDER);
-            ui.spacing().item_spacing.x + galley.size().x
+            ui.spacing().item_spacing.x + text_width(ui, mark)
         });
         ui.scope(|ui| {
             ui.set_max_width(ui.available_width() - mark_room);
@@ -414,7 +417,7 @@ fn copy_text(listing: &Listing<'_>) -> String {
 /// button as Multi-team AATF's is, never greyed out: the click copies what
 /// the panel shows.
 fn copy_button(ui: &mut egui::Ui) -> egui::Response {
-    ui.add(egui::Button::new("Copy to clipboard"))
+    ui.add(egui::Button::new(COPY_LABEL))
 }
 
 /// A frameless icon-font button (the draft's `liveIconButton`), named for
@@ -456,6 +459,20 @@ fn title_slot(ui: &egui::Ui) -> f32 {
     ui.text_style_height(&egui::TextStyle::Heading)
 }
 
+/// The narrowest the window resizes to: Copy to clipboard and `checking…`
+/// whole on the count line's row, room before them for the line's count
+/// (`99 issues…`), and the window frame's margin on top. In a narrower one
+/// the mark would lie under the button.
+fn min_window_width(ui: &egui::Ui) -> f32 {
+    let spacing = ui.spacing();
+    let button = text_width(ui, COPY_LABEL) + 2.0 * spacing.button_padding.x;
+    text_width(ui, "99 issues\u{2026}")
+        + text_width(ui, CHECKING_MARK)
+        + button
+        + 2.0 * spacing.item_spacing.x
+        + egui::Frame::window(ui.style()).total_margin().sum().x
+}
+
 /// What the window's frame did: its dock icon or its close button clicked,
 /// its copy button, or a row.
 struct WindowFrame {
@@ -490,6 +507,7 @@ fn window(ui: &egui::Ui, listing: &Listing<'_>) -> WindowFrame {
     ))
     .id(id)
     .default_rect(egui::Rect::from_min_max(corner - WINDOW_SIZE, corner))
+    .min_width(min_window_width(ui))
     .collapsible(false)
     // After any touch, egui's default drags from anywhere and makes no
     // title bar interaction, so the dock icon would never be drawn.

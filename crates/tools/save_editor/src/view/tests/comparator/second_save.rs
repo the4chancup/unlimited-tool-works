@@ -207,6 +207,100 @@ fn a_save_picked_through_browse_stays_listed_while_picked() {
     );
 }
 
+// The open save's own file, which only `Browse…` can reach, is refused
+// under the dropdown: the earlier pick goes and nothing is compared.
+// SE-GUI-13
+#[test]
+fn the_open_save_picked_through_browse_is_refused() {
+    let mut scene = scene("comparator_second_open_save");
+    click_list_row(
+        &mut scene.window,
+        &mut scene.view,
+        &folder_and_file(&scene.newest),
+    );
+    compared(&mut scene.window, &mut scene.view);
+    let open = scene.view.session.as_ref().unwrap().path().to_path_buf();
+    browse(&mut scene.window, &mut scene.view, open);
+    assert_eq!(picked_path(&scene.view), None, "nothing picked any more");
+    let lines = window_lines(&mut scene.window, &mut scene.view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "The picked save is the open one: pick another."),
+        "the refusal: {lines:?}"
+    );
+    let comparison = &scene.view.comparator.comparison;
+    assert!(
+        comparison.pending.is_none() && comparison.result.is_none(),
+        "no comparison"
+    );
+}
+
+// Something else writes the picked save, as a compile writes the game's:
+// while the window stays shown nothing reads the file again; shown again,
+// after it was closed or after another tool stood in front, it compares
+// what the file holds by then.
+// SE-GUI-13
+#[test]
+fn a_picked_save_written_by_another_program_is_read_again_when_the_window_is_shown_again() {
+    for (test, closed) in [
+        ("comparator_second_written_closed", true),
+        ("comparator_second_written_other_tool", false),
+    ] {
+        let mut scene = scene(test);
+        click_list_row(
+            &mut scene.window,
+            &mut scene.view,
+            &folder_and_file(&scene.game),
+        );
+        compared(&mut scene.window, &mut scene.view);
+        let revision = |view: &SaveView| view.comparator.picked.as_ref().unwrap().1.revision();
+        let before = revision(&scene.view);
+        rewrite_with_height_180(&scene.game);
+        idle_frames(&mut scene.window, &mut scene.view, 3);
+        assert_eq!(
+            revision(&scene.view),
+            before,
+            "{test}: not read again while the window stays shown"
+        );
+
+        if closed {
+            scene.view.panel = None;
+            draw(&mut scene.window, &mut scene.view);
+            scene.view.panel = Some(Panel::Comparator);
+        } else {
+            scene.window.frame(Vec::new(), |_| {});
+        }
+        draw(&mut scene.window, &mut scene.view);
+        assert_eq!(picked_path(&scene.view), Some(scene.game.as_path()));
+        assert_ne!(revision(&scene.view), before, "{test}: read again");
+        compared(&mut scene.window, &mut scene.view);
+        let pairs = scroll_to(
+            &mut scene.window,
+            &mut scene.view,
+            "Height 180 \u{2192} 185",
+        );
+        comparator_button(&pairs, "Height 180 \u{2192} 185");
+    }
+}
+
+/// The save at `path` written over by the fixture with 73404's height 180,
+/// where the open save has 185.
+fn rewrite_with_height_180(path: &Path) {
+    let name = path.file_name().and_then(|name| name.to_str());
+    let written = picked_save(
+        path.parent().expect("the save's folder"),
+        name.expect("a file name"),
+        |file| {
+            file.player_mut(73404)
+                .expect("73404 is a player")
+                .basic
+                .height = 180;
+        },
+    );
+    assert_eq!(written, path, "the rewrite lands on the save");
+}
+
 // The list is built when the dropdown opens and kept until it closes:
 // discovery and the recents' `exists` are file system calls.
 // SE-GUI-13
@@ -378,22 +472,7 @@ fn a_click_on_the_checked_row_compares_again() {
         .1
         .revision();
 
-    // The picked file rewritten on disk under the same path.
-    let picked = picked_save(
-        scene.newest.parent().expect("the backups dir"),
-        scene
-            .newest
-            .file_name()
-            .and_then(|name| name.to_str())
-            .expect("a file name"),
-        |file| {
-            file.player_mut(73404)
-                .expect("73404 is a player")
-                .basic
-                .height = 180;
-        },
-    );
-    assert_eq!(picked, scene.newest, "the rewrite lands on the listed path");
+    rewrite_with_height_180(&scene.newest);
     click_list_row(
         &mut scene.window,
         &mut scene.view,

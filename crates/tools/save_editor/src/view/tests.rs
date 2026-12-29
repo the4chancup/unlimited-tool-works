@@ -254,6 +254,30 @@ fn drag(window: &mut Headless, from: egui::Pos2, onto: egui::Pos2, view: &mut Sa
     window.frame(pointer_at(onto, false), |ui| show(ui, view, &|| Vec::new()));
 }
 
+/// The window drawn at `frame` dragged by its bottom-right corner to its
+/// narrowest: far left, past where its least width puts it.
+fn drag_to_narrowest(window: &mut Headless, view: &mut SaveView, frame: accesskit::Rect) {
+    let nodes = draw(window, view);
+    let corner = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Splitter
+                && node.label() == Some("Resize window bottom-right corner")
+        })
+        .min_by(|a, b| {
+            ((a.bounds().unwrap().x1 - frame.x1).abs())
+                .total_cmp(&(b.bounds().unwrap().x1 - frame.x1).abs())
+        })
+        .expect("the resize corner");
+    let from = centre(corner);
+    drag(
+        window,
+        from,
+        egui::pos2(frame.x0 as f32 + 20.0, from.y),
+        view,
+    );
+}
+
 /// `entry` without what a roster slot owns (`id`, `appearance_id`,
 /// `appearance.base_copy_id`, and the in-game face run apart from the
 /// exported fields): the record a drag reorder carries.

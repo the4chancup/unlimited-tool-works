@@ -534,6 +534,13 @@ fn select_on_the_team_brings_every_selected_row_into_the_list() {
             TeamChoice::All,
             TeamCategory::All,
         ),
+        (
+            "similar_team_select_other_team_and_category",
+            TeamChoice::Team(701),
+            TeamCategory::Vgl,
+            TeamChoice::Team(GD),
+            TeamCategory::All,
+        ),
     ] {
         let (mut view, mut window) = similar_91_view(test);
         view.selected = None;

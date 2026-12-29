@@ -269,6 +269,89 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
     );
 }
 
+/// 4cc Autumn 25's rules with one unknown suggestion for each number of
+/// `bogus`, each of them an error.
+fn with_bogus_suggestions(bogus: std::ops::Range<usize>) -> String {
+    let words: Vec<String> = bogus.map(|n| format!("\"bogus{n}\"")).collect();
+    renamed("4cc Autumn 25").replacen(
+        "suggestions: [\"cards\"",
+        &format!("suggestions: [{}, \"cards\"", words.join(", ")),
+        1,
+    )
+}
+
+/// The error that `bogus<n>` gives as the list's entry `index`.
+fn bogus_error(index: usize, n: usize) -> String {
+    format!("suggestions[{index}]: unknown suggestion \"bogus{n}\"")
+}
+
+/// The wheel turned down over the errors at `at`, past their end, then the
+/// nodes of a frame.
+fn wheel_to_the_end(
+    window: &mut Headless,
+    tool: &mut crate::Tool,
+    ctx: &studio_core::ToolContext,
+    at: egui::Pos2,
+) -> Vec<(accesskit::NodeId, accesskit::Node)> {
+    for _ in 0..40 {
+        tool_frame(
+            window,
+            tool,
+            ctx,
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -300.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+        );
+    }
+    tool_frame(window, tool, ctx, Vec::new())
+}
+
+/// The errors read down to the last, the first one mended and the file
+/// imported again: the errors left open at the first of them.
+// SE-GUI-124
+#[test]
+fn the_errors_left_after_a_fix_open_at_the_first() {
+    let (mut tool, ctx, _requests, dir) = tool_with("ruleset_import_again", "autumn26");
+    let path = picked(&dir, "autumn25.4ccrules", &with_bogus_suggestions(0..40));
+    stub_picker(&mut tool, Some(path));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 576.0);
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let first = errors_dialog_bounds(&pairs, &bogus_error(0, 0));
+    let at = egui::pos2(first.x0 as f32 + 4.0, first.y0 as f32 + 4.0);
+    let pairs = wheel_to_the_end(&mut window, &mut tool, &ctx, at);
+    assert!(
+        errors_dialog_bounds(&pairs, &bogus_error(0, 0)).y1 < first.y0,
+        "premise: the first error is scrolled out"
+    );
+    click_in_dialog(
+        &mut window,
+        &mut tool,
+        &ctx,
+        "The rules file has errors",
+        "OK",
+    );
+
+    picked(&dir, "autumn25.4ccrules", &with_bogus_suggestions(1..40));
+    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let opened = errors_dialog_bounds(&pairs, &bogus_error(0, 1));
+    assert!(
+        (opened.y0 - first.y0).abs() < 0.5,
+        "at the list's top: {opened:?}, {first:?}"
+    );
+}
+
 /// A file with forty errors, in the pane of the shortest window the app
 /// allows (600 points, the status bar's 24 taken off): the list scrolls
 /// between the sentence and OK, which stays on the screen, and the wheel
@@ -277,19 +360,13 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
 #[test]
 fn forty_errors_scroll_and_ok_stays_on_the_screen() {
     let (mut tool, ctx, _requests, dir) = tool_with("ruleset_import_forty", "autumn26");
-    let words: Vec<String> = (0..40).map(|n| format!("\"bogus{n}\"")).collect();
-    let text = renamed("4cc Autumn 25").replacen(
-        "suggestions: [\"cards\"",
-        &format!("suggestions: [{}, \"cards\"", words.join(", ")),
-        1,
-    );
-    let path = picked(&dir, "autumn25.4ccrules", &text);
+    let path = picked(&dir, "autumn25.4ccrules", &with_bogus_suggestions(0..40));
     stub_picker(&mut tool, Some(path));
     let mut window = Headless::sized(DEFAULT_PANE.x, 576.0);
     tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
     let title = "The rules file has errors";
-    let finding = |n: usize| format!("suggestions[{n}]: unknown suggestion \"bogus{n}\"");
+    let finding = |n: usize| bogus_error(n, n);
     let on_screen = |bounds: accesskit::Rect| {
         bounds.x0 >= 0.0 && bounds.y0 >= 0.0 && bounds.x1 <= 1224.0 && bounds.y1 <= 576.0
     };
@@ -308,24 +385,7 @@ fn forty_errors_scroll_and_ok_stays_on_the_screen() {
     );
 
     let at = egui::pos2(first.x0 as f32 + 4.0, first.y0 as f32 + 4.0);
-    for _ in 0..40 {
-        tool_frame(
-            &mut window,
-            &mut tool,
-            &ctx,
-            vec![
-                egui::Event::PointerMoved(at),
-                egui::Event::MouseWheel {
-                    unit: egui::MouseWheelUnit::Point,
-                    delta: egui::vec2(0.0, -300.0),
-                    phase: egui::TouchPhase::Move,
-                    source: egui::MouseWheelSource::Wheel,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-        );
-    }
-    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let pairs = wheel_to_the_end(&mut window, &mut tool, &ctx, at);
     let last = errors_dialog_bounds(&pairs, &finding(39));
     assert!(
         last.y0 >= first.y0 && last.y1 <= ok.y0,

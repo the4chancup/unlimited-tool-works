@@ -569,9 +569,8 @@ fn kit_slots(
         });
 }
 
-/// `text`'s width in the body's font, for centring it in a kit slots'
-/// column.
-fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+/// `text`'s width in the body's font, on one line.
+pub(super) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
     egui::WidgetText::from(text)
         .into_galley(ui, None, f32::INFINITY, egui::FontSelection::Default)
         .size()

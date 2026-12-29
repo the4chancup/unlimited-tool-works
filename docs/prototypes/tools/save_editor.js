@@ -8871,7 +8871,8 @@ function panelWindow(id, title, body) {
 // ---- Comparator (SE-GUI-13) ----
 // The picked second save is the report's first (old); the open save is its
 // second (new). A wrong-version pick is refused, the message saying what to
-// pick (P74); the command line keeps `diff`'s own sentence.
+// pick (P74); the command line keeps `diff`'s own sentence. So is the open
+// save, which Browse... can reach.
 // sample wording: the refusal's sentence, the controls' labels.
 // The Second save list (plans/save_editor/README.md "Comparator"): the game's own save of the
 // open save's version, then the recent saves of that version, newest first, the open
@@ -8894,6 +8895,11 @@ function dlgCmpBrowse() {
 function cmpPick(key) {
   const d = SECOND_SAVES.find(x => x.key === key);
   if (!d) return;
+  if (d.path === S.path) {
+    S.cmp.second = null;
+    S.cmp.refused = "The picked save is the open one: pick another.";
+    return;
+  }
   if (d.version !== version()) {
     S.cmp.second = null;
     S.cmp.refused = "The picked save is a PES 20" + d.version + " save: pick a PES 20" + version() + " one.";
@@ -8902,8 +8908,7 @@ function cmpPick(key) {
   S.cmp.refused = null;
   S.cmp.second = key;
 }
-// The rows the panel shows: empty for a self-compare (the sample save against
-// itself differs nowhere) or another save the draft carries no run of.
+// The rows the panel shows: empty for a save the draft carries no run of.
 function cmpRows() {
   return cmpScopeRows().filter(r =>
     S.cmp.team === "all" || Math.floor(r[0] / 100) === Number(S.cmp.team));

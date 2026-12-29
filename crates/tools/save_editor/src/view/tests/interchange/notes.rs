@@ -861,32 +861,10 @@ fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
     let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_note_wrap", CO);
     open_panel(&mut window, &mut view);
 
-    // Drag the bottom-right resize corner far left, past where the
-    // narrowest width puts it.
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let frame = nodes_in_window(&pairs, TITLE)
-        .into_iter()
-        .find(|(_, node)| node.role() == Role::Window)
-        .and_then(|(_, node)| node.bounds())
+    let frame = panel_node(&mut window, &mut view, Role::Window, TITLE)
+        .and_then(|node| node.bounds())
         .expect("the panel's frame");
-    let (_, handle) = pairs
-        .iter()
-        .filter(|(_, node)| {
-            node.role() == Role::Splitter
-                && node.label() == Some("Resize window bottom-right corner")
-        })
-        .min_by(|(_, a), (_, b)| {
-            ((a.bounds().unwrap().x1 - frame.x1).abs())
-                .total_cmp(&(b.bounds().unwrap().x1 - frame.x1).abs())
-        })
-        .expect("the resize corner");
-    let from = centre(handle);
-    drag(
-        &mut window,
-        from,
-        egui::pos2(frame.x0 as f32 + 20.0, from.y),
-        &mut view,
-    );
+    drag_to_narrowest(&mut window, &mut view, frame);
     let width_before = panel_node(&mut window, &mut view, Role::Window, TITLE)
         .and_then(|node| node.bounds())
         .expect("the panel before the pick")

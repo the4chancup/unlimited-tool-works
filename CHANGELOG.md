@@ -318,6 +318,9 @@
   when two teams' names differ only in capitals: each file now has its team's ID in its name.
 - **Save editor**: the Comparator now lets go of its second save once you open that save, or write the open
   one over it. It went on showing the differences from before.
+- **Save editor**: if PES or another program writes the Comparator's second save after you picked it, the save
+  is now read again before an export and when you come back to the Comparator. It used to stay as it was
+  when you picked it.
 - **Save editor**: when a rules file has many errors, they are now listed in a box that scrolls. They used
   to push the OK button off the screen.
 - **Save editor**: with Live AATF in a window of its own, long ruleset names no longer push Copy to

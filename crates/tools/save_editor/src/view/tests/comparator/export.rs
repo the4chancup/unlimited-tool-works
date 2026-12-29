@@ -117,6 +117,42 @@ fn an_empty_scopes_export_is_the_commands_empty_text() {
     );
 }
 
+// The picked save written by something else while the window stays shown:
+// the export holds what its file holds by then.
+// SE-GUI-13
+#[test]
+fn export_reads_a_picked_save_written_since() {
+    let (mut view, mut window, _) = compared_73401("comparator_export_written_since");
+    let dir = scratch_of(&view);
+    let picked = picked_save(&dir, "picked", |file| {
+        file.player_mut(73404)
+            .expect("73404 is a player")
+            .basic
+            .height = 180;
+    });
+    let target = dir.join("diff.txt");
+    view.export_dialog = Box::new({
+        let target = target.clone();
+        move |_| Some(target.clone())
+    });
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Export\u{2026}"),
+        &mut view,
+    );
+    let written = std::fs::read_to_string(&target).expect("the export written");
+    // The open save's edit is not on disk, so the command cannot print the
+    // whole text: the row of the rewritten player is the same in both.
+    let open = view.session.as_ref().unwrap().path().to_str().unwrap();
+    let printed = cli_stdout(&dir, &["diff", picked.to_str().unwrap(), open]);
+    let row = printed
+        .lines()
+        .find(|line| line.contains("180"))
+        .expect("the command prints 73404's height");
+    assert!(written.lines().any(|line| line == row), "{row:?}");
+}
+
 // SE-GUI-13
 #[test]
 fn export_carries_the_unsaved_edits() {
