@@ -290,12 +290,13 @@ impl EditFile {
         &mut self.players
     }
 
-    /// The player with `id`, if the save has one.
+    /// The player with `id`, if the save has one. None for 0, the id that an
+    /// empty roster slot holds.
     pub fn player(&self, id: u32) -> Option<&PlayerEntry> {
         self.player_position(id).map(|at| &self.players[at])
     }
 
-    /// The player with `id` for editing, if the save has one.
+    /// [`player`](Self::player), for editing.
     pub fn player_mut(&mut self, id: u32) -> Option<&mut PlayerEntry> {
         self.player_position(id).map(|at| &mut self.players[at])
     }

@@ -1078,8 +1078,8 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
                 selector on /3/ and `72210` typed in the filter WHEN row 10 is clicked, the window
                 opened and Select clicked with /gd/ chosen THEN the selector reads /gd/, the filter
                 is empty and rows 10 and 19 are both in the list; GIVEN the start of player 10's name
-                typed in the filter WHEN Select is clicked with /gd/ chosen THEN the selector, the
-                filter and the category stay as they are
+                typed in the filter WHEN Select is clicked with /gd/ chosen THEN the filter is
+                empty, and the selector and the category stay as they are
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
