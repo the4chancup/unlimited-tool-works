@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1li4fix` and `S1a1fcompile`.
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1a1fcompile` and `S1li2fix`.
+- What Neon's round over the changes to a player's `settings.toml` asked for (`li3fix2`).
 
 **Started, paused**
 
@@ -12389,14 +12390,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           it with a `#`, where it wrote the key a second time; a test, two functions for sixteen repeated rows, and four texts. 1,612 tests
           and clippy pass, eight wrong versions are red (`.tmp/lead/li3fix_checks.log`)
           - [x] **S1li3fix** 2026-12-29, the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: one accepted (`.tmp/lead/lowswe_rulings/S1li3fix_duck_rulings.md`), a clause in three texts, corrected with this line's commit
-          - [ ] **N2li3** Neon's second round, over the fixes. Its brief is ready (`4cc-studio-temp/sk_seextras2b/.tmp/N2li3.md`; don't move that worktree). It goes before `N3cw5`, since it is Tier 1 and 0.0.3 ships the Save editor
+          - [x] **N2li3** 2026-12-29, Neon's second round, over the fixes: both concerns accepted, none on a real input, so its loop ends (`.tmp/lead/rulings_n2li3.md`)
+            - [~] **li3fix2** what it asks for, on `sk/li3fix2` (`4cc-studio-temp/sk_cupmats2fix`): a test that fails when the narrowing of a file's values to an older game stops early, and a word in the changelog
       - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li4.md`)
         - [x] **li4fix** 2026-12-27 (`397541375`, merge `aa01ed09d`), what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it;
           rows for the keys that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan. The crate's 530 tests and clippy pass, 13 wrong versions
           are red (`.tmp/lead/li4fix_perturb.log`)
-          - [~] **S1li4fix** the free round over it (Tier 1): going since 2026-12-29 05:17 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree). Two of its three runs have ended
-            - [x] **li4fix2** and **li4fix3** 2026-12-29 (`7e82fb94d`, merge `3c758dc8c`; `349a31b8e`, merge `5620dccce`), what the runs have asked for so far: tests of a flag set to `false` in another
+          - [x] **S1li4fix** 2026-12-29, the free round over it (Tier 1): four accepted, none on a real input, so its loop ends (`.tmp/lead/lowswe_rulings/S1li4fix_duck_rulings.md`)
+            - [x] **li4fix2** and **li4fix3** 2026-12-29 (`7e82fb94d`, merge `3c758dc8c`; `349a31b8e`, merge `5620dccce`), what it asks for: tests of a flag set to `false` in another
               version's file and of a player under an instruction that the save's version lacks, and three comments. The crate's tests and clippy pass, and four wrong versions are red (`.tmp/lead/li4fix2_checks.log`, `li4fix3_checks.log`)
       - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
@@ -12434,7 +12436,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           out, no shared folder said to be linked by nobody when `players.txt` could not be read, a referee export's `colors.txt` reported as unused,
           and texts of the specification and of the messages' help. 3,733 tests and clippy pass, seven wrong versions are red
           (`.tmp/lead/li2fix_checks.log`)
-          - [ ] **S1li2fix** the free round over it and `li1fix` (Tier 1), queued in two parts (`4cc-studio-temp/sk_n1upgrader/.tmp/S1li2fix_a.md` and
+          - [~] **S1li2fix** the free round over it and `li1fix` (Tier 1), its first part going since 2026-12-29 06:23, in two parts (`4cc-studio-temp/sk_n1upgrader/.tmp/S1li2fix_a.md` and
             `_b.md`; don't move that worktree)
           - [ ] **N2li2** [after S1li2fix] Neon's second round, over the fixes
       - [x] **li1** 2026-12-27, an export's folders and files read: names, IDs, roles, links. 5 of 7 concerns accepted, none on a
@@ -12800,7 +12802,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix` and the tests for the survivors below are merged, and the gates passed on them on Windows and on the VPS (`a66d0d2e3`, `.tmp/process/pipeline_20261229_0545.log`). `gameplanfix3`, `li4fix2` and `li4fix3` came after and are owed a pipeline. The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. In the 16 crates that have ended, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). Three crates are still running. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
