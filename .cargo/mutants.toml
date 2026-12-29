@@ -771,6 +771,11 @@ exclude_re = [
     # `Gesture::steps`, `pending` is never 0 there: a turn under one notch returned above. In
     # `step_choice` and `cycle_choice`, `steps` is never 0 there: the function returned on it.
     "studio_core/src/widgets/wheel\\.rs:\\d+:\\d+: replace > with >= in (Gesture::steps|step_choice|cycle_choice)",
+    # studio_core: `Gesture::steps`' `now - self.input_at < REST` -> `<=` differs only when two
+    # scrolls come exactly half a second apart, to the last bit of the system's clock, and there
+    # either reading of the second one serves a member. Pinned by column: the function's other
+    # `<` stay measured.
+    "studio_core/src/widgets/wheel\\.rs:\\d+:70: replace < with <= in Gesture::steps",
     # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
     # and a size is a whole number of bytes.
     "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
