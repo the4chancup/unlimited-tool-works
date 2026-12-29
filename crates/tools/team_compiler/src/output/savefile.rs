@@ -17,6 +17,7 @@ use std::sync::Arc;
 use pes_savefile::EditFile;
 use pes_savefile::discovery::SavefileCandidate;
 use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchSkip, PatchSummary};
+use pes_savefile::model::names::display_name;
 use pes_version::PesVersion;
 use studio_core::{Disposition, RunningPes, Scope};
 
@@ -176,13 +177,15 @@ fn written_teams(summary: &PatchSummary) -> String {
 /// another save at the same path makes every player look edited.
 const NAMED_PLAYERS: usize = 10;
 
-/// `players`, by id with their names, as `savefile_edits_overwritten` lists them:
-/// `Snuffy (71405), 71406 and 2 more`, a player with no name being his id alone.
+/// `players`, by id with the names a save has for them, as `savefile_edits_overwritten` lists
+/// them: `Snuffy (71405), 71406 and 2 more`. Colour codes are left out of the names, and a player
+/// whose name is empty without them is his id alone.
 fn players_text(players: &BTreeMap<u32, String>) -> String {
     let named: Vec<String> = players
         .iter()
         .take(NAMED_PLAYERS)
         .map(|(id, name)| {
+            let name = display_name(name);
             if name.is_empty() {
                 id.to_string()
             } else {

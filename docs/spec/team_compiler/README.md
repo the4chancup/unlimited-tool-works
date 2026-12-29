@@ -3364,11 +3364,13 @@ TC-SAV-27  GIVEN a /co/ export compiled into a savefile, then an /egg/ export co
                 same one, and 71405's free kick then changed there
            WHEN the /co/ export is compiled again
            THEN savefile_edits_overwritten names 71405
-TC-SAV-28  GIVEN a /co/ export of 12 players compiled into a PES 21 savefile, and another savefile,
-                holding other looks, then named by savefile_path
+TC-SAV-28  GIVEN a /co/ export of 12 players, each with free_kick = 2, compiled into a PES 21 savefile,
+                then changed to free_kick = 3, and another savefile, holding other looks, then named by
+                savefile_path
            WHEN it is compiled again
-           THEN savefile_edits_overwritten is not reported; GIVEN instead that other savefile put in the
-                first one's place, THEN it is reported once, naming ten players and counting two more
+           THEN savefile_edits_overwritten is not reported; GIVEN then that other savefile, as this
+                compile left it, put in the first one's place, and the export set back to free_kick = 2,
+                THEN it is reported once, naming ten players and counting two more
 TC-SAV-29  GIVEN a compile_record.toml that cannot be read as one
            WHEN an export is compiled into a savefile
            THEN the savefile is written, the exit code is that of a run without the file, and the
