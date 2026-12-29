@@ -669,10 +669,7 @@ fn note_group(line: &str) -> String {
 #[test]
 fn a_refusal_of_a_chosen_section_stands_under_the_choices_until_it_is_unticked() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_refusal", THREE);
-    let text = export(&view, CO);
-    let name_line = "name = \"/co/\"";
-    assert_eq!(text.matches(name_line).count(), 1, "premise: [team] name");
-    let edited = text.replacen(name_line, &format!("name = \"{}\"", "X".repeat(200)), 1);
+    let edited = with_long_name(&export(&view, CO));
     let document = TeamToml::parse(&edited).expect("the edited text parses");
     let refusal = document
         .apply(

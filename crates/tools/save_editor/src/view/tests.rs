@@ -442,6 +442,13 @@ fn ctrl_z(window: &mut Headless, view: &mut SaveView) {
     });
 }
 
+/// A Ctrl+S frame: the save's keypress.
+fn ctrl_s(window: &mut Headless, view: &mut SaveView) {
+    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, view, &|| Vec::new())
+    });
+}
+
 /// The Button whose label starts with `label` (a menu item's label carries
 /// its shortcut text after the name). The welcome panel draws the same
 /// opens under the menu, so the leftmost match answers: a menu popup
