@@ -15,7 +15,6 @@ pub use file_types::{
 pub(crate) use file_types::{
     copy_link_id, disallowed_case, icon_number, is_logo_texture, shared_link_name, strip_prefix_ci,
 };
-pub(crate) use kit_token::names_kit_fallback;
 pub use kit_token::{
     KitToken, LegacyKitToken, kit_folder, kit_path_token, kit_set_member, kit_token,
     kit_token_starts, legacy_kit_tokens, variant_path, variant_stem, without_kit_token,

@@ -16,7 +16,7 @@ use super::roster::{SlotMap, roster_drops_export};
 use crate::FileKind;
 use crate::conventions::{
     KitToken, ModelFormat, SharedKind, classify, common_link_target, kit_path_token,
-    kit_set_member, kit_token, names_kit_fallback, shared_link_name,
+    kit_set_member, kit_token, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, FileDescriptor, FolderDraft};

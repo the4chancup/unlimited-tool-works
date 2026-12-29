@@ -77,8 +77,8 @@ VGL27 (4ccEditor-VGL, branch `vgl27`, tag `VGL27.B`) reshapes VGL26 toward the o
 no buffed tier and no per-stat targets, tiers recognized by rating alone, height brackets back
 (one exact height each, one set of quotas) and the official manlet bonus.
 
-The VGL26 and VGL27 rules pages (the VGL wiki's "Chapter III: Squad") state rules their checkers
-do not test, or test loosely:
+The VGL26 and VGL27 rules pages ("Chapter III: Squad" of the league's one rules page,
+`implyingrigged.info/wiki//vg/_League_Rules`) state rules their checkers do not test, or test loosely:
 
 - every position a player is fielded at in the first preset must be one of his A positions
   (VGL27's checker only asks that the registered position appear in the first preset);

@@ -71,14 +71,6 @@ pub fn kit_set_member(reference: &str, path: &str) -> Option<KitToken> {
     (vtree::fold_name(&reference) == vtree::fold_name(&member)).then_some(token)
 }
 
-/// Whether `path`, a file's path below a folder (`/`-separated), names a kit set's `kitF`
-/// fallback — its file stem's token (`pants_kitF.dds`) or a `kitF` directory segment
-/// (`kitF/a.dds`, `kitF/textures/a.dds`): a path that finds nothing, `kitF` never being a
-/// file under its own name (`spec/model_format.md` "Kit-dependent assets").
-pub(crate) fn names_kit_fallback(path: &str) -> bool {
-    matches!(kit_path_token(path), Some((KitToken::Fallback, _)))
-}
-
 /// The byte offsets of every kit token's first character in `stem`, left to
 /// right (`kit1_x_kit2` → `[0, 7]`), an empty `Vec` when it holds none.
 /// `export_upgrader` respells each so the Studio token a stem carries beside
@@ -496,27 +488,6 @@ mod tests {
             ("pants_kit1.dds", "pants_kit2.dds"),
         ] {
             assert_eq!(kit_set_member(reference, path), None, "{path}");
-        }
-    }
-
-    #[test]
-    fn a_path_naming_the_kitf_fallback_finds_nothing() {
-        for path in [
-            "pants_kitF.dds",
-            "kitF/a.dds",
-            "jessie/kitF/a.dds",
-            "kitF/textures/a.dds",
-        ] {
-            assert!(names_kit_fallback(path), "{path}");
-        }
-        for path in [
-            "kitf/a.dds",
-            "pants.dds",
-            "kit1/a.dds",
-            "pants_kitN.dds",
-            "kitN/a.dds",
-        ] {
-            assert!(!names_kit_fallback(path), "{path}");
         }
     }
 }

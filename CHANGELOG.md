@@ -133,6 +133,8 @@
 - **Compiler**: two warnings are new: `kits_folder_missing`, for `Full` exports with no kits,
   and `model_name_type_misplaced`, for boots or glove models that PES 2018 to 2021 would show
   as hair because of their name, such as `boots2.fmdl`.
+- **Save editor**: the VGL 26 and VGL 27 rulesets now also report teams that have Auto Lineup Select on.
+  It is one of the support settings, which the league's rules want off, all but Switch Preset Tactics.
 
 ### Fixes
 
@@ -172,6 +174,31 @@
   player's arms or knees showed the arms stretched far outside his body and hid the knees, because
   gloves there move with the hand and forearm bones alone. The arms and knees now go with his
   face.
+- **Compiler**: on PES 2018 to 2021, players' own `face.xml` files are no longer ignored when their folders
+  hold `.model` files. These files say which `.mtl` each model takes and which models come from `Common/`.
+  Without them, many players of exports made for PES 2015 to 2017 were left out, or lost their body, hands
+  or kit. Models that the file doesn't list, or lists only for players seen from afar, are now left out, as
+  those games do.
+- **Compiler**: players are no longer left out because a `.mtl` lacks one of their models' materials. They
+  now get a warning, and the game shows the team's kit there, or plain white. Models with no `.mtl` at all
+  still leave their player out, now with the error `model_mtl_not_found`.
+- **Compiler**: on PES 2018 to 2021, players no longer lose their face or gloves when the `.mtl` files of
+  two of their models give one material name different settings.
+- **Compiler**: players whose `.common` link or `face.xml` names a model of `Common/` that changes with the
+  kit (`pants_kitN`) are no longer left out. PES 2018 to 2021 can't change models with the kit, so there
+  they wear the same one with every kit, and a warning says so. On PES 2015 to 2017 only the `face.xml`
+  brings the model in: a link to one still gives none.
+- **Compiler**: on PES 2018 to 2021, players are no longer left out because a mesh of their `.model` has
+  more than 21,845 faces. Such meshes are now split.
+- **Compiler**: on PES 2018 to 2021, hair and other parts cut out by their texture's transparency no longer
+  show the empty parts of the picture, such as long white strips.
+- **Compiler**: on PES 2018 to 2021, hair, hats and other models that `face.xml` types as `head` no longer
+  lie on the ground between the player's feet.
+- **Compiler**: on PES 2018 to 2021, clothes and hands made as `.model` files that leave their picture to
+  PES 2017 are no longer gray. Clothes now show the team's kit, and hands the game's light skin. Clothes
+  that name a picture which PES 2017 covers with the kit now show the kit too.
+- **Compiler and Export upgrader**: `.dds` textures whose smallest copies are a few bytes short, as some
+  programs write them, are no longer refused.
 - **Compiler**: on PES 2015 to 2017, players lost their hair when their `face.xml` didn't list it,
   and had it stretched down to their ankles when their folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
@@ -211,6 +238,10 @@
   at once, where it could stay out of sight until you scrolled down.
 - **Export upgrader**: referee exports are no longer refused because some of their folders are not
   in their referee list. Those folders are left out with a warning.
+- **Export upgrader**: zips with a folder whose name Windows can't hold, such as one that ends in `?` or in a
+  space, are no longer refused. Such names are now cleaned.
+- **Export upgrader**: exports whose gloves folder also holds other models, such as skates, are no longer
+  refused. The game doesn't draw those models, so they are left out with a warning.
 - **Save editor**: with a save open, moving a CPK into PES's `download` folder over one of the same name
   no longer fails with Windows saying that the file is open in another program.
 - **Save editor**: the **Apply aesthetics patch** panel now reads its patch again each time you open it.
@@ -287,6 +318,10 @@
   to push the OK button off the screen.
 - **Save editor**: with Live AATF in a window of its own, long ruleset names no longer push Copy to
   clipboard out of it.
+- **Save editor**: when a team file holds values that the save's PES version doesn't have, the Import window
+  no longer says that the team already holds every value. It also no longer says **Applied** once you tick
+  a section that you had left out.
+- **Save editor**: the report of `Multi-team AATF…` no longer slows the window down when it lists many teams.
 - **Ruleset editor**: sections now open at their top, or where you left them, no longer as far down as the
   one before was scrolled. When you open another rules file, it starts at the top too, as does its preview.
 - **Export upgrader**: the warning about a texture of the team's `Common/` folder
