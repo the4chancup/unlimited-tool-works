@@ -44,13 +44,11 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- Neon's review of what its earlier rounds over the main window asked for (`N2sh`).
 
 **Started, paused**
 
-- The paid review rounds, one at a time: Neon's over the libraries (`libs`) and
-  the areas (`areas`: `shell`, `compwindow`, `saveeditor`, `squadtable`), Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
-  (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`).
+- The paid review rounds, one at a time: Neon's over the libraries and the areas (`areas`), all ruled so far, Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
+  (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`). Which of them are still owed has to be worked out (`roundsleft`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
@@ -12375,12 +12373,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
     merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
     (`fa7042dc9`)
+  - [ ] **roundsleft** which paid rounds are still owed. Every round briefed so far for the areas and the libraries is ruled, and every loop has ended, yet several items stay open: `libs`, `saveeditor` and `rulesets` below, `unread` with its `A1uwidgets1`, and `HELDA1` with its `findsync`,
+    `A1findings` and `A1held`. Read each to its end, close those that owe nothing, and give each round that is still owed an item of its own. After 0.0.3's cut
   - [/] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [/] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
-      - [~] **N2sh** the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4`, `N1sh6` and `sh7`, with the status bar's mark for a PES version that is not officially
-        supported and the main window's changes up to `7cfa6f1bb`, started on 2026-12-29 (`4cc-studio-temp/sk_n1shell/.tmp/N2sh.md`; don't move that worktree). The hidden windows are left out, since 0.1.0 brings them back
+    - [x] **shell** 2026-12-29 the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted, and the rounds over their fixes. No round is owed
+      - [x] **N2sh** 2026-12-29, the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4`, `N1sh6` and `sh7`, with the status bar's mark for a PES version that is not officially
+        supported and the main window's changes up to `7cfa6f1bb`: three of six accepted, so its loop ends (`.tmp/lead/rulings_n2sh.md`). The hidden windows are left out, since 0.1.0 brings them back
+        - [x] **n2shfix** 2026-12-29 (`6d43d8797`, merge `d1868c889`), what it asks for. A touchpad's sideways swipe over a number box could change the number, or scroll nothing: now it only scrolls. The texts shown after a crash lose their "please",
+          and a test gets the case it lacked. The folder buttons also take a path with a comma and a separator at its end. The tests and clippy of both crates and every gate pass, and eight wrong versions are red (`.tmp/lead/n2shfix_checks.log`)
+          - [x] **look** 2026-12-29, in the built window before the merge, as planned: in the Ruleset editor's Tiers section, one notch changed a rate, and sideways turns over it then scrolled the form there and back without changing it; the text shown after a session ended by force has no "please" (`.tmp/lead/look1229e`)
       - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
         (`.tmp/lead/rulings_n1sh7.md`)
         - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
@@ -12452,7 +12455,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li1fix** 2026-12-27 (`6923d2b72`, merge `69e7b645e`), what it asks for, by the lead: `face_high_win32_kit1.model` typed as the face it
           is, one lookup of an export's small files in place of two, and sentences of the specification that dated from before the Export upgrader
           - [x] **S1li1fix** 2026-12-29, the free round over it (Tier 1), in `S1li2fix`'s two parts
-    - [/] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
+    - [x] **compwindow** 2026-12-29 the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted, and so are the rounds over their fixes. No round is owed
       - [x] **N2cw5** 2026-12-28, the next round over the fixes of `N1cw1` to `N1cw5`, in one brief: 5 of 7 accepted, two on what a member does, so
         another round is owed (`.tmp/lead/rulings_n2cw5.md`)
       - [x] **n2cwfix** 2026-12-28 (`7f46f30e2` on `sk/n2cwfix`), what it asks for, by the lead: an ID typed just before Compile keeps its cell from
@@ -12463,7 +12466,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **n3cwfix** 2026-12-29 (`bdd6f2ea2`, merge `38399d679`), what it asks for, with `untriaged16`. If no check had read an export before Compile was clicked, errors that were mended afterwards stayed on its cells until the next compile: now they go. When an ID was entered for a `.7z` export
           that was not fully checked yet, its cell showed `???` again for a moment: it no longer does. The rest is a comment and two tests. The tests of six crates, clippy and every gate pass, and ten wrong versions are red (`.tmp/lead/n3cwfix_checks.log`). 0.0.3 hides the Compiler
           - [x] **look** 2026-12-29, in the built window before the merge, on four real exports, as planned: Compile clicked before the first check had read the last of them, then its misnamed file mended with Rename (`.tmp/lead/look1229d`)
-        - [ ] **N4cw5** Neon's round over those fixes, next in turn: its brief is written (`.tmp/lead/N4cw5.md`; `.tmp/lead/prep_n4cw5.py` puts it in its worktree)
+        - [x] **N4cw5** 2026-12-29, Neon's round over those fixes, small: four of five accepted, none of them on a real input, so its loop ends (`.tmp/lead/rulings_n4cw5.md`)
+          - [x] **n4cw5fix** 2026-12-29 (`52565fd30`, merge `2f0081aa3`), what it asks for. Warnings about a team's installed kits stayed on its label after the export was mended, until the next compile: now they go, as the other findings do. The rest is a few comments and a test.
+            The Compiler's tests, clippy and every gate pass, and six wrong versions are red (`.tmp/lead/n4cw5fix_checks.log`, whose format check failed on one test, reformatted before the commit). 0.0.3 hides the Compiler
+            - [x] **look** 2026-12-29, in the built window before the merge: a small `Midcup` export with a full-body player, compiled into a stand-in game folder, then mended. Its five warnings left the label (`.tmp/lead/look1229f`)
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
@@ -12853,6 +12859,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
     - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
+    - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
+    - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of
+      such mutants had stopped matching when its function was renamed, and is corrected. The Save editor's 1,697 tests and clippy pass, and four wrong versions are red (`.tmp/lead/untriaged17_checks.log`)
     - [x] **kitsurvivors** 2026-12-29 (`2d2e9c112`, merge `6eb765358`), those five: what the empty kits of a `Full` export inherit from `Kits/all/` was tested in the Compiler alone, and mutation runs of a crate run
       only its own tests. A test of the crate's own now fails on all five (`.tmp/lead/kitsurvivors_checks.log`)
     - [x] **survivors1229tc** 2026-12-29 (`a7977bf9f`, merge `2225cc5d5`), the sixteen mutants of the Compiler that no test caught in that run. Ten are answered by tests, most of them by a second item where a test had one;
