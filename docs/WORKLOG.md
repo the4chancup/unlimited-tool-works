@@ -67,7 +67,7 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
-  (`ruleslines`), Multi-team AATF's report (`aatflist`).
+  (`ruleslines`).
 - The extra review pass over the most vital code (`extra`), and the survivors of `studio_core` (`MUTCORE`), of the calls mutated
   since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs (`UNTRIAGED`).
 
@@ -8945,8 +8945,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   start waits on (a WPR trace needs an elevated prompt, so it is the maintainer's); then
   whether eframe's wgpu runs on one backend (`studio_core` `shell/window_size/mod.rs`
   `native_options`; about 130 ms at rest)
-- [/] **aatflist** Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
-  the branch `sk/aatflist` (`93a9d8fc3`), merged with `into003`. Left: one look at the report in the built window
+- [x] **aatflist** 2026-12-29 Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
+  the branch `sk/aatflist` (`93a9d8fc3`), merged with `into003`. Looked at in the built window over 61 teams, at the top, the middle and the end of the report (`.tmp/lead/look003b/22.png`, `24.png`, `25.png`)
   - [x] **S1aatflist** 2026-12-04 one SWE-2.1 round over it and over `pitchring`: nothing accepted. Then the batched Astra round
 - [x] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team was read again by each call into its rules file. Done 2026-11-27
   (**AATFSPEED**)
@@ -12471,7 +12471,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/rulings_n2sq2.md`)
         - [x] **n2sqfix** 2026-12-29 (`1ce0a32ca`), by the lead: on Squad the wheel steps the Team selector and the Ruleset dropdown again,
           and a help link or `Copy/swap stats…` picked again while its window is open gives that window the keys. Each wrong version
-          is red (`.tmp/lead/n2sqfix_checks.log`)
+          is red (`.tmp/lead/n2sqfix_checks.log`). Both dropdowns were seen to step in the built window, each by one notch with the mouse over it (`.tmp/lead/look003b/wheel.png`)
     - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
       and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
@@ -12786,7 +12786,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003` is merged, so the gates on both systems and the mutation run are owed again, and run now. After them, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003` and `n2sqfix` are merged, and the gates passed on them on Windows and on the VPS (`dadf570a`, `.tmp/process/pipeline_20261229_0218.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
