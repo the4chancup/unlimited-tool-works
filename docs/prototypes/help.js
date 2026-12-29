@@ -393,7 +393,7 @@ const BUILD_HELP = {
           "code": "kit_variant_model_left_out",
           "effect": "The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted.",
           "severity": "Warning",
-          "when": "A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."
+          "when": "A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit. On PES 2018 to 2021 that is everywhere, and on PES 2015 to 2017 it is in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."
         },
         {
           "code": "kit_variant_mtl_differs",
@@ -723,7 +723,7 @@ const BUILD_HELP = {
           "code": "model_hidden_dropped",
           "effect": "The file is left out and nothing is built from it, but the folder's other models are still built.",
           "severity": "Info",
-          "when": "Every mesh of an `.fmdl` read for PES 2015 to 2017 is hidden (`invisible`), so in PES 2018 to 2021 the game drew nothing of it (a blank head's `oral.fmdl`, a one-sided `Gloves/` folder's other side). A `.common` link naming it is reported the same way."
+          "when": "Every mesh of an `.fmdl` read for PES 2015 to 2017 is hidden (`invisible`), so in PES 2018 to 2021 the game drew nothing of it (a blank head's `oral.fmdl`, a one-sided `Gloves/` folder's other side). A `.common` link naming it is reported the same way, unless it names a kit's set (`pants_kitN`) that also holds a visible model."
         },
         {
           "code": "static_bone_added",
@@ -1395,7 +1395,7 @@ const BUILD_HELP = {
           "code": "common_link_missing",
           "effect": "The folder is left out.",
           "severity": "Error",
-          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."
+          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name stands for its set, and so does a `kitN` folder of textures). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."
         },
         {
           "code": "link_target_dropped",

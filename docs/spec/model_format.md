@@ -157,7 +157,9 @@ Rules:
 
   The set is completed against the export's kit numbers as a texture set is on PES 15-17 (the
   fallback's model and material file copied under the names the listed entry takes for the
-  missing number), since the game skips an entry whose respelled model is missing.
+  missing number), since the game skips an entry whose respelled model is missing. A set of
+  `Common/` that a member's own `face.xml` names is not completed (`team_compiler/pipeline.md`
+  "Kit-dependent assets").
 
   The entry names the lowest variant's material file (`kitF`'s in a set of `kitF` alone), its
   kit token respelled `kitN` when it carries one (`pants_kit1.mtl` is written `pants_kitN.mtl`),

@@ -139,7 +139,8 @@ adapted throughout to the new export format.
 
      On PES 15-17 an FMDL whose every mesh is hidden (`invisible`) is dropped the same way with
      the Info `model_hidden_dropped`, and a `.common` link naming it with the same Info on the
-     link (a drop rides on a finding, so none is silent). So no task converts or names a model
+     link (a drop rides on a finding, so none is silent), unless the link names a kit's set that
+     also holds a visible model. So no task converts or names a model
      that draws nothing: the task converting a model is not always the one naming it (a Common
      model's linking face lists it, a shared boots folder's merge takes it), and a task-time
      omission left the other task naming a file nobody wrote. On PES 18-21 the file is packed
@@ -1434,8 +1435,9 @@ not a serial scheduling requirement.
   of his boots or gloves under the marker as any other. A `.common` link to a per-kit variant
   has no role on PES 15-17 (`file_not_used`): the Common models task packs the linked model and
   lists no set. A member's own `face.xml` may name a set of `Common/`
-  (`team_common_folder/pants_kitN.model`): the entry keeps its `kitN` name, by which the game finds
-  the variants that the Common models task packed. Such a set is not completed for a kit it lacks.
+  (`team_common_folder/oral_pants_kitN_win32.model`): the entry keeps its `kitN` name, by which the
+  game finds the variants that the Common models task packed. Such a set is not completed for a kit
+  it lacks.
 
   The kit stand-in (`spec/model_format.md` "Kit-dependent assets": `team_kit*` and
   `team_gk_kit*`, folded) is a **reserved, game-substituted name**. The texture-existence checks

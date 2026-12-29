@@ -68,6 +68,17 @@ impl FollowedXmls {
             folder.files.push(link);
         }
     }
+
+    /// Takes the links of `add_links`, those among `followed`, out of `draft` again. Once no
+    /// finding is left to derive, the draft is the list of the files the export holds, which the
+    /// window shows with their sizes.
+    pub(crate) fn remove_links(followed: &BTreeSet<ScopePath>, draft: &mut AestheticsExportDraft) {
+        for folder in draft.players.iter_mut().chain(&mut draft.faces) {
+            folder
+                .files
+                .retain(|file| file.kind != FileKind::CommonLink || !followed.contains(&file.path));
+        }
+    }
 }
 
 /// Follows the members' own `face.xml` files of `export`, read from `content`, for a target of
@@ -746,6 +757,8 @@ mod tests {
             "Common/legs.model",
             "Common/legs.mtl",
             "Common/jessie/oral_Hand_L_win32.model",
+            "Common/scarf_kit2.model",
+            "Common/scarf_kitF.model",
             "Common/unnamed.model",
         ]);
         let set = "team_common_folder/oral_pants_kitN_*.model";
@@ -763,6 +776,8 @@ mod tests {
                     (legs, "team_common_folder/legs.mtl"),
                     (legs, "./z.mtl"),
                     (hand, "./z.mtl"),
+                    // One kit's model named as it is stands for itself, not for its set.
+                    ("team_common_folder/scarf_kit2.model", "./z.mtl"),
                 ]),
             ),
             // A link of his own brings each in, and takes the entry's `.mtl`.
@@ -799,6 +814,7 @@ mod tests {
                     "Players/05 - A",
                     "Players/05 - A/jessie/oral_Hand_L_win32.model.common"
                 ),
+                ("Players/05 - A", "Players/05 - A/scarf_kit2.model.common"),
             ]
         );
         assert_eq!(
@@ -817,6 +833,10 @@ mod tests {
                 (
                     "Players/05 - A/pants_kitN.model.common",
                     "Common/pants_kitF.mtl"
+                ),
+                (
+                    "Players/05 - A/scarf_kit2.model.common",
+                    "Players/05 - A/z.mtl"
                 ),
                 ("Players/06 - B/hat.model", "Players/06 - B/hat.mtl"),
                 ("Players/06 - B/legs.model.common", "Players/06 - B/z.mtl"),

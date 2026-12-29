@@ -1273,10 +1273,12 @@ mod tests {
             &[
                 "parts_kit4.model",
                 "Oral_Parts_kit3_win32.model",
+                "parts_kitF.model",
                 "jessie/parts_kit2.model",
                 "legs.model",
                 "pants_kit2.mtl",
                 "pants_kit3.mtl",
+                "pants_kitF.mtl",
             ],
         );
         let folder = ScopePath::new(FOLDER).unwrap();

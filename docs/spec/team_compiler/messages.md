@@ -233,14 +233,14 @@ savefile messages are new.
 | `dummy_texture_added` | I | a shaded or metal material with no normal or specular map got the game's dummy texture for the sampler Fox requires (context: `model`; `material`, the index; `sampler`, the name) | none |
 | `native_field_dropped` | I | a field the IR or the target format has no home for was non-default and was dropped, with nothing the game would show: the FMDL's redundant local-space `bone_matrices`, an SKL parent the FMDL's wins over (`skl_parent`), a `normal_w`/`tangent_w` a `.model` cannot carry, a `.model` field (context: `model`; `field`, the name; and the subject's `mesh`, `material` or `bone` index when it has one) | none |
 | `mesh_flags_dropped` | W | the converter's `native_field_dropped` for the Fox mesh flag a `.mtl` cannot express, `no_shadow_cast`: the mesh casts a shadow where the source did not (a hidden mesh, `invisible`, is left out of the `.model` with no finding, `model_conversion/ir.md`), which a Warning says and an Info would bury under the row above (context: `model`; `field`, the flag; and the subject's index) | none |
-| `model_hidden_dropped` | I | every mesh of an FMDL read for PES 15-17 is hidden (`invisible`), so the game drew nothing of it on Fox: the deep pass drops the file, and a `.common` link naming it with the same Info on the link, so no task converts or names it (no `.model`, no `.mtl`, no xml entry, no part of a merge), the folder's other models standing (`spec/model_conversion/ir.md` "A hidden Fox mesh"; a blank head's `oral.fmdl`, a one-sided gloves folder's other side). Reported by both commands, on the file, not pass-through-eligible (context: `file`, the file as its folder's per-file findings name it; on a link also `model`, the Common file's export path) | none |
+| `model_hidden_dropped` | I | every mesh of an FMDL read for PES 15-17 is hidden (`invisible`), so the game drew nothing of it on Fox: the deep pass drops the file, and a `.common` link naming it with the same Info on the link (a link to a kit's set stays while the set holds a visible model), so no task converts or names it (no `.model`, no `.mtl`, no xml entry, no part of a merge), the folder's other models standing (`spec/model_conversion/ir.md` "A hidden Fox mesh"; a blank head's `oral.fmdl`, a one-sided gloves folder's other side). Reported by both commands, on the file, not pass-through-eligible (context: `file`, the file as its folder's per-file findings name it; on a link also `model`, the Common file's export path) | none |
 | `static_bone_added` | I | an unskinned mesh was weighted to the `static` bone an FMDL needs (context: `model`; `mesh`, the index) | none |
 | `weight_clamped` | I | a weight lane above 1 was clamped to the FMDL weight's maximum (context: `model`; `mesh`, the index; `count`, the vertices clamped) | none |
 | `empty_mesh_bone_group_dropped` | I | a vertexless mesh's bone group was written empty, it skins nothing (context: `model`; `mesh`, the index; `count`, the group's size) | none |
 | `kit_variant_missing` | W | a folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 15-17 a model set of its own that its face's `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback; on the folder, once per set and number (context: `texture`, or `model` for a model set, the set's reference by its path below the folder (`pants_kitN`, `jessie/pants_kitN`, `kitN/armor_bsm`); `kit`, the number; `copied`, the lowest variant by the same path (`pants_kit1`, `jessie/pants_kit1`, `kit1/armor_bsm`)) | the lowest existing variant serves the gap: on PES 15-17 copied into it (for a model set, the files its entries name), on PES 18-21 written once under the reference's spelling, which FoxDen loads for a kit without a variant. Not reported there when the folder holds a texture of that very name (`pants_kitN.dds`, in any letter case), which then serves those kits |
 | `kit_variant_model_left_out` | W | per-kit model variants (`*_kit1`, `*_kit2`, …; a `*_kitF` joins the set as its fallback) where the game reads no `face.xml` naming the set, the set's fallback (`kitF`, else the lowest variant) used and a file left out: on a Fox target, which has no model-path indirection, and on PES 15-17 in a shared `Boots/` or `Gloves/` folder's own output (one `boots.model`, one `glove.xml` listing every glove) and under `ingame_face.toml` or a `.copy` link (his boots and gloves hold parts, not entries); on the folder, once per set (for a set of `Common/`, on each folder whose link or, on a Fox target, `face.xml` names it), a shared folder's only while a mapped player links it (planning's glTF drop removes the shared folders it leaves with no linking player, with no finding of their own: the drop's names the cause, and such a folder gets no id and no task) (context: `model`, the set's reference with the fallback's extension, `pants_kitN.fmdl` or `pants_kitN.model`; `used`, the fallback's file name, the target's format when both formats hold it) | fallback used, others ignored; a variant in the other engine's format converts, a `.model` with its `.mtl` |
 | `kit_variant_mtl_differs` | W | on PES 15-17 a per-kit model variant whose `.mtl` (the one its search finds) is not the one its set's `face.xml` entry implies for its kit number (the entry's `material` respelled for it, directory included); on the folder (context: `model`, the variant's file name; `mtl`, the `.mtl` its search finds as the `face.xml` would write it, `./materials.mtl`; `expected`, the one the entry implies, `./pants_kit2.mtl`) | model packed; the game finds no `.mtl` for that kit |
-| `common_link_missing` | E | a `.common` link (model, material file or texture) names a file missing from the Common folder (a `kitN` stem or directory in it standing for its set, `spec/model_format.md` "Kit-dependent assets") (context: the link file, whose name shows its kind, and the Common path looked for); on PES 18-21 a texture link is satisfied by an installed CPK holding the texture at the team's Common path (`pipeline.md` "Resolved decisions", "A texture a model names must exist") | folder discarded |
+| `common_link_missing` | E | a `.common` link (model, material file or texture) names a file missing from the Common folder (a `kitN` stem in it standing for its set, as a `kitN` directory does for a texture, `spec/model_format.md` "Kit-dependent assets") (context: the link file, whose name shows its kind, and the Common path looked for); on PES 18-21 a texture link is satisfied by an installed CPK holding the texture at the team's Common path (`pipeline.md` "Resolved decisions", "A texture a model names must exist") | folder discarded |
 | `fpc_conflict` | E | both `fpc_on` and `fpc_off` present in a player folder | folder discarded |
 | `fmdl_name_invalid` | E | Fox: a model file of any format anywhere in a boots/gloves shared folder, or one a `.common` link there stands for (`spec/aesthetics_export/player_folders.md`), not resolving to that category's allowed names | folder discarded |
 | `shared_folder_no_model` | W | a shared boots or gloves folder a mapped player links plainly holds no model of its kind (textures only, or nothing; on PES 18-21 a `.common` link to a model of its kind counts as one, and a selected glTF counts as a model, the folder being dropped for it with `model_gltf_unsupported`), so it has nothing to load: it takes no ID and gets no task, and that player wears the game's own; linked beside his own model it is a texture source as any combined folder is, and a `Faces/` folder with no model is one too (context: `player`, the first folder linking it plainly, in roster order) | folder emits nothing (`Keep`) |
@@ -494,7 +494,8 @@ checks it carefully, and the severity line is drawn by evidence, not by taste:
 
 **On PES 18 to 21** no game reads a `face.xml`, but the exports made for the older games keep in it
 which `.mtl` each model takes, and few of those files are named after the model. So the compiler
-follows it there for the folder's `.model` files, and writes none:
+follows it there when its folder has a `.model` to compile, and writes none (an xml in a folder
+without one is `xml_ignored_fox`):
 
 - a `.model` that an entry names is converted with the `.mtl` the entry names, in place of the one
   the search by name would find. One in a subfolder of `Common/` comes in with the textures beside
@@ -517,9 +518,10 @@ follows it there for the folder's `.model` files, and writes none:
   anything about the `<dif>`: PES 18-21 take the face diff from the folder's own file;
 - a `.fmdl` carries its own materials, so the xml says nothing about it;
 - an entry that names a model of `Common/` (`team_common_folder/legs.model`) brings it in as a
-  `.common` link to it does, with the `.mtl` the entry names. One that names a kit's set of models
-  (`team_common_folder/pants_kitN.model`) brings in the set's fallback. A model that the folder also
-  has a link for is there once.
+  `.common` link would, with the `.mtl` the entry names. One that names a kit's set of models
+  (`team_common_folder/pants_kitN.model`) brings in the set's fallback, and one that names a single
+  kit's model (`team_common_folder/pants_kit2.model`) brings in that very model. A model that the
+  folder also has a link for is there once.
 
 `hair_d_win32.model` is compiled into nothing on PES 18-21, with an xml or without. It is the hair of
 the low-detail player whom PES 15-17 draw far from the camera, and it takes its material,
@@ -562,14 +564,16 @@ the fixtures (the pre-Fox tracer's Fumos folder: `./face_high_*.model` beside
   `Common/` from the folder's own name. It is written with `team_folder` replaced by the team's ID (999 for a refs
   export), the long form's prefix always. The rest of the reference:
   - `<name>` (`*` as `win32`) names a file directly in the export's `Common/`, case-folded, else
-    `xml_model_not_found`. A model's `kitN` name stands for its set, whose files are looked for by
-    the names the team's Common output packs them under, so `oral_parts_kitN_win32.model` finds
-    `Common/parts_kit1.model`;
+    `xml_model_not_found`;
   - `<subfolder>/<name>` (`team_common_folder/refkit/oral_arm_*.model`, `<subfolder>` at any
     depth) names a file in that subfolder of `Common/`, which the team's Common output packs at
     its own path (`pipeline.md` "Common"), and in a refs export a file of the referee
     template's `common/999/` tree counts too when the export does not hold one of that path
     (`referees.md` "Referee export processing").
+
+  In both, a model's `kitN` name stands for its set, whose files are looked for by the names the
+  team's Common output packs them under, so `oral_parts_kitN_win32.model` finds
+  `Common/parts_kit1.model`.
 
   We write `team_folder`, not the team's ID or `XXX`, because the Studio format holds no team ID
   of any kind: an export compiles under whatever ID the teams list gives its team, and `XXX` is

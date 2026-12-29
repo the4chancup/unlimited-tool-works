@@ -2450,12 +2450,11 @@ fn common_model_files(common: &[FileDescriptor]) -> Vec<FileDescriptor> {
 /// a `.model` with none, carrying its own; a shared folder's links take those roles on Fox
 /// alone. On both engines a `.model` is given the `.mtl` that `xml_materials` names for its link
 /// or its search finds (`fox_mtl_for`, run in its own source, whose folder it is searched
-/// against; the map is empty on pre-Fox), which a pre-Fox package writes and a Fox one converts
-/// it with,
-/// and an FMDL none, its materials travelling inside it on Fox and its conversion writing its
-/// material set on pre-Fox. A pre-Fox link without the marker stays a link the face's
-/// `face.xml` names (`PlayerFile::PreFoxCommonModel`) and is not resolved here. Validation
-/// drops a folder whose link names no Common file, so every link here resolves. The sources
+/// against; the map is empty on pre-Fox). A pre-Fox package writes that `.mtl`, and a Fox one
+/// converts the model with it. An FMDL is given none: on Fox its materials travel inside it, and
+/// on pre-Fox its conversion writes its material set. A pre-Fox link without the marker stays a
+/// link the face's `face.xml` names (`PlayerFile::PreFoxCommonModel`) and is not resolved here.
+/// Validation drops a folder whose link names no Common file, so every link here resolves. The sources
 /// are read as `ModelFolder::roles` reads them (`part_source_models`): the folder's own
 /// first, then each combined folder's, so the player's own link is the one `common_material`
 /// finds for a model two sources link.
