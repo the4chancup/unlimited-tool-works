@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer looks at a candidate build next (`cut003`).
-- For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`, in its free review, `S1findedits`), brings the changes into the
-  exports (`8.23c3`), and asks before a compile writes over them (`8.23c4`).
+- For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`), brings the changes into the
+  exports (`8.23c3`, in its free review, `S1bringedits`), and asks before a compile writes over them (`8.23c4`).
 
 **Started, paused**
 
@@ -5732,17 +5732,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [/] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
         the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
         review of its own, since only words moved
-      - [~] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
+      - [/] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
         corrected by the lead (`72f7e8cee`), its wrong versions red. Tier 2:
         - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
           draft leaves more room above each player, and its columns stand closer together
-        - [~] **S1findedits** its free round
+        - [x] **S1findedits** 2026-12-29 its free round: two defects accepted, so its loop ends (`.tmp/lead/lowswe_rulings/S1findedits_duck_rulings.md`). Both are fixed in 8.23c3's commit
       - [~] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. Written by a sidekick on the branch `sk/bringedits`, read and finished by the lead (`a3dcfccfa`),
         its wrong versions red. Tier 1, since it writes exports:
         - [x] **look** 2026-12-29 the notice, the table, two players of one folder, Bring, and exports unticked in the compile column, in the built window, over two real exports. Only the ticked
           values changed in the files, and every comment stayed. Two faults found and mended: the table opened where it had been scrolled to before, and a long name cut the archive's note
         - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
-        - [ ] **S1bringedits** its free loop, then a paid round
+        - [~] **S1bringedits** its free loop, then a paid round
       - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running
