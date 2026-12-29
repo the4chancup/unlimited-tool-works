@@ -146,7 +146,9 @@ default, over the edit.
   - every change of an export that is an archive, since Studio writes into none. The table says to
     unpack it.
 
-  When no change in the table can be brought, its sentence says so, and Close is its only button.
+  When no change in the table can be brought, its sentence says so, and Close is its only button. The
+  blue button stands only while one of the changes could still be kept, with its box or by unpacking an
+  archive, so that it never promises to bring in what can't be. Otherwise the notice alone tells of them.
 
   The boxes start ticked but for two kinds, so nothing is overwritten unasked:
   - a setting that changed in the export too since the compile, whose row says "changed in

@@ -1220,7 +1220,7 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    editsOf().length && !run ? editsButton() : null,
+    canKeep(editsOf()) && !run ? editsButton() : null,
     // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
     // is the point of it. Missing rights block both, since livecpk is in the game folder too.
     // The test output stays in the output folder.
@@ -1256,7 +1256,7 @@ const sampleEdits = () => [
 // The edits of the players that a compile of `only`, or of every export, writes: the others are
 // in no danger, so nothing lists them.
 const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
-// Whether the member can still keep one of the edits: a compile asks about nothing else.
+// Whether the member can still keep one of the edits: the button stands, and a compile asks, for nothing else.
 const canKeep = edits => edits.some(p => p.packed || p.keys.some(k => !k.no));
 const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
 function editsButton() {

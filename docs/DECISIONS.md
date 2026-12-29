@@ -23884,3 +23884,10 @@ the changes can be brought, the table says so and has only a Close button. A sta
 Why: a box means that the next compile will write that value, and for these it wouldn't. The minus is what stops the Compiler from writing 0 for a player with `fpc_on`, so losing it could undo the change.
 The log line would go at once, because bringing a change starts a new check, whose lines take the log's place. The notice says how many players were brought.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-54 and TC-GUI-55; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — The blue button stands only while a change made in PES can still be kept
+Decision (lead): **Bring in PES edits** stands beside Compile while at least one of the changes has a box, or is in an archive that can be unpacked. When there is none, the button goes and the notice alone tells of the
+changes; its Show still opens the table. Compile's question will follow the same rule.
+Why: with only the sleeves of a player with `fpc_on` changed, the button promised to bring them in and opened a table where nothing could be ticked. It would have stood there until the next compile.
+Not chosen: another name for the button in that case. There would be nothing to do in the table either way.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55; the drafts' `canKeep`; the card `pes-edits-table`.

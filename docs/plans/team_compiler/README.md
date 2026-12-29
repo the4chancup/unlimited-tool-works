@@ -892,7 +892,8 @@ TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a 
            WHEN the table opens
            THEN neither row has a box, the first saying that his fpc_on sets it and the second player's
                 line to unpack the export; the table says that none of the changes can be brought into
-                the exports, and Close is its only button
+                the exports, and Close is its only button; GIVEN the sleeves alone changed, THEN the
+                notice's Show opens the table, and Bring in PES edits doesn't stand beside Compile
 TC-GUI-56  GIVEN a folder that players.txt gives to slots 06 and 08, and a free kick changed in the
                 savefile to 3 for 71406 and to 5 for 71408
            WHEN the table opens
