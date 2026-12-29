@@ -806,15 +806,18 @@ mod tests {
     }
 
     /// A touchpad's scroll is seldom straight: its drift sideways neither ends
-    /// the control's turn nor scrolls the pane.
+    /// the control's turn nor scrolls the pane, and a turn that begins as far
+    /// sideways as up is the control's too.
     #[test]
     fn a_touchpads_drift_sideways_leaves_the_control_its_turn() {
         let mut window = Window::new();
+        // As in real use, the clock stands past the rest before the first turn.
+        window.rest(2.0 * REST);
         window.frame(vec![egui::Event::PointerMoved(window.drag_rect.center())]);
         // To the left: the pane starts at its left edge, where a drift to the
         // right could not move it.
         for delta in [
-            egui::vec2(-2.0, 25.0),
+            egui::vec2(-25.0, 25.0),
             egui::vec2(-2.0, 0.0),
             egui::vec2(-2.0, 25.0),
         ] {
