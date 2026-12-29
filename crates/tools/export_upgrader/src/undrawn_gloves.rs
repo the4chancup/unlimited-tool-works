@@ -72,7 +72,10 @@ mod tests {
         <model level="0" type="handL" material="./materials.mtl" path="./hand_l.model"/>
         <model level="0" type="gloveR" material="./materials.mtl" path="./glove_r.model"/>
         <model level="0" type="uniform" material="./materials.mtl" path="./socks.model"/>
-        <model level="0" type="parts" material="./materials.mtl" path="./oral_skates_*.model"/>"#;
+        <model level="0" type="parts" material="./materials.mtl" path="./oral_skates_*.model"/>
+        <model level="0" type="parts" material="./materials.mtl" path="./old/skates.model"/>
+        <model level="0" type="parts" material="./materials.mtl" path="laces.model"/>
+        <model level="0" type="parts" material="./materials.mtl" path="./materials.mtl"/>"#;
 
     #[test]
     fn a_model_typed_as_no_glove_or_hand_is_undrawn() {
@@ -84,19 +87,28 @@ mod tests {
                     "Gloves/g1835 - Inline/glove_r.model",
                     "Gloves/g1835 - Inline/Socks.model",
                     "Gloves/g1835 - Inline/oral_skates_win32.model",
+                    "Gloves/g1835 - Inline/old/skates.model",
+                    "Gloves/g1840/glove.xml",
+                    "Gloves/g1840/socks.model",
+                    // Named by a line, but no model.
                     "Gloves/g1835 - Inline/materials.mtl",
+                    // Its line's path does not start with `./`.
+                    "Gloves/g1835 - Inline/laces.model",
                     // Named by no line.
                     "Gloves/g1835 - Inline/hat.model",
-                    // The same name in another folder, and below a subfolder.
+                    // The same name in another folder, and below or above a subfolder.
                     "Gloves/g1836/socks.model",
                     "Gloves/g1835 - Inline/old/socks.model",
+                    "Gloves/g1835 - Inline/skates.model",
                     "Boots/g1835 - Inline/socks.model",
                 ],
                 SKATES,
             ),
             [
                 "Gloves/g1835 - Inline/Socks.model",
+                "Gloves/g1835 - Inline/old/skates.model",
                 "Gloves/g1835 - Inline/oral_skates_win32.model",
+                "Gloves/g1840/socks.model",
             ]
         );
     }
@@ -110,22 +122,26 @@ mod tests {
             "Gloves/g1835/face.xml",
         ] {
             let folder = xml.rsplit_once('/').unwrap().0;
-            let socks = format!("{folder}/socks.model");
-            assert_eq!(undrawn(&[xml, &socks], SKATES), [""; 0], "{xml}");
+            let beside = format!("{folder}/socks.model");
+            let files = [xml, &beside, "Gloves/g1835/socks.model"];
+            assert_eq!(undrawn(&files, SKATES), [""; 0], "{xml}");
         }
     }
 
     #[test]
     fn a_model_the_xml_also_types_as_a_hand_stays() {
-        let twice = r#"<model type="parts" path="./mitten.model"/>
-            <model type="gloveL" path="./mitten.model"/>"#;
-        assert_eq!(
-            undrawn(
-                &["Gloves/g1835/glove.xml", "Gloves/g1835/mitten.model"],
-                twice
-            ),
-            [""; 0]
-        );
+        for types in [["parts", "gloveL"], ["gloveL", "parts"]] {
+            let twice = types
+                .map(|model_type| format!(r#"<model type="{model_type}" path="./mitten.model"/>"#));
+            assert_eq!(
+                undrawn(
+                    &["Gloves/g1835/glove.xml", "Gloves/g1835/mitten.model"],
+                    &twice.concat(),
+                ),
+                [""; 0],
+                "{types:?}"
+            );
+        }
     }
 
     #[test]

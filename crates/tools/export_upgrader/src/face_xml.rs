@@ -5,7 +5,8 @@
 //! written unwrapped, whether a rewrite touched it or not: the compiler
 //! reads a member's `face.xml` as plain XML and discards a wrapped one's
 //! folder. The flattening of a referee layout reads the model names its
-//! `path` values give (`named_paths`).
+//! `path` values give (`named_paths`). A gloves folder's `glove.xml` is read
+//! here too, for the types it gives its models (`typed_models`).
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
@@ -293,7 +294,7 @@ pub(crate) fn named_paths(
 /// The models that the `glove.xml` at `input` lists: each one's `type` and
 /// its folded path below the folder (`./oral_x_*.model` → `oral_x_win32.model`,
 /// the `*` read as `win32`, as the compiler reads it). A line without a type,
-/// or whose path is not below the folder (`./`), is left out; empty when the
+/// or whose path does not start with `./`, gives none; empty when the
 /// file does not read, unwrap or parse.
 pub(crate) fn typed_models(
     input: &str,
