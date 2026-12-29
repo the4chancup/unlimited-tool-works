@@ -1616,11 +1616,16 @@ fn a_settings_toml_refuses_the_in_game_face_s_keys() {
 }
 
 /// A key is read in its own table alone: in another one, and under a table
-/// nested in a table, it is an unknown key.
+/// nested in a table, it is an unknown key, after a key that belongs there too.
 #[test]
 fn a_key_in_another_table_is_an_unknown_key() {
     for (text, key) in [
         ("[appearance]\nneck_length = 1\n", "appearance.neck_length"),
+        (
+            "[appearance]\nskin_color = \"olive\"\nneck_length = 1\n",
+            "appearance.neck_length",
+        ),
+        ("name = \"A\"\nneck_length = 1\n", "neck_length"),
         (
             "[appearance.physique]\nskin_color = \"olive\"\n",
             "appearance.physique.skin_color",

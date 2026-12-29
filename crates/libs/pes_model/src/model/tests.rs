@@ -189,6 +189,12 @@ fn a_material_is_seen_when_a_mesh_with_a_face_and_a_millimetre_s_span_uses_its_n
             vec![true],
         ),
         (
+            "tiny, at the height of the head",
+            vec!["a"],
+            vec![triangle(0, 0.0005, [0.0, 1.6, 0.0])],
+            vec![false],
+        ),
+        (
             "tiny, a kilometre down",
             vec!["a"],
             vec![triangle(0, 0.0005, [0.0, -1000.0, 0.0])],

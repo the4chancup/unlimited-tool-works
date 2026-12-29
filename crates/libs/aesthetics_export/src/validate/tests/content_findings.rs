@@ -340,13 +340,19 @@ fn a_common_kit_set_link_with_a_file_of_its_name_falls_only_with_every_file() {
 #[test]
 fn a_content_finding_dropping_a_common_file_cascades_through_a_shared_folder() {
     // The dropped `Common/` file takes the shared folder's `.common` link down with it,
-    // and the players linking that folder follow in the same pass.
+    // and the players linking that folder follow in the same pass. The folder is not the first,
+    // nor the link the folder's first, and those before them stand.
     let files = &[
+        ("Common/hair.dds", 9),
         ("Common/skin.dds", 9),
+        ("Boots/Clogs/boots.fmdl", 10),
         ("Boots/Crocs/boots.fmdl", 10),
+        ("Boots/Crocs/hair.dds.common", 0),
         ("Boots/Crocs/skin.dds.common", 0),
         ("Players/03 - A/Crocs.boots", 0),
         ("Players/03 - A/hair.dds", 9),
+        ("Players/04 - B/Clogs.boots", 0),
+        ("Players/04 - B/hair.dds", 9),
     ];
     let dropped = with_findings(
         files,
@@ -374,8 +380,8 @@ fn a_content_finding_dropping_a_common_file_cascades_through_a_shared_folder() {
         ]
     );
     let validated = dropped.validated.unwrap();
-    assert!(player_paths(&validated).is_empty());
-    assert!(validated.boots.is_empty());
+    assert_eq!(player_paths(&validated), vec!["Players/04 - B"]);
+    assert_eq!(validated.boots.len(), 1);
 
     // An eligible finding kept under `pass_through` keeps its dependants too: neither
     // `link_target_dropped`, and the folder and its linker stand.
@@ -395,8 +401,11 @@ fn a_content_finding_dropping_a_common_file_cascades_through_a_shared_folder() {
         }]
     );
     let validated = kept.validated.unwrap();
-    assert_eq!(player_paths(&validated), vec!["Players/03 - A"]);
-    assert_eq!(validated.boots.len(), 1);
+    assert_eq!(
+        player_paths(&validated),
+        vec!["Players/03 - A", "Players/04 - B"]
+    );
+    assert_eq!(validated.boots.len(), 2);
 }
 
 #[test]

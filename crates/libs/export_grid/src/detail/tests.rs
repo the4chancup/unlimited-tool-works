@@ -885,8 +885,13 @@ fn a_red_label_s_window_gives_its_row_s_message_when_no_finding_does() {
         buttons: Vec::new(),
     };
     let (why, question) = ("The save holds no team named /a/", "Reassign the ID?");
+    let second = "Old export format";
     let mut scene = Scene::new();
-    let body = vec![message(why, Tone::Error), message(question, Tone::Warning)];
+    let body = vec![
+        message(why, Tone::Error),
+        message(question, Tone::Warning),
+        message(second, Tone::Error),
+    ];
     let mut row = Row {
         body: RowBody::Messages(body),
         ..a_row()
@@ -924,6 +929,7 @@ fn a_red_label_s_window_gives_its_row_s_message_when_no_finding_does() {
         "the findings' line stays, under it"
     );
     assert_eq!(drawn.all(question).len(), 1, "the row's alone");
+    assert_eq!(drawn.all(second).len(), 2, "the row's and the window's");
 
     let code = finding("team_name_unknown", Severity::Error, folder("a"), &[]);
     scene.rows[0].label.messages = vec![code];
