@@ -268,10 +268,10 @@ fn errors_dialog(ui: &egui::Ui, file: String, findings: Vec<String>) -> Option<R
             "{file} was not imported. Fix these errors, then import it again:"
         ));
         modal_sentence_gap(ui);
-        // Its place belongs to the file and its errors: once some are fixed,
-        // the ones left open at the first.
+        // Its place belongs to the errors: once some are fixed, the ones
+        // left open at the first.
         egui::ScrollArea::vertical()
-            .id_salt((&file, &findings))
+            .id_salt(&findings)
             .max_height(ERRORS_HEIGHT)
             .show(ui, |ui| {
                 for (index, finding) in findings.iter().enumerate() {
