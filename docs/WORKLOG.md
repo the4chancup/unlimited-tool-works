@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
 - The free review rounds (`LOWSWE`): the last of their list is going, and no fix waits for it.
-- What Astra's review of the later changes to the Export upgrader's window asked for (`upfixes9`), and what Neon's review of the Save editor's Gameplan and Team screens did (`n2tw3fix`).
-- What Neon's review of the Save editor's lists asked for (`n2listsfix`), and its next review, of the Compiler's window (`N3cw5`).
+- Neon's review of the last fixes to the Gameplan screen and to the list of unsaved changes (`N3tw4`).
 
 **Started, paused**
 
@@ -11993,7 +11992,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             mended after the exports were read is not read again), so a fourth round follows; fixed in `n1upgrader`
             (`.tmp/lead/lowswe_rulings/S3parallelrun_duck_rulings.md`)
           - [x] **S4parallelrun** 2026-12-27, the free round over those fixes (Tier 1), ruled as one with `S1n1upgrader`
-          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule, over `aheadfix` and `s2parfix`; it waits for `upfixes9`, whose fixes it reads too (`A2n1upgrader`). Its brief is ready but for those (`4cc-studio-temp/review_a1next/.tmp/a2parallelrun.md`)
+          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule, over `aheadfix` and `s2parfix`, and over `upfixes9` too (`A2n1upgrader`). Its brief is ready (`4cc-studio-temp/review_a1next/.tmp/a2parallelrun.md`; don't move that worktree)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -12456,7 +12455,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. 2,546 tests and
         clippy pass, eight wrong versions are red (`.tmp/lead/n2cwfix_checks.log`, `n2cwfix_perturb2.log`). Window alone, so no free round. Merged
         with `into003`
-      - [~] **N3cw5** Neon's round over those fixes, small, going since 2026-12-29 08:50 (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move that worktree)
+      - [x] **N3cw5** 2026-12-29, Neon's round over those fixes, small: five of eight accepted, one of them on what a member does, so another round is owed (`.tmp/lead/rulings_n3cw5.md`)
+        - [ ] **n3cwfix** what it asks for. If no check has read an export before Compile is clicked, errors that are mended afterwards stay on its cells until the next compile. When an ID is entered for a `.7z` export that is not
+          fully checked yet, its cell shows `???` again for a moment. The rest is a comment and two tests. 0.0.3 hides the Compiler, so these don't hold it back
+        - [ ] **N4cw5** [after n3cwfix] Neon's round over those fixes
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
@@ -12482,10 +12484,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
       - [x] **N2tw3** 2026-12-29, the next round over the fixes of `N1tw3` and `N1se9`, with the import that ends a move of players (`import_entries`): six of eight accepted, so another round is owed (`.tmp/lead/rulings_n2tw3.md`)
-        - [~] **n2tw3fix** what it asks for, on `sk/n2tw3fix` (`4cc-studio-temp/into003`; don't move that worktree). After moves of players who are alike, such as the placeholders of a team that is being filled, a `Player order` row could stay
+        - [x] **n2tw3fix** 2026-12-29 (`29e95f464`, merge `a91a3d79b`), what it asked for. After moves of players who are alike, such as the placeholders of a team that is being filled, a `Player order` row could stay
           that undid nothing. The X of an instruction's Target row could make player 01 the target. A starter dropped over the keeper stood almost on the centre-back behind him. A target's chip stayed armed under an instruction that takes no player
-          - [ ] **look** the X of a Target row, the swap's mark over the keeper, and a marker clicked after the instruction changed, in the built window, before the merge
-        - [ ] **N3tw4** [after n2tw3fix] Neon's round over those fixes alone, small
+          - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save: the X of a Target row, the swap over the keeper and its brackets, and a marker clicked after the instruction changed, all as planned
+            (`.tmp/lead/look1229`). The swap was seen under /vt/ League 12 Friendlies, since the rulesets of the PES 2017 cups allow illegal formations and have no such swap
+        - [~] **N3tw4** Neon's round over those fixes alone, small, started on 2026-12-29 at 09:16 (`4cc-studio-temp/sk_n1squad/.tmp/N3tw4.md`; don't move that worktree)
     - [x] **squadtable** 2026-12-29 the Squad table: `sq1` and `sq2`, twelve accepted, then `N2sq2` over their fixes. No round is owed
       - [x] **N2sq2** 2026-12-29, the next round over the fixes of `N1sq1` and `N1sq2`: three of seven accepted, so its loop ends
         (`.tmp/lead/rulings_n2sq2.md`)
@@ -12640,11 +12643,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **S1n1upgrader** 2026-12-27, its SWE-2 round (Tier 1), as one with `S4parallelrun`: nine accepted, eight of them on tests that a wrong window
         passed and one on a sentence of the help, none that changes what an upgrade does, so the loop ends (`.tmp/lead/lowswe_rulings/S1n1upgrader_duck_rulings.md`)
       - [x] **A1n1upgrader** 2026-12-29, its paid round (Tier 1): ten of twenty accepted, two of them on what a member sees, so another round is owed (`.tmp/lead/rulings_a1n1upgrader.md`)
-        - [~] **upfixes9** what it asks for, on `sk/upfixes9` (`4cc-studio-temp/sk_patchfreeze`; don't move that worktree). After a run that wrote two exports, a second click on Upgrade left
-          `2 written to exports · 2 cannot be read` in the strip, for two exports. While another save's path was typed, the Save field's tooltip said of it what was true of the save before. Texts and tests too. Committed on the branch (`107bcccb4`): the tests and clippy
+        - [x] **upfixes9** 2026-12-29 (`107bcccb4`, merge `987da4725`), what it asked for. After a run that wrote two exports, a second click on Upgrade left
+          `2 written to exports · 2 cannot be read` in the strip, for two exports. While another save's path was typed, the Save field's tooltip said of it what was true of the save before. Texts and tests too. The tests and clippy
           pass, and six wrong versions are red (`.tmp/lead/upfixes9_checks.log`)
-          - [ ] **look** the strip after the second click, and the tooltip over a path being typed, in the built window, before the merge
-        - [ ] **A2n1upgrader** [after upfixes9] Astra's next round, over those fixes, in the brief of `A2parallelrun`, which reads the same window
+          - [x] **look** 2026-12-29, in the built window before the merge: the strip after the second click, and the tooltip over a path being typed, both as planned (`.tmp/lead/look1229`)
+        - [ ] **A2n1upgrader** Astra's next round, over those fixes, in the brief of `A2parallelrun`, which reads the same window
       - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
         brought in (`.tmp/lead/upfixes8_merge_checks.log`). Two answers to `ckneon2`'s mutants go with it
       - [x] **n1uplook** 2026-12-27, a look at the built window (`.tmp/lead/n1uplook/`): a path being typed reads nothing before Enter, the run counts its
@@ -12673,12 +12676,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S1n1lists_a_duck_rulings.md`). The windows' three parts are not run (`FEWREV`)
         - [x] **n1listsfix** 2026-12-29 (`3e9a32b67`, merge `e8bd41dda`), what it asked for: the scenario of Select all similar players says that the filter is cleared, and two tables of players that the
           direct lookup made needless are gone. Tests and clippy pass (`.tmp/lead/n1listsfix_checks.log`)
-      - [x] **N2se7** 2026-12-29, the next round over the fixes of `N1se7` and `N1se8`, in one brief: seven of ten accepted, so another round is owed (`.tmp/lead/rulings_n2se7.md`)
-        - [~] **n2listsfix** the fixes it asks for, on `sk/n2listsfix` (`4cc-studio-temp/sk_n1lists`; don't move that worktree), beside a clause of the plan and tests. The faults: when a compile writes the save picked in the
-          Comparator, the comparison keeps its old contents; the Comparator's `Browse…` takes the open save itself; long lines of Live AATF run under the buttons when it is docked or its window is narrow; the errors of a rules file
-          open where the last ones were scrolled to
-          - [ ] **look** the open save refused under the dropdown, Live AATF's line docked and in a narrow window, and the errors' dialog opened twice, in the built window, before the merge
-        - [ ] **N3se7** [after n2listsfix] Neon's round over those fixes alone, small
+      - [x] **N2se7** 2026-12-29, the next round over the fixes of `N1se7` and `N1se8`, in one brief: six of ten accepted, so another round is owed (`.tmp/lead/rulings_n2se7.md`)
+        - [x] **n2listsfix** 2026-12-29 (`45d6bb089`, merge `80c0f7f6f`), the fixes it asks for, beside a clause of the plan and tests. When a compile wrote the save picked in the Comparator, the comparison kept its old contents.
+          The Comparator's `Browse…` took the open save itself. In a narrow Live AATF window, `checking…` ran under Copy to clipboard. The errors of a rules file opened where the last ones were scrolled to. The crate's tests and
+          clippy pass, and nine wrong versions are red (`.tmp/lead/n2listsfix_checks.log`)
+          - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save, all four as planned (`.tmp/lead/look1229b`)
+        - [ ] **N3se7** Neon's round over those fixes alone, small
+        - [ ] **errorsbar** seen in that look: in the dialog that lists a rules file's errors, the scroll bar touches the last letter of the longest one
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
@@ -13888,6 +13892,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [ ] **untriaged16** the Compiler, whose run of `79cfec0c` ended on 2026-12-29 at 08:53 with two survivors. One is in a condition that can never matter, which goes. The other needs a test: notes on the ID cells, such as the one
+    for a text that is no ID, go once a check finds the ID. Two exclusions of the runs (`.cargo/mutants.toml`, `rows_version` and `LiveCheck::poll`) rest on a step that the code no longer takes, and go too. Written with `n3cwfix`
   - [x] **untriaged15** 2026-12-28 (`107f842b3` on `sk/untriaged15`), by the lead: export_upgrader, whose run ended at 03:11. No test was missing. Of five
     survivors, three are loops that never end; two were in code that did nothing in the upgrader's window, now removed with an exclusion. The crate's
     tests and clippy pass (`.tmp/lead/untriaged15_checks.log`), and its run is recorded. Merged with `into003`
