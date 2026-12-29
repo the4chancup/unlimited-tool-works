@@ -23916,6 +23916,7 @@ Plan: `plans/core/distribution.md`, "Changelog and version display"; `CONTRIBUTI
 
 ## 2026-12-29 — pes_savefile — Team TOML files with numbers for the named settings keep importing
 Decision (the maintainer): the import of Team TOML files from 0.0.2, which hold numbers where 0.0.3 writes names, may stay, since it is small. Its line in the changelog and its two tests stay too.
+It is an exception and sets no precedent: keeping old formats working always costs extra work, in the code and in its tests, which the rule is there to avoid.
 Why it needed a ruling: before 1.0 nothing is kept for old files. Here no code is. A stored value that has no name is written as its number, so the import has to read numbers anyway.
 Tried the same day with the released 0.0.2 on a PES 2017 save: its file gives back the same team in today's build, and 0.0.2 refuses today's file, whose rivals it doesn't know.
 Plan: `plans/pes_savefile/operations.md`, where it says how the formats change until 1.0.

@@ -6214,6 +6214,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `f1e`
   - [x] 8.46 one Up or Down press in an edited number field steps it one (egui 0.37's
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
+  - [ ] **oldnames** [after cut003] what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, whose cases then use keys that never
+    were, and the Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`), once it is seen whether exports in Red's format have that name too. The one exception is the maintainer's
+    (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing
   - [ ] **plurals** [after cut003] the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
