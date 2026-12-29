@@ -1082,7 +1082,7 @@ pub(super) fn edit_mode_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
 mod tests {
     use std::collections::HashSet;
 
-    use pes_savefile::settings_toml::{SettingKey, leaf_path};
+    use pes_savefile::settings_toml::SettingKey;
     use pes_savefile::{EditFile, fixture_save};
     use pes_version::PesVersion;
 
@@ -1138,9 +1138,7 @@ mod tests {
     fn labels() -> Vec<String> {
         let mut labels: Vec<String> = SettingKey::ALL
             .iter()
-            .filter_map(|key| {
-                terms::look_label(PesVersion::Pes21, &leaf_path("appearance", &key.spec()))
-            })
+            .map(|key| key.label().into_owned())
             .collect();
         labels.extend(
             [
