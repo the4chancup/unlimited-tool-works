@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- For 0.1.0, on a branch: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`).
+- For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`, in its free review, `S1findedits`), and brings the changes into the
+  exports (`8.23c3`).
 
 **Started, paused**
 
@@ -5732,10 +5733,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
         review of its own, since only words moved
       - [~] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
-        corrected by the lead, in its checks. Tier 2:
-        - [ ] **look** the notice, the button and the table in the built window, beside the draft
-        - [ ] **S1findedits** [after look] its free round
-      - [ ] **8.23c3** [after 8.23c2] the boxes, the changes that can't be brought, and Bring into the exports
+        corrected by the lead (`72f7e8cee`), its wrong versions red. Tier 2:
+        - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
+          draft leaves more room above each player, and its columns stand closer together
+        - [~] **S1findedits** its free round
+      - [~] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. A sidekick writes it on the branch `sk/bringedits` (brief `.tmp/lead/brief_bringedits.md`)
       - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running
