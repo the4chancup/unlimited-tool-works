@@ -5,10 +5,10 @@
 ### Important
 
 - **Save editor**: PES 2019 and PES 2021 are now officially supported, alongside PES 2017.
-- **Save editor**: added the **Squad** screen, which shows a whole team in one table that you
+- **Save editor**: added a **Squad** screen, which shows a whole team in one table that you
   can edit like a spreadsheet.
-- **Save editor and Ruleset editor**: added the rulesets of the /vt/ League 12 Friendlies and
-  of Tag Team Cup 7, and removed the one of /vt/ League 10.
+- **Save editor and Ruleset editor**: added rulesets for the /vt/ League 12 Friendlies and for
+  Tag Team Cup 7, and removed the one for /vt/ League 10.
 
 ### Useful
 
