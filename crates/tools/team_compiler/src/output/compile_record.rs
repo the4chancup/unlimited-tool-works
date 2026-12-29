@@ -238,6 +238,7 @@ fn write(
 mod tests {
     use std::path::PathBuf;
 
+    use pes_savefile::interchange::aesthetics_patch::PatchKey;
     use pes_savefile::model::player::PlayerEntry;
     use pes_savefile::schema::ingame_face::IngameFaceField;
     use pes_savefile::settings_toml::AppearanceSettings;
@@ -423,56 +424,67 @@ mod tests {
     }
 
     /// The compile between the edit and the one that writes over it leaves the edit in the save,
-    /// and must not take it for a value of its own.
+    /// and must not take it for a value of its own. A value that nobody edited is no edit either,
+    /// though the first compile to write it changes it.
     #[test]
     fn an_edit_that_a_compile_leaves_is_reported_by_the_one_that_writes_over_it() {
         let version = PesVersion::Pes21;
         type Edit = fn(&mut PlayerEntry);
         type Leave = fn(&mut PatchPlayer);
-        let cases: [(&str, Edit, Leave, &str); 4] = [
+        let cases: [(PatchKey, Edit, Leave, &str); 4] = [
             (
-                "name",
+                PatchKey::Name,
                 |player| player.name = "Pepe".to_owned(),
                 |entry| entry.name = None,
                 "Pepe (70105)",
             ),
             (
-                "shirt_name",
+                PatchKey::ShirtName,
                 |player| player.shirt_name = "PEPE".to_owned(),
                 |entry| entry.shirt_name = None,
                 "Snuffy (70105)",
             ),
             (
-                "boots_id",
+                PatchKey::BootsId,
                 |player| player.appearance.boots_id = 20,
                 |entry| entry.boots_id = None,
                 "Snuffy (70105)",
             ),
             (
-                "gloves_id",
+                PatchKey::GlovesId,
                 |player| player.appearance.gloves_id = 5,
                 |entry| entry.gloves_id = None,
                 "Snuffy (70105)",
             ),
         ];
+        let everything = || [(5, with_everything(version))];
         for (key, edit, leave, listed) in cases {
-            let scene = Scene::new(&format!("record_left_{key}"), version);
-            scene.edit([5], |player| player.name = "Snuffy".to_owned());
-            let mut left = with_everything(version);
-            leave(&mut left);
-            // The first compile leaves the value too, so what is recorded of it is the save's own.
-            assert_eq!(scene.compile([(5, left.clone())]), None, "{key}: first");
-            scene.edit([5], edit);
-            assert_eq!(scene.compile([(5, left)]), None, "{key}: left");
+            for edited in [true, false] {
+                let case = format!("{key:?}_{edited}");
+                let scene = Scene::new(&format!("record_left_{case}"), version);
+                let own = PatchPlayer::from_player(&scene.player(5)).unwrap();
+                assert!(
+                    own.differing_keys(&with_everything(version), version)
+                        .contains(&key),
+                    "{case}: the premise"
+                );
+                let mut left = with_everything(version);
+                leave(&mut left);
+                // This compile leaves the value too, so what is recorded of it is the save's own.
+                assert_eq!(scene.compile([(5, left.clone())]), None, "{case}: first");
+                if edited {
+                    scene.edit([5], edit);
+                    assert_eq!(scene.compile([(5, left)]), None, "{case}: left");
+                }
 
-            let everything = || [(5, with_everything(version))];
-            assert_eq!(
-                scene.compile(everything()).as_deref(),
-                Some(listed),
-                "{key}"
-            );
+                assert_eq!(
+                    scene.compile(everything()).as_deref(),
+                    edited.then_some(listed),
+                    "{case}"
+                );
 
-            assert_eq!(scene.compile(everything()), None, "{key}: no edit since");
+                assert_eq!(scene.compile(everything()), None, "{case}: no edit since");
+            }
         }
     }
 
@@ -578,8 +590,13 @@ mod tests {
         let everything = || [(5, with_everything(PesVersion::Pes21))];
         assert_eq!(scene.compile(everything()), None);
         type Change = fn(&mut PlayerEntry);
-        let changes: [(Change, &str); 5] = [
+        let changes: [(Change, &str); 7] = [
             (|player| player.name = "Pepe".to_owned(), "Pepe (70105)"),
+            (
+                |player| player.name = "\u{11}cFF0000FFPepe\u{11}d".to_owned(),
+                "Pepe (70105)",
+            ),
+            (|player| player.name = "\u{11}cFF0000FF".to_owned(), "70105"),
             (|player| player.name = String::new(), "70105"),
             (
                 |player| player.shirt_name = "PEPE".to_owned(),

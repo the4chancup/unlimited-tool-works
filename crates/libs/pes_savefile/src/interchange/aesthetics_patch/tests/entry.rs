@@ -18,7 +18,7 @@ fn an_entry_from_a_player_holds_his_values_as_the_save_has_them() {
         player.name = "Snuffy".to_string();
         player.shirt_name = "SNUFFY".to_string();
         player.appearance.boots_id = 643;
-        player.appearance.gloves_id = 11;
+        player.appearance.gloves_id = u32::from(MODEL_ID_MAX);
         player.appearance.base_copy_id = 101334;
         player.motion.free_kick = 4;
 
@@ -27,7 +27,7 @@ fn an_entry_from_a_player_holds_his_values_as_the_save_has_them() {
         assert_eq!(entry.name.as_deref(), Some("Snuffy"), "{version:?}");
         assert_eq!(entry.shirt_name.as_deref(), Some("SNUFFY"), "{version:?}");
         assert_eq!(entry.boots_id, Some(643), "{version:?}");
-        assert_eq!(entry.gloves_id, Some(11), "{version:?}");
+        assert_eq!(entry.gloves_id, Some(MODEL_ID_MAX), "{version:?}");
         assert_eq!(entry.base_copy_id, None, "{version:?}");
         let look = entry.appearance.clone().expect("his look");
         assert_eq!(look.motion.free_kick, Some(4), "{version:?}");
@@ -70,13 +70,13 @@ fn an_entry_from_a_player_keeps_a_value_past_its_keys_range() {
 fn an_entry_from_a_player_refuses_an_id_too_wide_for_its_key() {
     let (player, _) = fixture_player();
     let mut boots = player.clone();
-    boots.appearance.boots_id = 70_000;
+    boots.appearance.boots_id = 16384;
     let mut gloves = player;
-    gloves.appearance.gloves_id = 70_000;
+    gloves.appearance.gloves_id = 16384;
     for (player, name) in [(boots, "boots_id"), (gloves, "gloves_id")] {
         match PatchPlayer::from_player(&player) {
             Err(SettingsError::OutOfRange { key, value, .. }) => {
-                assert_eq!((key.as_str(), value), (name, 70_000));
+                assert_eq!((key.as_str(), value), (name, 16384));
             }
             other => panic!("{name}: {other:?}"),
         }

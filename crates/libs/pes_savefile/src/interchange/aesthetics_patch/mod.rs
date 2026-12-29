@@ -110,11 +110,14 @@ impl PatchPlayer {
     /// leaves out his base copy. `Err` is a value too wide for its key.
     pub fn from_player(player: &PlayerEntry) -> Result<Self, SettingsError> {
         let stored_id = |key: &str, id: u32| {
-            u16::try_from(id).map_err(|_| SettingsError::OutOfRange {
-                key: key.to_string(),
-                value: i64::from(id),
-                range: format!("0 to {MODEL_ID_MAX}"),
-            })
+            u16::try_from(id)
+                .ok()
+                .filter(|id| *id <= MODEL_ID_MAX)
+                .ok_or_else(|| SettingsError::OutOfRange {
+                    key: key.to_string(),
+                    value: i64::from(id),
+                    range: format!("0 to {MODEL_ID_MAX}"),
+                })
         };
         Ok(PatchPlayer {
             name: Some(player.name.clone()),

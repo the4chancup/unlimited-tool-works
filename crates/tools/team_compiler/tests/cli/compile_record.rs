@@ -197,8 +197,8 @@ fn each_save_is_compared_with_its_own_entry_and_ten_players_are_named() {
     let other = save.with_file_name("OTHER");
     fs::copy(&save, &other).unwrap();
     edit_free_kick(&other, 71401..=71412, 9);
-    let swapped_in = fs::read(&other).unwrap();
-    free_kick_export(&sandbox, "co Full Motions", 1..=12, 2);
+    let export = "co Full Motions";
+    free_kick_export(&sandbox, export, 1..=12, 2);
     let settings = pes21_settings(&sandbox);
     let compile = |settings: &str| sandbox.run(settings, &["compile"]);
     assert_eq!(reported(&compile(&settings)), Vec::<String>::new());
@@ -206,13 +206,16 @@ fn each_save_is_compared_with_its_own_entry_and_ten_players_are_named() {
         "{settings}[compiler]\nsavefile_path = '{}'\n",
         other.display()
     );
+    free_kick_export(&sandbox, export, 1..=12, 3);
 
     let run = compile(&named_other);
 
     assert_eq!(reported(&run), Vec::<String>::new(), "another path");
-    assert_eq!(free_kick(&other, 71401), 2, "written");
+    assert_eq!(free_kick(&other, 71401), 3, "written");
 
-    fs::write(&save, swapped_in).unwrap();
+    // What the first path's entry holds is still 2, which the save now there does not have.
+    fs::copy(&other, &save).unwrap();
+    free_kick_export(&sandbox, export, 1..=12, 2);
     let players = format!("{} and 2 more", named(&save, 71401..=71410));
 
     let run = compile(&settings);
