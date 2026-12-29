@@ -774,6 +774,7 @@ mod tests {
         for (parts, named) in [
             ([&first, &lacking, &moved], [0, 2]),
             ([&lacking, &first, &moved], [1, 2]),
+            ([&first, &moved, &lacking], [0, 1]),
         ] {
             assert_eq!(
                 merge(&parts.map(Model::clone)),
@@ -789,9 +790,13 @@ mod tests {
         lacking.materials[0].name = "other".to_owned();
         let mut changed = part(&[]);
         changed.materials[0].shader = "different".to_owned();
+        let mut both = first.clone();
+        both.materials.extend(changed.materials.clone());
         for (parts, named) in [
             ([&first, &lacking, &changed], [0, 2]),
             ([&lacking, &first, &changed], [1, 2]),
+            ([&first, &changed, &lacking], [0, 1]),
+            ([&lacking, &both, &lacking], [1, 1]),
         ] {
             assert_eq!(
                 merge(&parts.map(Model::clone)),

@@ -1027,6 +1027,8 @@ fn a_refs_export_whose_only_folder_validation_drops_writes_no_refs_cpk_and_no_tr
     let sandbox = Sandbox::new("ref_folder_dropped");
     write_ref_a(&sandbox, &["01"]);
     sandbox.write(&format!("{REFS}/Players/Ref A/readme.doc"), b"notes");
+    let previous = b"the refs CPK of an earlier compile";
+    sandbox.write(&format!("output/{REFS_CPK}"), previous);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
@@ -1040,12 +1042,10 @@ fn a_refs_export_whose_only_folder_validation_drops_writes_no_refs_cpk_and_no_tr
     );
     assert_eq!(run.exit_code(), 1);
     // Nothing of the refs export went in, so neither the refs CPK nor its tree is written,
-    // and the installed referees would stay.
-    assert!(!sandbox.root.join("output").join(REFS_CPK).exists());
-    assert_eq!(
-        cpk_files(&sandbox.root.join("output")),
-        Vec::<String>::new()
-    );
+    // and the referees of an earlier compile stay.
+    let output = sandbox.root.join("output");
+    assert_eq!(cpk_files(&output), [REFS_CPK]);
+    assert_eq!(fs::read(output.join(REFS_CPK)).unwrap(), previous);
 }
 
 /// Compiles Ref A for `version` in the sandbox `name` with a data directory file at the path of
@@ -1244,7 +1244,8 @@ fn on_fox_every_referee_kit_config_is_also_its_entry_in_the_team_cpk_s_uniform_p
 }
 
 /// The marker's files that a refs CPK for `engine` must not hold: on Fox its collar, unless the
-/// marker went in; on pre-Fox a collar and a Common texture, which no marker is written as.
+/// marker went in; on pre-Fox those of a collar and of a Common texture, which no marker is
+/// written as.
 fn absent_marker_files(engine: Engine) -> &'static [&'static str] {
     match engine {
         Engine::Fox => &[MARKER_COLLAR],
@@ -1376,26 +1377,31 @@ fn a_ref_marker_that_fails_is_reported_and_left_out_with_its_collar() {
 
 // TC-REF-08
 #[test]
-fn check_reports_a_ref_marker_whose_codec_the_converter_cannot_read() {
-    let sandbox = Sandbox::new("ref_marker_check_codec");
-    // The header checks read the layout alone: `bc6h.dds` probes fine and only the
-    // conversion refuses it, a finding `check` cannot have — as for a Common texture.
-    // A signed block format the probe refuses is `texture_codec_unsupported` at `check`.
-    write_refs_with_marker(&sandbox, Some(&bc5_snorm_dds()));
-    sandbox.complete(REFS);
+fn check_reports_the_ref_marker_codecs_that_its_header_shows_unreadable() {
+    // The header checks read the layout alone. They refuse a signed block format, and pass
+    // `bc6h.dds`, which only the conversion refuses: a finding `check` cannot have, as for a
+    // Common texture.
+    let refused = [
+        "refs Cup: Error texture_codec_unsupported [DropFile] at ref_marker.dds (file=ref_marker.dds)",
+    ];
+    for (name, marker, errors, code) in [
+        ("signed", bc5_snorm_dds(), refused.as_slice(), 1),
+        ("bc6h", texture_fixture("bc6h.dds"), &[], 0),
+    ] {
+        let sandbox = Sandbox::new(&format!("ref_marker_check_{name}"));
+        write_refs_with_marker(&sandbox, Some(&marker));
+        sandbox.complete(REFS);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+        let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
-    let lines = run.messages();
-    assert!(
-        lines.contains(
-            &"refs Cup: Error texture_codec_unsupported [DropFile] at ref_marker.dds \
-              (file=ref_marker.dds)"
-                .to_owned()
-        ),
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+        let lines = run.messages();
+        let found: Vec<&String> = lines
+            .iter()
+            .filter(|line| line.contains(": Error "))
+            .collect();
+        assert_eq!(found, errors, "{name}: {lines:#?}");
+        assert_eq!(run.exit_code(), code, "{name}: {lines:#?}");
+    }
 }
 
 // TC-REF-03

@@ -75,10 +75,11 @@ fn collar_conflicts(lines: &[String]) -> Vec<&str> {
         .collect()
 }
 
-/// Checks, then compiles, for `version` two exports that each hold `Collars/<file>`: /a/'s
+/// Compiles, then checks, for `version` two exports that each hold `Collars/<file>`: /a/'s
 /// holds the model `firsts`, and /co/'s (`EXPORT`) holds `seconds`, beside a p1 whose config
-/// names collars 30 and 31. Asserts that both commands report the conflict on /co/'s collar
-/// alone, after `read`, the lines on `seconds` itself. Returns the CPK's entries.
+/// names collars 30 and 31. Asserts that both commands report the conflict, on /co/'s collar
+/// alone, and before it the lines `read`, which reading `seconds` gives. Returns the entries
+/// of the CPK, which the check left in place.
 fn compile_collar_conflict(
     sandbox: &Sandbox,
     version: PesVersion,
@@ -109,8 +110,8 @@ fn compile_collar_conflict(
         &conflict,
     ]);
     // `check` reports what the compile does: the claim is decided in validation.
-    let check = sandbox.run(&settings, &["check"]);
     let compile = sandbox.run(&settings, &["compile", "--no-deploy"]);
+    let check = sandbox.run(&settings, &["check"]);
     for (run, last) in [(&check, None), (&compile, Some(TEAM_COLORS_MISSING))] {
         let lines = run.messages();
         let expected: Vec<&str> = expected.iter().copied().chain(last).collect();

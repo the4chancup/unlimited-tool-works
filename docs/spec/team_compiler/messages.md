@@ -79,8 +79,8 @@ Principles:
   `messages.rs` holds each code's severity only, and the CLI prints the code with its context
   fields. Red's remediation-hint style is kept ("Resize it so that both sizes are powers of 2").
 - **A dropped part is named**, in a `part` context field (`face`, `boots` or `gloves`) that every
-  `DropPart` finding ends with. A model with both a face and hands goes through the face's task and
-  the gloves', so its name alone doesn't say which part is missing.
+  `DropPart` finding ends with. On PES 18 to 21 a model with both a face and hands goes through the
+  face's task and the gloves', so its name alone doesn't say which part is missing.
 - **A failed name lookup names the nearest existing name**, in a `closest` context field:
   - `link_target_missing`: a shared folder of the link's kind;
   - `players_txt_target_missing`: a player folder;
@@ -105,7 +105,7 @@ Principles:
   assignment. A `players.txt` that is not UTF-8, or a referee export's with no valid line, uses
   `DropExport` instead. Runtime failures derive their effective disposition
   from the owning scope:
-  - a task of one file (an optional root file, a portrait, a collar) → `DropFile`;
+  - a task of one file, such as a portrait → `DropFile`;
   - a part of a player's models (face, boots or gloves) → `DropPart`, since the folder's other parts still compile;
   - any other folder/task → `DropFolder`;
   - required export metadata or unusable source → `DropExport`;

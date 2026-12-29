@@ -932,8 +932,11 @@ fn a_model_of_a_face_and_hands_whose_conversion_fails_is_reported_for_each_part_
     };
     assert_eq!(errors, [&failed("face"), &failed("gloves")]);
     assert_eq!(code, 1);
+    assert!(!entries.is_empty(), "premise: the CPK was written");
     assert!(
-        entries.keys().all(|path| !path.ends_with(".fpk")),
+        entries
+            .keys()
+            .all(|path| !path.ends_with(".fpk") && !path.ends_with(".fpkd")),
         "neither part is in the CPK: {:?}",
         entries.keys()
     );
