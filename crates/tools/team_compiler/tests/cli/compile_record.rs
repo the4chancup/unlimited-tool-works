@@ -220,6 +220,42 @@ fn each_save_is_compared_with_its_own_entry_and_ten_players_are_named() {
     assert_eq!(reported(&run), [overwritten(&save, &players)]);
 }
 
+// TC-SAV-30
+#[test]
+fn a_name_changed_before_write_names_is_reported_once_the_marker_writes_over_it() {
+    let sandbox = Sandbox::new("record_write_names");
+    install_pes(&sandbox);
+    let save = install_save(&sandbox, PesVersion::Pes21);
+    let export = "exports/co Full Motions";
+    sandbox.write(
+        &format!("{export}/Players/05 - A/settings.toml"),
+        b"name = \"Snuffy\"\n",
+    );
+    sandbox.complete(export);
+    let compile = || sandbox.run(&pes21_settings(&sandbox), &["compile"]);
+    let name = || {
+        EditFile::load(&save)
+            .unwrap()
+            .player(71405)
+            .unwrap()
+            .name
+            .clone()
+    };
+    assert_eq!(reported(&compile()), Vec::<String>::new());
+    assert_ne!(name(), "Pepe", "the premise");
+    let mut file = EditFile::load(&save).unwrap();
+    file.player_mut(71405).unwrap().name = "Pepe".to_owned();
+    fs::write(&save, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    assert_eq!(reported(&compile()), Vec::<String>::new(), "left alone");
+    assert_eq!(name(), "Pepe");
+    sandbox.write(&format!("{export}/write_names"), b"");
+
+    let run = compile();
+
+    assert_eq!(reported(&run), [overwritten(&save, "Pepe (71405)")]);
+    assert_eq!(name(), "Snuffy");
+}
+
 // TC-SAV-29
 #[test]
 fn an_unreadable_record_changes_nothing_and_is_replaced() {

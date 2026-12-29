@@ -72,36 +72,18 @@ player who can be the game's own or another export's, so the compiler cannot tel
 the kit. The minus is read in a `settings.toml` alone, and Generate settings.toml keeps it when
 the save holds the same number.
 
-**Edits made in PES come back to the export.** PES is the previewer for what only the game
-shows well (the motions, played in context; the in-game face, built with its sliders), so
-members keep tuning those in Edit mode, and Studio brings the result into the export's files
-instead of the member copying it by hand. Without it an Edit-mode edit is lost: the next
-compile's patch writes his motions and his look from his files, an absent key as its
-default, over the edit.
+**Edits made in PES come back to the export.** A compile already warns when it writes over an edit
+made in Edit mode, which it finds by the compile record it keeps in the output folder (the same title
+in `spec/aesthetics_export/settings_toml.md`). What is still to come is Studio bringing such edits
+into the export's files, so that the member needn't copy them by hand.
 
-- **Found from state, not from watching.** PES writes the save only when the member leaves
-  Edit mode, and Studio may not have been running then, so nothing depends on seeing the write
-  happen. Each compile that writes a save leaves a **compile record** beside its aesthetics
-  patch in the output folder (`compile_record.toml`). For each save, it holds the look, the names
-  and the boots and gloves IDs of every player that a compile wrote there, as the save has them
-  after the write.
-
-  - They are read back from the save, not copied from the patch, because the two can differ: on
-    PES 2015 to 2017 a player given a base copy gets boots 61 in place of 0.
-  - Compiles that write no save leave the record as it is. The save still holds what the last
-    write gave it, so a newer record would show edits that nobody made.
-  - Players whom a compile doesn't write keep what the record has of them, because teams can be
-    compiled one at a time.
-
-  Studio compares the save against the record at start, when the Compiler's or the Save
-  editor's view opens, before every compile, and on the save file's change while it runs (the
-  watch only makes it sooner). With the notice below, the record also gets each player's export
+- **Found without a compile.** Studio compares the save against the record at start, when the
+  Compiler's or the Save editor's view opens, before every compile, and on the save file's change
+  while it runs (the watch only makes it sooner). The record also gets each player's export
   folder, and the save's fingerprint (size, mtime, hash), which tells whether the save changed
   without opening it.
 
-  When a key's value in the save differs from the record's, it was edited since. This holds for
-  the motions, the appearance block's keys (the face sliders, skin, physique, strip) and the
-  presentation keys on every compiled player: the save holds them all. The boots and gloves IDs are compared as generation
+  Every key of the look is compared, and the boots and gloves IDs as generation
   writes them: a stock ID (0 to 100) that differs comes back as the key, a custom one is folder
   content and is named in the notice, not brought. A player's names are compared only when the
   export carries `write_names`.
@@ -128,31 +110,15 @@ default, over the edit.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
   this compile writes. A test output writes no save, so it doesn't ask. An autorun has nobody to
-  ask, so it compiles, and the Warning below names the players.
-- **A compile never overwrites an edit silently.** When it writes another value over one that was
-  edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the
-  run, naming the players and the save's `.bak`, which still holds their edits until the next
-  write. Edits that the export holds too are not lost, so they aren't reported. The Warning
-  names at most ten players and counts the rest, because putting another save in the same place
-  makes every player look edited.
+  ask, so it compiles, and the Warning `savefile_edits_overwritten` names the players.
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
   while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").
   A compile's
   pending patch (`savefile_skipped_pes_running`) waits until the running-PES probe sees the
   game closed; the shell then offers **Apply to the save** (at once, when Studio starts with
-  PES not running).
-
-What Edit mode writes was measured on PES 2021 (2026-12-24), on a save with a patch applied, by
-comparing the save before and after:
-
-- **Each change is in the save**: two motions, a neck length, the sleeves, the jawline and the hair
-  colour. Only one other key moved: `pes15_jaw_depth`, which PES 2021 moves with the jawline and
-  only PES 2015 draws. On the other versions the comparison leaves it out.
-- **The record's `Edited*` flags say nothing about an edit.** The game set some on a player who
-  was only opened, and on one whose values were changed and put back, so they are never compared.
-- **Face and Hairstyle are greyed out** for a player who has a face model, so his in-game face
-  can't be edited there.
+  PES not running). A patch applied this way updates the compile record as a compile does.
+  Otherwise its values would look like edits made in PES.
 
 The record-to-keys conversion is `pes_savefile`'s `PlayerSettings::from_player_skipping`, a lib both
 tools already reach, never a copy in a tool crate: the Compiler finds and brings the

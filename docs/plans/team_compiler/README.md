@@ -827,38 +827,6 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
                 the same .mtl, on Basic_C
 ```
 
-**8.23b scope.** The compile record, and the Warning over edits that a compile writes over
-(`plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export").
-
-```
-TC-SAV-25  GIVEN a /co/ export whose slots 05 to 08 each set free_kick = 2, compiled for PES 21 into a
-                savefile, and the savefile's 71405, 71406 and 71407 then given free kick 5, as Edit mode
-                would, while slot 06's settings.toml is changed to free_kick = 5 too and slot 08's to 7
-           WHEN it is compiled again
-           THEN savefile_edits_overwritten is reported once, naming 71405 and 71407 with their names in
-                the savefile and the savefile's .bak, and not 71406 or 71408; the savefile holds
-                free kick 2 for 71405 and the .bak 5; GIVEN no edit since, THEN a third compile does
-                not report it
-TC-SAV-26  GIVEN TC-SAV-25's export compiled into the game's own savefile, then compiled with
-                free_kick = 7 while PES 2021 runs, without --edit-mode-closed
-           WHEN PES is closed and it is compiled again
-           THEN savefile_edits_overwritten is not reported; GIVEN 71405's free kick set to 5 after the
-                skipped compile, THEN it is, naming him alone
-TC-SAV-27  GIVEN a /co/ export compiled into a savefile, then an /egg/ export compiled alone into the
-                same one, and 71405's free kick then changed there
-           WHEN the /co/ export is compiled again
-           THEN savefile_edits_overwritten names 71405
-TC-SAV-28  GIVEN a /co/ export of 12 players compiled into a PES 21 savefile, and another savefile,
-                holding other looks, then named by savefile_path
-           WHEN it is compiled again
-           THEN savefile_edits_overwritten is not reported; GIVEN instead that other savefile put in the
-                first one's place, THEN it is reported once, naming ten players and counting two more
-TC-SAV-29  GIVEN a compile_record.toml that cannot be read as one
-           WHEN an export is compiled into a savefile
-           THEN the savefile is written, the exit code is that of a run without the file, and the
-                next edit made in the savefile is reported by the compile after it
-```
-
 **8.23c scope.** The window's half of the edits made in PES (`plans/aesthetics_export/settings_toml.md`,
 "Edits made in PES come back to the export").
 
