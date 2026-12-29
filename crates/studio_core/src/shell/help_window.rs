@@ -186,6 +186,10 @@ impl HelpWindow {
         // pinned detail window would lift it over Help; while Help is open its layer is
         // moved to the top of `Order::Middle` on every frame, not only on `open`.
         egui_ctx.move_to_top(egui::LayerId::new(egui::Order::Middle, id));
+        // `open` was called since the last frame, perhaps with the window open already.
+        if self.pending_open.is_some() {
+            crate::widgets::take_window_keys(egui_ctx);
+        }
         let window = egui::Window::new(crate::theme::window_title_text(HELP_LABEL))
             .id(id)
             .default_rect(egui::Rect::from_center_size(screen.center(), size))

@@ -1353,7 +1353,10 @@ SE-GUI-121 GIVEN Squad on /gd/, 72203 holding Heading, that card's cell clicked 
                 Edit > Paste is picked THEN that cell has 88; GIVEN Live AATF
                 popped out and a stat's cell active WHEN one of
                 its rows is clicked, 88 typed and Enter pressed THEN that row's player has 88 in
-                the active cell's column
+                the active cell's column; GIVEN the Comparator open and a stat's cell active WHEN
+                one of its rows is clicked and 8 typed THEN it is typed over the cell; GIVEN
+                Copy/swap stats open, a card's cell clicked WHEN its entry is picked in the Player menu
+                again and Space pressed THEN nothing changes
 SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
            WHEN Tab, Shift+Tab, Left and Right are pressed in turn
            THEN the keyboard stays on the list's entry, and Enter picks it; GIVEN the list open again

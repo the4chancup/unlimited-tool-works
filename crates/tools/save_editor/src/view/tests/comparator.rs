@@ -16,7 +16,7 @@ use crate::view::comparator::Line;
 
 /// The PES 17 fixture with `edit` applied, written under `dir` as `name`:
 /// the picked save the dialog stub returns.
-fn picked_save(dir: &Path, name: &str, edit: impl FnOnce(&mut EditFile)) -> PathBuf {
+pub(super) fn picked_save(dir: &Path, name: &str, edit: impl FnOnce(&mut EditFile)) -> PathBuf {
     let mut file =
         EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).expect("the fixture loads");
     edit(&mut file);
@@ -26,7 +26,7 @@ fn picked_save(dir: &Path, name: &str, edit: impl FnOnce(&mut EditFile)) -> Path
 }
 
 /// The test's scratch folder: the one the open save was written to.
-fn scratch_of(view: &SaveView) -> PathBuf {
+pub(super) fn scratch_of(view: &SaveView) -> PathBuf {
     view.session
         .as_ref()
         .expect("an open save")
@@ -294,7 +294,7 @@ fn comparator_frame(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> accesskit
 /// The `(NodeId, node)` pair of the Button labeled `label` inside the
 /// comparator window (the player list's buttons share the screen); each
 /// caller takes the half it needs.
-fn comparator_button<'a>(
+pub(super) fn comparator_button<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> (accesskit::NodeId, &'a accesskit::Node) {
@@ -497,7 +497,7 @@ fn the_comparison_worker_sends_its_pairs_comparison() {
 /// the pairs of a frame where it held still (the wheel's offset target
 /// keeps animating past the found frame). Bounded: a row that never
 /// shows fails rather than hangs.
-fn scroll_to(
+pub(super) fn scroll_to(
     window: &mut Headless,
     view: &mut SaveView,
     text: &str,

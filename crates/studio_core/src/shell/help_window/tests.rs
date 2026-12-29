@@ -515,6 +515,36 @@ fn open_help_on_screen(
     })
 }
 
+// The press on the `?` is outside the window, so it gives the keys back to the view.
+// ST-HELP-01
+#[test]
+fn the_help_opened_again_while_open_takes_the_keys() {
+    let dir = TestDir::new("help_keys_again");
+    let Shell { mut app, .. } = help_shell(dir.path());
+    let egui_ctx = test_context();
+    frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
+    let question_mark = help_button(&nodes);
+    let has_keys = || crate::widgets::window_has_keys(&egui_ctx);
+    assert!(has_keys(), "premise: the help takes them as it opens");
+
+    for again in ["the ? clicked", "F1 pressed"] {
+        frame(&egui_ctx, &mut app, pointer(question_mark, true), true);
+        assert!(!has_keys(), "premise: a press outside gives them back");
+        if again == "the ? clicked" {
+            frame(&egui_ctx, &mut app, pointer(question_mark, false), true);
+        } else {
+            // The pointer leaves the button before its release: no click.
+            frame(&egui_ctx, &mut app, vec![egui::Event::PointerGone], true);
+            idle(&egui_ctx, &mut app, 1);
+            assert!(!has_keys(), "premise: no click");
+            frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
+        }
+        idle(&egui_ctx, &mut app, 1);
+        assert!(has_keys(), "{again}");
+    }
+}
+
 // ST-HELP-05
 #[test]
 fn the_help_window_first_opens_at_1000_by_600_capped_at_ninety_percent_of_the_shells_window() {

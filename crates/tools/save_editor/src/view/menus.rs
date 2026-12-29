@@ -254,6 +254,8 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
                 return;
             };
             view.copy_swap = Some(copy_stats::CopySwap::new(session, selected));
+            // It may be open already, on the player selected before.
+            studio_core::widgets::take_window_keys(ui.ctx());
             ui.close();
         }
         menu_separator(ui);

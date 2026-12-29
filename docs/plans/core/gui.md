@@ -1078,6 +1078,10 @@ id, whose typing would otherwise carry through another tier's id; egui's drag va
 each keystroke.) The field's commit lands on that next frame, sealed at that frame's end, and a
 step on the same frame would join it.
 
+The step comes on that second frame whoever holds the keyboard by then. The Save editor's Squad table takes it
+back at once, so that its keys go on working, and a step that waited until nobody held it would
+never come.
+
 **The step.** A disabled control ignores the wheel, and an open combo's list scrolls as a
 list. The step goes through the control's own change path (a combo's selection, a drag
 value's commit), so it is the edit a click or a typed value makes: the same validation, one
@@ -1975,7 +1979,9 @@ ST-HELP-01  GIVEN the Compiler active
             THEN the help window opens on the Compiler's chapter, the chapter tree lists
                  one chapter per registered tool in registry order after the core chapters, and
                  the chapter's last topic, Messages, lists every code of the tool's catalog with
-                 its severity; GIVEN a dialog of the Compiler's open, or the update's showing a
+                 its severity; GIVEN the window open and the view under it pressed WHEN either is
+                 done again THEN the keys are the window's again; GIVEN a dialog of the Compiler's
+                 open, or the update's showing a
                  download, WHEN F1 is pressed THEN nothing opens and the dialog stays
 ST-HELP-02  GIVEN the help window open
             WHEN a message code is typed in the search box
@@ -2330,6 +2336,10 @@ ST-WHEEL-07 GIVEN a drag value at 180 (range 0 to 255) being typed in
             THEN the value is 181; WHEN Down is pressed twice THEN 179; GIVEN the value at 255
                  WHEN Up is pressed THEN it stays 255; the same one step per press in the
                  Tactics popover's X, a Ruleset editor number box and the colour picker's R
+ST-WHEEL-08 GIVEN ST-WHEEL-01's scroll area beside a view that takes the keyboard back at once
+            WHEN the pointer is over the drag value and the wheel turns two notches up in one go
+            THEN the value goes to 181 two frames later, then to 182, and stays there; the same in
+                 the Save editor, where one notch down over Squad's Team selector shows the next team
 ST-COMBO-01 GIVEN a combo of five items open
             WHEN its list is drawn
             THEN each row is 21 points high and starts where the row above it ends; WHEN a
