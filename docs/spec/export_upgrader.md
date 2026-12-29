@@ -1131,10 +1131,11 @@ to moving, flattening, or removing files describe that draft, not destructive ed
     - a `.model` that its own gloves folder's `glove.xml` types as neither a glove nor a hand
       (any type but `gloveL`, `gloveR`, `handL` and `handR`). PES 2017 draws no such model:
       /xs/'s inline skates and socks, typed `parts` and `uniform`, showed nowhere on their
-      wearer in Edit mode. Kept, it would refuse the export, since the Studio format has no
-      place for it in a gloves folder (`model_name_invalid`). Its textures and materials stay in
-      the folder, as a far-hidden model's `.mtl` does (step 7). A model that the file does not
-      name, or whose folder has no such file, stays, and the output's check names it;
+      wearer in Edit mode. The Studio format has no place for it in a gloves folder: unless it
+      has the name of a glove or a hand, keeping it would refuse the export
+      (`model_name_invalid`). Its textures and materials stay in the folder, as a far-hidden
+      model's `.mtl` does (step 7). A model that the file does not name, or whose folder has no
+      such file, stays, and is refused in the output by that same check of its name;
     - and two kinds of stray file, which the compile would otherwise refuse a folder for or
       misread:
       - a file the shared `classify` reads as no known kind and that is no `.txt` note, wherever
@@ -1812,12 +1813,12 @@ EU-PLY-26  GIVEN slot 01's face folder "XXX01 - Bard", his record wearing boots 
            THEN custom_model_unpaired (Error) names slot 01, boots_id and 3460, nothing is
                 written, and the run ends migration_not_clean
 EU-PLY-27  GIVEN the gloves folder "g0432 - Inline", worn by slot 05, holding hand_l.model,
-                 hand_r.model, socks.model, skates.model and a glove.xml that types them handL,
-                 handR, uniform and parts
+                 hand_r.model, socks.model, skates_gloveL.model, materials.mtl and a glove.xml
+                 that types the four models handL, handR, uniform and parts
            WHEN the export is upgraded with a PES 16 save
-           THEN Gloves/Inline/ holds the two hands, the output holds neither socks.model nor
-                skates.model, leftover_dropped is reported for each of those two, and the exit
-                code is 0
+           THEN Gloves/Inline/ holds the two hands, materials.mtl and glove.xml, the output holds
+                neither socks.model nor skates_gloveL.model, leftover_dropped is reported for
+                each of those two, and the exit code is 0
 ```
 
 **Kits**

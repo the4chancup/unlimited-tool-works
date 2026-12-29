@@ -118,8 +118,8 @@ pub(super) struct Comparator {
     /// session, opened through `Session::open_for_comparison` so a refusal
     /// is the toolbar's own (`<path>: cannot open the save`).
     pub(super) picked: Option<(PathBuf, Session)>,
-    /// The last pick's refusal — a save of another version or one that did
-    /// not open — drawn error-coloured under the Second save row.
+    /// The last pick's refusal (`pick_save`), drawn error-coloured under the
+    /// Second save row.
     refused: Option<String>,
     /// The Second save dropdown's saves while it is open, built when it
     /// opens and dropped when it closes: finding them asks the file system,
@@ -455,9 +455,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 );
             }
             None => {
-                // A refusal stands in the prompt's place: a save of
-                // another version's, which says what to pick, or the
-                // picked file's open error.
+                // A refusal stands in the prompt's place.
                 if comparator.picked.is_none() && comparator.refused.is_none() {
                     ui.weak("Pick a save of the same version to compare against.");
                 }

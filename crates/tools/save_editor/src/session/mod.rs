@@ -417,32 +417,42 @@ impl Session {
                 .expect("a session's entries match its version's schema")
                 .len()
         };
-        let held = |id| {
-            self.file
-                .player(id)
-                .expect("a move trades players of the save")
-        };
         self.moves_ended(|pairs| {
             let (mut kept, mut back) = (0, 0);
             for &(id, holder) in pairs {
-                let now = held(id);
+                let now = self.traded(id);
                 let after = players.iter().find(|player| player.id == id).unwrap_or(now);
                 kept += differing(now, after);
-                back += differing(&moved_record(held(holder), now), after);
+                back += differing(&moved_record(self.traded(holder), now), after);
             }
             back < kept
         })
     }
 
-    /// The trades that end every move whose players each hold what the file
-    /// holds for them. An import can leave a move so, and so can a second
-    /// move, where some of the players are alike.
-    fn moves_as_in_file(&self) -> Vec<(u32, u32)> {
+    /// The trades that end every move that is over: each of its slots holds
+    /// what the file has there, or a player exactly like the one it had
+    /// there, both in the file and now. An import can leave a move so, and
+    /// so can a second move, where some of the players are alike. Players
+    /// who became alike only since the file was read keep their move: Reload
+    /// and Save gives each slot the look of the player who was moved there.
+    /// A slot's own fields (`moved_record`) keep no move, since no move
+    /// carries them.
+    fn moves_over(&self) -> Vec<(u32, u32)> {
+        let alike = |one: &PlayerEntry, other: &PlayerEntry| moved_record(one, other) == *other;
         self.moves_ended(|pairs| {
-            pairs
-                .iter()
-                .all(|(id, _)| self.file.player(*id) == self.baseline_players.get(id))
+            pairs.iter().all(|&(id, holder)| {
+                let (now, in_file) = (self.traded(id), &self.baseline_players[&id]);
+                let taken = &self.baseline_players[&self.record_of(id)];
+                alike(in_file, now) || (alike(taken, in_file) && alike(self.traded(holder), now))
+            })
         })
+    }
+
+    /// The player `id` of a move, as the save holds him now.
+    fn traded(&self, id: u32) -> &PlayerEntry {
+        self.file
+            .player(id)
+            .expect("a move trades players of the save")
     }
 
     /// The trades that end every move for which `ended` holds, asked with
@@ -465,8 +475,8 @@ impl Session {
 
     /// The body of the sealed edits: `players` and `teams` written
     /// (`push_entries`), the trade `took` applied to `origins`, and the
-    /// moves that this leaves as the file has them ended
-    /// (`moves_as_in_file`), all as one sealed undo entry. When no entry
+    /// moves that are then over ended (`moves_over`), all as one sealed
+    /// undo entry. When no entry
     /// changes nothing is kept, the trade included: records equal on every
     /// traded id leave the unsaved changes as empty as the save.
     fn write_sealed(
@@ -481,7 +491,7 @@ impl Session {
         // Into the entry the changes opened: one undo takes all three.
         trade(&mut self.origins, took.iter().copied());
         self.undo.push(SEALED_KEY, Change::Move { took }, self.now);
-        let took = self.moves_as_in_file();
+        let took = self.moves_over();
         trade(&mut self.origins, took.iter().copied());
         self.undo.push(SEALED_KEY, Change::Move { took }, self.now);
         // One entry for the whole batch, sealed: the next edit does not merge.
@@ -670,8 +680,7 @@ impl Session {
     /// Puts back what one row of the unsaved changes names, and nothing
     /// else, as one sealed undo entry recorded as any edit: a field gets the
     /// value of the record its player came from (or the team's file value),
-    /// the player's or team's other changes kept, but for the target byte of
-    /// an instruction that has none (`edit_presets`); a group of moved players
+    /// the player's or team's other changes kept; a group of moved players
     /// goes back on its places in the file through the trade a drag makes,
     /// the whole trade the group sits in (on every roster it spans), each
     /// player keeping what was edited on him. An error names the row's
@@ -699,7 +708,7 @@ impl Session {
                     apply_team(&mut team, &diff.reversed())
                         .with_context(|| format!("team {id}"))?;
                 }
-                self.edit_presets(team);
+                self.edit_entries(Vec::new(), vec![team]);
             }
             // The whole trade the group's first place sits in, read from
             // `origins`, not the group's places: a trade no single roster

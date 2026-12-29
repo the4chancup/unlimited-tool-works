@@ -153,6 +153,37 @@ fn export_reads_a_picked_save_written_since() {
     assert!(written.lines().any(|line| line == row), "{row:?}");
 }
 
+// The same with a save of another version written there: refused as at a
+// pick, and no file is written.
+// SE-GUI-13
+#[test]
+fn export_writes_nothing_once_the_picked_save_is_refused() {
+    let (mut view, mut window, _) = compared_73401("comparator_export_replaced");
+    let dir = scratch_of(&view);
+    let picked = view.comparator.picked.as_ref().unwrap().0.clone();
+    std::fs::write(&picked, fixture_save(PesVersion::Pes21)).unwrap();
+    let target = dir.join("diff.txt");
+    view.export_dialog = Box::new({
+        let target = target.clone();
+        move |_| Some(target.clone())
+    });
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Export\u{2026}"),
+        &mut view,
+    );
+    assert!(!target.exists(), "no export");
+    assert!(view.comparator.picked.is_none(), "nothing picked any more");
+    let lines = window_lines(&mut window, &mut view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with("The picked save is a PES 2021 save")),
+        "the refusal: {lines:?}"
+    );
+}
+
 // SE-GUI-13
 #[test]
 fn export_carries_the_unsaved_edits() {

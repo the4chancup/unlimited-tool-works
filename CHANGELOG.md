@@ -260,8 +260,11 @@
   he still lands where you drop him.
 - **Save editor**: the list of unsaved changes could show a change from **No target** to **No target**, after a preset
   was copied, swapped, pasted or imported, or after you put back a change of an advanced instruction. It no longer does.
-- **Save editor**: in the list of unsaved changes, undoing an advanced instruction's new target with its X could make
-  player 01 the target, if the instruction was Unassigned before. The X now undoes the change of instruction too.
+- **Save editor**: in the list of unsaved changes, the X of an advanced instruction or of its target could make
+  player 01 the target, if the instruction was changed from or to one that targets none of your players, such as
+  Unassigned. Either X now undoes both changes.
+- **Save editor**: dragging players who are exactly alike, such as a new team's placeholders, among each other could
+  leave a `Player order` row in the list of unsaved changes, whose X did nothing. It no longer does.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
@@ -276,8 +279,8 @@
 - **Compiler**: on PES 2019 to 2021, the thighs of players made on PES 2015's body are no longer
   pulled out of shape.
 - **Compiler**: when the kits of a `Full` export shared an unusable texture of `Kits/all/` (such as a PNG named
-  `kit.dds`), the team could end up with no kits, or with that texture in the game. Its kits are now made
-  without it.
+  `kit.dds`), the team could end up with no kits, or with that texture in the game. The placeholder kits put
+  in their place no longer use it.
 - **Compiler**: player folders that `players.txt` leaves out no longer bring errors about their own files.
 - **Compiler**: when an error in `players.txt` leaves the whole export out, its shared boots, gloves and faces are
   no longer reported as linked by no player.

@@ -426,7 +426,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** the upgrader drops a model that the folder's `glove.xml` types as neither a glove
   nor a hand, with a `leftover_dropped` Warning.
 - **Why:** PES 2017 draws no such model, and the Studio format has no place for it in a gloves
-  folder, so keeping it would refuse the whole export.
+  folder, so keeping one that does not have the name of a glove or a hand would refuse the whole
+  export.
 - **Evidence:** the exports of the Autumn 26 cup and its qualifiers hold eight `glove.xml`
   files. /xs/'s alone has such models, skates and socks; in Edit mode PES 2017 drew neither on
   their wearer, whatever their types and file names and with the game's own boots too.

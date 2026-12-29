@@ -831,12 +831,7 @@ fn an_import_undone_after_a_save_is_the_move_against_the_written_file() {
 // again.
 #[test]
 fn a_move_that_leaves_players_alike_where_the_file_has_them_is_over() {
-    let mut session = told_apart("move_players_alike");
-    let first = session.file().player(70101).unwrap().clone();
-    let second = session.file.player_mut(70102).unwrap();
-    second.name = first.name;
-    second.basic.height = first.basic.height;
-    save_in_place(&mut session);
+    let mut session = two_alike("move_players_alike");
     let [_, (_, group)] = moves_of_two_and_three();
 
     session.move_player(701, 0, 2);
@@ -853,6 +848,72 @@ fn a_move_that_leaves_players_alike_where_the_file_has_them_is_over() {
     assert!(session.redo());
     assert!(session.redo());
     assert_unsaved(&session, &row, &[], "both redone");
+}
+
+/// `told_apart` with the players on slots 0 and 1 of team 701 alike.
+fn two_alike(test: &str) -> Session {
+    let mut session = told_apart(test);
+    let first = session.file().player(70101).unwrap().clone();
+    let second = session.file.player_mut(70102).unwrap();
+    second.name = first.name;
+    second.basic.height = first.basic.height;
+    save_in_place(&mut session);
+    session
+}
+
+// The two players alike, edited before the drags: both in the same way, as
+// Select all similar players edits them, or one slot in a field that stays
+// with it. No slot of theirs is as the file has it any more, and still
+// nobody can tell which of the two stands where, so no move is left. Another
+// move of the team stands.
+#[test]
+fn players_edited_alike_before_the_drags_leave_no_move() {
+    type Edit = fn(&mut Session);
+    let edits: [(&str, Edit); 2] = [
+        ("both", |session| {
+            let raised = [70101, 70102].map(|id| {
+                let mut player = session.file().player(id).unwrap().clone();
+                player.basic.height = 190;
+                player
+            });
+            session.edit_players(raised.to_vec());
+        }),
+        ("the_slot", |session| {
+            let mut player = session.file().player(70101).unwrap().clone();
+            player.appearance.base_copy_id += 1;
+            session.edit_player(1, player);
+        }),
+    ];
+    let [_, (_, group)] = moves_of_two_and_three();
+    let other = (701, vec![place(5, 70106, 70107), place(6, 70107, 70106)]);
+    for (name, edit) in edits {
+        let mut session = two_alike(&format!("edited_alike_{name}"));
+        session.move_player(701, 5, 6);
+        edit(&mut session);
+        let edited = session.unsaved_changes().unwrap().players;
+        assert!(!edited.is_empty(), "{name}, premise: a real change");
+
+        session.move_player(701, 0, 2);
+        let moves = [group.clone(), vec![other.clone()]].concat();
+        let changes = session.unsaved_changes().unwrap();
+        assert_eq!(changes.moves, moves, "{name}, premise: moved");
+        session.move_player(701, 2, 1);
+        assert_unsaved(&session, &edited, std::slice::from_ref(&other), name);
+    }
+}
+
+// Two players alike in the file, one of them edited since: he can be told
+// from the other, so a trade of the two stands, his edit on the new slot.
+#[test]
+fn one_of_two_players_alike_keeps_his_move_once_edited() {
+    let mut session = two_alike("one_of_two_alike_edited");
+    raise(&mut session, 70101);
+    let [(to, group), _] = moves_of_two_and_three();
+
+    session.move_player(701, 0, to);
+
+    let row = [(70102, vec![height_diff(171, 190)])];
+    assert_unsaved(&session, &row, &group, "traded");
 }
 
 // An edit made between the move and the import: the first player given his

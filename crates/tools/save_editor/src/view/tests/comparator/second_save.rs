@@ -208,7 +208,8 @@ fn a_save_picked_through_browse_stays_listed_while_picked() {
 }
 
 // The open save's own file, which only `Browse…` can reach, is refused
-// under the dropdown: the earlier pick goes and nothing is compared.
+// under the dropdown, though its path is spelled another way: the earlier
+// pick goes and nothing is compared.
 // SE-GUI-13
 #[test]
 fn the_open_save_picked_through_browse_is_refused() {
@@ -220,7 +221,13 @@ fn the_open_save_picked_through_browse_is_refused() {
     );
     compared(&mut scene.window, &mut scene.view);
     let open = scene.view.session.as_ref().unwrap().path().to_path_buf();
-    browse(&mut scene.window, &mut scene.view, open);
+    let folder = open.parent().unwrap();
+    let respelled = folder
+        .join("..")
+        .join(folder.file_name().unwrap())
+        .join(open.file_name().unwrap());
+    assert_ne!(respelled, open, "premise: another spelling");
+    browse(&mut scene.window, &mut scene.view, respelled);
     assert_eq!(picked_path(&scene.view), None, "nothing picked any more");
     let lines = window_lines(&mut scene.window, &mut scene.view, "Comparator");
     assert!(
@@ -282,6 +289,34 @@ fn a_picked_save_written_by_another_program_is_read_again_when_the_window_is_sho
         );
         comparator_button(&pairs, "Height 180 \u{2192} 185");
     }
+}
+
+// The same with a save of another version written there: read again, it is
+// refused as at a pick, and the earlier comparison goes.
+// SE-GUI-13
+#[test]
+fn a_picked_save_replaced_by_another_version_s_is_refused_when_the_window_is_shown_again() {
+    let mut scene = scene("comparator_second_replaced");
+    click_list_row(
+        &mut scene.window,
+        &mut scene.view,
+        &folder_and_file(&scene.game),
+    );
+    compared(&mut scene.window, &mut scene.view);
+    std::fs::write(&scene.game, fixture_save(PesVersion::Pes21)).unwrap();
+
+    scene.window.frame(Vec::new(), |_| {});
+    draw(&mut scene.window, &mut scene.view);
+
+    assert_eq!(picked_path(&scene.view), None, "nothing picked any more");
+    assert!(scene.view.comparator.comparison.result.is_none());
+    let lines = window_lines(&mut scene.window, &mut scene.view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with("The picked save is a PES 2021 save")),
+        "the refusal: {lines:?}"
+    );
 }
 
 /// The save at `path` written over by the fixture with 73404's height 180,
