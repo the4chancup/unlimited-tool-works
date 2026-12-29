@@ -44,8 +44,9 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- Neon's second review of how an export is validated (`N2li2`).
+- Neon's review of the last fixes to the Save editor's list of unsaved changes (`N4tw4`).
 - What Neon's review of the last fixes to the Compiler's window asked for (`n3cwfix`), with the two survivors of the Compiler's mutation run (`untriaged16`), both for after 0.0.3.
+- More tests for how the Export upgrader reads gloves folders (`cupglovesfix`); 0.0.3 hides its window.
 
 **Started, paused**
 
@@ -4595,7 +4596,7 @@ and no phase closes with one outstanding.
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
         - [x] **S1cupgloves** 2026-12-29, the free round over it (Tier 1: what the upgrade writes): nine of nineteen accepted, none on what the upgrade writes for a real export, so its loop ends
           (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
-        - [ ] **cupglovesfix** what it asks for, with the Export upgrader's next slice: cases that its tests leave out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
+        - [~] **cupglovesfix** what it asks for, written on `sk/cupglovesfix` (`4cc-studio-temp/sk_cupgloves`; don't move that worktree), its checks still to run: cases that its tests leave out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
           a glove), and two sentences of the specification that promise a refusal which only some names meet
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
@@ -12445,7 +12446,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/lead/lowswe_rulings/S1li2fix_a_duck_rulings.md` and `_b_`)
             - [x] **li2fix2** 2026-12-29 (`b3eda6e9e`, merge `dc45514ec`), what it asks for. When a `Full` export's kits share a texture of `Kits/all/` that is refused, the empty kits made in their
               place took it again: the team ended up with no kits, or with that texture. Two tests and some texts too. Its crates' tests and clippy pass, and four wrong versions are red (`.tmp/lead/li2fix2_checks.log`)
-          - [~] **N2li2** Neon's second round, over the fixes, started on 2026-12-29 at 09:51 (`4cc-studio-temp/sk_n1upgrader/.tmp/N2li2.md`; don't move that worktree)
+          - [x] **N2li2** 2026-12-29, Neon's second round, over the fixes: three of seven accepted, none on a real input, so its loop ends (`.tmp/lead/rulings_n2li2.md`)
+            - [x] **n2li2fix** 2026-12-29 (`70bb8cd1c`, merge `1fb85e160`), what it asks for: the changelog's line on `Kits/all/` said that the kits are made without the bad texture, when
+              placeholder kits replace them, and two tests got a case each. The crate's tests and clippy pass, and three wrong versions are red (`.tmp/lead/n2li2fix_checks.log`)
       - [x] **li1** 2026-12-27, an export's folders and files read: names, IDs, roles, links. 5 of 7 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li1.md`)
         - [x] **li1fix** 2026-12-27 (`6923d2b72`, merge `69e7b645e`), what it asks for, by the lead: `face_high_win32_kit1.model` typed as the face it
@@ -12461,6 +12464,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **N3cw5** 2026-12-29, Neon's round over those fixes, small: five of eight accepted, one of them on what a member does, so another round is owed (`.tmp/lead/rulings_n3cw5.md`)
         - [~] **n3cwfix** what it asks for, written with `untriaged16` on `sk/n3cwfix` (`4cc-studio-temp/sk_n1rules`; don't move that worktree), its first test run going. If no check has read an export before Compile is clicked, errors that are mended afterwards stay on its cells until the next compile. When an ID is entered for a `.7z` export that is not
           fully checked yet, its cell shows `???` again for a moment. The rest is a comment and two tests. 0.0.3 hides the Compiler, so these don't hold it back
+          - [ ] **look** in the built window, before the merge: Compile clicked before the first check has read an export, then its misnamed file mended with Rename
         - [ ] **N4cw5** [after n3cwfix] Neon's round over those fixes
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
@@ -12497,7 +12501,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             The crates' tests and clippy pass, and 12 wrong versions are red (`.tmp/lead/n3tw4fix_checks.log`)
             - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save: a preset with an unassigned instruction copied over a Counter Target with a target, then the X of the
               instruction's row, and one Undo, all as planned (`.tmp/lead/look1229c`)
-          - [ ] **N4tw4** [after N2li2] Neon's round over those fixes alone, small. Its brief is written (`.tmp/lead/N4tw4.md`) and lacks the two commits
+          - [~] **N4tw4** Neon's round over those fixes alone, small, started on 2026-12-29 at 10:10 (`4cc-studio-temp/sk_n1squad/.tmp/N4tw4.md`; don't move that worktree)
     - [x] **squadtable** 2026-12-29 the Squad table: `sq1` and `sq2`, twelve accepted, then `N2sq2` over their fixes. No round is owed
       - [x] **N2sq2** 2026-12-29, the next round over the fixes of `N1sq1` and `N1sq2`: three of seven accepted, so its loop ends
         (`.tmp/lead/rulings_n2sq2.md`)
@@ -12844,7 +12848,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
     - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
-      `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`)
+      `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - [x] **kitsurvivors** 2026-12-29 (`2d2e9c112`, merge `6eb765358`), those five: what the empty kits of a `Full` export inherit from `Kits/all/` was tested in the Compiler alone, and mutation runs of a crate run
       only its own tests. A test of the crate's own now fails on all five (`.tmp/lead/kitsurvivors_checks.log`)
     - [x] **survivors1229tc** 2026-12-29 (`a7977bf9f`, merge `2225cc5d5`), the sixteen mutants of the Compiler that no test caught in that run. Ten are answered by tests, most of them by a second item where a test had one;
