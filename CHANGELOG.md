@@ -18,8 +18,7 @@
   of its tactics settings, Switch Preset Tactics and Auto Lineup Select.
 - **Save editor**: Team TOML files now write settings such as spectacles by name, no longer as
   numbers. Files with numbers still import.
-- **Save editor**: on the Gameplan screen, the arrow keys now move the player you clicked, and
-  dropping a player right beside a teammate now swaps the two.
+- **Save editor**: on the Gameplan screen, the arrow keys now move the player you clicked.
 - **Save editor**: team colors now show the numbers that the game shows, from 0 to 63.
 - **Save editor**: the Comparator now lists your recent saves to compare with, and Fix database
   now runs at once, with no question first.
