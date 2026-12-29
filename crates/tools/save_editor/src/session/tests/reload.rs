@@ -467,6 +467,19 @@ fn a_reload_and_save_that_cannot_write_records_no_merge() {
         session.is_dirty() && session.can_undo(),
         "nothing was taken"
     );
+    assert_ne!(session.file().player(70101).unwrap().name, "GAME");
+    assert!(
+        session.changed_outside(&path),
+        "the next Save reads the file again too"
+    );
+
+    // The second try, with nothing in its way.
+    let speed = session.file().player(70102).unwrap().stats.speed;
+    std::fs::remove_dir(&backup).unwrap();
+    session.reload_and_save(&path).expect("the second try");
+    let written = EditFile::load(&path).unwrap();
+    assert_eq!(written.player(70101).unwrap().name, "GAME");
+    assert_eq!(written.player(70102).unwrap().stats.speed, speed);
 }
 
 // This editor renamed a team; in game its short name changed, and

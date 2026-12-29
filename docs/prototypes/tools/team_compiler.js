@@ -1230,8 +1230,8 @@ function toolbar() {
 }
 
 // ---- Edits made in PES (settings_toml.md "Edits made in PES come back to the export") ----
-// The sample: /a/ 07's motions; /adv/ 03, who wears a face model, so the game does not show his
-// in-game face; /dbg/ 10, one of whose values changed in his file too, and one that his fpc_on
+// The sample: /a/ 07's motions; /adv/ 03, whose folder has no ingame_face.toml, so the game does
+// not draw his in-game face; /dbg/ 10, one of whose values changed in his file too, and one that his fpc_on
 // marker decides; /dbg/ 06 and 08, who share a folder; /aco/ 09, whose export is an archive.
 // `on` is the box: a value starts unticked when bringing it may not be what the member wants. `no`
 // says why there is no box, and `packed` that a whole export takes none until it is unpacked.
@@ -1239,9 +1239,9 @@ const sampleEdits = () => [
   { row: "a", who: "/a/ 07 - Snuffy", keys: [
     { name: "Free kick motion", file: "2", save: "5", on: true },
     { name: "Penalty kick motion", file: "1", save: "4", on: true }] },
-  { row: "adv", who: "/adv/ 03 - Jake", why: "Wears a face model, so these don't show in game", keys: [
-    { name: "Jawline", file: "0", save: "3", on: false },
-    { name: "Jaw height", file: "0", save: "-2", on: false }] },
+  { row: "adv", who: "/adv/ 03 - Jake", keys: [
+    { name: "Jawline", file: "0", save: "3", no: "no ingame_face.toml" },
+    { name: "Jaw height", file: "0", save: "-2", no: "no ingame_face.toml" }] },
   { row: "dbg", who: "/dbg/ 10 - Goku", keys: [
     { name: "Hunching (running) motion", file: "3", save: "2", both: true, on: false },
     { name: "Skin", file: "Fair", save: "Olive", on: true },
@@ -1278,8 +1278,6 @@ function bringEdits(then, only) {
   const bring = () => {
     closeWindow();
     const brought = shown.filter(p => p.keys.some(k => k.on));
-    appendLog(brought.map(p => ({ severity: "Info", code: "pes_edits_brought", scope: null,
-      text: `Info - pes_edits_brought (player=${p.who}, settings=${p.keys.filter(k => k.on).map(k => k.name).join(", ")})` })), L);
     S.edits = S.edits.map(p => shown.includes(p) ? { ...p, keys: p.keys.filter(k => !k.on) } : p)
       .filter(p => p.keys.length);
     D.pesEdits = S.edits.length > 0;
@@ -1309,13 +1307,15 @@ function bringEdits(then, only) {
       h("td", {}, cell(p, k)),
       h("td", { class: "mono" }, k.file), h("td", { class: "mono" }, k.save),
       k.no ? h("td", {}, weak(k.no)) : h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
+  const none = !shown.some(p => !p.packed && p.keys.some(k => !k.no));
   window_("Players changed in PES", h("div", { style: "width:460px" },
     h("p", {}, then ? "This compile would write over these changes. Tick the ones to keep:"
+      : none ? "None of these changes can be brought into the exports:"
       : "Tick the changes to bring into the exports:"),
     h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
       h("table", { class: "grid tc-edits" },
         h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Export"), h("th", {}, "PES"), h("th", {}, "")), rows))),
-    [button("Cancel", closeWindow),
+    none && !then ? [button("Close", closeWindow)] : [button("Cancel", closeWindow),
      then ? button("Compile without them", () => { closeWindow(); then(); }) : null, go].filter(Boolean),
     then ? "pes-edits-compile" : "pes-edits");
 }
@@ -1792,7 +1792,7 @@ const WALK = [
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],
   ["Edit mode", "set the destination to \"locked: PES is running\" and Compile: once the CPKs are packed, the save's step asks whether to update the save; Update save does, Skip leaves it and logs why; switch to another tool before the CPKs are packed, and a notice says the compile waits, its Show opening the question"],
-  ["PES edits", "tick Players were changed in PES: a notice says so, its Show opening the table, and Bring in PES edits stands beside Compile; each changed value has a box, unticked for the in-game face of a player with a face model and for a value changed in the export too; Compile opens the same table, with Compile without them; Test output doesn't"],
+  ["PES edits", "tick Players were changed in PES: a notice says so, its Show opening the table, and Bring in PES edits stands beside Compile; each changed value has a box, unticked for a value changed in the export too and for players who share a folder, and none for a value that can't be brought; Compile opens the same table, with Compile without them; Test output doesn't"],
   ["no save", "tick No save is found and Compile: the log's savefile_missing line ends in Apply in Save editor, which opens the Save editor with the patch, over the open save or, with none, once one is opened"],
   ["autorun", "Start as quick_compile.bat: the check runs, then Compile presses itself; with quick_compile_close_on_success ticked, the window would close at the end of a run with no error (the sample run ends with /adv/ done with errors, so it stays: untick /adv/ in the compile column first to see the close)"],
   ["row actions", "/b/ (old layout) offers Upgrade; /bant/ (NO_USE) is greyed with Enable; the two /biz/ exports clash: Disable on the folder, Move to unused on the archive; a right click on a row's label offers Compile only this export"],

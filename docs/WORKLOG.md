@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- What Astra's review of the Save editor's Save asked for (`a1savestalefix`).
-- For 0.1.0, on a branch: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`).
+- For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`, in its free review, `S1findedits`), and brings the changes into the
+  exports (`8.23c3`).
 
 **Started, paused**
 
@@ -5732,8 +5732,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [/] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
         the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
         review of its own, since only words moved
-      - [~] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. On a sidekick, on the branch `sk/findedits`
-      - [ ] **8.23c3** [after 8.23c2] the boxes, the changes that can't be brought, and Bring into the exports
+      - [~] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
+        corrected by the lead (`72f7e8cee`), its wrong versions red. Tier 2:
+        - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
+          draft leaves more room above each player, and its columns stand closer together
+        - [~] **S1findedits** its free round
+      - [~] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. A sidekick writes it on the branch `sk/bringedits` (brief `.tmp/lead/brief_bringedits.md`)
       - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running
@@ -12378,7 +12382,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **N1savestale** 2026-12-27, Neon's round, before Astra's: 4 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1savestale.md`); fixed in `n1save`
     - [x] **A1savestale** 2026-12-29, its paid round, Astra's: 7 of 15 concerns accepted, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1savestale.md`). One
       concern would have crashed the editor on a player record with ID 0, which none of the 158 saves on this PC has
-      - [~] **a1savestalefix** the tests that round found missing (a Save with nothing changed here, a second try after a failed write, Save as after a compile), and two sentences of the plan
+      - [x] **a1savestalefix** 2026-12-29, merged: the tests that round found missing (a Save with nothing changed here, a second try after a failed write, Save as after a compile), and two
+        sentences of the plan. Six wrong versions red (`.tmp/lead/a1savestale_verify.log`)
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
@@ -12879,7 +12884,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
     - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`). The gates passed on `58a859a1c`, which has the answers to them, and on `768112c03`, which adds `a2runfix`, both times on Windows and on the VPS (`.tmp/process/pipeline_20261229_1311.log`, `.tmp/process/pipeline_20261229_1328.log`)
-    - The mutation run from `26e371683` to `d06138e5a` ended the same day at 14:57 with no survivor and nothing untested (`.tmp/process/mutants_20261229_1443.log`), so every fix merged so far has passed both the gates and a mutation run
+    - The mutation run from `26e371683` to `d06138e5a` ended the same day at 14:57 with no survivor and nothing untested (`.tmp/process/mutants_20261229_1443.log`), so every fix merged by then has passed both the gates and a mutation run
+    - The gates passed on `25656fe57`, which adds `a1savestalefix`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1833.log`). It changes tests alone, so the mutation run after it had no mutant to test (`.tmp/process/mutants_20261229_1844.log`)
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
       used to end before its clock had reached half a second, and its turn begins exactly as far sideways as up. The third changes nothing that anyone could notice, and is left out of the runs with its reason. The 783 tests of `studio_core` and clippy pass (`.tmp/lead/survivors1229b_checks.log`)
     - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of

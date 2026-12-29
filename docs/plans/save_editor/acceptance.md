@@ -664,7 +664,7 @@ SE-GUI-78  GIVEN the save open on player A of team 701
                 dragged THEN the window moves and stays where it is dropped; WHEN a row's slot
                 becomes empty behind the window THEN Copy and Swap are disabled, their hover saying
                 `Pick a player in both rows`; WHEN another save is opened THEN the window closes
-SE-GUI-79  GIVEN a save open with an edit made
+SE-GUI-79  GIVEN a save open with an edit made, its file written by nothing else since
            WHEN Ctrl+S is pressed
            THEN the status bar's notice reads `<the save's file name> saved (the replaced
                 file is kept once as <file name>.bak)`, in the success colour; WHEN Save
@@ -1023,8 +1023,11 @@ SE-GUI-117 GIVEN a save open with one player's height changed and no game runnin
            WHEN Ctrl+S is pressed
            THEN the file holds both boots and the height, the view shows them, and the notice
                 says the file was read again; WHEN the height is changed again and Ctrl+S
-                pressed THEN the notice is a plain Save's; GIVEN the file deleted instead THEN
-                Save writes it anew; GIVEN the game's own save, written by the game since it was
+                pressed THEN the notice is a plain Save's; WHEN another compile writes boots and
+                Ctrl+S is pressed with nothing changed here THEN the file keeps them; WHEN Save as…
+                is used instead THEN the open file, picked again, keeps the compile's boots, and
+                another file is replaced whole; GIVEN the file deleted instead THEN Save writes it
+                anew; GIVEN the game's own save, written by the game since it was
                 opened here, WHEN Save is clicked while the game runs THEN SE-GUI-21's question
                 shows and nothing is written
 SE-GUI-22  GIVEN the save open with "Aesthetics from exports" on and "Edit aesthetics

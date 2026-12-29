@@ -23861,3 +23861,26 @@ record holds what the save took…", left to step 8.23c.
 Why: the fingerprint was there to tell that a save hadn't changed without opening it. Opening two PES 2021 saves and comparing them took about 0.34 seconds, the program's start included, so it would save time that
 nobody notices, and it would be one more value to keep right after each write.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".
+
+## 2026-12-29 — team_compiler — Bringing edits into the exports leaves the compile record alone
+Decision (lead): when values changed in PES are brought into the exports, only the exports' files are written. The compile record gets them at the next compile. This drops the plan's update of the record,
+and the table's row for a value past even its key's widest range.
+Why: once an export holds the value of the save, the next compile changes nothing there, so the value is neither listed nor warned about, whatever the record says. An update would be a second writer of the record,
+to keep right for nothing. The row could never show: the record's format takes no such value, so a player who holds one isn't compared at all.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".
+
+## 2026-12-29 — team_compiler — The in-game face comes into an export only where `ingame_face.toml` is there already
+Decision (lead): changes made in PES to a player's face, hair or iris have no box in the table when his folder has no `ingame_face.toml`, and the row says that the file is missing. With the file, they are
+ticked and brought like the others. This replaces the box that started unticked for players with a face model, in the entry of 2026-12-29, "Edits made in PES come into the exports from one table", and with it the
+question that the maintainer had approved on 2026-10-25.
+Why: the game draws the in-game face only for players whose folder has that file. All the others get a face folder, blank when they have no face model. So bringing such a change would have meant adding the file.
+Beside a face model, that makes the next compile refuse the whole folder (`ingame_face_explicit_face_model`), and without one it puts the game's own head on a player who had none.
+Not chosen: adding the file and removing the face model. It would delete a member's work over a change that the game never showed.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-53; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — More changes made in PES that the table can't bring, and nothing in the log when some are brought
+Decision (lead): three more kinds have no box: IDs that the player's own models give, values past the range that the target version takes, and every change of a player whose settings file has an error. When none of
+the changes can be brought, the table says so and has only a Close button. A star rating written with a minus keeps it when it is brought. The drafts no longer add a log line for each player brought.
+Why: a box means that the next compile will write that value, and for these it wouldn't. The minus is what stops the Compiler from writing 0 for a player with `fpc_on`, so losing it could undo the change.
+The log line would go at once, because bringing a change starts a new check, whose lines take the log's place. The notice says how many players were brought.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-54 and TC-GUI-55; the drafts' `bringEdits`; the card `pes-edits-table`.
