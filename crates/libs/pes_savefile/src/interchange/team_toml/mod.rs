@@ -224,7 +224,8 @@ pub struct InstructionsSection {
 pub struct InstructionEntry {
     /// The canonical instruction (`schema::instruction` translates).
     pub instruction: Instruction,
-    /// The roster slot it applies to.
+    /// The roster slot it applies to, counted from 0 as the save stores it
+    /// (255 = nobody).
     pub player: u8,
 }
 
