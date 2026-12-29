@@ -23891,3 +23891,8 @@ changes; its Show still opens the table. Compile's question will follow the same
 Why: with only the sleeves of a player with `fpc_on` changed, the button promised to bring them in and opened a table where nothing could be ticked. It would have stood there until the next compile.
 Not chosen: another name for the button in that case. There would be nothing to do in the table either way.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55; the drafts' `canKeep`; the card `pes-edits-table`.
+
+## 2026-12-29 — changelog — Lines of at most 95 characters
+Decision (the maintainer asked for one limit, the lead picked it): the lines of `CHANGELOG.md` are at most 95 characters long, and no code span is split over two of them.
+Why: no line of the released sections was longer, so only the unreleased one had to be wrapped again. Its lines went up to 120.
+Plan: `plans/core/distribution.md`, "Changelog and version display".

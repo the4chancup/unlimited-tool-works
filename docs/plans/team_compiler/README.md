@@ -904,7 +904,8 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
                 one's folder then renamed in its export, and the second export given a NO_USE file
            WHEN the table opens
            THEN it lists the first player alone; WHEN Bring into the exports is clicked THEN the
-                settings.toml in the renamed folder holds the savefile's value
+                settings.toml in the renamed folder holds the savefile's value; GIVEN instead the second
+                export unticked in the compile column THEN the table lists the first player alone too
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

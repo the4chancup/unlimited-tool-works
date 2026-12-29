@@ -108,8 +108,9 @@ default, over the edit.
   The players' folders are looked up by player ID in the exports as they are now. The record doesn't
   hold them, so folders and exports renamed since the compile are still found. Players whom no
   export holds any more, or whose export the next compile skips, aren't listed, since that compile
-  doesn't write over them. Neither are edits that the export holds too, since the compile would write
-  the same value. Players for whom the save holds a value past even its key's widest range aren't
+  doesn't write over them. Unticking an export in the compile column has it skipped too, so it takes
+  the export's players off the table. Edits that the export holds too aren't listed either, since the
+  compile would write the same value. Players for whom the save holds a value past even its key's widest range aren't
   compared, because the record's format takes none.
 
   When a key's value in the save differs from the record's, it was edited since. This holds for
@@ -124,6 +125,8 @@ default, over the edit.
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
   `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That
   screen doesn't draw the face and the hair, so their values read as `ingame_face.toml` writes them.
+  A new notice comes only when there is a change that the last one didn't cover, so bringing some of
+  the changes gives none for the rest.
 
   **Bring into the exports** writes the ticked values through
   `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'

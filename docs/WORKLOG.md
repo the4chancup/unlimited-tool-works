@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
+- Release 0.0.3 (`REL003`), the next one: the maintainer is reading its changelog, so no more fixes go in (`cut003`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`, in its free review, `S1findedits`), and brings the changes into the
   exports (`8.23c3`).
 
@@ -12865,7 +12865,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). On 2026-12-29 the
     section had its three readings as a whole, after line by line ones alone, and got the fourteen lines of `into003`'s fixes. It waits for the maintainer's yes on the text, on its order and on two
-    small lines that could go (the card `changelog-003`, which also lists the fourteen, and the four that came after them). Each line that lands before the cut is named there, in the step that merges it
+    small lines that could go (the card `changelog-003`, which also lists the fourteen, and the four that came after them). The maintainer started reading it on 2026-12-29, and had its lines wrapped at one length:
+    95 characters, the most that the released sections have. Until they are done, nobody else changes the file unasked
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults, N1se11] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`).
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
@@ -12876,7 +12877,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
       `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). They passed again on `86606a262`, which adds `survivors1229tc` and `li2fix2` (`.tmp/process/pipeline_20261229_0820.log`).
-      The version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      The version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`. The maintainer has started on the changelog, so what 0.0.3 holds is settled: later fixes go to 0.1.0 unless they say otherwise
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
