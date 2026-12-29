@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first.
-- What the round over a kit's models in `Common/` asks for (`kitlinksfix`).
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1cupxml2` and `S1hairhead`.
+- What the round over a kit's models in `Common/` asks for (`kitlinksfix`), and the paid one over the Save editor's marks (`se4fix2`).
 
 **Started, paused**
 
@@ -4404,7 +4404,7 @@ and no phase closes with one outstanding.
           `common_only.py`). The three exports compiled for PES 2019: 24 players of two of them hold more in their faces, 11 get their hands as gloves,
           and no Error is new (`.tmp/lead/cupxml2_trial.log`). Two more of `/u/`'s are left out over a material, as before, and all 18 of `/an/`'s over a texture.
           Five wrong versions are red (`.tmp/lead/cupxml2_checks.log`). Merged with `into003`
-        - [ ] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
+        - [~] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), going since 2026-12-29 02:57 (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
           that worktree)
         - [x] **cuplevel** 2026-12-28 (`bc93b251d` on `sk/cuplevel`, from `cupmats2`), by the lead: four of `/fit/`'s players hide their own face model by listing it in `face.xml` at
           `level="4"`, the only entries of the two cups' 359 files that aren't at level 0 (`.tmp/lead/level_census.py`). PES 2017 doesn't draw it, near or as far as Edit mode's camera goes
@@ -4441,7 +4441,7 @@ and no phase closes with one outstanding.
             finding changes (`.tmp/lead/hairzero.log`). In PES 2019 it is as meant (`fixes19`). Left: `S1hairhead`
           - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
             with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
-          - [ ] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. Queued
+          - [~] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. Going since 2026-12-29 03:34
           - [x] **fixes19** 2026-12-28, one look in PES 2019 at what had not been seen in the game (`.tmp/lead/ingame_look19c/run/findings.md`, its pictures read by the lead), and every fix does what it is for.
             `hairzero`: at an `alpharef` of 0 the empty parts are holes, as at 128, and a half see-through part is dotted, or evenly tinted on an unlit material (`near_basic.png`, `near_cnsr.png`, `near_shadeless.png`). The hair with
               `alpharef` 0 has no white strips any more (`hair_side.png`), and the face of `/wg/`'s that is a fifth half see-through looks solid (`p14_front.png`).
@@ -4531,7 +4531,7 @@ and no phase closes with one outstanding.
         games. On the real exports no such Error is left. The 18 of `/an/` are still left out on PES 2019, over `Common/tankbackground.dds`: it is 600 by
         1200, a size that those games refuse, and the export has to mend it. Merged with `into003`
       - [/] **S1cupkitlinks** the free round over it (Tier 1: exports and the models in a CPK), in five parts
-        (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1cupkitlinks_a.md` to `_e.md`; don't move that worktree). Part b is ruled. In a, c and d one run of three is still open, and e has not started
+        (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1cupkitlinks_a.md` to `_e.md`; don't move that worktree). Parts a, b, c and e are ruled (five accepted, none of them in a). In d one run of three is still open
         - [~] **kitlinksfix** what the five parts ask for, on `sk/kitlinksfix`, for 0.0.3. So far, none of it changes what is compiled from the cup's exports: the links that the Compiler makes up for a
           `face.xml` no longer show among the player's files in the size details; on PES 15 to 17 a file of the player's own named `kitN` is an error again, and no longer written as one of `Common/`; and the
           specification's example for those games gets the `oral_` that PES 2016 asks for. It is committed once the last of the parts has ended
@@ -11233,8 +11233,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **fshirtfix2** 2026-12-28 (`d8679e8d7` on `sk/libfixes2`), what it asks for, by the lead: the Import window's `Applied` line goes while a section is ticked that was not applied; four gaps in the tests; six sentences in docs and
             scenarios. The two crates' 2,215 tests and clippy pass, and eight wrong versions are red (`.tmp/lead/fshirtfix2_lib.log`, `fshirtfix2_editor.log`, `fshirtfix2_wrong.log`). Merged with
             `into003`. In the built window the line goes when Gameplan is ticked after an Apply without it, and is back once it is unticked (`.tmp/lead/applied_look/sheet.png`).
-            The citation audit moved one test's citation from SE-GUI-16 to SE-GUI-68, widened for it (`475f1d1e8`), and leaves no flag. Left: `A3fshirt`
-          - [ ] **A3fshirt** Astra's third round, over those fixes alone, after `A1n1upgrader` and `A2parallelrun`. Its brief is ready (`4cc-studio-temp/review_a2fshirt/.tmp/A3fshirt.md`; don't move that worktree)
+            The citation audit moved one test's citation from SE-GUI-16 to SE-GUI-68, widened for it (`475f1d1e8`), and leaves no flag
+          - [x] **A3fshirt** 2026-12-29, Astra's third round, over those fixes alone: five of fourteen accepted, none that changes what the program does, so the loop ends (`.tmp/lead/rulings_a3fshirt.md`)
+            - [x] **fshirtfix3** 2026-12-29 (`25247f38c`, merge `e0bf444da`), what it asks for, for 0.0.3: two tests of the Import window that let a wrong `Applied` line pass, and three sentences in the plan, the
+              specification and a test's comment. The crate's 1,683 tests and clippy pass, and four wrong versions are red (`.tmp/lead/fshirtfix3_checks.log`)
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
@@ -12461,8 +12463,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fixes owe no round
     - [/] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
-      - [ ] **N2se4** [after N2sh] the next round over the fixes of `N1se4` and `N1tw1`, in one brief, which is written
-        (`4cc-studio-temp/sk_n1squad/.tmp/N2se4.md`; don't move that worktree)
+      - [x] **N2se4** 2026-12-29, the next round over the fixes of `N1se4` and `N1tw1`, before `N3cw5` and `N2sh` since 0.0.3 ships the Save editor and hides the Compiler: four of
+        seven accepted, so its loop ends (`.tmp/lead/rulings_n2se4.md`)
+        - [~] **se4fix2** what it asks for, on `sk/se4fix2`, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
+          below zero names the B positions too; a test of free cards on two panels, and two sentences in the documents
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
