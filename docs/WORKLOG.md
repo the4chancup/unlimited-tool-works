@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- For 0.1.0, on a branch: edits made in PES's Edit mode come back to the export, its first step being what each compile records of the save (`8.23b`), in review (`S1compilerecord`).
+- For 0.1.0, on a branch: edits made in PES's Edit mode come back to the export, its first step being what each compile records of the save (`8.23b`), in review (`S1compilerecord`),
+  and beside it the settings' names that the Save editor and the Compiler will share (`8.23c1`).
 
 **Started, paused**
 
@@ -5720,11 +5721,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       with its changelog line. Tier 1, since it says what a compile did to a member's save:
       - [~] **S1compilerecord** the free loop's first round over `97149e1fa..c019a2391` (`.tmp/S1compilerecord.md` in the branch's worktree)
       - [ ] the paid round, once the free loop has ended
-    - [ ] **8.23c** [after 8.23b: its brief waits for `S1compilerecord`'s fixes, since both change `compile_record.rs`] the comparison and the notice (at start, on the
-      views opening, before a compile, on the save's change), with the save's fingerprint in the record; each player's folder looked up in the exports as they are, so that a
+    - [ ] **8.23c** the comparison and the notice (at start, on the
+      views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
       renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 57, over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
-      between the compile and the edit (a fresh shell over the record)
+      between the compile and the edit (a fresh shell over the record). In four slices, each on a branch from the one before:
+      - [~] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
+        the same ones. Nothing on screen changes
+      - [ ] **8.23c2** [after 8.23b and 8.23c1: it adds to `compile_record.rs`] the edits are found, and the notice and the blue button open the table, which only lists them
+      - [ ] **8.23c3** [after 8.23c2] the boxes, the changes that can't be brought, and Bring into the exports
+      - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running
   - [ ] 8.24 after 8.23, research: previewers outside PES for the in-game face and the motions

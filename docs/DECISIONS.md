@@ -23854,3 +23854,10 @@ listed. This replaces the players' folders in the record, which the entry of tod
 Why: a recorded folder is wrong as soon as somebody renames it or its export, and the table would then need a case of its own for folders that are gone. The compile finds the players in the same way.
 Not chosen: listing the players of skipped exports too. Nothing writes over them, so there is nothing to ask.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-57; the drafts' `editsOf`.
+
+## 2026-12-29 — team_compiler — The compile record keeps no fingerprint of the save
+Decision (lead): when Studio looks for edits made in PES, it opens the save every time, on a background thread. This replaces the save's fingerprint (size, mtime, hash), which the entry of today, "The compile
+record holds what the save took…", left to step 8.23c.
+Why: the fingerprint was there to tell that a save hadn't changed without opening it. Opening two PES 2021 saves and comparing them took about 0.34 seconds, the program's start included, so it would save time that
+nobody notices, and it would be one more value to keep right after each write.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".

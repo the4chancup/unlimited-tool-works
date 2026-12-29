@@ -95,8 +95,8 @@ default, over the edit.
 
   Studio compares the save against the record at start, when the Compiler's or the Save
   editor's view opens, before every compile, and on the save file's change while it runs (the
-  watch only makes it sooner). With the notice below, the record also gets the save's fingerprint
-  (size, mtime, hash), which tells whether the save changed without opening it.
+  watch only makes it sooner). Each time it opens the save itself, on a background thread. That takes
+  well under a second, so the record keeps no fingerprint to tell whether the save changed.
 
   The players' folders are looked up by player ID in the exports as they are now. The record doesn't
   hold them, so folders and exports renamed since the compile are still found. Players whom no
