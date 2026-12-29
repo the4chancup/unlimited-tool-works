@@ -822,6 +822,10 @@ exclude_re = [
     # a duration. They are the file's only `*` outside a function and `label_width`'s only `-`.
     "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace \\* with [+/]$",
     "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace - with \\+ in label_width",
+    # export_upgrader: `respell_output`'s `slash + 1` -> `* 1` leaves the last `/` at the head of the
+    # file name and not at the end of the folders. Both halves are cut at that one place and joined
+    # again, and a link's name is told by its end (`common_link_name`). The function's only `+`.
+    "export_upgrader/src/kit_magic\\.rs:\\d+:\\d+: replace \\+ with \\* in respell_output",
     # team_compiler: `plan`'s `to < from` -> `<=` differ on a move onto the same name alone, and
     # the filter just above leaves those out. The function's only `<`.
     "team_compiler/src/upgrade\\.rs:\\d+:\\d+: replace < with <= in plan",
