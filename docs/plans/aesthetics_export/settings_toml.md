@@ -81,21 +81,30 @@ default, over the edit.
 
 - **Found from state, not from watching.** PES writes the save only when the member leaves
   Edit mode, and Studio may not have been running then, so nothing depends on seeing the write
-  happen. Each compile leaves a **compile record** beside its aesthetics patch in the output
-  folder: per compiled player, his save id, his export folder, and every value of his files'
-  keys as the compile resolved them, plus the save's fingerprint (size, mtime, hash) once the
-  compile's save step ran or was skipped.
+  happen. Each compile that writes a save leaves a **compile record** beside its aesthetics
+  patch in the output folder (`compile_record.toml`). For each save, it holds the look, the names
+  and the boots and gloves IDs of every player that a compile wrote there, as the save has them
+  after the write.
 
-  Studio compares the save against the record whenever the fingerprint differs: at start, when
-  the Compiler's or the Save editor's view opens, before every compile, and on the save
-  file's change while it runs (the watch only makes it sooner).
+  - They are read back from the save, not copied from the patch, because the two can differ: on
+    PES 2015 to 2017 a player given a base copy gets boots 61 in place of 0.
+  - Compiles that write no save leave the record as it is. The save still holds what the last
+    write gave it, so a newer record would show edits that nobody made.
+  - Players whom a compile doesn't write keep what the record has of them, because teams can be
+    compiled one at a time.
 
-  A key whose save value differs from the record's resolved value is an edit made in PES, for
+  Studio compares the save against the record at start, when the Compiler's or the Save
+  editor's view opens, before every compile, and on the save file's change while it runs (the
+  watch only makes it sooner). With the notice below, the record also gets each player's export
+  folder, and the save's fingerprint (size, mtime, hash), which tells whether the save changed
+  without opening it.
+
+  When a key's value in the save differs from the record's, it was edited since. This holds for
   the motions, the appearance block's keys (the face sliders, skin, physique, strip) and the
   presentation keys on every compiled player: the save holds them all. The boots and gloves IDs are compared as generation
   writes them: a stock ID (0 to 100) that differs comes back as the key, a custom one is folder
-  content and is named in the notice, not brought. His name, unless the export carries
-  `write_names`, is not compared.
+  content and is named in the notice, not brought. A player's names are compared only when the
+  export carries `write_names`.
 - **Into the export at once.** A notice lists the players and keys ("3 players changed in PES:
   the motions of 07 - Snuffy, the face of 10 - Pepe") with **Bring into the exports**, which
   writes the keys through `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`,
@@ -108,8 +117,13 @@ default, over the edit.
   picks one; nothing is overwritten unasked.
 
   The record is updated to the brought values, so the notice does not return. Declined, it
-  returns at the next check, and a compile over an unbrought edit says so before it writes the
-  save (a Warning naming the players), never overwriting it silently.
+  returns at the next check.
+- **A compile never overwrites an edit silently.** When it writes another value over one that was
+  edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the
+  run, naming the players and the save's `.bak`, which still holds their edits until the next
+  write. Edits that the export holds too are not lost, so they aren't reported. The Warning
+  names at most ten players and counts the rest, because putting another save in the same place
+  makes every player look edited.
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
   while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").

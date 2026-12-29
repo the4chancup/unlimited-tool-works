@@ -23819,3 +23819,14 @@ Why: after a preset with an unassigned instruction was copied over a Defensive t
 which made player 01 its target.
 Not chosen: taking the file's target back only when the one now is a 0. The number is wrong under the other instruction whatever its value, and the target's row would show it as a player.
 Plan: `plans/save_editor/tactics.md`, "An instruction and its target go back together"; SE-GUI-74 widened.
+
+## 2026-12-29 — team_compiler — The compile record holds what the save took, and only a compile that writes the save changes it
+Decision (lead): `compile_record.toml`, beside the aesthetics patch, holds for each save what it has of every player a compile wrote there, read back after the write. Compiles that
+write no save leave it alone, and players whom a compile doesn't write keep what it has of them. When a compile then writes another value over one that was edited since,
+it reports the Warning `savefile_edits_overwritten`, one for the run. This changes three things in the entry of 2026-10-25, "Edits made in PES come back to the export", whose record
+held the values that the compile resolved, for the players of that run, whether the save step ran or was skipped.
+Why: after a skipped step the save still holds the values of the compile before, so a record of the new ones would show edits that nobody made. A record of one run
+would forget the teams compiled before it. And on PES 2015 to 2017 the save can take boots 61 where the patch says 0, which would show as an edit too.
+The save's fingerprint and the players' folders join the record with the notice (step 8.23c), the first thing to use them.
+Not chosen: a Warning for each player. Putting another save in the same place makes every player look edited, and a cup's compile would then print hundreds of lines.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-SAV-25 to 29.

@@ -44,6 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
+- For 0.1.0, on a branch: edits made in PES's Edit mode come back to the export, its first step being what each compile records of the save (`8.23b`).
 
 **Started, paused**
 
@@ -4572,7 +4573,7 @@ and no phase closes with one outstanding.
         meshes under the limit, front and back, while a copy cut to each mesh's first 21,845 faces lacks most of the hair, the clothes and the head
         (`.tmp/lead/ingame_mats17/run/big_a.png` and `big_b.png`, read by the lead)
       - [ ] **cupfaces17** the limit no longer refuses a model on PES 15 to 17 either. The maintainer kept it an Error on 2026-09-28 because no file then could show missing
-        faces in the game. These two could, and none is missing. To put to the maintainer as a card with the two pictures, then the Error goes, with the sentence in
+        faces in the game. These two could, and none is missing. It waits for the maintainer's answer on the card `big-mesh-limit-pre-fox`. On a yes the Error goes, with the sentence in
         `spec/libs/format_crates.md` and the row in `messages.md`. PES 2015 and 2016 were not looked at
       - [x] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
         folder, so the export is refused. It is the only one of the cup's 14 gloves folders with such models (`.tmp/lead/gloves_census.py`). Its one wearer has the game's own
@@ -5714,11 +5715,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     DECISIONS of 2026-10-25; the maintainer's "even if Studio was not running" first):
     - [x] 8.23a the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
       mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
-    - [ ] 8.23b the compile record beside the patch (its format, written by every compile with
-      a save step, run or skipped) → verify: a compile test reading it back
-    - [ ] 8.23c the comparison and the notice (at start, on the views opening, before a
-      compile, on the save's change), Bring into the exports, the conflict choice, the
-      compile's Warning over an unbrought edit → verify: tests over a fixture save edited as
+    - [~] 8.23b the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
+      (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 29. On the branch `sk/compilerecord`, which merges after 0.0.3's cut
+    - [ ] 8.23c [after 8.23b] the comparison and the notice (at start, on the views opening, before a
+      compile, on the save's change), with each player's folder and the save's fingerprint in the
+      record, Bring into the exports, the conflict choice → verify: tests over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
       between the compile and the edit (a fresh shell over the record)
     - [ ] 8.23d Apply to the save once PES is closed (a pending patch) → verify:
@@ -12863,6 +12864,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
     - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`). The gates passed on `58a859a1c`, which has the answers to them, and on `768112c03`, which adds `a2runfix`, both times on Windows and on the VPS (`.tmp/process/pipeline_20261229_1311.log`, `.tmp/process/pipeline_20261229_1328.log`)
+    - The mutation run from `26e371683` to `d06138e5a` ended the same day at 14:57 with no survivor and nothing untested (`.tmp/process/mutants_20261229_1443.log`), so every fix merged so far has passed both the gates and a mutation run
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
       used to end before its clock had reached half a second, and its turn begins exactly as far sideways as up. The third changes nothing that anyone could notice, and is left out of the runs with its reason. The 783 tests of `studio_core` and clippy pass (`.tmp/lead/survivors1229b_checks.log`)
     - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of
