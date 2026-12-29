@@ -23830,3 +23830,12 @@ would forget the teams compiled before it. And on PES 2015 to 2017 the save can 
 The save's fingerprint and the players' folders join the record with the notice (step 8.23c), the first thing to use them.
 Not chosen: a Warning for each player. Putting another save in the same place makes every player look edited, and a cup's compile would then print hundreds of lines.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-SAV-25 to 29.
+
+## 2026-12-29 — team_compiler — Edits made in PES come into the exports from one table
+Decision (lead): the notice, a blue **Bring in PES edits** button beside Compile, and Compile itself when it would write over an edit all open one table, with a box for each changed
+setting. The in-game face of a player with a face model and a setting that changed in the export too start unticked. An autorun compiles without asking.
+This replaces the question first for players with a face model, and the separate choice between two values, of the entry of 2026-10-25, "Edits made in PES come back to the export".
+Why: one question for each such player could mean many in a row, while an unticked box asks the same thing and overwrites nothing by itself. Compile opens the table because that is when the
+edits would be lost. An autorun may have nobody at the PC to answer, so the Warning `savefile_edits_overwritten` tells afterwards.
+Not chosen: a notice alone. Notices leave by themselves, and the edits would then be lost at the next compile.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-52 to 54; the drafts' `bringEdits`; the card `pes-edits-table`.

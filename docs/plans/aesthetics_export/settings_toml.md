@@ -105,19 +105,30 @@ default, over the edit.
   writes them: a stock ID (0 to 100) that differs comes back as the key, a custom one is folder
   content and is named in the notice, not brought. A player's names are compared only when the
   export carries `write_names`.
-- **Into the export at once.** A notice lists the players and keys ("3 players changed in PES:
-  the motions of 07 - Snuffy, the face of 10 - Pepe") with **Bring into the exports**, which
-  writes the keys through `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`,
-  keeping the files' comments: the motions and the appearance keys into `settings.toml`, the
-  face, hair and iris keys into `ingame_face.toml`. A value it refuses, past even its key's
-  widest range, is not brought, and the notice names it.
+- **Into the export from one table.** When the comparison finds edits, a notice says "3 players
+  changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits**
+  button that stands beside Compile while there are any, open a table: under each player, a row
+  for each changed setting, with a box, the export's value and the one in PES (the drafts'
+  `bringEdits`).
 
-  A player whose folder holds a face model is asked first (he does not wear the in-game face).
-  A key the member also changed in the file since the compile shows both values, and the member
-  picks one; nothing is overwritten unasked.
+  **Bring into the exports** writes the ticked values through
+  `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
+  comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
+  keys into `ingame_face.toml`. A value it refuses, past even its key's widest range, has no
+  box, and its row says why.
 
-  The record is updated to the brought values, so the notice does not return. Declined, it
-  returns at the next check.
+  The boxes start ticked but for two kinds, so nothing is overwritten unasked:
+  - the in-game face of a player whose folder holds a face model, which the game shows in its
+    place;
+  - a setting that changed in the export too since the compile, whose row says "changed in
+    both". Its box is the choice between the two values.
+
+  The record is updated to the brought values, so they aren't found again. The others stay in
+  the table until a compile writes over them.
+- **A compile asks first.** Compile opens the same table when it would write over an edit, with
+  **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
+  this compile writes. A test output writes no save, so it doesn't ask. An autorun has nobody to
+  ask, so it compiles, and the Warning below names the players.
 - **A compile never overwrites an edit silently.** When it writes another value over one that was
   edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the
   run, naming the players and the save's `.bak`, which still holds their edits until the next

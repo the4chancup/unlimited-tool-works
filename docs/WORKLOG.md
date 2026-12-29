@@ -5713,16 +5713,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] 8.23 after 0.0.2: edits made in PES come back to the export
     (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export";
     DECISIONS of 2026-10-25; the maintainer's "even if Studio was not running" first):
-    - [x] 8.23a the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
+    - [x] **8.23a** the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
       mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
-    - [~] 8.23b the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
+    - [~] **8.23b** the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
       (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 29. On the branch `sk/compilerecord`, which merges after 0.0.3's cut
-    - [ ] 8.23c [after 8.23b] the comparison and the notice (at start, on the views opening, before a
+    - [ ] **8.23c** [after 8.23b] the comparison and the notice (at start, on the views opening, before a
       compile, on the save's change), with each player's folder and the save's fingerprint in the
-      record, Bring into the exports, the conflict choice → verify: tests over a fixture save edited as
+      record, and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 54, over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
       between the compile and the edit (a fresh shell over the record)
-    - [ ] 8.23d Apply to the save once PES is closed (a pending patch) → verify:
+    - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running
   - [ ] 8.24 after 8.23, research: previewers outside PES for the in-game face and the motions
     (the maintainer wants it looked into, 2026-10-25), in Blender or in Studio's planned

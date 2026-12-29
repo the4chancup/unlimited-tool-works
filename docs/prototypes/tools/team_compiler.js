@@ -173,9 +173,14 @@ const TEAM_COMPILER_CSS = `
   .tc-count { cursor: pointer; }
   .tc-count.on { color: var(--link); }
   /* Upgrade DpFileList: the remedy for what blocks Compile, in the selection blue
-     with its edge, as the Export upgrader's Next. */
+     with its edge, as the Export upgrader's Next. Bring in PES edits looks the same,
+     since a compile without it loses them. */
   .tc-bar button.tc-upgrade { background: var(--sel-bg); color: var(--sel-fg); }
   .tc-bar button.tc-upgrade:hover { background: var(--sel-bg); color: #ffffff; filter: brightness(1.15); }
+  .tc-edits { width: 100%; }
+  .tc-edits th { position: sticky; top: 0; background: var(--extreme); padding-top: 4px; }
+  .tc-edits .who td { padding-top: 8px; }
+  .tc-edits .both { color: var(--warn); }
   .tc-split { display: flex; gap: 1px; }
   .tc-split button:first-child { border-radius: 2px 0 0 2px; min-width: 150px; }
   .tc-split button:last-child { border-radius: 0 2px 2px 0; padding: 0 4px; }
@@ -391,7 +396,7 @@ function sampleRows() {
 // (TC-GUI-33): "official", "outdated", "not_official" or "cpk_missing". It is
 // checked when the view opens, with the exports, and again after an upgrade.
 const D = { writable: "yes", dataReadOnly: false, empty: false, closeOnSuccess: false, dpfl: "official",
-  noSave: false };
+  noSave: false, pesEdits: false };
 // A compiling cell's bar, sliding left to right along its bottom edge,
 // entering and leaving it, once every 0.9 s. The upgrader's draft draws the
 // same grid from a copy of this machinery (export_upgrader.js, the same
@@ -406,7 +411,7 @@ const busyPhase = (cell, periodMs) => ((performance.now() - cell.busyAt) % perio
 // sizes are exact.
 const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, copying: [], pin: null, hover: null,
   colour: "status", measure: "disk", sort: "name", compiled: false,
-  highlight: null, run: null, last: null, finished: false, ids: {}, logScroll: 0,
+  highlight: null, run: null, last: null, finished: false, ids: {}, logScroll: 0, edits: [],
   // Where the member left the detail window (null until it first opens), and
   // the legend folded away: both kept across launches (localStorage here).
   detailPos: JSON.parse(localStorage.getItem("drafts.tc.detail_pos") || "null"),
@@ -1137,6 +1142,14 @@ function withRights(go, declined) {
 // sideloading writes nowhere but the game folder, so it does not start. Test output writes
 // nothing there, so it asks nothing.
 function compile(only) {
+  // Asked only when this compile would write over an edit: a test output writes no save, and one
+  // export's compile leaves the others' players alone. An autorun has nobody to ask, so it
+  // compiles, and the finding savefile_edits_overwritten names the players.
+  const lost = S.mode === "test" || S.autorun ? [] : editsOf(only);
+  if (lost.length) return bringEdits(() => compileNow(only), only);
+  compileNow(only);
+}
+function compileNow(only) {
   const start = () => startRun(only);
   if (S.mode === "test") return start();
   withRights(start, S.mode === "normal" ? start : null);
@@ -1206,12 +1219,80 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
+    S.edits.length && !run ? editsButton() : null,
     // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
     // is the point of it. Missing rights block both, since livecpk is in the game folder too.
     // The test output stays in the output folder.
     D.writable === "running" && S.mode === "normal" || D.writable === "elevation" && S.mode !== "test"
       ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
     h("div", { class: "tc-split" }, main, arrow));
+}
+
+// ---- Edits made in PES (settings_toml.md "Edits made in PES come back to the export") ----
+// The sample: /a/ 07's motions; /adv/ 03, who wears a face model, so the game does not show his
+// in-game face; /dbg/ 10, one of whose values changed in his file too. `on` is the box: a value
+// starts unticked when bringing it may not be what the member wants.
+const sampleEdits = () => [
+  { row: "a", who: "/a/ 07 - Snuffy", keys: [
+    { name: "Free kick motion", file: "2", save: "5", on: true },
+    { name: "Penalty kick motion", file: "1", save: "4", on: true }] },
+  { row: "adv", who: "/adv/ 03 - Jake", why: "Wears a face model, so these don't show in game", keys: [
+    { name: "Jawline", file: "0", save: "3", on: false },
+    { name: "Jaw height", file: "0", save: "-2", on: false }] },
+  { row: "dbg", who: "/dbg/ 10 - Goku", keys: [
+    { name: "Hunching while running", file: "3", save: "2", both: true, on: false },
+    { name: "Skin color", file: "fair", save: "olive", on: true }] },
+];
+// The edits of the players that a compile of `only`, or of every export, writes.
+const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
+const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
+function editsButton() {
+  const b = button("Bring in PES edits", () => bringEdits(), { title: changedPlayers(S.edits.length) });
+  b.classList.add("tc-upgrade");
+  return b;
+}
+// The comparison found edits: at the start, when a view opens, or when PES writes the save.
+function findEdits() {
+  S.edits = sampleEdits();
+  publishNotice(changedPlayers(S.edits.length),
+    { label: "Show", run: () => { switchToTool("compiler"); bringEdits(); } }, "info");
+}
+// The table of what changed, from the toolbar, the notice, or a compile that would write over
+// it (`then`, the compile, of the export `only` alone when given). Ticked values go into the
+// exports; the others stay in the list until a compile writes over them.
+function bringEdits(then, only) {
+  const shown = then ? editsOf(only) : S.edits;
+  const bring = () => {
+    closeWindow();
+    const brought = shown.filter(p => p.keys.some(k => k.on));
+    appendLog(brought.map(p => ({ severity: "Info", code: "pes_edits_brought", scope: null,
+      text: `Info - pes_edits_brought (player=${p.who}, settings=${p.keys.filter(k => k.on).map(k => k.name).join(", ")})` })), L);
+    S.edits = S.edits.map(p => shown.includes(p) ? { ...p, keys: p.keys.filter(k => !k.on) } : p)
+      .filter(p => p.keys.length);
+    D.pesEdits = S.edits.length > 0;
+    if (then) then();
+    else publishNotice(`PES edits of ${brought.length} ${brought.length === 1 ? "player" : "players"} brought into the exports`, null, "success");
+    render();
+  };
+  const go = button(then ? "Bring in and compile" : "Bring into the exports", bring);
+  const setGo = () => { go.disabled = !shown.some(p => p.keys.some(k => k.on)); };
+  setGo();
+  const rows = shown.flatMap(p => [
+    h("tr", { class: "who" }, h("td", { colspan: 4 }, strong(p.who), p.why ? weak("  " + p.why) : null)),
+    ...p.keys.map(k => h("tr", {},
+      h("td", {}, h("label", { class: "cb" }, h("input", { type: "checkbox", checked: k.on,
+        onchange: e => { k.on = e.target.checked; setGo(); } }), k.name)),
+      h("td", { class: "mono" }, k.file), h("td", { class: "mono" }, k.save),
+      h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
+  window_("Players changed in PES", h("div", { style: "width:460px" },
+    h("p", {}, then ? "This compile would write over these changes. Tick the ones to keep:"
+      : "Tick the changes to bring into the exports:"),
+    h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
+      h("table", { class: "grid tc-edits" },
+        h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Export"), h("th", {}, "PES"), h("th", {}, "")), rows))),
+    [button("Cancel", closeWindow),
+     then ? button("Compile without them", () => { closeWindow(); then(); }) : null, go].filter(Boolean),
+    then ? "pes-edits-compile" : "pes-edits");
 }
 
 // ---- The DpFileList upgrade (TC-GUI-33) ----
@@ -1348,7 +1429,7 @@ function startRun(only) {
   const start = Date.now();
   S.finished = false;
   S.run = { stage: "Processing", elapsed: 0, files: 0, mb: 0, memory: 310, tasks, at: 0, done: 0,
-    tick: 0, inFlight: [], rows: rows.length,
+    tick: 0, inFlight: [], rows: rows.length, keys: rows.map(r => r.key),
     // The teams the save step writes, as the patch has them: a team ID and a player cell the
     // run compiles (a team with kits alone gets no entry), in the exports' file-name order,
     // case folded, as the run reads them.
@@ -1429,6 +1510,7 @@ function askEditMode(run) {
   render();
   const go = write => {
     closeWindow();
+    run.saveSkipped = !write;
     appendLog([write
       ? { severity: "Info", code: "savefile_written", scope: null,
           text: `Info - savefile_written (path=${save}, teams=${run.ids.join(", ")})` }
@@ -1450,6 +1532,11 @@ function askEditMode(run) {
 function endRun() {
   const run = S.run;
   stopRun();
+  // The save now holds the exports' values.
+  if (S.mode !== "test" && !run.saveSkipped && !D.noSave) {
+    S.edits = S.edits.filter(p => !run.keys.includes(p.row));
+    D.pesEdits = S.edits.length > 0;
+  }
   S.run = null;
   S.last = `${MODES[S.mode]} finished in ${mmss(run.elapsed)} · ${run.files} files written (${Math.round(run.mb)} MB)`;
   S.finished = true;
@@ -1642,6 +1729,8 @@ function draftControls() {
         D.dpfl, v => { D.dpfl = v; dpflFinding(); })),
     h("span", { title: "gui.md \"Row actions\", the save findings" },
       cb("No save is found", D.noSave, v => D.noSave = v)),
+    h("span", { title: "settings_toml.md \"Edits made in PES come back to the export\"" },
+      cb("Players were changed in PES", D.pesEdits, v => { D.pesEdits = v; if (v) findEdits(); else S.edits = []; })),
     h("span", { title: "TC-GUI-07" },
       cb("The data folder is read-only", D.dataReadOnly, v => D.dataReadOnly = v)),
     h("span", { title: "gui.md \"Row actions\", the empty grid" },
@@ -1678,6 +1767,7 @@ const WALK = [
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],
   ["Edit mode", "set the destination to \"locked: PES is running\" and Compile: once the CPKs are packed, the save's step asks whether to update the save; Update save does, Skip leaves it and logs why; switch to another tool before the CPKs are packed, and a notice says the compile waits, its Show opening the question"],
+  ["PES edits", "tick Players were changed in PES: a notice says so, its Show opening the table, and Bring in PES edits stands beside Compile; each changed value has a box, unticked for the in-game face of a player with a face model and for a value changed in the export too; Compile opens the same table, with Compile without them; Test output doesn't"],
   ["no save", "tick No save is found and Compile: the log's savefile_missing line ends in Apply in Save editor, which opens the Save editor with the patch, over the open save or, with none, once one is opened"],
   ["autorun", "Start as quick_compile.bat: the check runs, then Compile presses itself; with quick_compile_close_on_success ticked, the window would close at the end of a run with no error (the sample run ends with /adv/ done with errors, so it stays: untick /adv/ in the compile column first to see the close)"],
   ["row actions", "/b/ (old layout) offers Upgrade; /bant/ (NO_USE) is greyed with Enable; the two /biz/ exports clash: Disable on the folder, Move to unused on the archive; a right click on a row's label offers Compile only this export"],
@@ -1692,7 +1782,10 @@ function linkKeys() {
   if (D.writable !== "yes") k.dest = D.writable;
   if (D.noSave) k.nosave = "1";
   if (D.dpfl !== "official") k.dpfl = D.dpfl;
-  if (document.querySelector('[data-dlg="upgrade-dpfl"]')) k.dialog = "upgrade-dpfl";
+  if (S.edits.length) k.edits = "1";
+  for (const name of ["upgrade-dpfl", "pes-edits", "pes-edits-compile"]) {
+    if (document.querySelector(`[data-dlg="${name}"]`)) k.dialog = name;
+  }
   // A link opens the window pinned: a hover is no state a link can hold.
   if (S.pin) k.detail = S.pin.row + "." + S.pin.what + (S.pin.slot ? "." + S.pin.slot : "");
   if (S.finished && !S.run) k.run = "done";
@@ -1713,8 +1806,12 @@ function linkOpen(scr, keys) {
   if (keys.dpfl !== undefined) {
     if (DPFL_CODES[keys.dpfl]) { D.dpfl = keys.dpfl; dpflFinding(); } else linkWarn("dpfl=" + keys.dpfl);
   }
+  if (keys.edits === "1") { D.pesEdits = true; S.edits = sampleEdits(); }
   if (keys.dialog !== undefined) {
-    if (keys.dialog === "upgrade-dpfl" && D.dpfl !== "official") upgradeDpfl(); else linkWarn("dialog=" + keys.dialog);
+    if (keys.dialog === "upgrade-dpfl" && D.dpfl !== "official") upgradeDpfl();
+    else if (keys.dialog === "pes-edits" && S.edits.length) bringEdits();
+    else if (keys.dialog === "pes-edits-compile" && S.edits.length) compile();
+    else linkWarn("dialog=" + keys.dialog);
   }
   if (keys.detail !== undefined) {
     const [key, what, slot] = keys.detail.split(".");
@@ -1766,5 +1863,6 @@ registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
     "compiler/main?detail=dbg.kit.K1", "compiler/main?detail=dbg.portraits",
     "compiler/main?detail=dbg.player.14", "compiler/main?detail=inv1.label",
     "compiler/main?detail=a.player.05", "compiler/main?detail=refs.label",
-    "compiler/main?dpfl=outdated", "compiler/main?dpfl=outdated&dialog=upgrade-dpfl"] });
+    "compiler/main?dpfl=outdated", "compiler/main?dpfl=outdated&dialog=upgrade-dpfl",
+    "compiler/main?edits=1", "compiler/main?edits=1&dialog=pes-edits", "compiler/main?edits=1&dialog=pes-edits-compile"] });
 })();

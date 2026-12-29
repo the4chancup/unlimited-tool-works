@@ -859,6 +859,32 @@ TC-SAV-29  GIVEN a compile_record.toml that cannot be read as one
                 next edit made in the savefile is reported by the compile after it
 ```
 
+**8.23c scope.** The window's half of the edits made in PES (`plans/aesthetics_export/settings_toml.md`,
+"Edits made in PES come back to the export").
+
+```
+TC-GUI-52  GIVEN TC-SAV-25's export compiled into a savefile with the program then closed, and 71405's
+                free kick changed in the savefile meanwhile
+           WHEN the program starts
+           THEN a notice reads "1 player changed in PES since the last compile", and Bring in PES edits
+                stands beside Compile; WHEN either is clicked THEN the table lists 71405's Free kick
+                motion alone, ticked, with the export's value and the savefile's; WHEN Bring into the
+                exports is clicked THEN his settings.toml holds the savefile's value with its comments
+                kept, and the button is gone
+TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder holds a face model, and a
+                free kick changed both there and in his settings.toml for another
+           WHEN the table opens
+           THEN both rows start unticked, the second saying "changed in both", and Bring into the
+                exports is disabled until a box is ticked
+TC-GUI-54  GIVEN an edit found for a player of one of two exports
+           WHEN Compile is clicked
+           THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the
+                compile runs and reports savefile_edits_overwritten; GIVEN instead Bring in and compile
+                THEN the export holds the value and the compile does not report it; GIVEN instead
+                Compile only this export on the other export, Test output, or an autorun, THEN the run
+                starts with no table
+```
+
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").
 
 ```
