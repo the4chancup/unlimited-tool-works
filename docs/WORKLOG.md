@@ -11990,7 +11990,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             mended after the exports were read is not read again), so a fourth round follows; fixed in `n1upgrader`
             (`.tmp/lead/lowswe_rulings/S3parallelrun_duck_rulings.md`)
           - [x] **S4parallelrun** 2026-12-27, the free round over those fixes (Tier 1), ruled as one with `S1n1upgrader`
-          - [ ] **A2parallelrun** the second round of Astra's loop, owed by the round rule, over `aheadfix` and `s2parfix`, and over `upfixes9` too (`A2n1upgrader`). Its brief is ready (`4cc-studio-temp/review_a1next/.tmp/a2parallelrun.md`; don't move that worktree)
+          - [x] **A2parallelrun** 2026-12-29, the second round of Astra's loop, over `aheadfix` and `s2parfix`, and over `upfixes9` too (`A2n1upgrader`): twelve of nineteen accepted, none of them on what an upgrade writes, so both loops end (`.tmp/lead/rulings_a2parallelrun.md`)
+            - [x] **a2runfix** 2026-12-29 (`5556fe74a`, merge `c9dda8183`), what it asked for: seven texts that said something wrong, three tests that let some mistakes pass, and one line of code that did nothing. Release 0.0.3 shows one of the texts, the tooltip of Memory cap: the cap is a share of the PC's free memory, not of all of it.
+              No look, since that tooltip changes by one word, which its test reads in the window. The tests and clippy of both crates pass, and six wrong versions are red (`.tmp/lead/a2runfix_checks.log`)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -12671,7 +12673,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `2 written to exports · 2 cannot be read` in the strip, for two exports. While another save's path was typed, the Save field's tooltip said of it what was true of the save before. Texts and tests too. The tests and clippy
           pass, and six wrong versions are red (`.tmp/lead/upfixes9_checks.log`)
           - [x] **look** 2026-12-29, in the built window before the merge: the strip after the second click, and the tooltip over a path being typed, both as planned (`.tmp/lead/look1229`)
-        - [ ] **A2n1upgrader** Astra's next round, over those fixes, in the brief of `A2parallelrun`, which reads the same window
+        - [x] **A2n1upgrader** 2026-12-29, Astra's next round, over those fixes, run and ruled as one with `A2parallelrun`: its loop ends
       - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
         brought in (`.tmp/lead/upfixes8_merge_checks.log`). Two answers to `ckneon2`'s mutants go with it
       - [x] **n1uplook** 2026-12-27, a look at the built window (`.tmp/lead/n1uplook/`): a path being typed reads nothing before Enter, the run counts its
@@ -12864,7 +12866,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
-    - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`)
+    - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`). The gates passed on `58a859a1c`, which has the answers to them, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1311.log`)
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
       used to end before its clock had reached half a second, and its turn begins exactly as far sideways as up. The third changes nothing that anyone could notice, and is left out of the runs with its reason. The 783 tests of `studio_core` and clippy pass (`.tmp/lead/survivors1229b_checks.log`)
     - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of
