@@ -5,10 +5,10 @@
 ### Important
 
 - **Save editor**: PES 2019 and PES 2021 are now officially supported, alongside PES 2017.
-- **Save editor**: added the **Squad** screen, which shows a whole team in one table that you
+- **Save editor**: added a **Squad** screen, which shows a whole team in one table that you
   can edit like a spreadsheet.
-- **Save editor and Ruleset editor**: added the rulesets of the /vt/ League 12 Friendlies and
-  of Tag Team Cup 7, and removed the one of /vt/ League 10.
+- **Save editor and Ruleset editor**: added rulesets for the /vt/ League 12 Friendlies and for
+  Tag Team Cup 7, and removed the one for /vt/ League 10.
 
 ### Useful
 
@@ -18,8 +18,7 @@
   of its tactics settings, Switch Preset Tactics and Auto Lineup Select.
 - **Save editor**: Team TOML files now write settings such as spectacles by name, no longer as
   numbers. Files with numbers still import.
-- **Save editor**: on the Gameplan screen, the arrow keys now move the player you clicked, and
-  dropping a player right beside a teammate now swaps the two.
+- **Save editor**: on the Gameplan screen, the arrow keys now move the player you clicked.
 - **Save editor**: team colors now show the numbers that the game shows, from 0 to 63.
 - **Save editor**: the Comparator now lists your recent saves to compare with, and Fix database
   now runs at once, with no question first.

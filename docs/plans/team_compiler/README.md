@@ -877,6 +877,13 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
            THEN it lists the first player alone; WHEN Bring into the exports is clicked THEN the
                 settings.toml in the renamed folder holds the savefile's value; GIVEN instead the second
                 export unticked in the compile column THEN the table lists the first player alone too
+TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the savefile
+           WHEN Compile is clicked before the window has looked at the savefile again
+           THEN no run starts until it has, and the table then opens with that change
+TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs administrator rights
+           WHEN Compile is clicked
+           THEN the table opens and nothing asks for the rights; WHEN Compile without them is clicked
+                THEN the restart as administrator is asked for
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").
