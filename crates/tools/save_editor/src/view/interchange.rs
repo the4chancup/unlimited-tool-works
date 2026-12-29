@@ -756,12 +756,8 @@ fn note_subject(version: PesVersion, note: &ImportNote) -> String {
         return "Empty roster slot".to_owned();
     };
     let key = player_key(path).map_or(path, |(_, key)| key);
-    if let Some(label) = terms::look_label(version, key) {
-        return if key.starts_with("appearance.motion.") && !label.ends_with("motion") {
-            format!("{label} motion")
-        } else {
-            label
-        };
+    if let Some(look) = terms::look_key(key) {
+        return look.name_alone().into_owned();
     }
     let (table, last) = key.rsplit_once('.').unwrap_or(("", key));
     let label = match (table, last) {
@@ -1698,6 +1694,11 @@ mod tests {
                 Pes21,
                 "players.01.appearance.motion.dribbling",
                 "Dribbling motion",
+            ),
+            (
+                Pes16,
+                "players.01.appearance.motion.free_kick",
+                "Free kick motion",
             ),
             (
                 Pes16,

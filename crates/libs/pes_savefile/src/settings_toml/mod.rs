@@ -3,13 +3,15 @@
 //! player, as stored values
 //! (an `Option` for each key: `apply` writes a `None` key's default,
 //! `apply_appearance` leaves the savefile field untouched), `keys`'s table
-//! behind every setting, and `document`'s parse, emit and in-place update
+//! behind every setting, `words`' names and values of the settings as a
+//! member reads them, and `document`'s parse, emit and in-place update
 //! of the TOML text. The codec reads and writes the model through
 //! `from_player`/`apply`.
 
 pub(crate) mod document;
 /// The export files' key table: `SettingKey` and its `KeySpec` columns.
 pub(crate) mod keys;
+mod words;
 
 #[cfg(test)]
 mod tests;
@@ -29,6 +31,7 @@ use crate::schema::schema_for;
 pub use document::leaf_path;
 pub(crate) use keys::KeyTable;
 pub use keys::{KeySpec, Kind, SettingKey};
+pub use words::{field_words, on_off};
 
 /// The player-name setting: `true` in TOML derives from the folder, a string
 /// is written as is, absent leaves the savefile name untouched.

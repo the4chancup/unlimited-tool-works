@@ -2,13 +2,15 @@
 //! `apply` and the key table itself (`model`), the per-version narrowing
 //! (`narrow`), the marker
 //! preset and the strip-style check inputs (`fpc`), the minus before
-//! `star_rating` (`star_rating`), and the TOML text half (`document`).
+//! `star_rating` (`star_rating`), the words a member reads (`words`), and
+//! the TOML text half (`document`).
 
 mod document;
 mod fpc;
 mod model;
 mod narrow;
 mod star_rating;
+mod words;
 
 use std::collections::HashSet;
 
