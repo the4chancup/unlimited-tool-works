@@ -21,7 +21,7 @@
 - **Save editor**: on the Gameplan screen, the arrow keys now move the player you clicked.
 - **Save editor**: team colors now show the numbers that the game shows, from 0 to 63.
 - **Save editor**: the Comparator now lists your recent saves to compare with, and Fix database
-  now runs at once, with no question first.
+  now runs without asking for confirmation.
 - **Ruleset editor**: problems in a rules file are now listed in plain words.
 - **All tools**: the first start now asks which PES version you play, and **Report a problem**
   can now include what you did before you last opened UTW.
@@ -34,29 +34,31 @@
 
 ### Fixes
 
-- **Save editor**: PES 2019 no longer refuses the Texports that the editor writes.
+- **Save editor**: the Texports written by the editor are no longer rejected by PES 2019.
 - **Save editor**: imported teams and players now show their own names in the game. If a team
   that you imported with 0.0.2 shows another name, rename it once in the game.
+- **Save editor**: CPKs in PES's `download` folder can now be replaced while a save is open.
+
+### Minor fixes
+
 - **Save editor**: with the 4cc Autumn 26 and 4cc Spring 26 rulesets, goalkeepers rated below
   their target are no longer checked as outfield players.
 - **Save editor**: the unsaved changes list no longer shows changes that change nothing, and
-  putting back an advanced instruction there now puts back its target too.
-- **Save editor**: CPKs in PES's `download` folder can now be replaced while a save is open.
+  reverting an advanced instruction there now puts back its target too.
 - **All tools**: on PCs with OneDrive, saves in the local Documents folder are now found too.
 - **All tools**: many smaller fixes, mostly to large windows, scrolling, dropdowns and Help.
 
 ### Other stuff
 
 - **Save editor**: with your PES folder set, the Gameplan pitch and the formation pictures now
-  show the game's own pitch on PES 2017 to 2021 saves.
+  show the game's own pitch image on PES 2017 to 2021 saves.
 - **Save editor**: PES 2017 Texports now have the 4cc clover as their thumbnail.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it.
-- **Save editor**: saves with no cup team now open with a warning that says so.
-- **Save editor**: `check-aatf` now gives the number and name of the player in each problem.
-- **Save editor and Ruleset editor**: paid cards are now called non-free cards, and the color
-  picker now also accepts `0xRRGGBB`, as Kit Manager writes colors.
+- **Save editor**: saves without any cup teams now open with a warning that says so.
+- **Save editor**: `check-aatf` now gives the number and name of the player on each problem.
+- **Save editor and Ruleset editor**: the color picker now also accepts `0xRRGGBB`.
 - **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box.
-- **All tools**: the sidebar no longer opens over Help and other windows.
+- **All tools**: the sidebar no longer opens above Help and other windows.
 
 
 ## [0.0.2] - 2026-11-18
