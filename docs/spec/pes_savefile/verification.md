@@ -63,7 +63,8 @@ Part of the [Savefile spec](README.md).
   - A `.4ccs` read against a team whose roster order differs from its record order puts each
     record on its own player's slot.
   - The `.4cct` fixture's tactics equal the schema codec's for the same team, but for the captain,
-    Switch Preset Tactics, Auto Lineup Select and man marking, which the format does not hold.
+    Switch Preset Tactics, Auto Lineup Select and man marking, which the format does not hold, and
+    the bench's last nine places, which a Team TOML leaves out.
   - Texport `from_bytes` → `to_bytes` is byte-identical on the real 16, 17, 18, 19, 20 and 21
     fixtures, and the whole tactics and every player record equal what the schema codec reads
     at the golden's literal offsets.

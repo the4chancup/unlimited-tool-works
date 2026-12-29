@@ -880,8 +880,8 @@ SE-GUI-16  GIVEN the save open on a team
                 every value of the chosen sections.`; GIVEN on a PES 17 save a PES 19 file holding
                 Switch Preset Tactics alone, which no team of PES 17 has, THEN Apply is disabled,
                 and a note on that setting stands above the line `The team already holds every
-                value it can take from the chosen sections.`, as one on a shirt number of 420 does
-                once Apply and Save have written 255
+                value it can take from the chosen sections.`, as one on the shirt number 420 of a
+                PES 17 file does once Apply and Save have written 255
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line

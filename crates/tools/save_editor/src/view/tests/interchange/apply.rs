@@ -40,9 +40,7 @@ fn the_unsaved_sentence_shows_only_on_the_applied_line() {
     );
 
     // Saved, the changes no longer stay unsaved: the team holds the file.
-    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    ctrl_s(&mut window, &mut view);
     assert!(
         !view.session.as_ref().unwrap().is_dirty(),
         "premise: the save was written"
@@ -89,9 +87,9 @@ fn the_applied_line_stands_only_under_the_team_applied_onto() {
     assert!(lines.contains(&applied), "back on /3/: {lines:#?}");
 }
 
-/// One section applied, then one that was not ticked along with it: the
-/// Applied line goes, whether that section can be applied or is refused,
-/// and is back once it is unticked.
+/// A section left out of an Apply, then ticked: the Applied line goes,
+/// whether that section can be applied or is refused, and is back once it
+/// is unticked.
 // SE-GUI-67
 #[test]
 fn the_applied_line_goes_while_a_section_not_applied_is_ticked() {
@@ -103,9 +101,7 @@ fn the_applied_line_goes_while_a_section_not_applied_is_ticked() {
         let (mut view, mut window) = open_on(PesVersion::Pes19, test, THREE);
         let mut co = export(&view, CO);
         if long_name {
-            let line = "name = \"/co/\"";
-            assert_eq!(co.matches(line).count(), 1, "premise: [team] name");
-            co = co.replacen(line, &format!("name = \"{}\"", "X".repeat(200)), 1);
+            co = with_long_name(&co);
         }
         picked(&mut window, &mut view, "co.toml", co.as_bytes());
         toggle(&mut window, &mut view, left_out);

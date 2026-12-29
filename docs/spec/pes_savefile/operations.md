@@ -1129,7 +1129,7 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
   No real `.4cct` exists on this machine. The fixture is transcribed from the reference's write
   walk over the PES 19 fixture save's team 713 (provenance in the fixtures README), and the
   test's evidence is that the Rust reader's tactics equal the schema codec's for that team, in all
-  that a `.4cct` holds.
+  that a Team TOML takes from a `.4cct`.
 
 ### Texport (read + write)
 

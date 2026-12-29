@@ -80,6 +80,14 @@ pub(super) fn export(view: &SaveView, id: u32) -> String {
         .unwrap()
 }
 
+/// `/co/`'s exported text with a team name of 200 letters, which PES 19
+/// refuses.
+fn with_long_name(co: &str) -> String {
+    let line = "name = \"/co/\"";
+    assert_eq!(co.matches(line).count(), 1, "premise: [team] name");
+    co.replacen(line, &format!("name = \"{}\"", "X".repeat(200)), 1)
+}
+
 /// The panel opened from the Team menu's entry.
 fn open_panel(window: &mut Headless, view: &mut SaveView) {
     let nodes = open_menu(window, view, "Team", "Import / export team file");
@@ -1149,10 +1157,21 @@ fn a_second_pick_replaces_the_first_ones_import_and_applied_line() {
             .map(String::as_str),
         Some("Applied cm.toml. The changes stay unsaved until you click Save.")
     );
+
+    // A pick that would change nothing: only the pick itself takes the line.
+    let path = beside_save(&view, "same.toml", cm.as_bytes());
+    pick(&mut window, &mut view, path);
+    assert_eq!(
+        panel_lines(&mut window, &mut view)
+            .last()
+            .map(String::as_str),
+        Some(ALREADY_HOLDS),
+        "same.toml was not applied"
+    );
 }
 
 #[test]
-fn apply_is_disabled_when_no_section_the_file_holds_is_chosen() {
+fn with_no_section_of_the_file_chosen_apply_is_disabled_and_no_line_stands_under_it() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_none_chosen", CO);
     picked(
         &mut window,
@@ -1166,16 +1185,30 @@ fn apply_is_disabled_when_no_section_the_file_holds_is_chosen() {
         "premise: Apply is enabled"
     );
 
-    toggle(&mut window, &mut view, "Gameplan");
-    assert!(
-        apply_button(&mut window, &mut view).is_disabled(),
-        "Apply is disabled"
-    );
-    let lines = panel_lines(&mut window, &mut view);
-    assert!(
-        !lines.contains(&ALREADY_HOLDS.to_owned()),
-        "nothing chosen is not a file the team holds: {lines:#?}"
-    );
+    for applied in [false, true] {
+        if applied {
+            toggle(&mut window, &mut view, "Gameplan");
+            apply(&mut window, &mut view);
+            let lines = panel_lines(&mut window, &mut view);
+            assert_eq!(
+                lines.last().map(String::as_str),
+                Some("Applied pes19_tactics.4cct. The changes stay unsaved until you click Save."),
+                "premise: {lines:#?}"
+            );
+        }
+        toggle(&mut window, &mut view, "Gameplan");
+        assert!(
+            apply_button(&mut window, &mut view).is_disabled(),
+            "applied before: {applied}"
+        );
+        let lines = panel_lines(&mut window, &mut view);
+        assert!(
+            !lines
+                .iter()
+                .any(|line| line == ALREADY_HOLDS || line.starts_with("Applied")),
+            "applied before: {applied}: {lines:#?}"
+        );
+    }
 }
 
 // SE-GUI-16
@@ -1198,8 +1231,9 @@ fn the_teams_own_file_changes_nothing_so_apply_is_disabled_and_says_so() {
     assert!(!view.session.as_ref().unwrap().can_undo(), "no undo entry");
 }
 
-// PES 2017 has no preset switch, the one key this file holds: the import
-// changes nothing, but the team does not hold that value either.
+// PES 2017's teams have no preset switch of their own, the one key this file
+// holds: the import changes nothing, but the team does not hold that value
+// either.
 // SE-GUI-16
 #[test]
 fn a_file_of_only_what_the_save_cannot_hold_does_not_say_the_team_holds_it() {
@@ -1246,9 +1280,7 @@ fn a_number_brought_down_is_not_said_to_be_held_once_applied() {
         b"pes_version = 17\n\n[players.01]\nshirt_number = 420\n",
     );
     apply(&mut window, &mut view);
-    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    ctrl_s(&mut window, &mut view);
     assert_eq!(team_entry(&view, CO).roster[0].number, 255);
 
     open_note_groups(&mut window, &mut view);
@@ -1274,11 +1306,6 @@ fn a_file_that_differs_only_in_an_unread_target_byte_changes_nothing() {
     let brought = open_with_defence_1("interchange_unread_brought", (Off, 255), (Off, 255));
     let file = export(&brought, THREE);
     let nothing: fn(&mut Headless, &mut SaveView) = |_, _| {};
-    let saved: fn(&mut Headless, &mut SaveView) = |window, view| {
-        window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
-            show(ui, view, &|| Vec::new())
-        });
-    };
     for (test, opened, held, act) in [
         ("interchange_unread_opened", (Off, 0), (Off, 0), nothing),
         (
@@ -1291,7 +1318,7 @@ fn a_file_that_differs_only_in_an_unread_target_byte_changes_nothing() {
             "interchange_unread_saved",
             (CounterTarget, 5),
             (Off, 0),
-            saved,
+            ctrl_s,
         ),
     ] {
         let mut view = open_with_defence_1(test, opened, held);

@@ -75,8 +75,9 @@ the editor exposes them as:
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
   split the fields differently and keep their name). Apply ends their row, at its right edge,
   above the notes. Once applied, `Applied <file>. The changes stay unsaved until you click
-  Save.` stands under it until the next change or Save. It also goes while a section is ticked
-  that was not applied, since it would read as if that one had been, and while none is ticked.
+  Save.` stands under it until the next change or Save. It also goes while no section is ticked,
+  and while one is ticked that was left out of the Apply and would change the team or be refused,
+  since the line would read as if that one had been applied.
   Before Apply no line says so, since nothing has changed yet (the patch panel says it after
   Apply too). An import that puts back what the save's file holds can leave nothing unsaved:
   the line that the team already holds every value then stands there.
