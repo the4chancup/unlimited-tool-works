@@ -602,12 +602,14 @@ fn a_content_finding_dropping_a_kit_folder_takes_the_kit_off() {
 
 // Two textures of `Kits/all/` with a finding on the kit that wears them: the
 // one that dropped it is not inherited by the empty kit in its place, and the
-// one that was only reported is.
+// one that was only reported is. So is the one whose name a refused texture of
+// the kit's own has.
 #[test]
 fn an_empty_kit_inherits_all_s_textures_but_those_a_content_finding_refused() {
     let findings = [
         ("Kits/all/kit.dds", Disposition::DropFolder),
         ("Kits/all/kit_srm.dds", Disposition::Keep),
+        ("kit_back.dds", Disposition::DropFolder),
     ]
     .map(|(file, disposition)| ContentFinding {
         code: "texture_type_mismatch",
@@ -622,6 +624,7 @@ fn an_empty_kit_inherits_all_s_textures_but_those_a_content_finding_refused() {
             ("Players/03 - A/face_high.fmdl", 10),
             ("Players/03 - A/portrait.dds", 9),
             ("Kits/all/kit.dds", 9),
+            ("Kits/all/kit_back.dds", 9),
             ("Kits/all/kit_srm.dds", 9),
             ("Kits/p1/kit_back.dds", 9),
             ("logo.png", 9),
@@ -637,7 +640,7 @@ fn an_empty_kit_inherits_all_s_textures_but_those_a_content_finding_refused() {
         .iter()
         .map(|texture| texture.file.path.as_str())
         .collect();
-    assert_eq!(worn, ["Kits/all/kit_srm.dds"]);
+    assert_eq!(worn, ["Kits/all/kit_back.dds", "Kits/all/kit_srm.dds"]);
 }
 
 #[test]
