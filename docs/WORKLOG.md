@@ -47,7 +47,7 @@ below, and only there: a copy kept here fell behind.
 
 **Started, paused**
 
-- The paid review rounds, one at a time: Neon's last over the Save editor and the rulesets (`N1se11`), Astra's in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`).
+- The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
@@ -12376,6 +12376,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
+    - [ ] **arealate** [after cut003] before 0.1.0's cut, one more look at what reached an area after its round, as `N1se11` was for 0.0.3: list the commits to the shipped crates since `eccc02195`, look for each in a paid round, and give a round to those that had none.
+      The windows of the Compiler and of the Export upgrader, which `N2sh` left out of the main window's round while they are hidden, are among them
     - [x] **shell** 2026-12-29 the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted, and the rounds over their fixes. No round is owed
       - [x] **N2sh** 2026-12-29, the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4`, `N1sh6` and `sh7`, with the status bar's mark for a PES version that is not officially
         supported and the main window's changes up to `7cfa6f1bb`: three of six accepted, so its loop ends (`.tmp/lead/rulings_n2sh.md`). The hidden windows are left out, since 0.1.0 brings them back
@@ -12483,10 +12485,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **up3fix** 2026-12-27 (`9f05723d1`, merge `817443619`), what it asks for, by the lead: a test that a model's second missing texture is
           reported too, and two texts. 748 tests and clippy pass, two wrong versions are red (`.tmp/lead/up3fix_checks.log`). A loop's closing
           fixes owe no round
-    - [/] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
-      `se2` to `se10` and `tw1` to `tw3`
-      - [~] **N1se11** Neon's round over what came after those rounds and after the rulesets', all of it in 0.0.3: no CPK kept open (`cpkheld`), the arrow keys on the pitch (`pitchkeys`), Tag Team Cup 7's ruleset with the check of
-        Auto Lineup Select (`ttc7`), `Copy/swap stats…` and the aesthetics patch panel (`winfaults`), and Multi-team AATF's report (`aatflist`). Its brief is `4cc-studio-temp/sk_n1squad/.tmp/N1se11.md`
+    - [x] **saveeditor** 2026-12-29 the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
+      `se2` to `se10` and `tw1` to `tw3`, and the rounds over their fixes. No round is owed
+      - [x] **N1se11** 2026-12-29, Neon's round over what came after those rounds and after the rulesets', all of it in 0.0.3: no CPK kept open (`cpkheld`), the arrow keys on the pitch (`pitchkeys`), Tag Team Cup 7's ruleset with the check of
+        Auto Lineup Select (`ttc7`), `Copy/swap stats…` and the aesthetics patch panel (`winfaults`), and Multi-team AATF's report (`aatflist`). Two of four accepted, none that changes what the program does, so its loop ends (`.tmp/lead/rulings_n1se11.md`)
+        - [x] **n1se11fix** 2026-12-29 (`035100090`, merge `461adf097`), what it asks for: the help names Tag Team Cup 7 among the rulesets that allow illegal formations, a test compares that sentence with every built-in ruleset, and the test of the
+          patch panel also reads a file again that was refused. The crate's 1,698 tests, clippy and every gate pass, and four wrong versions are red (`.tmp/lead/n1se11fix_checks.log`)
       - [x] **N2se4** 2026-12-29, the next round over the fixes of `N1se4` and `N1tw1`, before `N3cw5` and `N2sh` since 0.0.3 ships the Save editor and hides the Compiler: four of
         seven accepted, so its loop ends (`.tmp/lead/rulings_n2se4.md`)
         - [x] **se4fix2** 2026-12-29 (`e1188bf3b`, merge `98663750f`), what it asks for, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
@@ -12860,6 +12864,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
+    - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` started the same day at 11:55 (`.tmp/process/mutants_20261229_1156.log`)
     - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of
       such mutants had stopped matching when its function was renamed, and is corrected. The Save editor's 1,697 tests and clippy pass, and four wrong versions are red (`.tmp/lead/untriaged17_checks.log`)
     - [x] **kitsurvivors** 2026-12-29 (`2d2e9c112`, merge `6eb765358`), those five: what the empty kits of a `Full` export inherit from `Kits/all/` was tested in the Compiler alone, and mutation runs of a crate run
