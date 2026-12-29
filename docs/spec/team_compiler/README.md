@@ -2045,8 +2045,8 @@ TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_ki
            ./face_high.model with ./face_high.mtl and
            team_common_folder/oral_parts_kitN_win32.model with ./parts.mtl
            WHEN the export is compiled for PES 17
-           THEN no xml_model_not_found is reported, the packed face.xml keeps that entry's file
-                name, and the team's Common output holds the two variants and no kit 1's;
+           THEN no xml_model_not_found is reported, the packed face.xml keeps that entry's
+                kitN name, and the team's Common output holds the two variants and no kit 1's;
                 WHEN it is compiled for PES 21 THEN his fcl_hair.fmdl holds parts_kit2.model's
                 mesh with parts.mtl's material, not parts_kit3.model's, and
                 kit_variant_model_left_out is reported on his folder, naming parts_kitN.model

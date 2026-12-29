@@ -332,8 +332,8 @@ nothing to name.
   the set of `Common/pants_kit1.model`, `Common/pants_kit2.model` and so on. PES 18-21 get the
   set's fallback (its `kitF` file, else the lowest variant), as from a set in the player's own
   folder, and `kit_variant_model_left_out` says so. On PES 15-17 the link gives him no model yet
-  (`file_not_used`), and his own `face.xml` can name the set there
-  (`team_common_folder/pants_kitN.model`).
+  (`file_not_used`), and his own `face.xml` can name the set there, by the name the games load it
+  under (`team_common_folder/oral_pants_kitN_win32.model`).
 
   A `.common` link is also the xml-less way to what a pre-Fox `face.xml` does by naming
   `.../common/<team>/jessie/oral_body_*.model`.

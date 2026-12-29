@@ -1435,9 +1435,9 @@ impl<'a> XmlFace<'a> {
     /// the game to pick by kit, a `kitF` member's own name stripped at `face()`'s end —
     /// and completes the set (`complete_set`, noting in `findings`). A `.mtl`
     /// that is a `Common/` one, which a `.mtl.common` link stands for, is not packed: it is
-    /// named in the team's Common output, where the Common models task packs it, a set that
-    /// links alone stand for by its `kitN` name. A path
-    /// naming no file is an error: the deep pass dropped such a folder (`xml_model_not_found`).
+    /// named in the team's Common output, where the Common models task packs it. A set that only
+    /// such links stand for is named there by its `kitN` name. A path naming no file is an error:
+    /// the deep pass dropped such a folder (`xml_model_not_found`).
     fn written_local(
         &mut self,
         value: &str,
@@ -1460,6 +1460,7 @@ impl<'a> XmlFace<'a> {
                 .collect();
             if variants.is_empty() {
                 let (_, set) = resolve(&Reference::Local(path.to_owned()), &self.named, kind)
+                    .filter(|file| is_common_file(&file.path))
                     .and_then(|file| kit_path_token(below_common(&file.path)))
                     .ok_or_else(|| anyhow::anyhow!("the face has no file named {value}"))?;
                 return Ok(format!("{}{set}", self.common_directory));
@@ -2763,6 +2764,28 @@ mod tests {
         assert_eq!(written, "common/pants_kitN.mtl");
         assert!(face.contents.is_empty(), "{:?}", face.contents.keys());
         assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn a_file_of_the_face_named_kitn_itself_is_no_set_of_common() {
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let own = [
+            descriptor(
+                folder.as_str(),
+                "pants_kitN.model",
+                FileKind::Model(ModelFormat::PesModel),
+            ),
+            descriptor(folder.as_str(), "pants_kitN.mtl", FileKind::Mtl),
+        ];
+        let places = face_places(&[]);
+        let mut face = own_face(&own, &[1], &folder, &places);
+        let mut files = TaskFiles::new();
+
+        let path = face.written_path("./pants_kitN.model", &mut files, &mut Vec::new());
+        let material = face.written_material("./pants_kitN.mtl", &mut files, &mut Vec::new());
+
+        assert!(path.is_err(), "{:?}", path.ok());
+        assert!(material.is_err(), "{:?}", material.ok());
     }
 
     #[test]

@@ -343,7 +343,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_variant_model_left_out",
         CatalogSeverity::Warning,
-        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."#,
+        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit. On PES 2018 to 2021 that is everywhere, and on PES 2015 to 2017 it is in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."#,
         r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted."#,
     ),
     (
@@ -673,7 +673,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_hidden_dropped",
         CatalogSeverity::Info,
-        r#"Every mesh of an `.fmdl` read for PES 2015 to 2017 is hidden (`invisible`), so in PES 2018 to 2021 the game drew nothing of it (a blank head's `oral.fmdl`, a one-sided `Gloves/` folder's other side). A `.common` link naming it is reported the same way."#,
+        r#"Every mesh of an `.fmdl` read for PES 2015 to 2017 is hidden (`invisible`), so in PES 2018 to 2021 the game drew nothing of it (a blank head's `oral.fmdl`, a one-sided `Gloves/` folder's other side). A `.common` link naming it is reported the same way, unless it names a kit's set (`pants_kitN`) that also holds a visible model."#,
         r#"The file is left out and nothing is built from it, but the folder's other models are still built."#,
     ),
     (
@@ -1380,7 +1380,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "common_link_missing",
         CatalogSeverity::Error,
-        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."#,
+        r#"A `.common` link names a file missing from `Common/` (a `kitN` name stands for its set, and so does a `kitN` folder of textures). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."#,
         r#"The folder is left out."#,
     ),
     (

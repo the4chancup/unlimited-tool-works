@@ -540,6 +540,7 @@ fn check_source(
             report = report.with_content_findings(content_findings, &context);
         }
     }
+    FollowedXmls::remove_links(&followed_xmls, &mut report.parsed.draft);
     let team_colors = report
         .validated
         .as_ref()
@@ -2639,14 +2640,24 @@ mod tests {
         after_check: AfterCheck,
     ) -> Vec<CheckedSource> {
         let temp = scratch(scratch_name);
-        let root = temp.path();
-        let exports = root.join("exports");
+        let exports = temp.path().join("exports");
         std::fs::create_dir_all(&exports).unwrap();
         let fixtures =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
         for (fixture, name) in archives {
             std::fs::copy(fixtures.join(fixture), exports.join(name)).unwrap();
         }
+        checked_sources(temp.path(), cap, after_check)
+    }
+
+    /// The validation pass for PES 2021 over the exports in `exports/` below `root`, on a budget
+    /// of `cap` bytes, with `after_check`: the sources it gives.
+    fn checked_sources(
+        root: &std::path::Path,
+        cap: usize,
+        after_check: AfterCheck,
+    ) -> Vec<CheckedSource> {
+        let exports = root.join("exports");
         let inputs = RunInputs {
             settings: crate::settings::TeamCompilerSettings::default(),
             common: crate::testing::tool_context(root, "").common(),
@@ -2754,6 +2765,52 @@ mod tests {
         let named = pictured_files(checked);
         assert_eq!(named, BTreeSet::from(["logo.png".to_owned()]), "premise");
         assert!(checked.pictures.is_none());
+    }
+
+    #[test]
+    fn the_listing_that_leaves_the_check_holds_no_link_made_for_a_face_xml() {
+        let temp = scratch("listing_without_made_links");
+        let export = temp.path().join("exports/co Midcup Links");
+        let xml = r#"<config><model level="0" type="parts" path="./face_high.model"/>
+            <model level="0" type="parts" path="team_common_folder/legs.model"/></config>"#;
+        for (path, contents) in [
+            ("Players/05 - A/face_high.model", "junk"),
+            ("Players/05 - A/face.xml", xml),
+            ("Players/05 - A/pants.model.common", ""),
+            ("Players/06 - B/Round.face", ""),
+            ("Faces/Round/face_high.model", "junk"),
+            ("Faces/Round/face.xml", xml),
+            ("Common/legs.model", "junk"),
+            ("Common/pants.model", "junk"),
+        ] {
+            let file = export.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, contents).unwrap();
+        }
+
+        let sources = checked_sources(temp.path(), 2 << 30, AfterCheck::LetGo);
+
+        let draft = &sources[0].parsed.as_ref().unwrap().draft;
+        for (folder, listed, own) in [
+            (
+                "Players/05 - A",
+                &draft.players[0].files,
+                BTreeSet::from(["face.xml", "face_high.model", "pants.model.common"]),
+            ),
+            (
+                "Faces/Round",
+                &draft.faces[0].files,
+                BTreeSet::from(["face.xml", "face_high.model"]),
+            ),
+        ] {
+            let made = ScopePath::new(&format!("{folder}/legs.model.common")).unwrap();
+            assert!(
+                sources[0].xml_materials.contains_key(&made),
+                "premise: {folder}"
+            );
+            let names: BTreeSet<&str> = listed.iter().map(|file| file.path.name()).collect();
+            assert_eq!(names, own, "{folder}");
+        }
     }
 
     #[test]
