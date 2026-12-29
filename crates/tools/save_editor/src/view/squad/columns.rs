@@ -852,6 +852,27 @@ impl Column {
         }
     }
 
+    /// The texts the column has room for whichever team is shown, so that
+    /// picking another team moves no column: the playing styles of every
+    /// version, and the three digits that a shirt number, a nation, a height
+    /// or a weight can have. The other columns' values are no wider than their
+    /// heading, but for the held cards', each as wide as its widest card.
+    pub(super) fn room_for(&self) -> Vec<String> {
+        match self.field {
+            Some(PlayerField::PlayingStyle) => PesVersion::ALL
+                .iter()
+                .flat_map(|&version| self.choices(version))
+                .map(|(_, style)| style)
+                .collect(),
+            Some(PlayerField::Nationality | PlayerField::Height | PlayerField::Weight) => {
+                vec!["000".to_owned()]
+            }
+            // The shirt number, the one text the roster holds.
+            None if matches!(self.cell, CellRead::Text(_)) => vec!["000".to_owned()],
+            _ => Vec::new(),
+        }
+    }
+
     /// The choice `text` names, in either case.
     fn typed_choice(&self, version: PesVersion, text: &str) -> Option<u8> {
         let choices = self.choices(version);

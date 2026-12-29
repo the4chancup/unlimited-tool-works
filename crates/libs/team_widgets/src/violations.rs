@@ -793,9 +793,9 @@ fn row(
 /// and never filled — a fill under the row's coloured words, an error's
 /// red rule name, leaves them hard to read — `label` the AccessKit label
 /// under the `Button` role on a clickable row, `Label` on one that only
-/// reports, and `hover` the tooltip; a `select` row's click reports its
-/// player. A row that only reports has no outline, which would promise a
-/// click.
+/// reports, and `hover` the tooltip, at the pointer since a row is as wide
+/// as its window; a `select` row's click reports its player. A row that only
+/// reports has no outline, which would promise a click.
 pub fn row_paint(
     ui: &egui::Ui,
     response: egui::Response,
@@ -816,27 +816,17 @@ pub fn row_paint(
         }
         ui.painter().extend(shapes.iter().cloned());
     }
-    match select {
-        Some(player) => {
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
-            });
-            let response = match hover {
-                Some(hover) => response.on_hover_text(hover),
-                None => response,
-            };
-            response.clicked().then_some(player)
-        }
-        None => {
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), label)
-            });
-            if let Some(hover) = hover {
-                response.on_hover_text(hover);
-            }
-            None
-        }
-    }
+    let role = if select.is_some() {
+        egui::Role::Button
+    } else {
+        egui::Role::Label
+    };
+    response.widget_info(|| egui::WidgetInfo::labeled(role, ui.is_enabled(), label));
+    let response = match hover {
+        Some(hover) => response.on_hover_text_at_pointer(hover),
+        None => response,
+    };
+    select.filter(|_| response.clicked())
 }
 
 /// A `.drow` row's two columns, the draft's `.f` and `.v`, which the
@@ -4605,5 +4595,16 @@ mod tests {
             }
         }
         assert_eq!(shown, Some("hint".to_owned()), "the row's hover draws");
+        // Under the pointer, not at the left end of the row, which is as wide
+        // as its window.
+        let place = window.ctx.memory(|memory| {
+            let layers = memory.areas().visible_layer_ids();
+            let mut tips = layers
+                .iter()
+                .filter(|layer| layer.order == egui::Order::Tooltip);
+            let tip = tips.next().expect("a tooltip is open");
+            memory.area_rect(tip.id).expect("the tooltip was drawn").min
+        });
+        assert_eq!(place, pos + egui::vec2(0.0, 12.0));
     }
 }

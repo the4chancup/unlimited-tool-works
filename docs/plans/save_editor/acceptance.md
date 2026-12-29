@@ -1176,7 +1176,9 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 upward heading of the whole table, whichever part is in view; at every frame
                 of a scroll a heading keeps its place over its column's cells; the names
                 stand at the Name column's left padding, one wider than the cell cut at its
-                right padding; Weak Foot Accuracy's column, its heading upwards, is as narrow
+                right padding, with the room it has in the player list; WHEN another team is
+                picked THEN no column changes its width, Playing style's having room for the
+                longest name of any version; Weak Foot Accuracy's column, its heading upwards, is as narrow
                 as its values with their padding, not as wide as its heading across; the
                 groups' edges and the frozen columns' right edge end at the last row's bottom
                 when the rows end above the view's; GIVEN the PES 15 save instead THEN there
@@ -1197,8 +1199,8 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 columns give way to two Cards held columns, 72203's row reading Heading then
                 Scissors Feint, 72207's Heading in the first, every other row empty; WHEN it
                 is set to Short THEN 72203's row reads Heading then Scissors, and hovering
-                Scissors shows Scissors Feint; after each of these clicks the first row's top
-                stands where it did; WHEN a
+                Scissors shows Scissors Feint under the pointer; after each of these clicks the first
+                row's top stands where it did; WHEN a
                 held card is clicked and Space pressed THEN nothing changes; WHEN the view is
                 built again from the tool's settings THEN the toggle still reads Short; GIVEN
                 72203 holding only Heading and the COM playing style Trickster, and the toggle

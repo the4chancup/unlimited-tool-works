@@ -496,48 +496,37 @@ fn an_active_pos_cell_that_is_cut_has_no_border_along_the_cut() {
 }
 
 // A group's name stands inside its own columns, however few and narrow they
-// are, beside the frozen columns or scrolled to the table's end.
+// are, beside the frozen columns or at the end of a table that scrolls.
 #[test]
 fn a_groups_name_stands_inside_its_own_columns() {
     let official = aatf::official_file();
     let (before, rest) = official.split_once("tricks: [").expect("the tricks");
     let (_, after) = rest.split_once(']').expect("their end");
     let path = gd_named("squad_bands_names");
-    let mut file = EditFile::load(&path).unwrap();
-    for id in gd_ids(&file) {
-        // Bhutan: one digit.
-        file.player_mut(id).unwrap().basic.nationality = 4;
-    }
-    file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(1224.0, 500.0);
     press_squad(&mut window, &mut view);
-    for (tricks, group, columns, across) in [
-        (
-            "",
-            "General info",
-            &[
-                info_strip::NUMBER_LABEL,
-                info_strip::AGE_LABEL,
-                info_strip::NATION_LABEL,
-            ][..],
-            0.0,
-        ),
+    let every_group = crate::settings::default_squad_groups();
+    let alone = vec!["aside".to_owned()];
+    // Without tricks, the two cards the official rules give for free.
+    let free = &["Malicia", "Captaincy"][..];
+    for (tricks, group, columns, groups) in [
+        ("", "Free cards", free, &alone),
         (
             "\"scissors_feint\"",
             "Tricks",
             &["Scissors Feint"],
-            -10_000.0,
+            &every_group,
         ),
-        // Without tricks, the two cards the official rules give for free.
-        ("", "Free cards", &["Malicia", "Captaincy"], -10_000.0),
+        ("", "Free cards", free, &every_group),
     ] {
+        view.squad_groups.clone_from(groups);
         let rules = format!("{before}tricks: [{tricks}]{after}");
         pick_imported(&mut view, &format!("{group}.4ccrules"), &rules);
         draw(&mut window, &mut view);
-        scroll(&mut window, &mut view, egui::vec2(across, 0.0));
+        scroll(&mut window, &mut view, egui::vec2(-10_000.0, 0.0));
         let (nodes, shapes) = frame(&mut window, &mut view);
         let (table, inner) = table_and_view(&window, &nodes, &shapes);
         let name = text(&texts(&shapes, table), group).rect;
@@ -555,7 +544,7 @@ fn a_groups_name_stands_inside_its_own_columns() {
         );
         let (left, right) = (cells[0].x0 as f32, cells[cells.len() - 1].x1 as f32);
         assert!(
-            left >= table.min.x + 232.0 - 0.5 && right <= inner.max.x + 0.5,
+            left >= table.min.x + 254.0 - 0.5 && right <= inner.max.x + 0.5,
             "premise: {group}'s columns are in view"
         );
         assert!(
@@ -1002,6 +991,66 @@ fn the_tips_of_the_frozen_cells_end_at_their_edges() {
             }
         }
     }
+}
+
+// A tooltip opens under the pointer, not at the left end of the row or of the
+// heading that shows it: over a name, over Pos, over a cell of the scrolled
+// columns and at the right end of the `Cards held` heading, which spans every
+// column of cards. Under a narrow heading, so that it hides none beside it.
+#[test]
+fn the_tips_open_under_the_pointer() {
+    let (mut view, mut window) =
+        marked("squad_bands_tip_place", egui::vec2(1224.0, DEFAULT_PANE.y));
+    view.squad_groups = ["general", "positions", "skills"].map(str::to_owned).into();
+    view.squad_cards = CardsShown::Owned;
+    let nodes = draw(&mut window, &mut view);
+    let row = label_bounds(&nodes, "P72203");
+    let row_y = (row.y0 + row.y1) / 2.0;
+    let run = heading_bounds(&nodes, "Cards held");
+    assert!(run.x1 - run.x0 > 60.0, "premise: a wide heading: {run:?}");
+    for (heading, y) in [
+        ("Name", row_y),
+        ("Pos", row_y),
+        (info_strip::AGE_LABEL, row_y),
+        ("Cards held", run.y1 - 4.0),
+    ] {
+        let x = heading_bounds(&nodes, heading).x1 - 4.0;
+        let at = egui::pos2(x as f32, y as f32);
+        let shown = tip(&mut window, &mut view, at);
+        assert!(!shown.is_empty(), "premise: {heading} has a tip");
+        let place = tip_rect(&window).min;
+        // egui stands a tooltip on whole pixels.
+        let off = place - (at + egui::vec2(0.0, 12.0));
+        assert!(
+            off.length() < 1.0,
+            "{heading}: {place:?}, the pointer at {at:?}"
+        );
+    }
+    // One reads upwards, the other across.
+    for heading in [info_strip::AGE_LABEL, "GK"] {
+        let bounds = heading_bounds(&nodes, heading);
+        let at = egui::pos2(
+            (bounds.x0 + bounds.x1) as f32 / 2.0,
+            (bounds.y0 + bounds.y1) as f32 / 2.0,
+        );
+        let shown = tip(&mut window, &mut view, at);
+        assert!(!shown.is_empty(), "premise: {heading} has a tip");
+        let top = tip_rect(&window).min.y;
+        assert!(top >= bounds.y1 as f32, "{heading}: {top} in {bounds:?}");
+    }
+}
+
+/// Where the one open tooltip stands.
+fn tip_rect(window: &Headless) -> egui::Rect {
+    window.ctx.memory(|memory| {
+        let layers = memory.areas().visible_layer_ids();
+        let mut tips = layers
+            .iter()
+            .filter(|layer| layer.order == egui::Order::Tooltip);
+        let tip = tips.next().expect("a tooltip is open");
+        assert!(tips.next().is_none(), "one tooltip at a time");
+        memory.area_rect(tip.id).expect("the tooltip was drawn")
+    })
 }
 
 // A cell half scrolled under the headings gives its tooltip where it shows,

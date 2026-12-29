@@ -1246,12 +1246,19 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   column of dashes would take the room the table exists to save. The slot, the name and the
   registered position stay at the left, and the two heading rows at the top, while the rest
   scrolls both ways. The name is not edited here, but on Stats.
+- **Widths don't depend on the team**, so that picking another one moves no column. Names have
+  the room that the player list gives them. The playing style's column fits the longest name in
+  any version's list, and those of the shirt number, the nation, the height and the weight fit
+  three digits. Only the columns of held cards are as wide as the team's own cards (below).
 - **Headings** read upwards, so a column is only as wide as its values (a group's last one is
   wider when the group would else be narrower than its name), and give their full
   name in a tooltip that opens at once, since a member scanning for a column cannot wait for
   egui's usual delay. A position's heading is its code, read across. Their row is as tall as
   the longest heading the save's version has, shown or not, so the Show row's boxes and the
   Cards toggle never move the table up or down.
+- **The cells' tooltips** (a short card's full name, Live AATF's marks) open at the pointer. egui
+  would put them at the left end of what shows them, which here is the whole row. The rows of the
+  AATF lists and of the Comparator do the same.
 - **Showing columns.** A Show row over the table's right end has a box per group, then All
   and None, then a Cards toggle: All, Owned or Short. Owned replaces the card groups' columns
   with each player's cards in order, the n-th card of every player in the n-th column, so

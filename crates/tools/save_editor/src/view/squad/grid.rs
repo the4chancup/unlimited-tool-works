@@ -76,8 +76,9 @@ pub(super) const BOX_SIDE: f32 = 12.0;
 /// The group headings' row height (the draft's `.sqgroups th` 18px).
 pub(super) const GROUP_HEIGHT: f32 = 18.0;
 /// The frozen columns' widths (the draft's `.fz0`-`.fz2`): the place,
-/// the name and the registered position.
-pub(super) const FROZEN_WIDTHS: [f32; 3] = [30.0, 158.0, 44.0];
+/// the name, with the room a name has in the player list, and the
+/// registered position.
+pub(super) const FROZEN_WIDTHS: [f32; 3] = [30.0, 180.0, 44.0];
 /// The frozen columns' span: `FROZEN_WIDTHS` summed.
 pub(super) const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
@@ -647,7 +648,7 @@ fn frozen_cells(
                 .map(|mark| mark.tooltip)
             });
             let response = match tip {
-                Some(tip) => response.on_hover_text(tip),
+                Some(tip) => response.on_hover_text_at_pointer(tip),
                 None => response,
             };
             let pos = response
@@ -970,8 +971,10 @@ fn cells(
                     (None, mark) => mark,
                 }
             });
+            // At the pointer: the response is the whole row's, and its own
+            // place would be the row's left end.
             let response = match tip {
-                Some(tip) => response.on_hover_text(tip),
+                Some(tip) => response.on_hover_text_at_pointer(tip),
                 None => response,
             };
             let pos = response
