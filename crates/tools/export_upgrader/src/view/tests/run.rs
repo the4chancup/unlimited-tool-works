@@ -15,6 +15,7 @@ use studio_core::{ActionEffect, HelpTarget, NoticeKind, PipelineEvent, Severity,
 use super::detail;
 use super::outcome::{colours, label_rects};
 use super::refused::{OPEN, message};
+use super::strip::strip_parts;
 use super::{
     Window, assert_upgrade_tip, at_export, bad_note_export, button, centre, clean_old_export,
     click, click_cell, copy_dir, draw, draw_empty, fills_over, game_save, grid_row,
@@ -246,6 +247,8 @@ fn a_second_click_starts_no_run_over_what_the_first_wrote() {
         assert_eq!(shown, grid_row(&w, name), "what the grid shows");
     }
     assert_eq!(run_lines(&w), of_the_run, "the first run's lines alone");
+    let counts = strip_parts(&w, &nodes).concat();
+    assert_eq!(counts, "2 old exports · 2 cannot be read", "each once");
     assert!(w.requests.try_recv().is_err(), "no notice");
     assert!(toggled(button(&nodes, "Switch to the Compiler")));
     // egui shows no tooltip where the pointer has clicked until it has moved.
@@ -526,16 +529,19 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
 // EU-GUI-26
 #[test]
 fn a_run_that_crashes_says_so_and_keeps_what_it_wrote() {
+    // The third's read stopped on a finding: no verdict passes the first export.
     for (test, verdict) in [
-        ("run_crash", written()),
-        ("run_crash_none_written", not_written()),
+        ("run_crash", Some(written())),
+        ("run_crash_none_written", Some(not_written())),
+        ("run_crash_stopped", None),
     ] {
-        let is_written = verdict == written();
+        let is_written = verdict == Some(written());
         let mut w = open(test, PesVersion::Pes21);
         clean_old_export(&w, "co Autumn");
         clean_old_export(&w, "co Summer");
         read_with_a_save(&mut w);
-        let events = [PipelineEvent::ExportProcessed { export_id: INPUT }, verdict];
+        let processed = PipelineEvent::ExportProcessed { export_id: INPUT };
+        let events = std::iter::once(processed).chain(verdict);
         let keys = ["co Autumn", "co Summer"].map(str::to_owned).into();
         w.tool.start_run(&w.ctx, keys, move |ctx, _cancel| {
             for event in events {

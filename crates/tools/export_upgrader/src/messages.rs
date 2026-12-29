@@ -529,20 +529,20 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_by_name",
         Severity::Warning,
-        r#"A boots or gloves folder carries an ID no save record wears, but its name part is a rostered player's name, and in the save he wears a custom ID (above 100) that no folder of that kind carries."#,
-        r#"The folder becomes his as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
+        r#"A boots or gloves folder carries an ID no save record wears, but its name part is the name of a rostered player, in the save or on his face folder, and in the save he wears a custom ID (above 100) that no folder of that kind carries."#,
+        r#"The folder goes to every player who wears the save's ID, as if that were its number. Check that it was meant for them."#,
     ),
     (
         "wearer_by_number",
         Severity::Warning,
         r#"A boots or gloves folder nobody wears has a same-numbered folder of the other kind, which was paired with a save ID by name or by order. A player also wears that ID for this kind, with no folder carrying it, so the folder takes it too."#,
-        r#"The folder becomes the player's as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
+        r#"The folder goes to every player who wears the save's ID, as if that were its number. Check that it was meant for them."#,
     ),
     (
         "wearer_by_order",
         Severity::Warning,
         r#"The boots (or the gloves) had as many unworn folders as worn custom IDs no folder carried, so they were paired in order of ID and folder number."#,
-        r#"The folder becomes the player's as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
+        r#"The folder goes to every player who wears the save's ID, as if that were its number. Check that it was meant for them."#,
     ),
     (
         "texture_duplicate_dropped",

@@ -458,6 +458,37 @@ fn a_typed_path_is_read_once_enter_is_pressed_or_the_field_is_left() {
     }
 }
 
+// The rows are still those of the save read last, which says nothing of the one now named.
+// EU-GUI-25
+#[test]
+fn the_field_s_tooltip_says_what_a_save_lacks_only_over_the_path_that_was_read() {
+    let mut w = trg_window("save_args_typed_tip");
+    let assert_tip_starts = |w: &mut Window, tip: &str| {
+        // egui shows no tooltip where the pointer has clicked until it has moved.
+        draw(w, vec![egui::Event::PointerGone]);
+        let nodes = draw_empty(w);
+        let at = centre(save_field(&nodes));
+        assert!(tooltip_shows(w, at, |text| text.starts_with(tip)), "{tip}");
+    };
+    let lacks = "It holds no team named /trg/";
+    let usual = "The save the teams were made in";
+    assert_tip_starts(&mut w, lacks);
+
+    fs::copy(&w.tool.save_text, format!("{}1", w.tool.save_text)).unwrap();
+    focus_save(&mut w);
+    draw(&mut w, vec![plain_key(egui::Key::End)]);
+    type_letters(&mut w, "1");
+    assert_tip_starts(&mut w, usual);
+    assert!(!w.tool.reads.is_running(), "premise: still typed");
+    draw(&mut w, vec![plain_key(egui::Key::Enter)]);
+    draw_empty(&mut w);
+    // With no tick, the read runs for the window all along.
+    assert!(w.tool.reads.is_running(), "premise");
+    assert_tip_starts(&mut w, usual);
+    read_to_end(&mut w);
+    assert_tip_starts(&mut w, lacks);
+}
+
 // EU-GUI-25
 #[test]
 fn a_path_typed_and_put_back_holds_nothing_back_and_reads_nothing() {

@@ -367,13 +367,14 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
     );
 }
 
-// Two players wear gloves that no folder is numbered for, so the one folder nobody wears is
-// given to both, and each is told why he has it.
+// Two players wear gloves that no folder is numbered for, and the one folder nobody wears has
+// the name of the first's face folder: it is given to both, and each is told why he has it.
 // EU-GUI-13
 #[test]
 fn a_finding_that_names_a_wearer_of_a_folder_stands_on_his_cell_alone() {
     let mut w = open("view_read_wearers", PesVersion::Pes21);
-    let files: [(&str, &[u8]); 2] = [
+    let files: [(&str, &[u8]); 3] = [
+        ("Faces/XXX05 - Mitts/face.fmdl", b"face"),
         ("Gloves/g2799 - Mitts/glove_l.fmdl", b"glove_l"),
         ("Gloves/g2799 - Mitts/glove_l - Copy.fmdl", b"copy"),
     ];
@@ -394,7 +395,7 @@ fn a_finding_that_names_a_wearer_of_a_folder_stands_on_his_cell_alone() {
         };
         let messages = cell.messages.iter();
         let named: Vec<_> = messages
-            .filter(|message| message.code.code.starts_with("wearer_by_"))
+            .filter(|message| message.code.code == "wearer_by_name")
             .flat_map(|message| &message.context)
             .filter(|(key, _)| key == "slot")
             .map(|(_, named)| named.as_str())
@@ -407,7 +408,7 @@ fn a_finding_that_names_a_wearer_of_a_folder_stands_on_his_cell_alone() {
     let lines = w.tool.lines.iter().zip(&w.tool.read_cells);
     let of_wearers = lines.filter(|(line, _)| {
         let code = line.code.as_ref();
-        code.is_some_and(|code| code.code.starts_with("wearer_by_"))
+        code.is_some_and(|code| code.code == "wearer_by_name")
     });
     let places: Vec<_> = of_wearers.map(|(_, cell)| cell.place).collect();
     let gloves_of = |index| export_grid::Place::Position {

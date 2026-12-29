@@ -23790,3 +23790,10 @@ socks at the waist. Nor moving it into the wearer's player folder as a part of h
 Only the folder's own `glove.xml` decides. A model that it does not name, or whose folder has no such file, still refuses the export, since no real export showed
 what the game does with one.
 Plan: `spec/export_upgrader.md` step 10 "Leftovers" and EU-PLY-27; RD-95 in `spec/team_compiler/red_divergences.md`.
+
+## 2026-12-29 — export_upgrader — The run's line leaves the strip at the next click on Upgrade
+Decision (lead): a click on Upgrade takes the last run's line out of the toolbar's strip, whether or not a run starts. This changes the entry of 2026-12-13, "the run's line in the
+strip stays until the next read".
+Why: a second click finds the folders that the run has just written, and the row of each of those exports then says that its upgraded folder exists. The strip counts such rows as
+`cannot be read`. It still showed the run's line beside that count, so it said `2 written to exports · 2 cannot be read` for two exports.
+Plan: `plans/export_upgrader.md`, the paragraph on the strip.

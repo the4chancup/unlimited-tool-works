@@ -265,7 +265,7 @@ fn a_run_counts_the_exports_it_is_done_with_written_or_not() {
 
 // EU-GUI-15
 #[test]
-fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run() {
+fn during_a_run_the_strip_shows_the_live_line_alone_and_the_shell_is_told_of_it() {
     let mut w = open("strip_during_run", PesVersion::Pes21);
     clean_old_export(&w, "co Summer");
     game_save(&w.documents, PesVersion::Pes21, None);
