@@ -45,14 +45,14 @@ Two kinds of changes start unticked: settings that you changed in the export too
 compile, marked "changed in both", and those of players who share their folder with others, who
 would get them too.
 
-Changes with no box can't be brought in, and the table says why. Two of the reasons are yours to
-change:
+Changes with no box can't be brought in, and the table says why. Here is what you can do about two of
+the reasons:
 
 - **In an archive**: unpack the `.zip` or `.7z` into a folder, and take the archive out of the exports
   folder.
 - **no ingame_face.toml**: PES draws the in-game face and hair only for players whose folder has that
-  file. If the player should wear them, add an empty file with that name to his folder, which must
-  have no face model and no `.face` link.
+  file. If the player should wear them, add an empty file with that name to his folder, unless the
+  folder has a face model, a link to one, or a `.copy` link.
 
 **`quick_compile.bat`**
 

@@ -601,7 +601,7 @@ fn the_columns_are_as_wide_as_their_texts_need() {
 
     // Beside the longest name and the longest note, a value is cut before the setting is.
     let mut face = one_edit(71406, longest, "7");
-    face.edits[0].value = Err(NoBox::OutOfRange);
+    face.edits[0].value = Err(NoBox::RefusedFile);
     let (cut, texts) = drawn(vec![one_edit(71405, "Name", name), face]);
     assert!(!cut.iter().any(|text| text == longest), "{cut:?}");
     assert!(cut.iter().any(|text| text == name), "{cut:?}");
@@ -612,7 +612,7 @@ fn the_columns_are_as_wide_as_their_texts_need() {
     for key in SettingKey::ALL {
         let setting = key.name_alone().into_owned();
         let mut noted = one_edit(71405, &setting, name);
-        noted.edits[0].value = Err(NoBox::OutOfRange);
+        noted.edits[0].value = Err(NoBox::RefusedFile);
         let (cut, _) = drawn(vec![noted]);
         assert!(!cut.contains(&setting), "{setting}: {cut:?}");
     }

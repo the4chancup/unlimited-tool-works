@@ -121,7 +121,10 @@ into the export's files, so that the member needn't copy them by hand.
     game's stock models (0 to 100), since `settings.toml` takes no other;
   - a setting that the compile decides whatever the file says, because the next compile would write
     its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
-    `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
+    `fpc_on` or `fpc_off` marker, and the star rating of an `fpc_on` player whom the last compile
+    gave a 0, unless he has a `.copy` link or the file keeps the rating with a minus. That 0 may
+    have come from the file and not from his models, but only the next compile reads the models, so
+    the table offers no box;
   - the face, hair and iris of a player whose folder has no `ingame_face.toml`. The game draws the
     in-game face only with that file, and adding it would change the head he wears, or make the
     next compile refuse his folder when it holds a face model;
