@@ -45,7 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
 - The free review rounds (`LOWSWE`): the last two of their list are going, and no fix waits for them.
-- What Astra's review of the later changes to the Export upgrader's window asked for (`upfixes9`), and Neon's review of the fixes to the Save editor's Gameplan and Team screens (`N2tw3`).
+- What Astra's review of the later changes to the Export upgrader's window asked for (`upfixes9`), and what Neon's review of the Save editor's Gameplan and Team screens did (`n2tw3fix`).
+- Neon's next review, of the fixes to the Save editor's lists (`N2se7`).
 
 **Started, paused**
 
@@ -12481,8 +12482,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Seen in the built window after the merge: Enter on the `×` leaves the same screen as a click (`.tmp/lead/look003c/enter.png`)
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
-      - [~] **N2tw3** the next round over the fixes of `N1tw3` and `N1se9`, going since 2026-12-29 08:01, in one brief, before `N3cw5` and `N2sh` for the same reason as `N2se4`. It also reads the import that ends a move of players (`import_entries`),
-        which no paid round has read though it writes a member's save (`4cc-studio-temp/sk_n1squad/.tmp/N2tw3.md`; don't move that worktree)
+      - [x] **N2tw3** 2026-12-29, the next round over the fixes of `N1tw3` and `N1se9`, with the import that ends a move of players (`import_entries`): six of eight accepted, so another round is owed (`.tmp/lead/rulings_n2tw3.md`)
+        - [~] **n2tw3fix** what it asks for, on `sk/n2tw3fix` (`4cc-studio-temp/into003`; don't move that worktree). After moves of players who are alike, such as the placeholders of a team that is being filled, a `Player order` row could stay
+          that undid nothing. The X of an instruction's Target row could make player 01 the target. A starter dropped over the keeper stood almost on the centre-back behind him. A target's chip stayed armed under an instruction that takes no player
+          - [ ] **look** the X of a Target row, the swap's mark over the keeper, and a marker clicked after the instruction changed, in the built window, before the merge
+        - [ ] **N3tw4** [after n2tw3fix] Neon's round over those fixes alone, small
     - [x] **squadtable** 2026-12-29 the Squad table: `sq1` and `sq2`, twelve accepted, then `N2sq2` over their fixes. No round is owed
       - [x] **N2sq2** 2026-12-29, the next round over the fixes of `N1sq1` and `N1sq2`: three of seven accepted, so its loop ends
         (`.tmp/lead/rulings_n2sq2.md`)
@@ -12637,7 +12641,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         passed and one on a sentence of the help, none that changes what an upgrade does, so the loop ends (`.tmp/lead/lowswe_rulings/S1n1upgrader_duck_rulings.md`)
       - [x] **A1n1upgrader** 2026-12-29, its paid round (Tier 1): ten of twenty accepted, two of them on what a member sees, so another round is owed (`.tmp/lead/rulings_a1n1upgrader.md`)
         - [~] **upfixes9** what it asks for, on `sk/upfixes9` (`4cc-studio-temp/sk_patchfreeze`; don't move that worktree). After a run that wrote two exports, a second click on Upgrade left
-          `2 written to exports · 2 cannot be read` in the strip, for two exports. While another save's path is typed, the Save field's tooltip said of it what was true of the save before. Texts and tests too
+          `2 written to exports · 2 cannot be read` in the strip, for two exports. While another save's path was typed, the Save field's tooltip said of it what was true of the save before. Texts and tests too. Committed on the branch (`107bcccb4`): the tests and clippy
+          pass, and six wrong versions are red (`.tmp/lead/upfixes9_checks.log`)
           - [ ] **look** the strip after the second click, and the tooltip over a path being typed, in the built window, before the merge
         - [ ] **A2n1upgrader** [after upfixes9] Astra's next round, over those fixes, in the brief of `A2parallelrun`, which reads the same window
       - [x] **upfixes8** 2026-12-27 (`1895fc26d`, merge `d155dce7e`), its fixes, by the lead: twelve wrong versions red, the crate's tests and clippy pass with main
@@ -12668,7 +12673,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S1n1lists_a_duck_rulings.md`). The windows' three parts are not run (`FEWREV`)
         - [x] **n1listsfix** 2026-12-29 (`3e9a32b67`, merge `e8bd41dda`), what it asked for: the scenario of Select all similar players says that the filter is cleared, and two tables of players that the
           direct lookup made needless are gone. Tests and clippy pass (`.tmp/lead/n1listsfix_checks.log`)
-      - [ ] **N2se7** the next round over the fixes of `N1se7` and `N1se8`, in one brief, which is drafted (`.tmp/lead/N2se7.md`; its worktree is `4cc-studio-temp/sk_n1lists`)
+      - [~] **N2se7** the next round over the fixes of `N1se7` and `N1se8`, in one brief, going since 2026-12-29 08:34 (`4cc-studio-temp/sk_n1lists/.tmp/N2se7.md`; don't move that worktree)
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
@@ -12813,7 +12818,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). They passed again on `86606a262`, which adds `survivors1229tc` and `li2fix2` (`.tmp/process/pipeline_20261229_0820.log`).
+      The version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
@@ -13574,8 +13580,8 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
-- [/] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle, with this line's commit: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Left: both lanes
-  of the mutation driver restarted on it, once the mutation run of `cut003` has ended. Until then they run on 0.9.12's scripts, which are the same
+- [x] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Both lanes of the mutation driver
+  were restarted on it the same day
 - [x] **BONSAI0910** 2026-12-28, the move to version 0.9.10 of the cycle, with this line's commit: both lanes of the mutation driver restarted on it, and
   the review rules of `RUNBOOK.md` cut down to a pointer to the cycle's
   - [x] **specnine** 2026-12-28 (`10f8be377` on `sk/untriaged15`), nine sentences of the specification and the plans that the cycle's lead found
