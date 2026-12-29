@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`): the last of their list is going, and no fix waits for it.
-- Neon's review of the last fixes to the Gameplan screen and to the list of unsaved changes (`N3tw4`).
+- Neon's second review of how an export is validated (`N2li2`).
+- What Neon's review of the last fixes to the Compiler's window asked for (`n3cwfix`), with the two survivors of the Compiler's mutation run (`untriaged16`), both for after 0.0.3.
 
 **Started, paused**
 
@@ -2505,8 +2505,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `DpFileList.bin`'s order decides, and by convention it lists them by number (the maintainer, 2026-12-06,
         DECISIONS). Open: which files are read at startup (`startuptest`); the order among
         `Data/`'s CPKs is the maintainer's word, untested in game
-      - [ ] **startuptest** which files a cup CPK cannot replace. It waits for the end of the review queue (`LOWSWE`): the run is SWE-2.1's, menu by
-        menu in the game, and the free models' hourly limit, which the queue meets, would stop it midway with the game open. As far as the maintainer knows, only those inside
+      - [ ] **startuptest** which files a cup CPK cannot replace. Ready since 2026-12-29, when the review queue (`LOWSWE`) ended: the run is SWE-2.1's, menu by
+        menu in the game, and nothing else then uses up the free models' hourly limit. It takes a stretch with no cargo build on this PC. As far as the maintainer knows, only those inside
         `common_package.fpk` (2026-12-12, DECISIONS), but the skin textures `runs2` could not replace lie beside
         it, loose in `dt00` (listed from PES 2021's `dt00_x64.cpk` by the `cpk_list` example: the package holds the
         players' shared models and skeletons). An in-game run tells "the package's load also reads the skin
@@ -4593,7 +4593,10 @@ and no phase closes with one outstanding.
         Warning that names them, in place of refusing the export. 753 tests and clippy pass, eight wrong versions are red, and `/xs/`'s own zip upgrades with those two models left out (`.tmp/lead/cupgloves/checks.log`). Merged with `into003`. The
         Compiler ignores the member's `glove.xml` on PES 15 to 17, with the Warning `file_not_used`. In PES 2019 the renamed models are drawn, but in the wrong place: the skates and the socks hang at
         the waist, by the hands (`.tmp/lead/ingame_cup19/run19/both_19.png`). So the name `_gloveL` is no way out there, and the Export upgrader doesn't get it
-        - [ ] **S1cupgloves** the free round over it (Tier 1: what the upgrade writes), briefed (`4cc-studio-temp/sk_cupgloves/.tmp/S1cupgloves.md`; don't move that worktree) and queued
+        - [x] **S1cupgloves** 2026-12-29, the free round over it (Tier 1: what the upgrade writes): nine of nineteen accepted, none on what the upgrade writes for a real export, so its loop ends
+          (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
+        - [ ] **cupglovesfix** what it asks for, with the Export upgrader's next slice: cases that its tests leave out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
+          a glove), and two sentences of the specification that promise a refusal which only some names meet
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
         851 `/trash/`, stays out: an Invitational number is one event's, and the saves on this PC give that one to a dozen teams (`.tmp/lead/cuplist_census.log`)
@@ -12442,7 +12445,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/lead/lowswe_rulings/S1li2fix_a_duck_rulings.md` and `_b_`)
             - [x] **li2fix2** 2026-12-29 (`b3eda6e9e`, merge `dc45514ec`), what it asks for. When a `Full` export's kits share a texture of `Kits/all/` that is refused, the empty kits made in their
               place took it again: the team ended up with no kits, or with that texture. Two tests and some texts too. Its crates' tests and clippy pass, and four wrong versions are red (`.tmp/lead/li2fix2_checks.log`)
-          - [ ] **N2li2** Neon's second round, over the fixes. Its brief is drafted (`.tmp/lead/N2li2.md`): it lacks the commit of `li2fix2`
+          - [~] **N2li2** Neon's second round, over the fixes, started on 2026-12-29 at 09:51 (`4cc-studio-temp/sk_n1upgrader/.tmp/N2li2.md`; don't move that worktree)
       - [x] **li1** 2026-12-27, an export's folders and files read: names, IDs, roles, links. 5 of 7 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li1.md`)
         - [x] **li1fix** 2026-12-27 (`6923d2b72`, merge `69e7b645e`), what it asks for, by the lead: `face_high_win32_kit1.model` typed as the face it
@@ -12456,7 +12459,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         clippy pass, eight wrong versions are red (`.tmp/lead/n2cwfix_checks.log`, `n2cwfix_perturb2.log`). Window alone, so no free round. Merged
         with `into003`
       - [x] **N3cw5** 2026-12-29, Neon's round over those fixes, small: five of eight accepted, one of them on what a member does, so another round is owed (`.tmp/lead/rulings_n3cw5.md`)
-        - [ ] **n3cwfix** what it asks for. If no check has read an export before Compile is clicked, errors that are mended afterwards stay on its cells until the next compile. When an ID is entered for a `.7z` export that is not
+        - [~] **n3cwfix** what it asks for, written with `untriaged16` on `sk/n3cwfix` (`4cc-studio-temp/sk_n1rules`; don't move that worktree), its first test run going. If no check has read an export before Compile is clicked, errors that are mended afterwards stay on its cells until the next compile. When an ID is entered for a `.7z` export that is not
           fully checked yet, its cell shows `???` again for a moment. The rest is a comment and two tests. 0.0.3 hides the Compiler, so these don't hold it back
         - [ ] **N4cw5** [after n3cwfix] Neon's round over those fixes
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
@@ -12488,7 +12491,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           that undid nothing. The X of an instruction's Target row could make player 01 the target. A starter dropped over the keeper stood almost on the centre-back behind him. A target's chip stayed armed under an instruction that takes no player
           - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save: the X of a Target row, the swap over the keeper and its brackets, and a marker clicked after the instruction changed, all as planned
             (`.tmp/lead/look1229`). The swap was seen under /vt/ League 12 Friendlies, since the rulesets of the PES 2017 cups allow illegal formations and have no such swap
-        - [~] **N3tw4** Neon's round over those fixes alone, small, started on 2026-12-29 at 09:16 (`4cc-studio-temp/sk_n1squad/.tmp/N3tw4.md`; don't move that worktree)
+        - [x] **N3tw4** 2026-12-29, Neon's round over those fixes alone, small: five of seven accepted, two of them one defect, so another round is owed (`.tmp/lead/rulings_n3tw4.md`)
+          - [x] **n3tw4fix** 2026-12-29 (`79dde89e8`, merge `5634bc702`), what it asked for. After a preset with an unassigned instruction was copied over one that had a target, the X of the instruction's row
+            made player 01 the target. When a team's placeholders were all edited alike and then dragged among each other, a `Player order` row stayed whose X did nothing
+            The crates' tests and clippy pass, and 12 wrong versions are red (`.tmp/lead/n3tw4fix_checks.log`)
+            - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save: a preset with an unassigned instruction copied over a Counter Target with a target, then the X of the
+              instruction's row, and one Undo, all as planned (`.tmp/lead/look1229c`)
+          - [ ] **N4tw4** [after N2li2] Neon's round over those fixes alone, small. Its brief is written (`.tmp/lead/N4tw4.md`) and lacks the two commits
     - [x] **squadtable** 2026-12-29 the Squad table: `sq1` and `sq2`, twelve accepted, then `N2sq2` over their fixes. No round is owed
       - [x] **N2sq2** 2026-12-29, the next round over the fixes of `N1sq1` and `N1sq2`: three of seven accepted, so its loop ends
         (`.tmp/lead/rulings_n2sq2.md`)
@@ -12681,7 +12690,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           The Comparator's `Browse…` took the open save itself. In a narrow Live AATF window, `checking…` ran under Copy to clipboard. The errors of a rules file opened where the last ones were scrolled to. The crate's tests and
           clippy pass, and nine wrong versions are red (`.tmp/lead/n2listsfix_checks.log`)
           - [x] **look** 2026-12-29, in the built window before the merge, on a copy of a PES 2021 save, all four as planned (`.tmp/lead/look1229b`)
-        - [ ] **N3se7** Neon's round over those fixes alone, small
+        - [x] **N3se7** 2026-12-29, Neon's round over those fixes alone, small: four of eight accepted, none on what a member does, so its loop ends (`.tmp/lead/rulings_n3se7.md`)
+          - [x] **n3sefix** 2026-12-29 (`706920407`, merge `f138b60da`), what it asked for: two tests of a picked save that is replaced by another version's, the open save picked under another
+            spelling of its path, two comments, and one part less in the key of the errors' list. Nothing on screen changes, so no look. Tests and clippy pass, four wrong versions are red (`.tmp/lead/n3sefix_checks.log`)
         - [ ] **errorsbar** seen in that look: in the dialog that lists a rules file's errors, the scroll bar touches the last letter of the longest one
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
@@ -12832,6 +12843,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
+    - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
+      `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`)
+    - [x] **kitsurvivors** 2026-12-29 (`2d2e9c112`, merge `6eb765358`), those five: what the empty kits of a `Full` export inherit from `Kits/all/` was tested in the Compiler alone, and mutation runs of a crate run
+      only its own tests. A test of the crate's own now fails on all five (`.tmp/lead/kitsurvivors_checks.log`)
     - [x] **survivors1229tc** 2026-12-29 (`a7977bf9f`, merge `2225cc5d5`), the sixteen mutants of the Compiler that no test caught in that run. Ten are answered by tests, most of them by a second item where a test had one;
       five change nothing and are left out of the runs, each with its reason; one was an old entry of that list whose code had moved. The Compiler's 2,388 tests and clippy pass, and the ten mistakes are red (`.tmp/lead/survivors1229tc_checks.log`)
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
@@ -13814,7 +13829,7 @@ points there.
     those changes, counted against the free rounds that were spared. One case speaks for a fifth rule, a round for a text rewritten whole: the last
     round over 0.0.3's readme (`S1hidewin`, part d) found three real faults, two of them instructions that the rewrite had lost
   - [x] **FEWREV/bonsai** 2026-12-28, the same rules for every project, in the cycle's 0.9.10 (`BONSAI0910`)
-- [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
+- [/] **LOWSWE** (the queue ended on 2026-12-29 at 09:48, each of its 316 briefs run; what is left is `SWEFIRST`) the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
   as they are, and the other 40 run as full rounds of three from 23:23
@@ -13892,7 +13907,7 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
-  - [ ] **untriaged16** the Compiler, whose run of `79cfec0c` ended on 2026-12-29 at 08:53 with two survivors. One is in a condition that can never matter, which goes. The other needs a test: notes on the ID cells, such as the one
+  - [~] **untriaged16** the Compiler, whose run of `79cfec0c` ended on 2026-12-29 at 08:53 with two survivors. One is in a condition that can never matter, which goes. The other needs a test: notes on the ID cells, such as the one
     for a text that is no ID, go once a check finds the ID. Two exclusions of the runs (`.cargo/mutants.toml`, `rows_version` and `LiveCheck::poll`) rest on a step that the code no longer takes, and go too. Written with `n3cwfix`
   - [x] **untriaged15** 2026-12-28 (`107f842b3` on `sk/untriaged15`), by the lead: export_upgrader, whose run ended at 03:11. No test was missing. Of five
     survivors, three are loops that never end; two were in code that did nothing in the upgrader's window, now removed with an exclusion. The crate's
