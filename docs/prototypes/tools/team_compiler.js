@@ -1243,13 +1243,13 @@ const sampleEdits = () => [
     { name: "Jawline", file: "0", save: "3", on: false },
     { name: "Jaw height", file: "0", save: "-2", on: false }] },
   { row: "dbg", who: "/dbg/ 10 - Goku", keys: [
-    { name: "Hunching while running", file: "3", save: "2", both: true, on: false },
-    { name: "Skin color", file: "fair", save: "olive", on: true },
-    { name: "Sleeves", file: "long", save: "short", no: "set by his fpc_on" }] },
+    { name: "Hunching (running) motion", file: "3", save: "2", both: true, on: false },
+    { name: "Skin", file: "Fair", save: "Olive", on: true },
+    { name: "Sleeves", file: "Long", save: "Short", no: "set by his fpc_on" }] },
   { row: "dbg", who: "/dbg/ 06 - Saiyan", why: "Shares his folder with 08, who gets this too", folder: "Saiyan", keys: [
-    { name: "Running motion", file: "1", save: "7", on: false }] },
+    { name: "Free kick motion", file: "1", save: "7", on: false }] },
   { row: "dbg", who: "/dbg/ 08 - Saiyan", why: "Shares his folder with 06, who gets this too", folder: "Saiyan", keys: [
-    { name: "Running motion", file: "1", save: "12", on: false }] },
+    { name: "Free kick motion", file: "1", save: "12", on: false }] },
   { row: "aco", who: "/aco/ 09 - Hopper", why: "In an archive: unpack the export to bring this in", packed: true, keys: [
     { name: "Corner kick motion", file: "1", save: "6" }] },
 ];

@@ -44,14 +44,15 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- Astra's review of the Save editor's Save after a compile wrote the open save (`A1savestale`).
-- For 0.1.0, on a branch: the names of the look's settings that the Save editor and the Compiler will share (`8.23c1`), so that edits made in PES's Edit mode can come back to the export.
+- What Astra's review of the Save editor's Save asked for (`a1savestalefix`).
+- For 0.1.0, on a branch: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`).
 
 **Started, paused**
 
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
-- What each compile records of the save (`8.23b`), on a branch for 0.1.0: built, and waiting for its paid review and for 0.0.3's cut.
+- What each compile records of the save (`8.23b`), and the names of the look's settings that the Save editor and the Compiler share (`8.23c1`), on branches for 0.1.0: both
+  built, waiting for 0.0.3's cut, and the first for its paid review too.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
@@ -5728,9 +5729,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 57, over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
       between the compile and the edit (a fresh shell over the record). In four slices, each on a branch from the one before:
-      - [~] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
-        the same ones. Nothing on screen changes
-      - [ ] **8.23c2** [after 8.23b and 8.23c1: it adds to `compile_record.rs`] the edits are found, and the notice and the blue button open the table, which only lists them
+      - [/] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
+        the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
+        review of its own, since only words moved
+      - [~] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. On a sidekick, on the branch `sk/findedits`
       - [ ] **8.23c3** [after 8.23c2] the boxes, the changes that can't be brought, and Bring into the exports
       - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
@@ -12374,7 +12376,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **stalefixes** 2026-12-24, merged `41b3422d8`: the fixes of that round, by the lead. The help says whose look wins, the repro journal and the comments no longer name a dialog that a
       plain Save never shows, and the journal lists a merge only once the file is written. Five wrong versions red (`.tmp/process/stalefixes_checks.log`)
     - [x] **N1savestale** 2026-12-27, Neon's round, before Astra's: 4 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1savestale.md`); fixed in `n1save`
-    - [~] **A1savestale** its paid round, on Astra since 2026-12-29 (`4cc-studio-temp/review_a1next/.tmp/a1savestale.md`)
+    - [x] **A1savestale** 2026-12-29, its paid round, Astra's: 7 of 15 concerns accepted, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1savestale.md`). One
+      concern would have crashed the editor on a player record with ID 0, which none of the 158 saves on this PC has
+      - [~] **a1savestalefix** the tests that round found missing (a Save with nothing changed here, a second try after a failed write, Save as after a compile), and two sentences of the plan
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
