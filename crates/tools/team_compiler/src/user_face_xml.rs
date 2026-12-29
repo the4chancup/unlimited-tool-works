@@ -65,7 +65,7 @@ impl ModelElement {
             .map(|(_, value)| value.as_str())
     }
 
-    /// The element's `level` when it is another than `0`, the level of detail that the game
+    /// The element's `level` when it is other than `0`, the level of detail that the game
     /// draws up close.
     pub(crate) fn other_level(&self) -> Option<&str> {
         self.attribute("level").filter(|level| *level != "0")

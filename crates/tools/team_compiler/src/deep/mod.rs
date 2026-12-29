@@ -28,8 +28,8 @@
 //! parse is `model_broken` or `mtl_broken`.
 //!
 //! A `.model`, or a `.common` link to one, for which no `.mtl` is found (`mtl_search`) is
-//! `model_mtl_not_found` for PES 2015 to 2017. So is a model folder's `.model` no `.fmdl` of its
-//! stem beats for PES 2018 to 2021. The folder is dropped, `pass_through` or not. One whose
+//! `model_mtl_not_found`, on PES 2018 to 2021 unless an `.fmdl` of its stem beats it. The folder
+//! is dropped, `pass_through` or not. One whose
 //! `.mtl` lacks a material that a mesh one can see uses is `model_material_undefined`, a Warning
 //! naming those materials. Which `.mtl` each model pairs with, and those two findings, live in
 //! `pairings`. glTF models are not read yet.
@@ -3785,7 +3785,7 @@ mod tests {
             ],
         );
         assert_eq!(findings, unlisted);
-        // With no `.mtl` at all, the search would leave both models every material undefined.
+        // With no `.mtl` at all, the search would find none for either model.
         let findings = slot_05_findings(
             "deep_xml_unlisted_no_mtl",
             &[

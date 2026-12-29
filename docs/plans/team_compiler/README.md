@@ -819,6 +819,8 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
                 that uses it, linked from his folder, THEN his star rating is 7 too; GIVEN instead a
                 .model whose face.xml types it shirt and whose .mtl does not define its material, THEN
                 it is 7, and 0 when the type is parts or the .mtl defines the material with skin.dds;
+                GIVEN instead such a model in Common/, THEN it is 7 when his face.xml types it shirt, and
+                when it is body_uniform.model, linked from his folder with no face.xml;
                 GIVEN instead a .model whose material is on the shader Shirt_NB, THEN it is 7 when a
                 face.xml types it shirt, whether the material names no DiffuseMap or skin.dds, and 0
                 when the type is parts, even beside a model typed shirt that uses another material of

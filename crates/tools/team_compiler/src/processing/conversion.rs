@@ -1,9 +1,9 @@
 //! A selected model of the other engine's format converted for the target through
 //! `model_convert::convert`, which also moves it onto the target version's skeleton. On PES
 //! 15-17 an `.fmdl`, with its paired `.skl` as the bind pose, is written as a `.model` and its
-//! material set. On PES 18-21 a `.model`, with the `.mtl` its search finds (a collar's, the
-//! templates' `uniform.mtl`), is written as an FMDL and, when the conversion makes one, a
-//! skeleton. A model of the target's own format that the conversion pre-check
+//! material set. On PES 18-21 a `.model`, with the `.mtl` that `mtl_search::fox_mtl_for` gives it
+//! (a collar's, the templates' `uniform.mtl`), is written as an FMDL and, when the conversion makes
+//! one, a skeleton. A model of the target's own format that the conversion pre-check
 //! (`needs_conversion`) finds posed off the version's skeleton is converted the same way: an
 //! FMDL on PES 18-21, a `.model` on PES 15-17.
 //!

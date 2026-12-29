@@ -563,10 +563,46 @@ fn a_missing_material_that_the_game_shows_as_the_kit_shows_the_kit() {
             face_xml(&[&entry]).as_bytes(),
         );
     }
+    // Models of `Common/` on a missing material: slot 08's entry types his `shirt`, and slot
+    // 09's has a kit's type by its name alone, behind his own link.
+    let common = format!("{export}/Common");
+    write_star_textures(&sandbox, &common);
+    for stem in ["legs", "body_uniform"] {
+        sandbox.write(&format!("{common}/{stem}.model"), &card_model());
+        sandbox.write(
+            &format!("{common}/{stem}.mtl"),
+            &set_defining("other", "skin"),
+        );
+    }
+    for slot in [8, 9] {
+        let player = format!("{export}/Players/{slot:02} - A");
+        write_rated_player(&sandbox, &player, "7", Some("fpc_on"));
+        write_star_textures(&sandbox, &player);
+        sandbox.write(&format!("{player}/cap.model"), &card_model());
+        sandbox.write(&format!("{player}/cap.mtl"), &set_defining("card", "skin"));
+    }
+    sandbox.write(
+        &format!("{export}/Players/08 - A/face.xml"),
+        face_xml(&[
+            r#"type="parts" path="./cap.model" material="./cap.mtl""#,
+            r#"type="shirt" path="team_common_folder/legs.model" material="team_common_folder/legs.mtl""#,
+        ])
+        .as_bytes(),
+    );
+    sandbox.write(
+        &format!("{export}/Players/09 - A/body_uniform.model.common"),
+        b"",
+    );
 
     assert_eq!(
         patched_stars(&sandbox, export),
-        BTreeMap::from([(5, Some(7)), (6, Some(0)), (7, Some(0))])
+        BTreeMap::from([
+            (5, Some(7)),
+            (6, Some(0)),
+            (7, Some(0)),
+            (8, Some(7)),
+            (9, Some(7))
+        ])
     );
 }
 

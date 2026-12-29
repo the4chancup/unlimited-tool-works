@@ -497,7 +497,15 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
                    (link=parts_kitN.model.common, target=Common/parts_kit2.model, finding=model_broken)";
     let one_kit = "Warning kit_variant_model_left_out [Keep] at Players/05 - A \
                    (model=parts_kitN.model, used=parts_kit2.model)";
-    for (name, file, bytes, expected, exit) in [
+    // His package's converted model: its faces, its material, and the stand-in this one is given.
+    let white = (
+        model_faces_fox_winding(&card_of(2, "cloth")),
+        (
+            vec!["cloth".to_owned()],
+            vec![format!("{GAME_COMMON}dummy_bsm.dds")],
+        ),
+    );
+    for (name, file, bytes, expected, exit, in_his_package) in [
         // The `.mtl` that the entry gives the set lacks its material.
         (
             "fox_xml_common_kit_set_mtl",
@@ -505,6 +513,7 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
             set_defining("other", "skin"),
             &[undefined, one_kit][..],
             0,
+            Some(white),
         ),
         // No model of the set can be read.
         (
@@ -513,6 +522,7 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
             b"not a model".to_vec(),
             &[dropped],
             1,
+            None,
         ),
     ] {
         let sandbox = Sandbox::new(name);
@@ -521,7 +531,7 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
             write(&sandbox, path, &bytes);
         }
 
-        let (code, findings, _) = compiled(&sandbox);
+        let (code, findings, entries) = compiled(&sandbox);
 
         let on_folder: Vec<&String> = findings
             .iter()
@@ -529,6 +539,14 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
             .collect();
         assert_eq!(on_folder, expected, "{findings:#?}");
         assert_eq!(code, exit, "{name}");
+        let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+        let package = entries.get(face).map(|package| {
+            (
+                fmdl_faces(&entries, face, "fcl_hair.fmdl"),
+                converted(package, "fcl_hair.fmdl", &["dummy_bsm.dds"]),
+            )
+        });
+        assert_eq!(package, in_his_package, "{name}");
     }
 }
 
@@ -657,6 +675,9 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
         // The type that the name gives, with no xml.
         (10, "body_uniform", None, &kit),
         (11, "hat", None, &white),
+        // PES 2015's name for `uniform`, and the type of a face's own model.
+        (15, "hat", Some("uniform_sub"), &kit),
+        (16, "hat", Some("face_neck"), &white),
     ];
     for (slot, stem, xml_type, _) in cases {
         let player = format!("Players/{slot:02} - A");
@@ -706,7 +727,7 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
         .iter()
         .filter(|line| !line.starts_with("Info"))
         .collect();
-    assert_eq!(reported.len(), 10, "{findings:#?}");
+    assert_eq!(reported.len(), 12, "{findings:#?}");
     assert!(
         reported
             .iter()
@@ -726,13 +747,17 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
         (14, "", None, &kit),
     ];
     for (slot, _, xml_type, texture) in cases.into_iter().chain(linked) {
+        let colours: Vec<(String, String)> = face_model(&entries, slot)
+            .materials
+            .iter()
+            .map(|material| {
+                let colour = sampler_textures(material)["Base_Tex_SRGB"].clone();
+                (material.name.clone(), colour)
+            })
+            .collect();
         assert_eq!(
-            converted(
-                face_of(&entries, slot),
-                "fcl_hair.fmdl",
-                &["dummy_kit.dds", "dummy_bsm.dds"]
-            ),
-            (vec!["kit".to_owned()], vec![texture.clone()]),
+            colours,
+            [("kit".to_owned(), texture.clone())],
             "slot {slot}, {xml_type:?}"
         );
     }

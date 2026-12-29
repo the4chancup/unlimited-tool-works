@@ -519,8 +519,8 @@ file name (a PES 16 loading requirement). The hair PES 15-17 load by name
 folder, is packed under those names and gets no entry: listed as `parts`, it is drawn with its
 strands stretched down to the player's feet.
 
-The type column applies **only when targeting pre-Fox and only when the compiler generates the
-`face.xml`**. A folder that ships its own xml carries the types there, and its file names are not
+The type column is written to the `face.xml` **only when targeting pre-Fox and only when the compiler
+generates that file**. A folder that ships its own xml carries the types there, and its file names are not
 interpreted for typing. A user-written `face.xml` is accepted as a second-class path: it is the
 way to experiment with what the pre-Fox engines can do beyond this table. The compiler checks it,
 with errors for what is known to break and warnings for everything outside the vocabulary it

@@ -708,9 +708,9 @@ mod tests {
     }
 
     #[test]
-    fn under_ingame_face_a_model_link_with_no_mtl_anywhere_is_undefined() {
+    fn under_ingame_face_a_model_link_with_no_mtl_anywhere_drops_the_folder() {
         // The link is a part of his boots, whose `boots.mtl` needs the Common model's `.mtl`.
-        let temp = scratch("deep_pre_fox_marked_link_undefined");
+        let temp = scratch("deep_pre_fox_marked_link_no_mtl");
         let findings = findings_for(
             PesVersion::Pes17,
             temp.path(),
@@ -759,12 +759,12 @@ mod tests {
             &[],
             &[],
         );
-        let undefined: Vec<&ContentFinding> = findings
+        let no_mtl: Vec<&ContentFinding> = findings
             .iter()
             .filter(|finding| finding.code == "model_mtl_not_found")
             .collect();
         assert_eq!(
-            undefined,
+            no_mtl,
             [
                 &ContentFinding {
                     code: "model_mtl_not_found",
@@ -801,7 +801,7 @@ mod tests {
         let codes = ["model_mtl_not_found", "mtl_texture_not_found"];
         assert_eq!(
             found(
-                "deep_fox_model_link_undefined",
+                "deep_fox_model_link_no_mtl",
                 &[
                     ("Players/05 - B/hat.model.common", Vec::new()),
                     ("Common/hat.model", card()),

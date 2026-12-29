@@ -433,7 +433,7 @@ pub(super) fn package(
         // Each part's paths are rewritten before the merge: which textures are a part's own
         // depends on where the part came from, and the merged model no longer tells its parts
         // apart. So one material name over textures that now sit in different directories is
-        // two materials (`merge_parts`).
+        // two definitions, of which `merge_parts` renames a `.model`'s and refuses an FMDL's.
         let mut models = Vec::with_capacity(parts.len());
         for part in &parts {
             let places = match part.textures {
@@ -1445,7 +1445,7 @@ mod tests {
         /// A part: whether it comes from a `.model`, and its materials' names and shaders.
         type PartMaterials<'a> = (bool, &'a [(&'a str, &'a str)]);
         // The parts, then the names their materials have after it, part by part.
-        let cases: [(&[PartMaterials], &[&[&str]]); 6] = [
+        let cases: [(&[PartMaterials], &[&[&str]]); 7] = [
             (
                 &[(true, &[("skin", "a")]), (true, &[("skin", "b")])],
                 &[&["skin"], &["skin_2"]],
@@ -1471,6 +1471,11 @@ mod tests {
             ),
             (
                 &[(false, &[("skin", "a")]), (false, &[("skin", "b")])],
+                &[&["skin"], &["skin"]],
+            ),
+            // One defined as the FMDL's stays one material with it.
+            (
+                &[(false, &[("skin", "a")]), (true, &[("skin", "a")])],
                 &[&["skin"], &["skin"]],
             ),
             // The new name is one that a later material of the same part had.

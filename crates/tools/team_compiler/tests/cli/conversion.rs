@@ -2581,10 +2581,12 @@ fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_mat
     let mut fmdl_card = fmdl::Model::from_file(&fmdl::FmdlFile::read(&hair).unwrap()).unwrap();
     fmdl_card.materials[0].name = "card".to_owned();
     let fmdl_card = fmdl_card.to_file().unwrap().write();
-    for (case, body, hat_texture, card_2) in [
-        ("two_textures", None, "hat", Some("hat.dds")),
-        ("one_texture", None, "body", None),
-        ("an_fmdl", Some(&fmdl_card), "hat", Some("hat.dds")),
+    for (case, body, hat_folder, hat_texture, card_2) in [
+        ("two_textures", None, "", "hat", Some("hat.dds")),
+        ("one_texture", None, "", "body", None),
+        // One name for two textures, each in the folder of its `.mtl`.
+        ("two_folders", None, "jessie/", "body", Some("body.dds")),
+        ("an_fmdl", Some(&fmdl_card), "", "hat", Some("hat.dds")),
     ] {
         let sandbox = Sandbox::new(&format!("conversion_two_cards_{case}"));
         let player = slot_05(export);
@@ -2595,9 +2597,10 @@ fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_mat
                 sandbox.write(&format!("{player}/body.mtl"), &materials_naming("body"));
             }
         }
-        sandbox.write(&format!("{player}/hat.model"), &card_model());
-        sandbox.write(&format!("{player}/hat.mtl"), &materials_naming(hat_texture));
-        for texture in ["body", "hat"] {
+        let hat = format!("{player}/{hat_folder}hat");
+        sandbox.write(&format!("{hat}.model"), &card_model());
+        sandbox.write(&format!("{hat}.mtl"), &materials_naming(hat_texture));
+        for texture in ["body".to_owned(), format!("{hat_folder}{hat_texture}")] {
             sandbox.write(&format!("{player}/{texture}.dds"), &small_dds());
         }
 
