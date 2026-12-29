@@ -44,7 +44,6 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- What Astra's review of the Save editor's Save asked for (`a1savestalefix`).
 - For 0.1.0, on a branch: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`).
 
 **Started, paused**
@@ -12378,7 +12377,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **N1savestale** 2026-12-27, Neon's round, before Astra's: 4 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1savestale.md`); fixed in `n1save`
     - [x] **A1savestale** 2026-12-29, its paid round, Astra's: 7 of 15 concerns accepted, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1savestale.md`). One
       concern would have crashed the editor on a player record with ID 0, which none of the 158 saves on this PC has
-      - [~] **a1savestalefix** the tests that round found missing (a Save with nothing changed here, a second try after a failed write, Save as after a compile), and two sentences of the plan
+      - [x] **a1savestalefix** 2026-12-29, merged: the tests that round found missing (a Save with nothing changed here, a second try after a failed write, Save as after a compile), and two
+        sentences of the plan. Six wrong versions red (`.tmp/lead/a1savestale_verify.log`)
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
