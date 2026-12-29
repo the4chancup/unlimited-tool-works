@@ -195,7 +195,7 @@ the editor exposes them as:
   fails keeps the dialog open with the reason under the buttons, until another folder is
   chosen. A `settings.toml` already in the folder is
   updated in place (`update_toml`: its comments and layout kept, the values the record's, a
-  key the file shows commented out set on its own line, a `star_rating` with a minus kept
+  key the file shows only commented out set on that line, a `star_rating` with a minus kept
   when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,
   its values all the record's and its comments the template's, so there is nothing of the

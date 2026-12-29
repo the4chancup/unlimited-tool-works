@@ -830,7 +830,7 @@ impl PlayerSettings {
 
     /// Rewrites the `Some` values of an existing document, preserving its
     /// comments and formatting; `None` keys are left as the user wrote them
-    /// (a commented key stays commented). A key that the document shows
+    /// (a commented key stays commented). A key that the document shows only
     /// commented out is set on that line, which keeps its range comment.
     /// Missing tables are created as standard tables; no comments are added.
     /// A `star_rating` whose number is the one to write keeps its minus, which

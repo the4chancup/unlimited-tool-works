@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, which is being ruled, `S2n1gameplan`, `S1li3fix` and `S1li4fix`.
+- The free review rounds (`LOWSWE`), Tier 1's first: `S2n1gameplan`, `S1li4fix` and `S1a1fcompile`.
 
 **Started, paused**
 
@@ -4437,10 +4437,13 @@ and no phase closes with one outstanding.
             With `alphatest` 0 they are drawn: they hide what is behind them, and only look clear against the menu. So the condition "above 0" is gone from the conversion (`21fd08245`, on `sk/gamepics`). Only a lit material gains by it, since an unlit one is blended either way: 390 of the cup's opaque
             materials with `alpharef` 0 are lit and have empty parts. The price is that what PES 2017 draws solid at an alpha of 64 is dithered in the newer games, which on 16 lit materials is more than a fifth of what is drawn (`.tmp/lead/hairflags/share_by_shader.txt`). The cup's half see-through
             kits are shown by materials with `alphatest` 0, which keep out of it (`kit_alpha.txt` there, `kit_users.py`). 2,381 tests and clippy pass, five wrong versions are red, and in the trial on the cup's exports 2,132 meshes get the flag while nothing else of them, no picture and no
-            finding changes (`.tmp/lead/hairzero.log`). In PES 2019 it is as meant (`fixes19`). Left: `S1hairhead`
+            finding changes (`.tmp/lead/hairzero.log`). In PES 2019 it is as meant (`fixes19`)
           - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
             with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
-          - [~] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. It ended on 2026-12-29 at 05:17, and its rulings are next
+          - [x] **S1hairhead** 2026-12-29, the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`: three accepted, one of which changes what a real file gives
+            (`.tmp/lead/lowswe_rulings/S1hairhead_duck_rulings.md`), so the loop ends. No fault was found in what the five fixes write. The paid round over the chain reads them (`astra_queue.md`, point 20)
+            - [x] **hairheadfix** 2026-12-29 (`146f943f1`, merge `0873a5942`), what it asked for: on PES 2015 to 2017 the types `head`, `collar` and `pants_sub` of a member's `face.xml`, all three seen in the game, no longer get the warning `xml_type_unknown`;
+              and two texts are corrected. 2,387 tests, clippy and the text gates pass, and four wrong versions are red (`.tmp/lead/hairheadfix_checks.log`). No changelog line, since no release has presented the Compiler
           - [x] **fixes19** 2026-12-28, one look in PES 2019 at what had not been seen in the game (`.tmp/lead/ingame_look19c/run/findings.md`, its pictures read by the lead), and every fix does what it is for.
             `hairzero`: at an `alpharef` of 0 the empty parts are holes, as at 128, and a half see-through part is dotted, or evenly tinted on an unlit material (`near_basic.png`, `near_cnsr.png`, `near_shadeless.png`). The hair with
               `alpharef` 0 has no white strips any more (`hair_side.png`), and the face of `/wg/`'s that is a fifth half see-through looks solid (`p14_front.png`).
@@ -4458,7 +4461,7 @@ and no phase closes with one outstanding.
           back. So the game hangs it there because of the type, while the conversion gave it the `static` bone, as any model without bones. In the two cups' 359 files, 15 entries have the type, 11 of
           them in the main cup's, on 11 players of `/co/`, `/g/`, `/mlp/` and `/mu/`: hair, hats, a horn, whole heads. All 15 models are stored so (`.tmp/lead/head_bounds.txt`), `/mu/`'s two included,
           and no other type has such models (`type_table.py` there). Fixed on `sk/headhung` (`aa4a95f94`), from `sk/hairwhite`, by the lead: on PES 18 to 21, a model without bones that an entry types `head`
-          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). Merged with `into003`. In PES 2019 the hair, the headphones and the hat are on the head now (`.tmp/lead/ingame_look19b/run/`, `p05_front.png`, `p06_front.png`, `p13_body.png`). Left: the round `S1hairhead`. PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
+          is bound to the head bone, as is one that its name types so. 2,378 tests and clippy pass, seven wrong versions are red (`.tmp/lead/headhung_verify.log`). Merged with `into003`. In PES 2019 the hair, the headphones and the hat are on the head now (`.tmp/lead/ingame_look19b/run/`, `p05_front.png`, `p06_front.png`, `p13_body.png`). PES 2017 draws the headphones and the hat of `/mu/`'s two on the head too (`.tmp/lead/ingame_look17b/run/p05_front.png`, `p06_front.png`)
         - [x] **kitgrey** [before 1.0.0] a shirt, socks or shorts model of the player's own comes out plain grey in PES 2019, where PES 2017 draws the team's kit on it: players 7 and 9 of the same look
           (`.tmp/lead/skingrey/kit_pairs.png`, PES 2017 on the left). Its material names no colour picture, because PES 2017 fills in the kit, and the converted material then has no place for a colour. PES 2019's own shorts and
           socks have one, on a placeholder that the game replaces. In the cup it is 23 players of `/co/`, `/g/` and `/mlp/`, and the socks of one gloves folder of `/xs/` (`.tmp/lead/skingrey/kit_count.py`). The look's report had seen the grey, and left it
@@ -4469,14 +4472,14 @@ and no phase closes with one outstanding.
           shorts under two other types. In the cup it is 22 players of `/co/` and `/mlp/` (`.tmp/lead/skingrey/colourless_meshes.txt`). Such a material counts for the star rating too. Committed as `352788f7e`: 2,380 tests and clippy pass, and ten wrong versions
           are red (`.tmp/lead/kitgrey_verify.log`). On the main cup's exports, compiled for PES 2019 before and after, 36 materials of those 22 players get the stand-in, no finding changes, and what still has no picture is eight heads' wrinkles and a television
           (`.tmp/lead/kitgrey_trial.log`). A goalkeeper who wears such clothes gets the outfield player's kit in a match, because the stand-in for the goalkeeper's kit has another name and an export doesn't say who keeps goal.
-          Merged with `into003`. Left: `S1hairhead`, which reads it with the other fixes
-        - [/] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed as clothes: 25 players of the main cup have one (`.tmp/lead/skingrey/kit_types.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
+          Merged with `into003`
+        - [x] **kitnamed** [before 1.0.0] a kit material that does name a colour picture, on a model typed as clothes: 25 players of the main cup have one (`.tmp/lead/skingrey/kit_types.txt`), and 15 of them are `/vrpg/`'s, whose kit names the picture
           of the player's skin. The conversion keeps that picture, so those 15 would wear their skin as a shirt in PES 2019. A look in PES 2017 on 2026-12-28 gave one of them a flat green picture, with another type, shader or no picture each time (`.tmp/lead/ingame_look17d/run/body_kits.png`).
           The game draws the kit when the shader is a kit's and the model's type is one of clothes, and then over the named picture too. On a model typed `parts` the green shows, and without a picture the clothes are grey. With the shader `Basic_C` they are white. The two shorts of `/mlp/`'s show the kit.
           So `kitgrey`'s rule, which goes by the shader alone, is mended too: no model of the cup has a kit's shader without a picture on another type, so nothing changes there. Built on `sk/gamepics` by a sidekick (`.tmp/lead/brief_kitnamed.md`). The first trial on the cup's exports
           changed 25 players and not the 18 of the first count, which had missed the models that `/o/` keeps in a subfolder. Seven of those wear sleeves typed `sleeve_sub`, which the rule lacked. It now has that type and the shader `Sleeve`, neither of which was looked at in the game: eight players of `/o/`
           rest on them, whose kit clothes nearly all name one picture that they don't have. Committed as `3aeff9c7c`: 2,382 tests and clippy pass, eight wrong versions are red, and in the second trial the same 25 players change and no finding does (`.tmp/lead/kitnamed2.log`).
-          In PES 2019 both cases are right (`fixes19`). Left: `S1hairhead`
+          In PES 2019 both cases are right (`fixes19`)
         - [x] **skingrey** [before 1.0.0] the same fault for the game's skin (shader `Skin_New`): the hands of `run19/both_19.png` come out grey. The game's own hands have a material named `arm_mat`, with the colour on the
           placeholder, and PES 2021 puts one of `arm_1_bsm` to `arm_6_bsm` there by the skin colour (Marco's `pes-kit-assembly.md`, 7.2 and 8.2). It is rare: of the cup's skin materials, only the hands of `/xs/`'s gloves folder name no colour, and
           one player of `/fit/` names a skin file of PES 2017's, which the newer games lack. The other 48 name a picture of the player's own. Three variants of the hands were in the same look, on players
@@ -4484,7 +4487,7 @@ and no phase closes with one outstanding.
           Naming PES 2019's own arm picture gives light skin with dark patches, because the picture is laid out for other hands. PES 2017 fills in one of its `skin_bsm_1` to `skin_bsm_6`, and PES 2018 to 2021 have the same six as
           `skin_color_1_bsm` to `skin_color_6_bsm`, laid out alike (`.tmp/lead/skingrey/skin_pairs.png`: PES 2017, PES 2019, and the arm picture tried before). So a converted skin
           material with no picture gets the light one (`1fcd8d9f3`, on `sk/gamepics`, by the lead). Only `/xs/`'s gloves folder needs it: `/fit/`'s old skin picture is named in a `.mtl` that no model of his uses.
-          2,381 tests and clippy pass, and five wrong versions are red. The trial on the main cup's exports, which have no such hands, changes nothing (`.tmp/lead/skingrey2.log`). In PES 2019 the hands have skin (`fixes19`). Left: `S1hairhead`
+          2,381 tests and clippy pass, and five wrong versions are red. The trial on the main cup's exports, which have no such hands, changes nothing (`.tmp/lead/skingrey2.log`). In PES 2019 the hands have skin (`fixes19`)
         - [x] **gamepics** [before 1.0.0] a converted material that names a picture of the older game's own keeps PES 2017's path for it (`model/character/face/common/face_eyelash.dds`), and PES 2019 has no file there. For five players of the
           look `hairlook` this was read in the compiled CPK (`.tmp/lead/skingrey/lash_*.txt`). The cup's exports name such a picture hundreds of times (`.tmp/lead/skingrey/mtl_census.txt`): the eyelashes' colour in 102 folders, and the relief or
           shine of faces, skin, shirts, socks and boots in 13 to 33 folders each. PES 2019 has many of them under another folder or name (`face_eyelash_alp`, `skin_nrm`, `shirts_nrm`, `socks_nrm`), and not all: `head_normal_default` and
@@ -4499,7 +4502,7 @@ and no phase closes with one outstanding.
           Built on `sk/gamepics`, from `sk/kitgrey`, by the lead: a converted material names `face_eyelash_alp` for the lashes, and for a relief or a shine of the older game's own it gets what a material without one gets today (`dummy_nrm`, `dummy_srm`).
           The first version (`da31d5815`) was wrong, and only the trial on the cup's exports showed it (`.tmp/lead/gamepics_trial.log`): it also dropped 22 pictures of `/o/`'s own, whose `.mtl` files write the game's path while the player's folder holds a file of that name.
           Now such a file comes first, as it did before (`d9b2387df`): 2,381 tests and clippy pass, ten wrong versions are red, and in the trial 340 pictures change in 128 packages, all of them the game's own, and no finding does (`.tmp/lead/gamepics2.log`).
-          Merged with `into003`, with no changelog line, since no look showed a player who looks different for it (`fixes19`). Left: the round `S1hairhead`, which reads it too
+          Merged with `into003`, with no changelog line, since no look showed a player who looks different for it (`fixes19`)
       - [x] **cupdif** 2026-12-28, nothing to change: 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
         bundled one in its place. There are only 17 different ones in all, and three of them serve 306 players (`.tmp/lead/dif_census.py`). To find out in the game, on a few
         of these players, whether that changes how they look: the two engines use a diff differently (the plan's "A face made for the other
@@ -11221,8 +11224,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **a1fcompilefix** 2026-12-27 (`9730eadb0`, merge `c9b287f6c`), what it asks for, by an Opus sidekick and the lead: the Error of a dropped
           part says which part, the face, the boots or the gloves; tests that a wrong compile would have passed; copies and texts put right. The 2,755
           tests of the crates it touches and clippy pass (`.tmp/lead/a1fcompilefix_checks.log`)
-        - [ ] **S1a1fcompile** the free round over those fixes (Tier 1), queued in three parts (`4cc-studio-temp/sk_patchfreeze/.tmp/S1a1fcompile_a.md`
-          to `_c.md`; don't move that worktree)
+        - [~] **S1a1fcompile** the free round over those fixes (Tier 1), in three parts (`4cc-studio-temp/sk_patchfreeze/.tmp/S1a1fcompile_a.md`
+          to `_c.md`; don't move that worktree): `a` runs since 2026-12-29 05:34, the others are queued
       - [x] **N1fshirt** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1fshirt.md`); fixed in `n1save`
       - [x] **A1fshirt** 2026-12-27, nine of eleven accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
@@ -12384,9 +12387,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li3fix** 2026-12-27 (`37df080d1`, merge `0a41339f4`), what it asks for, by the lead: Generate settings.toml sets a key on the line that lists
           it with a `#`, where it wrote the key a second time; a test, two functions for sixteen repeated rows, and four texts. 1,612 tests
           and clippy pass, eight wrong versions are red (`.tmp/lead/li3fix_checks.log`)
-          - [~] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: going since 2026-12-29 04:37
-            (`4cc-studio-temp/sk_seextras2b/.tmp/S1li3fix.md`; don't move that worktree)
-          - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
+          - [x] **S1li3fix** 2026-12-29, the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: one accepted (`.tmp/lead/lowswe_rulings/S1li3fix_duck_rulings.md`), a clause in three texts, corrected with this line's commit
+          - [ ] **N2li3** Neon's second round, over the fixes. It can run
       - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li4.md`)
         - [x] **li4fix** 2026-12-27 (`397541375`, merge `aa01ed09d`), what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it;
@@ -12791,9 +12793,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2` and `kitlinksfix` are merged, and the gates passed on them on Windows and on the VPS (`bd74a804d`, `.tmp/process/pipeline_20261229_0443.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2` and `kitlinksfix` are merged, and the gates passed on them on Windows and on the VPS (`bd74a804d`, `.tmp/process/pipeline_20261229_0443.log`). `hairheadfix` is merged since, and its gates are still to run. The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
-      checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
+      checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. In the 16 crates that have ended, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
+      limit because its loop never ends, and one changes nothing and is left out of the runs (`sk/survivors1229`). Three crates are still running. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
     changelog lines. The merges left one function that nothing called, since two branches had each taken away one of its two uses, and it is gone. The review rounds that these branches still owe go on,
     and what they find goes in while there is time

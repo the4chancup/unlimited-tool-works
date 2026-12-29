@@ -850,8 +850,8 @@ mod tests {
 
     #[test]
     fn a_folder_the_roster_leaves_out_gets_no_finding_on_its_files() {
-        // One left out for its number, which the member means to have, does, and so does the
-        // folder that the roster lists beside one it leaves out.
+        // Two other folders do get one: a folder left out for its number, which the member
+        // means to have, and the one that the roster lists beside a folder it leaves out.
         for (roster, path, codes) in [
             (
                 Some(&b"03 A"[..]),

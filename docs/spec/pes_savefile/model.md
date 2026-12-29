@@ -276,7 +276,7 @@ impl PlayerSettings {
     pub fn to_toml(&self) -> Result<String, SettingsError>;
     /// Edits an existing document in place (`toml_edit`, comments preserved), setting the
     /// `Some` keys and leaving everything else as the user wrote it, the minus of a
-    /// `star_rating` whose number does not change included. A key the document shows
+    /// `star_rating` whose number does not change included. A key the document shows only
     /// commented out is set on that line, so it keeps its range comment. `WrongType` when a
     /// table position holds a non-table (never a panic on a user's file).
     pub fn update_toml(&self, document: &mut toml_edit::DocumentMut) -> Result<(), SettingsError>;
