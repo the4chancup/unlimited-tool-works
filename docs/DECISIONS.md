@@ -23905,3 +23905,11 @@ Why: (1) the draft asked to tick the changes to keep, over a table with no box. 
 and the last search knows nothing of what they did there. (4) After the restart the app compiles by itself, and nobody is asked then. The archive's old line was cut beside long names in the built window.
 Not chosen: a search before every compile. When neither the save nor the record has changed, the last one's answer still holds.
 Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-54; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — changelog — One short section for each release, and nothing on the Compiler and the Export upgrader until 0.1.0
+Decision (the maintainer): the section for 0.0.3 was about 390 lines long, more than any member or contributor would ever read. Three rules follow. (1) The Compiler and the Export upgrader are set aside in it, since
+nobody has used them yet. (2) A changelog explains how to do something only when that is important and takes no more than a line or two; the rest is for the docs and the help. (3) While development is
+this heavy, bullets are grouped and summed up as far as they go.
+The lead picked the numbers: an unreleased section has at most 60 lines, and `just changelog` fails past that, and on entries about the two tools until 0.1.0 presents them.
+Why the check: the rule on bullets of one or two lines was there already, and one entry at a time the section still grew to 133 of them.
+Plan: `plans/core/distribution.md`, "Changelog and version display"; `CONTRIBUTING.md`, "Commits".

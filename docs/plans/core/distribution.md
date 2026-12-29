@@ -454,13 +454,22 @@ as its first heading):
   last heading, so `### Useful` keeps what a member would act on. A spacing or size tweak gets
   no line: nobody notices it, and nobody works differently for it.
 
-A bullet says what changed and where, in one or two lines; how each step works is the help
-topic's. A list of 40 bullets of four lines each was read by nobody. Each bullet says it is a
-change: "added" for something new, "now" for a changed behavior, "no longer" for one gone,
-since in the plain present it reads as what the tool always did. Changes to one feature share
-a bullet (the menu bar's menus and shortcuts, a file format's renames). A fix names its cause
-in a member's terms ("because the manager ID wasn't being written"), and a change that breaks
-a member's habit says why it was needed. A bullet leaves out:
+**The whole section is short enough to be read in a few minutes.** Members and contributors read
+nothing longer, however clear it is. So `[Unreleased]` holds at most 60 lines, which
+`just changelog` checks, and while development is this fast its bullets are grouped and summed up as
+far as they go:
+
+- changes to one screen or one task share a bullet, and small fixes share one line that names their
+  areas. The commits keep the details;
+- a new change goes into the bullet that is there for its subject, before it gets one of its own;
+- headings with nothing under them are left out.
+
+A bullet says what changed and where, in one or two lines. How to do something is for the help and
+the guides. A bullet explains it only when members must know it and it takes no more than a line or
+two. Each bullet says it is a change: "added" for something new, "now" for a changed behavior, "no
+longer" for one gone, since in the plain present it reads as what the tool always did. A fix names
+its cause only where members need it, and a change that breaks a member's habit says why it was
+needed. A bullet leaves out:
 
 - what every change of its kind does anyway (both themes, a help topic);
 - what follows from a sentence already there ("a line left in `settings.toml` does nothing"
@@ -493,7 +502,9 @@ A tool no release has presented (named in its notes or in the `README.md`) gets 
 even when its code ships in the bundle. The Compiler and the Export upgrader were in
 0.0.1's binary but in neither, so no member uses them yet, and a list of changes to a tool
 nobody has been told about reads as noise. The release that first presents a tool describes it
-whole, in one bullet, as 0.0.1 did the Save editor.
+whole, in one bullet, as 0.0.1 did the Save editor. 0.0.2 named the two, but as previews that
+nobody has used, and 0.0.3 hides their windows. So they count as not presented until 0.1.0 shows
+them, and their changes get no entries before that.
 
 Nothing else describes releases; the three places a user meets release notes all read this
 file:

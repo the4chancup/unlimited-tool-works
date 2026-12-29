@@ -834,10 +834,12 @@ change something a member notices against the last release (a fix for a bug a re
 a new or changed behavior, a speed-up worth telling) add their line under `[Unreleased]` in
 `CHANGELOG.md` itself, under the heading `plans/core/distribution.md` "Changelog and version
 display" gives it (a corner-case fix under `### Minor fixes`, a small change that is no fix
-under `### Other stuff`), in one or two lines. Fixes for something no release has shipped add
-none; neither do changes that reach only a PES version no release has promised, nor
-changes to a tool no release has presented in its notes or the `README.md`:
-the release that first presents it describes it whole, in one bullet (0.0.2 does for the
+under `### Other stuff`), in one or two lines. When the section has a bullet on the same subject,
+the change goes into that one, and `just changelog` fails when the section is too long. Fixes for
+something no release has shipped add none; neither do changes that reach only a PES version no
+release has promised, nor changes to a tool no release has presented in its notes or the
+`README.md`:
+the release that first presents it describes it whole, in one bullet (0.1.0 will for the
 Compiler and the Export upgrader), and `just changelog` fails on an entry for a tool on its
 list of those not presented yet. There is one `fix` type for both:
 `git log --grep '^fix(' -- CHANGELOG.md` lists the fixes a release note owes its readers. Do
