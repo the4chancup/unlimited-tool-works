@@ -114,20 +114,31 @@ default, over the edit.
   **Bring into the exports** writes the ticked values through
   `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
   comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
-  keys into `ingame_face.toml`. A value it refuses, past even its key's widest range, has no
-  box, and its row says why.
+  keys into `ingame_face.toml`.
 
-  The boxes start ticked but for two kinds, so nothing is overwritten unasked:
+  Some changes can't be brought. They have no box, and the table says why:
+  - a value that the conversion refuses, past even its key's widest range;
+  - a setting that the compile decides whatever the file says, because the next compile would write
+    its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
+    `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
+  - every change of an export that is an archive, since Studio writes into none. The table says to
+    unpack it.
+
+  The boxes start ticked but for three kinds, so nothing is overwritten unasked:
   - the in-game face of a player whose folder holds a face model, which the game shows in its
     place;
   - a setting that changed in the export too since the compile, whose row says "changed in
-    both". Its box is the choice between the two values.
+    both". Its box is the choice between the two values;
+  - the settings of a player whose folder `players.txt` gives to others too, since bringing one
+    changes them all. When two of them have different values of one setting, ticking one unticks
+    the other.
 
   The record is updated to the brought values, so they aren't found again. The others stay in
   the table until a compile writes over them.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
-  this compile writes. A test output writes no save, so it doesn't ask. An autorun has nobody to
+  this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
+  archive to unpack. A test output writes no save, so it doesn't ask. An autorun has nobody to
   ask, so it compiles, and the Warning below names the players.
 - **A compile never overwrites an edit silently.** When it writes another value over one that was
   edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the

@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- For 0.1.0, on a branch: edits made in PES's Edit mode come back to the export, its first step being what each compile records of the save (`8.23b`).
+- For 0.1.0, on a branch: edits made in PES's Edit mode come back to the export, its first step being what each compile records of the save (`8.23b`), in review (`S1compilerecord`).
 
 **Started, paused**
 
@@ -5716,10 +5716,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **8.23a** the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
       mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
     - [~] **8.23b** the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
-      (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 29. On the branch `sk/compilerecord`, which merges after 0.0.3's cut
+      (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 30. On the branch `sk/compilerecord` (`14f7bbf32`, `c019a2391`), which merges after 0.0.3's cut,
+      with its changelog line. Tier 1, since it says what a compile did to a member's save:
+      - [~] **S1compilerecord** the free loop's first round over `97149e1fa..c019a2391` (`.tmp/S1compilerecord.md` in the branch's worktree)
+      - [ ] the paid round, once the free loop has ended
     - [ ] **8.23c** [after 8.23b] the comparison and the notice (at start, on the views opening, before a
       compile, on the save's change), with each player's folder and the save's fingerprint in the
-      record, and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 54, over a fixture save edited as
+      record, and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 56, over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
       between the compile and the edit (a fresh shell over the record)
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:

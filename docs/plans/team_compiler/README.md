@@ -883,6 +883,18 @@ TC-GUI-54  GIVEN an edit found for a player of one of two exports
                 THEN the export holds the value and the compile does not report it; GIVEN instead
                 Compile only this export on the other export, Test output, or an autorun, THEN the run
                 starts with no table
+TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a free kick for a player
+                of a .zip export
+           WHEN the table opens
+           THEN neither row has a box, the first saying that his fpc_on sets it and the second player's
+                line to unpack the export; GIVEN the sleeves alone changed, WHEN Compile is clicked THEN
+                the compile runs with no table and reports savefile_edits_overwritten
+TC-GUI-56  GIVEN a folder that players.txt gives to slots 06 and 08, and a free kick changed in the
+                savefile to 3 for 71406 and to 5 for 71408
+           WHEN the table opens
+           THEN both boxes start unticked, each player's line naming the other; WHEN 71406's is ticked
+                and then 71408's THEN 71406's is unticked; WHEN Bring into the exports is clicked THEN
+                the folder's settings.toml holds free_kick = 5
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

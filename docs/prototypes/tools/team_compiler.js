@@ -181,6 +181,7 @@ const TEAM_COMPILER_CSS = `
   .tc-edits th { position: sticky; top: 0; background: var(--extreme); padding-top: 4px; }
   .tc-edits .who td { padding-top: 8px; }
   .tc-edits .both { color: var(--warn); }
+  .tc-edits .nobox { padding-left: 19px; }
   .tc-split { display: flex; gap: 1px; }
   .tc-split button:first-child { border-radius: 2px 0 0 2px; min-width: 150px; }
   .tc-split button:last-child { border-radius: 0 2px 2px 0; padding: 0 4px; }
@@ -1142,11 +1143,11 @@ function withRights(go, declined) {
 // sideloading writes nowhere but the game folder, so it does not start. Test output writes
 // nothing there, so it asks nothing.
 function compile(only) {
-  // Asked only when this compile would write over an edit: a test output writes no save, and one
+  // Asked only when this compile would write over an edit that can be kept: a test output writes no save, and one
   // export's compile leaves the others' players alone. An autorun has nobody to ask, so it
   // compiles, and the finding savefile_edits_overwritten names the players.
   const lost = S.mode === "test" || S.autorun ? [] : editsOf(only);
-  if (lost.length) return bringEdits(() => compileNow(only), only);
+  if (canKeep(lost)) return bringEdits(() => compileNow(only), only);
   compileNow(only);
 }
 function compileNow(only) {
@@ -1230,8 +1231,10 @@ function toolbar() {
 
 // ---- Edits made in PES (settings_toml.md "Edits made in PES come back to the export") ----
 // The sample: /a/ 07's motions; /adv/ 03, who wears a face model, so the game does not show his
-// in-game face; /dbg/ 10, one of whose values changed in his file too. `on` is the box: a value
-// starts unticked when bringing it may not be what the member wants.
+// in-game face; /dbg/ 10, one of whose values changed in his file too, and one that his fpc_on
+// marker decides; /dbg/ 06 and 08, who share a folder; /aco/ 09, whose export is an archive.
+// `on` is the box: a value starts unticked when bringing it may not be what the member wants. `no`
+// says why there is no box, and `packed` that a whole export takes none until it is unpacked.
 const sampleEdits = () => [
   { row: "a", who: "/a/ 07 - Snuffy", keys: [
     { name: "Free kick motion", file: "2", save: "5", on: true },
@@ -1241,10 +1244,19 @@ const sampleEdits = () => [
     { name: "Jaw height", file: "0", save: "-2", on: false }] },
   { row: "dbg", who: "/dbg/ 10 - Goku", keys: [
     { name: "Hunching while running", file: "3", save: "2", both: true, on: false },
-    { name: "Skin color", file: "fair", save: "olive", on: true }] },
+    { name: "Skin color", file: "fair", save: "olive", on: true },
+    { name: "Sleeves", file: "long", save: "short", no: "set by his fpc_on" }] },
+  { row: "dbg", who: "/dbg/ 06 - Saiyan", why: "Shares his folder with 08, who gets this too", folder: "Saiyan", keys: [
+    { name: "Running motion", file: "1", save: "7", on: false }] },
+  { row: "dbg", who: "/dbg/ 08 - Saiyan", why: "Shares his folder with 06, who gets this too", folder: "Saiyan", keys: [
+    { name: "Running motion", file: "1", save: "12", on: false }] },
+  { row: "aco", who: "/aco/ 09 - Hopper", why: "In an archive: unpack the export to bring this in", packed: true, keys: [
+    { name: "Corner kick motion", file: "1", save: "6" }] },
 ];
 // The edits of the players that a compile of `only`, or of every export, writes.
 const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
+// Whether the member can still keep one of the edits: a compile asks about nothing else.
+const canKeep = edits => edits.some(p => p.packed || p.keys.some(k => !k.no));
 const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
 function editsButton() {
   const b = button("Bring in PES edits", () => bringEdits(), { title: changedPlayers(S.edits.length) });
@@ -1277,13 +1289,25 @@ function bringEdits(then, only) {
   const go = button(then ? "Bring in and compile" : "Bring into the exports", bring);
   const setGo = () => { go.disabled = !shown.some(p => p.keys.some(k => k.on)); };
   setGo();
+  // Two players of one folder can't both keep their value of a setting: ticking one unticks the other.
+  const tick = (p, k, on) => {
+    k.on = on;
+    for (const other of on && p.folder ? shown.filter(o => o !== p && o.folder === p.folder) : [])
+      for (const same of other.keys.filter(o => o.name === k.name && o.save !== k.save)) {
+        same.on = false;
+        same.box.checked = false;
+      }
+    setGo();
+  };
+  const cell = (p, k) => k.no || p.packed ? h("span", { class: "nobox" }, k.name)
+    : h("label", { class: "cb" }, k.box = h("input", { type: "checkbox", checked: k.on,
+      onchange: e => tick(p, k, e.target.checked) }), k.name);
   const rows = shown.flatMap(p => [
     h("tr", { class: "who" }, h("td", { colspan: 4 }, strong(p.who), p.why ? weak("  " + p.why) : null)),
     ...p.keys.map(k => h("tr", {},
-      h("td", {}, h("label", { class: "cb" }, h("input", { type: "checkbox", checked: k.on,
-        onchange: e => { k.on = e.target.checked; setGo(); } }), k.name)),
+      h("td", {}, cell(p, k)),
       h("td", { class: "mono" }, k.file), h("td", { class: "mono" }, k.save),
-      h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
+      k.no ? h("td", {}, weak(k.no)) : h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
   window_("Players changed in PES", h("div", { style: "width:460px" },
     h("p", {}, then ? "This compile would write over these changes. Tick the ones to keep:"
       : "Tick the changes to bring into the exports:"),

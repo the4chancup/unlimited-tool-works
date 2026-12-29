@@ -23839,3 +23839,11 @@ Why: one question for each such player could mean many in a row, while an untick
 edits would be lost. An autorun may have nobody at the PC to answer, so the Warning `savefile_edits_overwritten` tells afterwards.
 Not chosen: a notice alone. Notices leave by themselves, and the edits would then be lost at the next compile.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-52 to 54; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — Which edits made in PES the table can't bring, and how it treats a shared folder
+Decision (lead): the table shows three more kinds of edits, which its first design left out. Settings that a compile decides whatever the file says (an FPC marker's strip and custom skin, the star rating
+written as 0) and every edit of an export that is an archive have no box, and the table says why. Edits of a player who shares his folder start unticked, since bringing one changes the others too, and ticking a
+value unticks another player's value of the same setting in that folder. A compile opens the table only when one of the edits it would write over can still be kept.
+Why: a value that the next compile replaces again looks brought and is not. Studio writes into no archive, and leaving such edits out of the table would hide that they are about to be lost.
+Not chosen: unpacking the archive for the member. It would leave two copies of one export in the folder, or replace the one they mean to send.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55 and TC-GUI-56; the drafts' `bringEdits`; the card `pes-edits-table`.
