@@ -23847,3 +23847,10 @@ value unticks another player's value of the same setting in that folder. A compi
 Why: a value that the next compile replaces again looks brought and is not. Studio writes into no archive, and leaving such edits out of the table would hide that they are about to be lost.
 Not chosen: unpacking the archive for the member. It would leave two copies of one export in the folder, or replace the one they mean to send.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55 and TC-GUI-56; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — The compile record doesn't hold the players' folders
+Decision (lead): when edits made in PES are brought into the exports, each player's folder is looked up by his player ID in the exports as they are then. Players whom the next compile doesn't write aren't
+listed. This replaces the players' folders in the record, which the entry of today, "The compile record holds what the save took…", left to step 8.23c.
+Why: a recorded folder is wrong as soon as somebody renames it or its export, and the table would then need a case of its own for folders that are gone. The compile finds the players in the same way.
+Not chosen: listing the players of skipped exports too. Nothing writes over them, so there is nothing to ask.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-57; the drafts' `editsOf`.

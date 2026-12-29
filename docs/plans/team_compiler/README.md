@@ -895,6 +895,11 @@ TC-GUI-56  GIVEN a folder that players.txt gives to slots 06 and 08, and a free 
            THEN both boxes start unticked, each player's line naming the other; WHEN 71406's is ticked
                 and then 71408's THEN 71406's is unticked; WHEN Bring into the exports is clicked THEN
                 the folder's settings.toml holds free_kick = 5
+TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two exports, the first
+                one's folder then renamed in its export, and the second export given a NO_USE file
+           WHEN the table opens
+           THEN it lists the first player alone; WHEN Bring into the exports is clicked THEN the
+                settings.toml in the renamed folder holds the savefile's value
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

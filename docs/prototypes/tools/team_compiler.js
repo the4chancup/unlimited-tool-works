@@ -1220,7 +1220,7 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    S.edits.length && !run ? editsButton() : null,
+    editsOf().length && !run ? editsButton() : null,
     // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
     // is the point of it. Missing rights block both, since livecpk is in the game folder too.
     // The test output stays in the output folder.
@@ -1253,27 +1253,28 @@ const sampleEdits = () => [
   { row: "aco", who: "/aco/ 09 - Hopper", why: "In an archive: unpack the export to bring this in", packed: true, keys: [
     { name: "Corner kick motion", file: "1", save: "6" }] },
 ];
-// The edits of the players that a compile of `only`, or of every export, writes.
+// The edits of the players that a compile of `only`, or of every export, writes: the others are
+// in no danger, so nothing lists them.
 const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
 // Whether the member can still keep one of the edits: a compile asks about nothing else.
 const canKeep = edits => edits.some(p => p.packed || p.keys.some(k => !k.no));
 const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
 function editsButton() {
-  const b = button("Bring in PES edits", () => bringEdits(), { title: changedPlayers(S.edits.length) });
+  const b = button("Bring in PES edits", () => bringEdits(), { title: changedPlayers(editsOf().length) });
   b.classList.add("tc-upgrade");
   return b;
 }
 // The comparison found edits: at the start, when a view opens, or when PES writes the save.
 function findEdits() {
   S.edits = sampleEdits();
-  publishNotice(changedPlayers(S.edits.length),
+  publishNotice(changedPlayers(editsOf().length),
     { label: "Show", run: () => { switchToTool("compiler"); bringEdits(); } }, "info");
 }
 // The table of what changed, from the toolbar, the notice, or a compile that would write over
 // it (`then`, the compile, of the export `only` alone when given). Ticked values go into the
 // exports; the others stay in the list until a compile writes over them.
 function bringEdits(then, only) {
-  const shown = then ? editsOf(only) : S.edits;
+  const shown = editsOf(only);
   const bring = () => {
     closeWindow();
     const brought = shown.filter(p => p.keys.some(k => k.on));
@@ -1833,7 +1834,7 @@ function linkOpen(scr, keys) {
   if (keys.edits === "1") { D.pesEdits = true; S.edits = sampleEdits(); }
   if (keys.dialog !== undefined) {
     if (keys.dialog === "upgrade-dpfl" && D.dpfl !== "official") upgradeDpfl();
-    else if (keys.dialog === "pes-edits" && S.edits.length) bringEdits();
+    else if (keys.dialog === "pes-edits" && editsOf().length) bringEdits();
     else if (keys.dialog === "pes-edits-compile" && S.edits.length) compile();
     else linkWarn("dialog=" + keys.dialog);
   }

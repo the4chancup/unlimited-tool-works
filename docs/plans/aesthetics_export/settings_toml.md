@@ -95,9 +95,13 @@ default, over the edit.
 
   Studio compares the save against the record at start, when the Compiler's or the Save
   editor's view opens, before every compile, and on the save file's change while it runs (the
-  watch only makes it sooner). With the notice below, the record also gets each player's export
-  folder, and the save's fingerprint (size, mtime, hash), which tells whether the save changed
-  without opening it.
+  watch only makes it sooner). With the notice below, the record also gets the save's fingerprint
+  (size, mtime, hash), which tells whether the save changed without opening it.
+
+  The players' folders are looked up by player ID in the exports as they are now. The record doesn't
+  hold them, so folders and exports renamed since the compile are still found. Players whom no
+  export holds any more, or whose export the next compile skips, aren't listed, since that compile
+  doesn't write over them.
 
   When a key's value in the save differs from the record's, it was edited since. This holds for
   the motions, the appearance block's keys (the face sliders, skin, physique, strip) and the

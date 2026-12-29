@@ -5720,9 +5720,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       with its changelog line. Tier 1, since it says what a compile did to a member's save:
       - [~] **S1compilerecord** the free loop's first round over `97149e1fa..c019a2391` (`.tmp/S1compilerecord.md` in the branch's worktree)
       - [ ] the paid round, once the free loop has ended
-    - [ ] **8.23c** [after 8.23b] the comparison and the notice (at start, on the views opening, before a
-      compile, on the save's change), with each player's folder and the save's fingerprint in the
-      record, and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 56, over a fixture save edited as
+    - [ ] **8.23c** [after 8.23b: its brief waits for `S1compilerecord`'s fixes, since both change `compile_record.rs`] the comparison and the notice (at start, on the
+      views opening, before a compile, on the save's change), with the save's fingerprint in the record; each player's folder looked up in the exports as they are, so that a
+      renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 57, over a fixture save edited as
       PES would (a motion on one player, a face on another), with Studio "not running"
       between the compile and the edit (a fresh shell over the record)
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
