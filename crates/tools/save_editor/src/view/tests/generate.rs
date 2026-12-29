@@ -59,6 +59,26 @@ fn type_folder(window: &mut Headless, view: &mut SaveView, text: &str) -> Vec<ac
     draw(window, view)
 }
 
+/// The wheel turned by `lines` over the dialog's middle, where the preview is.
+fn wheel_the_preview(window: &mut Headless, view: &mut SaveView, lines: egui::Vec2) {
+    let at = window
+        .ctx
+        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_generate")))
+        .expect("the dialog's area")
+        .center();
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: lines,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
+        show(ui, view, &|| Vec::new())
+    });
+    idle_frames(window, view, 30);
+}
+
 /// `dir` picked through `pick_folder`, then Write clicked.
 fn pick_and_write(window: &mut Headless, view: &mut SaveView, dir: PathBuf) {
     let nodes = pick_folder(window, view, dir);
@@ -541,22 +561,45 @@ fn the_preview_keeps_each_line_whole_and_an_error_wraps() {
                 text_shape(&shapes, starts_with).pos.x
             };
             let start = left(&mut window, &mut view);
-            let wheel = egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Line,
-                delta: egui::vec2(-3.0, 0.0),
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Wheel,
-                modifiers: egui::Modifiers::NONE,
-            };
-            window.frame(
-                vec![egui::Event::PointerMoved(dialog.center()), wheel],
-                |ui| show(ui, &mut view, &|| Vec::new()),
-            );
-            idle_frames(&mut window, &mut view, 30);
+            wheel_the_preview(&mut window, &mut view, egui::vec2(-3.0, 0.0));
             let scrolled = left(&mut window, &mut view);
             assert!(scrolled < start, "scrolled sideways: {start} to {scrolled}");
         }
     }
+}
+
+// The scroll bar of a file taller than the preview stands beside its lines, so
+// that the longest one, scrolled to its end, is read whole.
+#[test]
+fn the_previews_scroll_bar_covers_no_line() {
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_bar", 701, 1);
+    let dir = crate::test_support::scratch("generate_bar");
+    let title = "Generate in-game face";
+    player_menu_item(&mut window, &mut view, title);
+    pick_folder(&mut window, &mut view, dir);
+    wheel_the_preview(&mut window, &mut view, egui::vec2(-100.0, 0.0));
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let dialog = super::prompt::dialog_nodes(&pairs, title);
+    let preview = dialog
+        .iter()
+        .filter(|node| node.role() == Role::Label)
+        .max_by_key(|node| node.value().map_or(0, str::len))
+        .and_then(|node| node.bounds())
+        .expect("the preview's label");
+    let bar = dialog
+        .iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .filter_map(|node| node.bounds())
+        .find(|bar| bar.height() > bar.width())
+        .expect("premise: the preview scrolls up and down");
+    assert!(
+        preview.x1 < bar.x0,
+        "the longest line ends before the bar: {preview:?}, {bar:?}"
+    );
+    assert!(
+        preview.x1 > bar.x0 - 20.0,
+        "premise: scrolled to its end: {preview:?}, {bar:?}"
+    );
 }
 
 // Another file's preview starts at its first line, however far the last one
@@ -582,22 +625,7 @@ fn another_files_preview_starts_at_its_first_line() {
         top(preview) - top(folder)
     };
     let scroll = |window: &mut Headless, view: &mut SaveView, top: f64| {
-        let at = window
-            .ctx
-            .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_generate")))
-            .expect("the dialog's area")
-            .center();
-        let wheel = egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Line,
-            delta: egui::vec2(0.0, -3.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::NONE,
-        };
-        window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
-            show(ui, view, &|| Vec::new())
-        });
-        idle_frames(window, view, 30);
+        wheel_the_preview(window, view, egui::vec2(0.0, -3.0));
         let scrolled = place(&draw(window, view));
         assert!(scrolled < top, "premise: {scrolled} is up from {top}");
     };

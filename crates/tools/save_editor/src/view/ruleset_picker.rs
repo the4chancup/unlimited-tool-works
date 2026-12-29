@@ -268,6 +268,8 @@ fn errors_dialog(ui: &egui::Ui, file: String, findings: Vec<String>) -> Option<R
             "{file} was not imported. Fix these errors, then import it again:"
         ));
         modal_sentence_gap(ui);
+        // The default bar floats over the end of the longest error.
+        ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
         // Its place belongs to the errors: once some are fixed, the ones
         // left open at the first.
         egui::ScrollArea::vertical()
