@@ -40,7 +40,7 @@ pub(crate) enum Intent {
     /// starts, or with the switch ticked the dialog opens, when one of them is
     /// ready.
     Upgrade,
-    /// The dialog's Upgrade: the run starts.
+    /// The dialog's Upgrade: the run starts, when an export is still ready.
     UpgradeWithoutSave,
     /// Browse, beside the Save field or on the row of an export whose team the
     /// save does not hold: the file picker opens for another save.
@@ -264,7 +264,8 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
 /// - `Save` and its field: the discovered save until the member edits it or
 ///   picks one. The path typed in it is taken in each frame in which it does not
 ///   hold the keyboard. It is red while a shown row's team is missing from the
-///   save, its tooltip naming those teams;
+///   save, its tooltip naming those teams while the rows were read with the path
+///   it shows;
 /// - `Browse…`, which picks another save;
 /// - `Upgrade without the save`, the switch. Ticked, it greys the field and
 ///   Browse, and the field, its text kept, is not red;
@@ -289,9 +290,10 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
         teams.map(|team| team.as_str()).collect()
     };
     let wrong = !missing.is_empty();
+    let rows_are_its = tool.save_field == tool.save_text && !tool.reads.is_running();
     let save_tip = if tool.loose {
         SAVE_UNREAD.to_owned()
-    } else if wrong {
+    } else if wrong && rows_are_its {
         format!("It holds no team named {}", missing.join(", "))
     } else {
         "The save the teams were made in: each player's skin, build and strip style, and who \

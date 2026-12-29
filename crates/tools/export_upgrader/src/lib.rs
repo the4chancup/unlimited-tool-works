@@ -181,16 +181,14 @@ pub struct Tool {
     /// The grid cell each of the read's cell lines acts for, one per line
     /// that has one: `lines[..read_cells.len()]` are those lines.
     read_cells: Vec<export_grid::CellKey>,
-    /// The exports the run wrote, counted from its `migration_clean`
-    /// findings — the verdict an export gets only when it was written.
-    upgraded: usize,
     /// Whether the last run wrote an export: Switch to the Compiler takes the
     /// accent until the next run starts.
     written: bool,
     /// The row keys the run's events name, in `exports_in` order: an event's run ID is
     /// `upgrade::FIRST_RUN`'s plus its export's place here.
     run_keys: Vec<String>,
-    /// Whether each `run_keys` export's run sent `migration_clean`.
+    /// Whether the run wrote each of `run_keys`' exports: it sent
+    /// `migration_clean`, the verdict an export gets only then.
     run_written: Vec<bool>,
     /// How many of `run_keys`' exports the run has passed: their written
     /// marks are final.
@@ -200,7 +198,7 @@ pub struct Tool {
     /// `look_at_outputs`.
     outcome_rows: Option<Vec<export_grid::Row>>,
     /// The ended run's strip line, `Upgrade finished in …`, `Cancelled after
-    /// …` or `Stopped after …`, until the next run starts or a read ends.
+    /// …` or `Stopped after …`, until the next click on Upgrade or a read's end.
     run_line: Option<String>,
     /// When the run in flight started: the strip's live line and the status
     /// bar's elapsed read it.
@@ -249,7 +247,6 @@ impl Tool {
             lines: Vec::new(),
             read_len: 0,
             read_cells: Vec::new(),
-            upgraded: 0,
             written: false,
             run_keys: Vec::new(),
             run_written: Vec::new(),

@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use pes_version::PesVersion;
 use pipeline::{FolderChange, FolderWatch};
 
+use super::refused::message;
 use super::save_args::save_with_trg;
 use super::{
     Window, asked_frames, button, click, draw_empty, game_save, minimal_old_export, old_export,
@@ -301,6 +302,10 @@ fn a_save_deleted_and_made_again_is_read_both_times() {
     fs::remove_file(&found).unwrap();
     read_again(&mut w);
     assert_eq!(w.tool.reads.ready(), [false], "no save to read it with");
+    let (text, buttons) = message(&w, "trg Spring").expect("its row says so");
+    let refusal = format!("cannot read the savefile {}", found.display());
+    assert!(text.starts_with(&refusal), "{text}");
+    assert!(buttons.is_empty(), "{buttons:?}");
     fs::copy(with_trg, found).unwrap();
     read_again(&mut w);
     assert_eq!(w.tool.reads.ready(), [true]);

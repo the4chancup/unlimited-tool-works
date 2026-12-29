@@ -207,7 +207,8 @@ the bundle's folders already say where old and new exports live.
     during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
     listed team is missing from it, its tooltip naming those teams, and each such export's
-    row says so (below).
+    row says so (below). While another path is typed or read, the tooltip is the usual one again, since what
+    is missing from that save is not known yet.
   - **Upgrade without the save**, the `--loose` switch, its tooltip saying what loose does
     (each boots or gloves folder goes to the player at its ID's position in the team's old
     block of 25, and no player's looks are read). Ticked, it disables the save field and
@@ -348,12 +349,13 @@ the bundle's folders already say where old and new exports live.
 - **The toolbar** is the Compiler's:
   - **The strip.** Before any run it gives the counts
     (`13 old exports · 8 ready · 1 with errors · 3 cannot be read · 2 with warnings`).
-    After a run, until the next read, it gives the run's line and only the counts that line leaves out
+    After a run, until the next read or click on Upgrade, it gives the run's line and only the counts that line leaves out
     (`Upgrade finished in 00:18 · 7 written to exports · 2 with errors · 3 cannot be read ·
     2 with warnings`): the exports written are the ones that were ready, and those with
     errors are the ones not written, so naming both would say each twice. During a run it
-    reads `Upgrading · mm:ss · n of N exports`, n being the exports the run is done with, written or not; the status
-    bar shows the same count. As in the Compiler,
+    reads `Upgrading · mm:ss · n of N exports`, n being the exports the run is done with, written or not. The status
+    bar shows the same count while another tool is open. A click on Upgrade takes the run's line away because the
+    exports that run wrote now say that their folder exists, and are counted under `cannot be read`. As in the Compiler,
     a click on `with errors` or `cannot be read` sets the log to Errors and one on
     `with warnings` sets it to Warnings. They are in the link blue only while the log is
     collapsed.
@@ -768,9 +770,10 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first, the second still being read
            THEN the first one's label shows Upgraded while the run still goes, and the
-                second's keeps Ready, and the strip and the status bar count 1 of 2 exports, the strip
-                showing nothing beside that line; WHEN a run has ended and every export is clean THEN one line,
-                `Upgrade finished in` with the time, stands alone in the strip; GIVEN another tool's view
+                second's keeps Ready, and the strip counts 1 of 2 exports, showing nothing beside
+                that line, as the status bar does once another tool is open; WHEN a run has ended and
+                every export is clean THEN one line, `Upgrade finished in` with the time, stands alone
+                in the strip; GIVEN another tool's view
                 active THEN the upgrade's elapsed time in the status bar and the window title still moves
                 every second
 EU-GUI-16  GIVEN the view open on old_exports holding one export, read
@@ -793,9 +796,10 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 THEN the Save field keeps the upgrade's save and no read starts until its end
 EU-GUI-24  GIVEN two old exports, both ready
            WHEN Upgrade is clicked, and clicked again once both have been written
-           THEN no second run starts, each row says that its upgraded folder exists, and Upgrade is
-                disabled; GIVEN a first run cancelled after the first export WHEN Upgrade is clicked again THEN
-                the run takes the second alone, and the first's row says that its folder exists; GIVEN the switch
+           THEN no second run starts, each row says that its upgraded folder exists, the strip reads `2 old
+                exports · 2 cannot be read`, and Upgrade is disabled; GIVEN a first run cancelled after
+                the first export WHEN Upgrade is clicked again THEN the run takes the second alone, and
+                the first's row says that its folder exists; GIVEN the switch
                 ticked and both written WHEN Upgrade is clicked THEN no dialog opens; GIVEN the switch ticked, one
                 export ready and the dialog open WHEN that export's upgraded folder is made meanwhile and the
                 dialog's Upgrade clicked THEN the dialog closes, no run starts and Upgrade is disabled;
@@ -804,9 +808,11 @@ EU-GUI-24  GIVEN two old exports, both ready
 EU-GUI-25  GIVEN a team export read with the save in the Save field
            WHEN another path is typed in the field
            THEN nothing is read while it is typed, and Upgrade is disabled, its tooltip saying to press Enter
-                in the Save field first; WHEN Enter is pressed, or the field is left, THEN every export is read
-                with that path; GIVEN a team that the field's save does not hold WHEN that file is replaced by
-                a save that holds it THEN a second later the exports are read again and its row is no longer
+                in the Save field first; GIVEN a team that the save read last does not hold THEN the field's
+                tooltip names it, but not while another path is typed or read; WHEN Enter is pressed,
+                or the field is left, THEN every export is read with that path; GIVEN a team that the
+                field's save does not hold WHEN that file is replaced by a save that holds it THEN a
+                second later the exports are read again and its row is no longer
                 refused; WHEN another file beside the save changes THEN nothing is read; WHEN the save changes
                 during a run THEN the exports are read again only once the run has ended
 EU-GUI-26  GIVEN a run of two exports that crashes once the first is written

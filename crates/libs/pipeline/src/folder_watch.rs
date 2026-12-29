@@ -443,7 +443,7 @@ mod tests {
         let missed_some = Event::new(EventKind::Other);
         let of_the_folder = missed_some.clone().add_path(folder.clone());
         assert!(!is_beside(&missed_some, &folder) && !is_beside(&of_the_folder, &folder));
-        // Linux reports a rename in place as one event that names both.
+        // Linux also reports a rename in place as one event that names both.
         let renamed = of_the_folder.add_path(folder.with_file_name("co Midcup"));
         assert!(!is_beside(&renamed, &folder));
     }

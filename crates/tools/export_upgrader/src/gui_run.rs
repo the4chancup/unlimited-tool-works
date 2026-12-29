@@ -501,9 +501,10 @@ impl Tool {
 
     /// Upgrade's click, or the dialog's when `confirmed`. It first looks at the
     /// upgraded folder of every row, so that an export written since the read
-    /// says that its folder exists and stays out of the run. When none is ready
-    /// after that, nothing else happens. With the switch ticked, a click not yet
-    /// `confirmed` opens the dialog.
+    /// says that its folder exists and stays out of the run. An earlier run's line
+    /// leaves the strip then, since the rows no longer show that run alone. When
+    /// none is ready after that, nothing else happens. With the switch ticked, a
+    /// click not yet `confirmed` opens the dialog.
     ///
     /// The run is the command of each export that has one ([`Self::commands`]),
     /// so the button cannot upgrade anything the command line would refuse. When
@@ -512,6 +513,7 @@ impl Tool {
     /// run's lines go only when a run starts (`start_run`).
     pub(crate) fn upgrade(&mut self, ctx: &ToolContext, confirmed: bool) {
         self.look_at_outputs(ctx, (0..self.reads.rows().len()).collect());
+        self.run_line = None;
         if !self.reads.any_ready() {
             return;
         }
@@ -586,7 +588,7 @@ impl Tool {
     /// Starts `command` on a thread of its own as the window's run: an
     /// earlier run's lines and outcomes go, the read's lines stay ahead of the
     /// run's, a fresh formatter (export ids restart with each run), the
-    /// written-export count and the accent reset. `keys` are the rows the run's events
+    /// written marks and the accent reset. `keys` are the rows the run's events
     /// name, in the run's order. The command gets the run's own Cancel, the
     /// one a click cancels. The click calls it with the upgrade's
     /// command; a test calls it with a command that waits on it.
@@ -598,7 +600,6 @@ impl Tool {
     ) {
         self.lines.truncate(self.read_len);
         self.formatter = EventLines::new();
-        self.upgraded = 0;
         self.written = false;
         self.cancel = Arc::default();
         self.ended = 0;
@@ -615,7 +616,7 @@ impl Tool {
 
     /// `tick`'s poll of the run: each event the log shows becomes a line
     /// (`LogLine::from_event` returns `None` for some), a `migration_clean`
-    /// finding counting one written export; once the run has ended its
+    /// finding marking its export written; once the run has ended its
     /// closing lines are appended and its end told ([`Self::finish_run`]).
     /// A run its Cancel stopped leaves the closing lines out, since they would
     /// say that it finished; a crash's line stays.
@@ -703,8 +704,8 @@ impl Tool {
     }
 
     /// `envelope`'s line pushed to the log when the log shows the event. A
-    /// `migration_clean` finding counts one written export and marks its key's
-    /// run written. An export is passed at its verdict or its refusal, the last
+    /// `migration_clean` finding marks its export written.
+    /// An export is passed at its verdict or its refusal, the last
     /// the upgrade says of it, not at `ExportProcessed`, which comes before its
     /// folder is in place. One whose read stopped on a finding has neither: an
     /// event of a later export passes every export before that one, and the end
@@ -737,9 +738,6 @@ impl Tool {
                 self.ended = index + 1;
             }
         }
-        if clean {
-            self.upgraded += 1;
-        }
         let source = |name: &str| name.to_owned();
         if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &source) {
             self.lines.push(line);
@@ -752,8 +750,7 @@ impl Tool {
     /// already has, publishes an error notice with no action.
     ///
     /// Any other run gives every export it has not passed its outcome, then
-    /// publishes a notice, the exports it wrote counted from its
-    /// `migration_clean` findings: `Upgraded N export(s)` with Open exports
+    /// publishes a notice: `Upgraded N export(s)` with Open exports
     /// folder when at least one was written, `No export upgraded: check the
     /// log` in the error colour with no action when none was. After each of the
     /// three, Switch to the Compiler takes the accent until the next run starts
@@ -768,9 +765,10 @@ impl Tool {
             (self.run_keys.len(), "Upgrade finished in")
         };
         self.pass_exports(passed);
+        let exports = self.run_written.iter().filter(|&&written| written).count();
         let elapsed = self.run_started.elapsed();
-        self.run_line = Some(strip::run_line(ended, elapsed, self.upgraded));
-        self.written = self.upgraded > 0;
+        self.run_line = Some(strip::run_line(ended, elapsed, exports));
+        self.written = exports > 0;
         if cancelled {
             self.lines
                 .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
@@ -789,7 +787,6 @@ impl Tool {
             });
             return;
         }
-        let exports = self.upgraded;
         let noun = if exports == 1 { "export" } else { "exports" };
         ctx.notify(Notice {
             text: format!("Upgraded {exports} {noun}"),
