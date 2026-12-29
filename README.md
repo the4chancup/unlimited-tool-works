@@ -1,42 +1,70 @@
 # Unlimited Tool Works
 
-One suite for every tool the 4chan Cup community uses to run its PES (2015-2021) cups: the
-Compiler (aesthetics exports to CPK archives), a save editor, and the smaller tools around
-them (kit configs, referees, balls, music, match tracking, model conversion), in a single binary
-that is both a GUI and a CLI.
+Unlimited Tool Works (UTW) is one program for making and running the 4chan Cup's tournaments in Pro
+Evolution Soccer, from PES 2015 to PES 2021. It is meant to replace the separate tools that the
+community uses today, and runs on Windows and Linux, in a window or from the command line.
 
-**Status: in development, with two previews out.** 0.0.1, released 2026-11-03, is the save
-editor alone, for the Divegrass Before Christmas cup on PES 2017: players, teams and tactics,
-the aesthetics patch, the roster sheet, Live and Multi-team AATF checks, the comparator, undo
-and redo, and a command line for batch work. 0.0.2, released 2026-11-18, adds the Compiler
-and the Export upgrader for /vg/ League 27 on PES 2019, run from two launchers
-(`quick_upgrade.bat`, `quick_compile.bat`). `CHANGELOG.md` lists what each release changed.
+It is still in development. The 0.x releases are for testing, so file formats can change between
+them.
 
-Six of twenty phases are done:
+## Download
 
-- **Phases 1 and 2**, the foundations: readers and writers for the game's files (CPK, FPK,
-  FTEX, DDS, WESYS, uniparam, zip/7z), both model families (FMDL for PES 18-21, `.model`/`.mtl`
-  for PES 15-17) with conversion between versions, kit configs, the teams list, and the
-  savefile (real saves decrypted, edited and rewritten byte for byte).
-- **Phases 3 and 4**, the Compiler: a cup's aesthetics exports checked and compiled into
-  CPK archives for PES 2015 to 2021 (faces, boots, gloves, kits, portraits, referees), compared
-  with the community's current compiler on its library of real exports.
-- **Phase 5**, the savefile side: the settings an export carries written into a save, the AATF
-  rules checked on a save's teams (the official rulesets and the invitationals' own), and the
-  save editor's command line (team exports and imports, comparisons).
-- **Phase 6**, the Export upgrader: an export in the old layout migrated once to the new one.
+1. Get the latest version from the
+   [releases page](https://github.com/the4chancup/unlimited-tool-works/releases/latest): the `.7z`
+   for Windows, or the `.tar.gz` for Linux.
+2. Unpack it into a folder of its own.
+3. Open `UTW.exe` (`utw` on Linux).
 
-Phase 8, the window, is under way: the shell (sidebar, help, log panel, settings), the color
-picker, the AATF card pickers, and the save editor's views, the ones 0.0.1 ships. The `.4ccm`
-music format (Rigdio's) and the first parts of the Ruleset editor are built ahead of their
-phases.
+`README.txt`, in the same folder, takes you from there, and the **?** button in the program opens the
+help. When a new version comes out, UTW offers to update itself.
 
-Every finished tool also runs from the command line (`UTW <tool> <command>`).
+## What works now
 
-What the suite does now is specified in `docs/spec/` (start at `docs/spec/README.md`), what
-comes next is planned in `docs/plans/` (start at `docs/plans/README.md`). `AGENTS.md` is the
-short orientation for anyone working on the code; `docs/CONTRIBUTING.md` holds the coding
-rules and verification gates; `docs/WORKLOG.md` says where the work currently stands.
+- **Save editor**: edits a savefile's players, teams and tactics, and checks teams against a cup's
+  rules (AATF). The **Squad** screen shows a whole team in one table, and the Comparator lists what
+  differs between two saves. PES 2017, PES 2019 and PES 2021 are officially supported.
+- **Compiler** (preview): turns teams' exports (faces, kits, boots, portraits and so on) into the CPKs
+  that the game loads, and writes the players' looks into the save.
+- **Export upgrader** (preview): turns exports made in the old format into the one that the Compiler
+  reads.
+- **Ruleset editor** (unfinished): edits the rules files that the Save editor checks teams with.
+
+In the current release, the Compiler and the Export upgrader have no window. You run them through two
+files in UTW's folder, `quick_compile.bat` and `quick_upgrade.bat`, or from the command line.
+
+[CHANGELOG.md](CHANGELOG.md) lists what each release changed.
+
+## What comes next
+
+**0.1.0** will bring the windows of the Compiler and the Export upgrader. The other tools come after
+it: for stadiums, music, match tracking, kit configs, referees, balls and players' looks. The
+[development plan](docs/plans/core/development_plan.md) has the order and the details.
+
+## Something went wrong?
+
+Click **Report a problem**, near the bottom of the sidebar, and post the file it saves on the /aesco/
+server or in the divegrass thread.
+
+## Building it yourself
+
+You need Rust, installed through [rustup](https://rustup.rs), which downloads the right version of the
+compiler by itself. In the repository's folder, run:
+
+```
+cargo build --release -p studio
+```
+
+The program is then in `target/release`, as `utw.exe` on Windows and `utw` on Linux.
+
+If you want to work on the code, start here:
+
+- [AGENTS.md](AGENTS.md): a short introduction to the project and its documents
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): the coding rules, and the checks every change must pass
+- [docs/spec/](docs/spec/README.md): what the suite does now, and why
+- [docs/plans/](docs/plans/README.md): what isn't built yet
+- [docs/WORKLOG.md](docs/WORKLOG.md): where the work stands
+- [the crate map](https://the4chancup.github.io/unlimited-tool-works/web/crate_map.html): how the code
+  is divided
 
 ## License
 

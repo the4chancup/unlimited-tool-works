@@ -43,12 +43,12 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`): tagged, and its draft on GitHub is checked. The maintainer publishes it.
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, in its free review, `S1compileasks`).
 
 **Started, paused**
 
+- What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the tests for three mutants, and the converge, both carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, with the fixes of its paid review to make; the names of the look's settings that the Save editor
@@ -6224,8 +6224,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `f1e`
   - [x] 8.46 one Up or Down press in an edited number field steps it one (egui 0.37's
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
-  - [ ] **readme003** [after cut003] the root `README.md` still says that two previews are out: it gets 0.0.3 and what it adds, and its phases and the state of the window are read against
-    what is built. No count that every week makes wrong goes in, such as the number of tests (the maintainer, 2026-12-29)
+  - [x] **readme003** 2026-12-30, the root `README.md` written anew on the maintainer's word ("Feel free to rewrite the readme entirely"): how to get the program, what works now, what comes next and how
+    to build it, in place of the list of phases. It holds no count that every week makes wrong, such as the number of tests. 0.1.0 changes what it says of the Compiler and of the Export upgrader
   - [ ] **oldnames** [after cut003] what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, whose cases then use keys that never
     were, and the Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`), once it is seen whether exports in Red's format have that name too. The one exception is the maintainer's
     (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing
@@ -12811,7 +12811,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **bundle** the draft release's Windows bundle tried on a clean Windows machine, before it is published: extracted to a new
     folder, the questions of the first start, and a fixture export compiled through `quick_compile.bat`
     (`plans/core/development_plan.md` "Release 0.1.0", its verification)
-- [~] **REL003** Release 0.0.3, the next release (the maintainer, 2026-12-27; plan "Release 0.0.3"; DECISIONS that day): the Save editor with the
+- [/] **REL003** Release 0.0.3, published on 2026-12-30 (the maintainer, 2026-12-27; plan "Release 0.0.3"; DECISIONS that day): the Save editor with the
   rulesets of the VTL12 Friendlies (`VTL12F`) and of Tag Team Cup 7, PES 2021 supported (`PES21GAME`, whose checks in the game are all done), and
   the windows of the Compiler and of the Export upgrader hidden. It was skipped from 2026-12-12 to 2026-12-27. Tag Team Cup 7's exports are due
   2027-01-03 at 15:59 UTC, so it is cut as early before that as its reviews allow. What it needs now:
@@ -12924,7 +12924,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `609e1efbe`, over the changes to the Squad table, ended on 2026-12-29 at 23:53 with three mutants left and nothing untested (`.tmp/process/mutants_20261229_2249.log`). None of them is a bug, so the tag didn't wait for
       their tests (`survivors1229sq`). `main` was pushed up to the cut the same day, then the tag `v0.0.3` on it
     - The release workflow ended on 2026-12-30 at 00:17 with a draft (`gh run view 52631623145`), and CI passed on the pushed main. The draft has both bundles and their sums, which match, and the changelog's section as its
-      notes. The Windows bundle has the same files as the third candidate, and its program says 0.0.3 (`.tmp/lead/check_draft003.py`); the Linux one was not run. Left to the maintainer: publishing it, and telling the VTL12 organizer
+      notes. The Windows bundle has the same files as the third candidate, and its program says 0.0.3 (`.tmp/lead/check_draft003.py`); the Linux one was not run. The maintainer published it on 2026-12-30 at 00:24. The VTL12 organizer is theirs to tell
     - [ ] **survivors1229sq** those three, for 0.1.0, all in the Squad table: which columns get room for three digits (`squad/columns.rs`, `room_for`), and whether the table scrolls when its content is exactly as wide or as
       high as its view (`squad/grid.rs`, `scroll_cells`, two of them)
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
