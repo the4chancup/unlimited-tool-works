@@ -98,10 +98,12 @@ fn an_entered_row_is_drawn_as_checked_until_a_step_has_read_it() {
             ..stale_row()
         })
     };
-    // `partly` shows its shallow check, as an archive's row does until it is unpacked.
+    // `partly` shows its shallow check, as an archive's row does until it is unpacked. `changed`
+    // is an archive that an earlier check has unpacked.
     let (read, partly) = ("co Midcup Map", "egg Midcup Cup.7z");
+    let changed = "u Midcup Autumn.7z";
     let mut check = LiveCheck::new(crate::inputs_watch());
-    for key in [read, partly] {
+    for key in [read, partly, changed] {
         check.mark_entered(key);
     }
     check.take_exports(vec![
@@ -109,6 +111,7 @@ fn an_entered_row_is_drawn_as_checked_until_a_step_has_read_it() {
         StepExport::ToRead(row(partly, CellState::PartialOk)),
         StepExport::ToRead(row("v Midcup Spring.7z", CellState::PartialOk)),
         StepExport::ToRead(row("a Midcup Grid", CellState::FullOk)),
+        StepExport::ToRead(row(changed, CellState::FullOk)),
     ]);
     let marked = |check: &LiveCheck| {
         let Checking::Rows(rows) = check.checking(true) else {
@@ -116,9 +119,22 @@ fn an_entered_row_is_drawn_as_checked_until_a_step_has_read_it() {
         };
         rows.iter().cloned().collect::<Vec<_>>()
     };
-    assert_eq!(marked(&check), ["a Midcup Grid", partly]);
+    assert_eq!(marked(&check), ["a Midcup Grid", partly, changed]);
     check.let_go();
-    assert_eq!(marked(&check), [partly], "a run's start keeps it");
+    assert_eq!(
+        marked(&check),
+        [partly, changed],
+        "a run's start keeps them"
+    );
+
+    // `partly`'s new row has the ID. The other's old row stays, still without it.
+    check.take_exports(vec![
+        StepExport::Shallow(row(partly, CellState::PartialOk), None),
+        StepExport::Shallow(row(changed, CellState::PartialOk), None),
+    ]);
+    assert_eq!(marked(&check), [changed]);
+    check.let_go();
+    assert_eq!(marked(&check), [changed], "a run's start keeps it");
 }
 
 // The watches of the check before would find again the change that the crashed one was started

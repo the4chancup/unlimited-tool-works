@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use aesthetics_export::ExportCoverage;
 use kit_config::{KitConfig, KitSlot, apply_fpc, matches_fpc, texture_names};
 use pes_version::PesVersion;
-use studio_core::{Disposition, Message, Scope, Severity};
+use studio_core::{Disposition, Message, Scope};
 use uniparam::UniformParameter;
 
 use super::{UniColorBin, WorkingBins, kit_slot};
@@ -182,8 +182,20 @@ pub(crate) fn installed_kit_warnings(
             loose_kit_configs(installed, &bins.uni_color, teams, &configless, version)?.1
         }
     };
-    messages.retain(|message| message.severity == Severity::Warning);
+    messages.retain(warns_of_installed_kit);
     Ok(messages)
+}
+
+/// Whether `message`, one that a compile reports as it writes the bins, is a Warning on an
+/// installed kit config, which a check gives too ([`installed_kit_warnings`]).
+pub(crate) fn warns_of_installed_kit(message: &Message) -> bool {
+    [
+        Code::KitConfigFpcUnpatched,
+        Code::KitConfigCollarUnpatched,
+        Code::KitConfigVersionClamped,
+    ]
+    .iter()
+    .any(|code| message.code.code == code.as_str())
 }
 
 /// The kit slots `team`'s `Midcup` export may write a config for, ascending, each with its

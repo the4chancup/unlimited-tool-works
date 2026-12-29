@@ -116,7 +116,7 @@ fn a_run_s_finding_that_the_check_gives_too_goes_once_its_file_is_mended() {
 enum Mended {
     /// It has listed the exports.
     Listed,
-    /// It has read this export, and others are left.
+    /// It has read this export, and has not ended.
     Read,
     /// It has ended.
     Ended,

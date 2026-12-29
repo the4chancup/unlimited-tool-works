@@ -648,10 +648,11 @@ so a cell the run skipped for its error counts as an error. A row no task of the
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
 among them, draws them as they are rather than in the Checking colours. A check still going when a run starts is
 let go, since the one at the run's end reads the same exports again, and no row is drawn as being checked
-during the run but one just given its ID. The findings that the run made as it validated an export are the
-check's again once the check after the run has read that export. They leave the cell once their file is mended, even
+during the run but one just given its ID. The findings that a check makes too, which are those of the run's validation
+and the Warnings on the installed kit configs, are the check's again once the check after the run has read their
+export. They leave the cell once their file is mended, even
 while that check still reads the other exports, and whether or not a check had read the export before the compile. Those
-of the run's own work stay with the outcomes. While the compile
+that only the run can make stay with the outcomes. While the compile
 runs, its tasks are placed by the rows of the last check. The check after it places them again
 by its own, so an export copied in since, or a player folder added or given another slot, has its
 outcomes in its own cells once that check has read it. A run that puts

@@ -12,6 +12,7 @@ use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, S
 use vtree::ScopePath;
 
 use crate::bins::KitMenu;
+use crate::bins::kit_configs::warns_of_installed_kit;
 use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, kit_icon, outline, scope_target, target,
 };
@@ -50,9 +51,10 @@ pub(crate) struct RunCells {
 /// One event of the run, kept for the steps of the check after it.
 struct Kept {
     event: PipelineEvent,
-    /// The run sent it before its `ExportsValidated`: a finding among these comes from the
-    /// validation, which the check makes too.
-    of_validation: bool,
+    /// A finding with this mark is one the check makes too: the validation's, which the run
+    /// sends before its `ExportsValidated`, or a Warning on an installed kit config, which it
+    /// sends as it writes the bins.
+    checked_too: bool,
 }
 
 /// One row's run state: its cells' and its label's.
@@ -98,8 +100,8 @@ struct CellRun {
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
-    /// The run's findings placed in the cell, after the check's. Those of the validation go at
-    /// the step of the check after the run that has read the export (`place_again`).
+    /// The run's findings placed in the cell, after the check's. Those that the check makes too
+    /// go at the step of the check after the run that has read the export (`place_again`).
     messages: Vec<Message>,
 }
 
@@ -155,17 +157,16 @@ impl RunCells {
 
     /// `event`, one of the run's a cell can show, kept in `events` for `place`.
     pub(crate) fn queue(&mut self, event: PipelineEvent) {
-        self.events.push(Kept {
-            event,
-            of_validation: false,
-        });
+        let checked_too =
+            matches!(&event, PipelineEvent::Message(message) if warns_of_installed_kit(message));
+        self.events.push(Kept { event, checked_too });
     }
 
     /// The run has validated every export (`ExportsValidated`): the events kept so far are the
     /// validation's.
     pub(crate) fn exports_validated(&mut self) {
         for kept in &mut self.events {
-            kept.of_validation = true;
+            kept.checked_too = true;
         }
     }
 
@@ -243,17 +244,17 @@ impl RunCells {
     /// steps after this one. With no event kept, as at the steps of a later check, `rows`
     /// stays as it is.
     ///
-    /// The findings that the run's validation made of an export in `read`, the paths of the
-    /// exports that the step has read, are dropped for good: the check makes them too, as long
-    /// as they hold, and the run's would stay on the cell once the member has mended the file.
-    /// The findings of the run's work, which only a compile can make, stay.
+    /// The findings on an export in `read`, the paths of the exports that the step has read, are
+    /// dropped for good when the check makes them too ([`Kept::checked_too`]): it gives them as
+    /// long as they hold, and the run's would stay on the cell once the member has mended the
+    /// file. The findings that only a compile can make stay.
     pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>, read: &[PathBuf]) {
         if self.events.is_empty() {
             return;
         }
         self.rows.clear();
         let mut events = std::mem::take(&mut self.events);
-        events.retain(|kept| !(kept.of_validation && self.made_again(&kept.event, read)));
+        events.retain(|kept| !(kept.checked_too && self.made_again(&kept.event, read)));
         for kept in &events {
             self.apply(&kept.event, layouts);
         }
@@ -648,7 +649,7 @@ mod tests {
     use super::*;
     use studio_core::{Disposition, MessageCode, Severity};
 
-    use crate::messages::TOOL_ID;
+    use crate::messages::{Code, TOOL_ID, tool_message};
 
     fn path(text: &str) -> ScopePath {
         ScopePath::new(text).unwrap()
@@ -763,7 +764,7 @@ mod tests {
     }
 
     #[test]
-    fn a_finding_of_the_validation_goes_once_its_export_is_read_again() {
+    fn a_finding_that_the_check_makes_too_goes_once_its_export_is_read_again() {
         let found = finding(folder_scope(1, "Players/01 - A"));
         let dropping = changed(&found, |message| {
             message.disposition = Disposition::DropExport;
@@ -772,12 +773,27 @@ mod tests {
             PathBuf::from("exports/a Midcup Map"),
             PathBuf::from("exports/co Midcup Map"),
         ];
+        let [no_config, no_collar, clamped, adjusted] = [
+            Code::KitConfigFpcUnpatched,
+            Code::KitConfigCollarUnpatched,
+            Code::KitConfigVersionClamped,
+            Code::KitConfigFpcAdjusted,
+        ]
+        .map(|code| {
+            let export_id = ExportId(1);
+            tool_message(code, Scope::Export { export_id }, Disposition::Keep, vec![])
+        });
         for (case, made, validated_after, read, left) in [
             ("read", &found, true, &read[..], 0),
             ("another export read", &found, true, &read[..1], 1),
             ("none read", &found, true, &[], 1),
             ("the run's own work", &found, false, &read[..], 1),
             ("dropped whole", &dropping, true, &read[..], 1),
+            ("an installed kit", &no_config, false, &read[..], 0),
+            ("its collar", &no_collar, false, &read[..], 0),
+            ("its values", &clamped, false, &read[..], 0),
+            ("not read yet", &no_config, false, &read[..1], 1),
+            ("an installed kit changed", &adjusted, false, &read[..], 1),
         ] {
             let mut cells = RunCells::default();
             cells.export_started(ExportId(1), "co Midcup Map");
