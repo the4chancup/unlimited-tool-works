@@ -4,9 +4,9 @@
 //! formation copy or swap moves the whole `Formation` within the shown
 //! preset. The starting eleven is never touched. Each is one sealed undo entry: a
 //! clone of the team, edited and passed to `edit_entries`, as `team_ops`
-//! does for players. A paste and an import go through
-//! `keep_unread_targets` too. egui-free, so the operations are testable
-//! without a frame.
+//! does for players. A paste, the import panel and a team's row put back go
+//! through `keep_unread_targets` too. egui-free, so the operations are
+//! testable without a frame.
 
 use pes_savefile::model::TeamEntry;
 use pes_savefile::model::tactics::{AdvancedInstruction, TacticsPreset};
@@ -20,7 +20,8 @@ use crate::session::Session;
 /// has there, matched by preset, side and index, where that one had none
 /// either. The game reads nothing from the byte then and leaves 0 or 255
 /// there, so the byte of another preset, team or file, brought by a copy,
-/// a swap, a paste or an import, would be a change no row can show.
+/// a swap, a paste or an import, or left behind by an instruction put back
+/// alone, would be a change no row can show.
 pub(crate) fn keep_unread_targets(version: PesVersion, opened: &TeamEntry, team: &mut TeamEntry) {
     let opened = opened.tactics.presets.iter().flat_map(instructions);
     let held = team.tactics.presets.iter_mut().flat_map(instructions_mut);
@@ -32,13 +33,14 @@ pub(crate) fn keep_unread_targets(version: PesVersion, opened: &TeamEntry, team:
 }
 
 impl Session {
-    /// Writes `team`, a preset of its own copied or swapped, as one sealed
-    /// undo entry, the bytes no instruction reads left as the file has them
+    /// Writes `team`, whose presets were edited, as one sealed undo entry,
+    /// the bytes no instruction reads left as the file has them
     /// (`keep_unread_targets`).
-    fn edit_presets(&mut self, mut team: TeamEntry) {
-        if let Some(opened) = self.baseline_team(team.id) {
-            keep_unread_targets(self.version(), opened, &mut team);
-        }
+    pub(super) fn edit_presets(&mut self, mut team: TeamEntry) {
+        let opened = self
+            .baseline_team(team.id)
+            .expect("the session kept a baseline of every team");
+        keep_unread_targets(self.version(), opened, &mut team);
         self.edit_entries(Vec::new(), vec![team]);
     }
 
@@ -109,10 +111,13 @@ mod tests {
     use pes_savefile::EditFile;
     use pes_savefile::model::instruction::Instruction;
     use pes_savefile::model::tactics::AdvancedInstruction;
+    use pes_savefile::ops::compare::TeamDiff;
+    use pes_savefile::schema::fields::{InstructionPart, TacticsField};
     use pes_savefile::schema::instruction;
     use pes_version::PesVersion;
     use studio_core::Recorder;
 
+    use crate::session::PutBack;
     use crate::test_support;
 
     use super::*;
@@ -216,8 +221,8 @@ mod tests {
 
     // Two instructions that have no target can hold different bytes there,
     // which the game does not read and no row can show. A copy and a swap
-    // both leave each entry the byte the file has there, matched by side
-    // and index, so nothing is left unsaved.
+    // both leave each entry the byte the file has there, matched by preset,
+    // side and index, so nothing is left unsaved.
     #[test]
     fn a_target_byte_that_the_game_does_not_read_is_no_change() {
         let off = |player| (Instruction::Off, player);
@@ -297,6 +302,53 @@ mod tests {
                 .map(|(_, diffs)| diffs.len())
                 .sum();
             assert_eq!(rows, listed, "{test}: the rows listed");
+        }
+    }
+
+    // A target picked with its instruction is two rows of the unsaved
+    // changes. The instruction's row put back alone gives back the byte as
+    // opened too, so no row is left that reads the same on both sides.
+    #[test]
+    fn an_instructions_row_put_back_alone_takes_the_target_byte_with_it() {
+        for (test, opened) in [("tac_put_back_0", 0), ("tac_put_back_255", 255)] {
+            let rest = (Instruction::Off, 0);
+            let off = (Instruction::Off, opened);
+            let picked = (Instruction::CounterTarget, 5);
+            let mut session =
+                open_with_instructions(test, [[rest; 2]; 2], [[rest; 2], [off, rest]]);
+            let mut team = session.file().team(701).unwrap().clone();
+            team.tactics.presets[1]
+                .defence_instructions
+                .as_mut()
+                .unwrap()[0] = entry(picked);
+            session.edit_team(1, team);
+            let mut teams = session.unsaved_changes().unwrap().teams;
+            let (_, mut diffs) = teams.pop().expect("premise: the team differs");
+            assert_eq!(diffs.len(), 2, "premise: the instruction and its target");
+            diffs.retain(|diff| {
+                matches!(
+                    diff,
+                    TeamDiff::Tactics {
+                        field: TacticsField::Instruction {
+                            part: InstructionPart::Instruction,
+                            ..
+                        },
+                        ..
+                    }
+                )
+            });
+            assert_eq!(diffs.len(), 1, "premise: the instruction's row");
+
+            session.put_back(&PutBack::Team { id: 701, diffs }).unwrap();
+            assert_eq!(*defence_1(&mut session), entry(off), "{test}");
+            assert!(!session.is_dirty(), "{test}: no row is left");
+
+            assert!(session.undo());
+            assert_eq!(
+                *defence_1(&mut session),
+                entry(picked),
+                "{test}: one Undo brings both back"
+            );
         }
     }
 

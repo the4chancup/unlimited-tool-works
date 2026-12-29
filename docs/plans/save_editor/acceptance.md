@@ -480,7 +480,8 @@ SE-GUI-56  GIVEN player A's row clicked, Ctrl+C pressed, then player B's row sel
                 GIVEN team 701's row copied and team 702's row selected WHEN Ctrl+V is
                 pressed THEN 702 holds what a Gameplan-only import of 701's document
                 writes; GIVEN preset 1 copied from its selector and preset 2 shown WHEN
-                Ctrl+V is pressed THEN preset 2 equals preset 1, and likewise a formation;
+                Ctrl+V is pressed THEN preset 2 shows all that preset 1 shows, and likewise a
+                formation;
                 GIVEN a preset copied WHEN a player row is selected and Ctrl+V pressed
                 THEN nothing changes; each Ctrl+C puts on the system clipboard a text whose
                 first line names what it copied in the notice's words (`# Unlimited Tool
