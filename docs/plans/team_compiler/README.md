@@ -871,11 +871,13 @@ TC-GUI-52  GIVEN TC-SAV-25's export compiled into a savefile with the program th
                 motion alone, ticked, with the export's value and the savefile's; WHEN Bring into the
                 exports is clicked THEN his settings.toml holds the savefile's value with its comments
                 kept, and the button is gone
-TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder holds a face model, and a
-                free kick changed both there and in his settings.toml for another
+TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder has no ingame_face.toml, and
+                a free kick changed both there and in his settings.toml for another
            WHEN the table opens
-           THEN both rows start unticked, the second saying "changed in both", and Bring into the
-                exports is disabled until a box is ticked
+           THEN the first row has no box and says that the file is missing, the second starts unticked
+                and says "changed in both", and Bring into the exports is disabled until it is ticked;
+                GIVEN instead an ingame_face.toml in the first player's folder THEN his row starts
+                ticked, and Bring into the exports writes the jawline there with its comments kept
 TC-GUI-54  GIVEN an edit found for a player of one of two exports
            WHEN Compile is clicked
            THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the

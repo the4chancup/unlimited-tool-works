@@ -135,12 +135,13 @@ default, over the edit.
   - a setting that the compile decides whatever the file says, because the next compile would write
     its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
     `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
+  - the face, hair and iris of a player whose folder has no `ingame_face.toml`. The game draws the
+    in-game face only with that file, and adding it would change the head he wears, or make the
+    next compile refuse his folder when it holds a face model;
   - every change of an export that is an archive, since Studio writes into none. The table says to
     unpack it.
 
-  The boxes start ticked but for three kinds, so nothing is overwritten unasked:
-  - the in-game face of a player whose folder holds a face model, which the game shows in its
-    place;
+  The boxes start ticked but for two kinds, so nothing is overwritten unasked:
   - a setting that changed in the export too since the compile, whose row says "changed in
     both". Its box is the choice between the two values;
   - the settings of a player whose folder `players.txt` gives to others too, since bringing one
