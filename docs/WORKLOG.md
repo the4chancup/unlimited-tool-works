@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead` and `S1untriaged`.
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, then `S2n1gameplan`.
 - What the round over a kit's models in `Common/` asks for (`kitlinksfix`).
 
 **Started, paused**
@@ -12593,7 +12593,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           leaves its box (`1f2f94788`, one wrong version red, `sk_n1checks/.tmp/perturb_escape_typed.log`); the Squad table's rows are as tall with Live AATF on (`e521e0532`, one wrong version red, `perturb_rowheight.log`);
           a copied preset's unread target byte between two instructions that differ (`960b61c5b`, two red, `neither.log`, `perturb_replaced.log`); and a
           name's mark at its cell's right end, on no other cell of the row (`0deee9342`, two red, `marks.log`)
-        - [ ] **S2n1gameplan** the second round, over what it changed: part a alone, the tactics written to the save, queued
+        - [~] **S2n1gameplan** the second round, over what it changed: part a alone, the tactics written to the save, going since 2026-12-29 04:26
           (`4cc-studio-temp/sk_n1compiler/.tmp/S2n1gameplan_a.md`; don't move that worktree). Parts b and c, the windows and texts, are not run (`FEWREV`)
     - [x] **n1shell** 2026-12-27 (`19d5525fe`, merge `b54fb5ce2`), the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
       (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
@@ -13963,10 +13963,10 @@ points there.
     made after the run began. The sixth, a search for saves that finds none, is caught only on a machine with PES saves, and the VPS has none, so it is
     excluded. The last two fail their tests on this PC (`.tmp/lead/perturb_savefile1227.log`). The run is recorded
     - [ ] **S1untriaged13** the review of that exclusion, with the next round over `pes_savefile`
-  - [~] **S1untriaged** the SWE-2 loop over these answers. Parts a and b are ruled, two accepted in each, none on what the program does, and
+  - [x] **S1untriaged** the SWE-2 loop over these answers. Parts a and b are ruled, two accepted in each, none on what the program does, and
     made. The others are tests and small changes to windows, not run (`FEWREV`), but for the few lines of parts d, e and h that take
-    part in what a CPK holds: a converted material, a packed menu file, a level file's name and a cached texture. Those have one brief,
-    going since 2026-12-29 03:53 (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_cpk.md`; don't move that worktree)
+    part in what a CPK holds: a converted material, a packed menu file, a level file's name and a cached texture. Those had one round on
+    2026-12-29: no file comes out differently, and one comment is corrected (`.tmp/lead/lowswe_rulings/S1untriaged_cpk_duck_rulings.md`)
 - [x] **GUIJUNCTION** 2026-12-14, the script that captured the built window did not find a copy named through a junction, since Windows gives
   the exe's path with junctions followed (`ae97b30fa`). The script is gone since `f09f7d687`: `tend look` took its place
   - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)

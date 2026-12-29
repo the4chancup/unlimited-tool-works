@@ -201,8 +201,8 @@ pub(crate) fn encode(data: &[u8]) -> Vec<u8> {
             tree.insert(current);
             taken += 1;
         }
-        // The input ended inside the token: the rest of it only frees
-        // nodes and slides the window.
+        // The input ended inside the token: the rest of it moves the window
+        // on as above, with no byte to put into the ring.
         while taken < len {
             tree.delete(oldest);
             oldest = (oldest + 1) & (RING_LEN - 1);
