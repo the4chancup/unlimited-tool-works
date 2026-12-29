@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer looks at a candidate build next (`cut003`).
+- Release 0.0.3 (`REL003`), the next one: its changelog is approved, the maintainer tries a candidate build (`cut003`), and two faults they found in it are being fixed (`squadcols`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`), brings the changes into the
   exports (`8.23c3`, in its free review, `S1bringedits`), and asks before a compile writes over them (`8.23c4`).
 
@@ -5744,7 +5744,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
         - [~] **S1bringedits** its free loop, then a paid round
       - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59
-    - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
+    - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
+      "Update PES 2021's save?" came after this was planned and covers most of it, so the maintainer says whether it is still built → verify:
       the running-PES probe faked; nothing written while it reports PES running
   - [ ] 8.24 after 8.23, research: previewers outside PES for the in-game face and the motions
     (the maintainer wants it looked into, 2026-10-25), in Blender or in Studio's planned
@@ -12888,6 +12889,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       What 0.0.3 holds is settled since the maintainer started on the changelog: later fixes go to 0.1.0 unless they say otherwise
     - The changelog is approved. A candidate was built for the maintainer's last look on 2026-12-29, on the branch `candidate003` (`478781061`): its code is that of `25656fe57`, which passed the gates.
       The version and the tag wait for that look, and for their answer on the card `push-003`
+    - [~] **squadcols** 2026-12-29, two faults of the Squad screen that the maintainer found in that candidate, so they go in 0.0.3: the widths of its columns changed with the team, and its cells'
+      tooltips opened at the left end of the row. On the branch `sk/squadcols`, with the same tooltip fault in the AATF lists and in the Comparator. It owes no review (tier 2, a window).
+      Left: its checks, then the gates and a new candidate, which replaces the first → verify: SE-GUI-95, and the text of SE-GUI-96's Short cards
+      - [ ] **look** the built window on two teams, in both themes, beside the draft: no column moves, and a card's tooltip opens at the pointer
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
