@@ -27,9 +27,10 @@ Without a save no look is written.
 
 The output is a new folder beside the input, or inside the folder `-o` names. Its
 name is the team's name without its slashes (`co` for `/co/`), then the coverage tag,
-then the rest of the old name: `co - Spring` becomes `co Full - Spring`. An export
-whose name holds `midcup` or `additions` gets `Midcup` instead. Where the new name
-would be the input's own, it ends in ` upgraded` (`co Full Spring upgraded`).
+then the rest of the old name: `co - Spring` becomes `co Full - Spring`. Names that
+already have a tag there keep it, and any others that hold `midcup` or `additions` get
+`Midcup` instead of `Full`. Where the new name would be the input's own, it ends in
+` upgraded` (`co Full Spring upgraded`).
 `--coverage full` or `--coverage midcup` sets the tag, unless the name already has
 the other one after the team's name.
 

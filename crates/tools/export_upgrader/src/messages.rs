@@ -529,7 +529,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_by_name",
         Severity::Warning,
-        r#"A boots or gloves folder carries an ID no save record wears, but its name part is the name of a rostered player, in the save or on his face folder, and in the save he wears a custom ID (above 100) that no folder of that kind carries."#,
+        r#"A boots or gloves folder carries an ID that no player of the team wears in the save, but its name part is the name of a rostered player, in the save or on his face folder, and in the save he wears a custom ID (above 100) that no folder of that kind carries."#,
         r#"The folder goes to every player who wears the save's ID, as if that were its number. Check that it was meant for them."#,
     ),
     (

@@ -105,11 +105,11 @@ built: `spec/export_upgrader.md` "CLI"):
 
   **Which exports.** The ones named, then, with `--all <DIR>`, every export directly inside
   DIR: its folders and its `.zip` and `.7z` files, sorted by file name without regard to
-  letter case. Any other file in DIR is passed over without a line, and so is a folder
-  whose name ends in `.upgrading`, the staging folder an interrupted run left: it is no
-  export, and the export's own turn removes it. At least one of the two
-  is given. `--all` exists because a `cmd` line holds 8,191 characters, which 50 full paths
-  can pass.
+  letter case. Any other file in DIR is passed over without a line, and so are two kinds of
+  folder that are no exports: those whose name ends in `.upgrading`, which an interrupted run
+  left and the export's own turn removes, and those whose name ends in `.copying`, which are
+  still being copied in. At least one of the two is given. `--all` exists because a `cmd` line
+  holds 8,191 characters, which 50 full paths can pass.
 
   **Each as if run alone.** Each export has its own verdict and its output written or not,
   every output goes inside `-o` or beside its input, and nothing an export does stops the
@@ -351,8 +351,9 @@ the bundle's folders already say where old and new exports live.
     (`13 old exports · 8 ready · 1 with errors · 3 cannot be read · 2 with warnings`).
     After a run, until the next read or click on Upgrade, it gives the run's line and only the counts that line leaves out
     (`Upgrade finished in 00:18 · 7 written to exports · 2 with errors · 3 cannot be read ·
-    2 with warnings`): the exports written are the ones that were ready, and those with
-    errors are the ones not written, so naming both would say each twice. During a run it
+    2 with warnings`). It has no count of the ready exports, since those are the ones written, nor
+    of the ones not written, since those are the ones with errors. When a run was cancelled or could
+    not write a folder, only the rows show which ready exports were not written. During a run it
     reads `Upgrading · mm:ss · n of N exports`, n being the exports the run is done with, written or not. The status
     bar shows the same count while another tool is open. A click on Upgrade takes the run's line away because the
     exports that run wrote now say that their folder exists, and are counted under `cannot be read`. As in the Compiler,
@@ -749,22 +750,22 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 double-click on it opens nothing
 EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                  folders, a worn boots folder and collars, kit configs and
-                 textures and its Note, and the same export zipped as an
-                 archive beside it, on a PES 21 save holding /co/
+                 textures and its Note, on a PES 21 save holding /co/
            WHEN a cell of the folder export that stands for an old path is
                 double-clicked THEN the old path it is read from first opens:
                 a folder, or a file shown selected in its folder; WHEN a kit
                 cell of the folder export is double-clicked THEN its first
                 input's file is selected, or the Note where the Note alone
                 gives the kit; WHEN the folder export's label is
-                double-clicked THEN the old export's own folder opens; WHEN
-                a face or kit cell, or the label, of the archive is
-                double-clicked THEN the archive is selected; WHEN the
+                double-clicked THEN the old export's own folder opens; WHEN the
                 window's Open the old folder is clicked THEN the old
                 export's folder opens, not the cell's own path; WHEN a
                 player cell with no face folder is double-clicked THEN
-                nothing opens, in the folder export and the archive alike; GIVEN
-                the folder export's content inside one more folder, and its face
+                nothing opens; GIVEN the same export as an archive in the
+                folder's place WHEN a face or kit cell, or the label, is
+                double-clicked THEN the archive is selected; WHEN a player
+                cell with no face folder is double-clicked THEN nothing opens;
+                GIVEN the folder export's content inside one more folder, and its face
                 folders in a Faces inside Faces, WHEN a cell is double-clicked
                 THEN the path that opens has those folders in it
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight

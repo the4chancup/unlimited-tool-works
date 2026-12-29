@@ -956,7 +956,7 @@ fn a_row_labels_tooltip_leads_with_the_settings_key() {
         ),
         (
             "Memory cap",
-            "memory_cap_percent: The share of the PC's memory a compile can use.",
+            "memory_cap_percent: The share of the PC's free memory a compile can use.",
         ),
     ] {
         let nodes = hover_for_tooltip(&egui_ctx, &mut app, &nodes, row);

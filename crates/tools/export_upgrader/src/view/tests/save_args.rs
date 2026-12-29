@@ -108,14 +108,21 @@ fn field_is_red(w: &mut Window) -> bool {
     let field = save_field(&nodes);
     let strokes = strokes_over(&w.window.shapes, field.bounds().expect("drawn"));
     let border = strokes.iter().any(|stroke| stroke.color == red);
-    let text = w.window.shapes.iter().any(|clipped| match &clipped.shape {
+    let text = text_is_red(w);
+    assert_eq!(border, text && !field.is_disabled(), "the border");
+    text
+}
+
+/// Whether the last frame painted the Save field's text red, whoever holds the
+/// keyboard.
+fn text_is_red(w: &Window) -> bool {
+    let red = w.window.ctx.global_style().visuals.error_fg_color;
+    w.window.shapes.iter().any(|clipped| match &clipped.shape {
         egui::Shape::Text(shape) if shape.galley.text() == w.tool.save_field => {
             shape.galley.job.sections[0].format.color == red
         }
         _ => false,
-    });
-    assert_eq!(border, text && !field.is_disabled(), "the border");
-    text
+    })
 }
 
 /// Asserts that the pointer resting on `node` shows `tip`.
@@ -479,6 +486,10 @@ fn the_field_s_tooltip_says_what_a_save_lacks_only_over_the_path_that_was_read()
     draw(&mut w, vec![plain_key(egui::Key::End)]);
     type_letters(&mut w, "1");
     assert_tip_starts(&mut w, usual);
+    assert!(text_is_red(&w), "red until another save is read");
+    draw(&mut w, vec![plain_key(egui::Key::Backspace)]);
+    assert_tip_starts(&mut w, lacks);
+    type_letters(&mut w, "1");
     assert!(!w.tool.reads.is_running(), "premise: still typed");
     draw(&mut w, vec![plain_key(egui::Key::Enter)]);
     draw_empty(&mut w);
@@ -618,7 +629,9 @@ fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() 
     tick_until_done(&mut w);
     // The export is one to upgrade again once its folder has gone.
     fs::remove_dir_all(w.root.join("exports")).unwrap();
+    assert!(w.tool.run_line.is_some(), "premise: the run's line");
     let nodes = open_dialog(&mut w);
+    assert_eq!(w.tool.run_line, None, "gone at the click, with no new run");
     let ticked = toggled(checkbox(&nodes, UNDERSTOOD).unwrap());
     assert!(!ticked, "asked again from the start");
     click(&mut w, dialog_button(&nodes, "Cancel"));

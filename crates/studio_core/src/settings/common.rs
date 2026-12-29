@@ -39,7 +39,8 @@ pub struct CommonSettings {
     pub exports_folder_path: PathBuf,
     /// Worker threads for pipelines; `0` means automatic (logical cores minus one).
     pub thread_count: usize,
-    /// Memory budget cap for pipelines, as a percentage of physical memory.
+    /// Memory budget cap for pipelines, as a percentage of the physical memory
+    /// free when a run starts.
     pub memory_cap_percent: f32,
     /// GUI color theme.
     pub theme: Theme,

@@ -2173,7 +2173,7 @@ function commonSettingsRows() {
       [text("exports_folder_path"), browse("folder")]),
     sRow("Threads", "thread_count", "How many processor threads a compile uses. 0 means all of them but one.",
       num("thread_count", { id: "set-thread-count" })),
-    sRow("Memory cap", "memory_cap_percent", "The share of the PC's memory a compile can use.",
+    sRow("Memory cap", "memory_cap_percent", "The share of the PC's free memory a compile can use.",
       [num("memory_cap_percent", { step: "any" }), " %"]),
     // Bounded to the stock band: boots 1 to 100, gloves 11 to 100 (save_editor/aesthetics.md "Full
     // Player Customization (FPC)").

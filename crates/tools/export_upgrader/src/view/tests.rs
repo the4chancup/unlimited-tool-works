@@ -776,7 +776,8 @@ fn verdict(code: Code) -> PipelineEvent {
 
 /// `tool.start_run` over `keys` with a command that sends `before`, waits for
 /// the test's release, sends `after`, then makes the upgrade's cancel check
-/// before its next export. Returns once `before` has reached the tool, with
+/// before its next export, and ends with the upgrade's exit code: 1 once an
+/// export was not clean. Returns once `before` has reached the tool, with
 /// the release's sender and the run's cancel.
 fn scripted_run(
     w: &mut Window,
@@ -787,6 +788,8 @@ fn scripted_run(
     let (sent_tx, sent_rx) = std::sync::mpsc::channel::<()>();
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     let keys = keys.iter().map(|key| (*key).to_owned()).collect();
+    let mut sent = before.iter().chain(&after);
+    let exit_code = u8::from(sent.any(|envelope| envelope.event == not_written()));
     w.tool.start_run(&w.ctx, keys, move |ctx, cancel| {
         for envelope in before {
             ctx.emit(envelope);
@@ -799,7 +802,7 @@ fn scripted_run(
             ctx.emit(envelope);
         }
         cancel.stop_here();
-        Ok(0)
+        Ok(exit_code)
     });
     let cancel = Arc::clone(&w.tool.cancel);
     sent_rx

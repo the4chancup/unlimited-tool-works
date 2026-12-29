@@ -15,12 +15,12 @@ use crate::upgrade;
 
 // The exit codes are the command line's contract with scripts. They mean
 // what the Compiler's do.
-/// Exit code of a run that finished with no Error finding and nothing
-/// dropped.
+/// Exit code of a run whose every export came out clean, by the rule of
+/// `upgrade::verdict`.
 pub(crate) const CLEAN: u8 = 0;
-/// Exit code of a run that finished, but reported an Error finding or one
-/// that drops something (unmigrated content, the unknown team, an export that
-/// does not extract).
+/// Exit code of a run that finished with an export that did not come out
+/// clean, by the same rule (unmigrated content, the unknown team, an export
+/// that does not extract).
 pub(crate) const ERRORS: u8 = 1;
 /// Exit code of a refusal: of the whole command, or of one export among
 /// several. Nothing is written for what was refused.
