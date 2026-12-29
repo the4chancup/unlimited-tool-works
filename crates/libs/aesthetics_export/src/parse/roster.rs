@@ -1,6 +1,5 @@
 //! The roster file: `players.txt`, or a referee export's `refs.txt` alias
-//! when it has none — read from the supplied `SmallMetadata` by the raw
-//! listing path.
+//! when it has none — read from the supplied `SmallMetadata`.
 
 use vtree::ScopePath;
 

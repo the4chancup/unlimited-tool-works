@@ -374,7 +374,7 @@ fn a_full_export_s_empty_kits_inherit_all_s_textures() {
         let kit = &kits.kits[&slot];
         assert_eq!(kit.textures.len(), 1, "{slot:?}");
         assert_eq!(kit.textures[0].stem, "kit");
-        assert_eq!(kit.textures[0].file.path.as_str(), "Kits/all/kit.dds");
+        assert_eq!(kit.textures[0].file, report.parsed.draft.kits[0].files[0]);
         assert_eq!(kit.textures[0].source, KitTextureSource::Shared);
     }
 }

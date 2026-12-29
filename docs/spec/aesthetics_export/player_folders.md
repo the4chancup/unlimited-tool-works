@@ -494,9 +494,10 @@ relocated to player-specific folders:
 
 **Model names: a free part plus a suffix.** A model file name is `<anything>_<suffix>` (or just
 `<suffix>`), and the **suffix is always at the end**: one rule for every source format and both
-engines. A packed name's `_win32` is read off before its suffix is matched, so `face_high_win32`
-names `face_high`. The suffix says what the model is; the compiler derives the Fox destination
-and the pre-Fox `face.xml` type from it through one table:
+engines. A kit token at the end, then a packed name's `_win32`, are read off before the suffix is
+matched, so `face_high_win32` and `face_high_win32_kit1` both name `face_high`. The suffix
+says what the model is; the compiler derives the Fox destination and the pre-Fox `face.xml` type
+from it through one table:
 
 | Suffix | Fox destination | Pre-Fox `face.xml` type |
 |---|---|---|
@@ -696,7 +697,7 @@ what let one kit silently fall behind when the set was updated.
   installed: the export does not resend a number font it gave in its `Full` one, and the game
   finds it installed.
 - `all/` is not a kit. It has no cell, no `config.toml`, `colors.txt` or icon marker (such files
-  there are reported and ignored), and an `all/` with no kit folder beside it is reported as unused (a `Full`
+  there are reported and ignored), and an `all/` with no kit folder left to inherit from it is reported as unused (a `Full`
   export's mandatory empty `p1`/`g1` still count as kits).
 
 A shared base config was considered and rejected. A kit folder without `config.toml` means "the

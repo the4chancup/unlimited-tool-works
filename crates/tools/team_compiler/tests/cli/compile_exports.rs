@@ -62,7 +62,7 @@ fn players_txt_maps_a_folder_by_name_and_leaves_an_unlisted_one_out() {
     sandbox.write("exports/co Midcup Roster/players.txt", b"03 snuffy\n");
     sandbox.copy_tracer_face("exports/co Midcup Roster/Players/Snuffy");
     sandbox.copy_tracer_face("exports/co Midcup Roster/Players/15 - B");
-    // An Error in a folder that is compiled.
+    // This file would be an Error if its folder were compiled.
     sandbox.write("exports/co Midcup Roster/Players/15 - B/draft.psd", b"");
     sandbox.complete("exports/co Midcup Roster");
 
@@ -1170,6 +1170,63 @@ fn an_all_kit_texture_that_does_not_decode_drops_each_kit_inheriting_it_and_not_
     );
     assert_eq!(run.exit_code(), 1);
     assert_eq!(compiled_kits(&sandbox), ["u0714p1"]);
+}
+
+// TC-KIT-25
+#[test]
+fn the_empty_kits_of_a_full_export_inherit_no_all_texture_that_was_refused() {
+    let export = "exports/co Full Shared";
+    // `kit.dds`, a PNG under a `.dds` name; `kit_back.dds`, a side under 4 pixels.
+    for (name, bytes, code, context) in [
+        (
+            "kit",
+            texture_fixture("kit.png"),
+            "texture_type_mismatch",
+            ", format=png",
+        ),
+        ("kit_back", bc1_dds(2, 2), "texture_too_small", ""),
+    ] {
+        let sandbox = Sandbox::new(&format!("kit_inherited_refused_{name}"));
+        sandbox.write(&format!("{export}/Kits/all/{name}.dds"), &bytes);
+        sandbox.write(&format!("{export}/Kits/all/kit_srm.dds"), &bc1_dds(64, 64));
+        for kit in ["p1", "g1"] {
+            fs::create_dir_all(sandbox.root.join(format!("{export}/Kits/{kit}"))).unwrap();
+        }
+        sandbox.complete(export);
+
+        let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+        let lines = run.messages();
+        let findings = findings_of(&lines, "co Full Shared");
+        let errors: Vec<&str> = findings
+            .iter()
+            .copied()
+            .filter(|line| line.starts_with("Error"))
+            .collect();
+        assert_eq!(
+            errors,
+            ["p1", "g1"].map(|kit| format!(
+                "Error {code} [DropFolder] at Kits/{kit} (file=Kits/all/{name}.dds{context})"
+            )),
+            "{lines:#?}"
+        );
+        assert!(
+            findings.contains(&"Info kit_textures_inherited [Keep] at Kits/p1 (stems=srm)"),
+            "{lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 1);
+        // Each kit left is the empty one: the placeholder, with what else `all/` holds.
+        assert_eq!(
+            compiled_kits(&sandbox),
+            ["u0714g1", "u0714g1_srm", "u0714p1", "u0714p1_srm"],
+            "{name}"
+        );
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        assert!(
+            entries.get(&kit_texture("u0714p1")) == Some(&placeholder_kit_texture()),
+            "{name}"
+        );
+    }
 }
 
 // TC-KIT-12
