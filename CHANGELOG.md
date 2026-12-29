@@ -261,7 +261,10 @@
 - **Save editor**: the list of unsaved changes could show a change from **No target** to **No target**, after a preset
   was copied, swapped, pasted or imported, or after you put back a change of an advanced instruction. It no longer does.
 - **Save editor**: in the list of unsaved changes, the X of an advanced instruction or of its target could make
-  player 01 the target, if the instruction was changed from or to Unassigned. One X now undoes both changes there.
+  player 01 the target, if the instruction was changed from or to one that targets none of your players, such as
+  Unassigned. Either X now undoes both changes.
+- **Save editor**: dragging players who are exactly alike, such as a new team's placeholders, among each other could
+  leave a `Player order` row in the list of unsaved changes, whose X did nothing. It no longer does.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as

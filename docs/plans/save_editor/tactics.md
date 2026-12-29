@@ -659,8 +659,7 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   there when opened or last saved, if the instruction it held then had no target either. The game
   doesn't read that byte, and another preset's would leave a change that no row can show. An
   import does this before it is compared with the team, so the panel never announces a change that
-  Apply doesn't make. An instruction put back alone in the list of unsaved changes takes that byte
-  too, or its target's row would stay, reading "No target" on both sides.
+  Apply doesn't make.
 - **An instruction and its target go back together in the list of unsaved changes**, whichever row's X is
   clicked, when the old or the new instruction takes none of our players. The target's byte means something
   only under its own instruction. After Unassigned is changed to Defensive, putting back the target alone would write the

@@ -1258,33 +1258,58 @@ fn an_import_from_before_a_drag_ends_its_player_order_row() {
 
 // Two players alike on slots 01 and 02, as the placeholders of a team that
 // is being filled are: 01's dragged onto 03, then back up onto 02. The slots
-// hold what they did, so the list is empty.
+// hold what they did, so the list has no `Player order` row: it is empty, or
+// lists the new Height that both were given before the drags.
 // SE-GUI-73
 #[test]
 fn players_alike_dragged_back_leave_no_player_order_row() {
-    let mut view = told_apart("changes_list_alike");
-    let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
-    let session = view.session.as_mut().unwrap();
-    let first = session.file().player(70101).unwrap().clone();
-    let mut second = session.file().player(70102).unwrap().clone();
-    second.name = first.name;
-    second.basic.height = first.basic.height;
-    session.edit_players(vec![second]);
-    ctrl_s(&mut window, &mut view);
-    assert!(!view.is_dirty(), "premise: the save is written");
+    // With nothing changed the toolbar has no label to open the list from.
+    let listed = |window: &mut Headless, view: &mut SaveView| {
+        if view.is_dirty() {
+            both_lists(window, view)
+        } else {
+            Vec::new()
+        }
+    };
+    for (test, new_height) in [("unedited", None), ("edited", Some(190))] {
+        let mut view = told_apart(&format!("changes_list_alike_{test}"));
+        let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+        let session = view.session.as_mut().unwrap();
+        let first = session.file().player(70101).unwrap().clone();
+        let mut second = session.file().player(70102).unwrap().clone();
+        second.name = first.name.clone();
+        second.basic.height = first.basic.height;
+        session.edit_players(vec![second.clone()]);
+        ctrl_s(&mut window, &mut view);
+        assert!(!view.is_dirty(), "{test}, premise: the save is written");
+        let mut rows = Vec::new();
+        let mut mark = "";
+        if let Some(height) = new_height {
+            let raised = [first, second].map(|mut player| {
+                player.basic.height = height;
+                player
+            });
+            view.session.as_mut().unwrap().edit_players(raised.to_vec());
+            let row = ("P01 · Height", "171", "190");
+            rows = vec![(row.0.to_owned(), row.1.to_owned(), row.2.to_owned()); 2];
+            mark = " ●";
+        }
+        assert_eq!(
+            listed(&mut window, &mut view),
+            rows,
+            "{test}, premise: before the drags"
+        );
 
-    drag_row(&mut window, &mut view, "01 CB P01", "03 CB P03");
-    assert_eq!(
-        both_lists(&mut window, &mut view),
-        [order_row(
-            &["01 P01", "02 P01", "03 P03"],
-            &["01 P01", "02 P03", "03 P01"],
-        )],
-        "premise: the drag moved three"
-    );
-    drag_row(&mut window, &mut view, "03 CB P01 ●", "02 CB P03 ●");
-    assert!(!view.is_dirty(), "the slots hold what they did");
-    assert!(no_moves(&view), "the move is over");
+        let moved = format!("01 CB P01{mark}");
+        drag_row(&mut window, &mut view, &moved, "03 CB P03");
+        assert!(!no_moves(&view), "{test}, premise: the drag moved three");
+        drag_row(&mut window, &mut view, "03 CB P01 ●", "02 CB P03 ●");
+        assert_eq!(
+            listed(&mut window, &mut view),
+            rows,
+            "{test}: the slots hold what they did"
+        );
+    }
 }
 
 /// The name of the player the selection's slot holds (`slot_player` on
