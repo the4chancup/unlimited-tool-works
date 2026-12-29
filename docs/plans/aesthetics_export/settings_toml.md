@@ -77,39 +77,64 @@ made in Edit mode, which it finds by the compile record it keeps in the output f
 in `spec/aesthetics_export/settings_toml.md`). What is still to come is Studio bringing such edits
 into the export's files, so that the member needn't copy them by hand.
 
-- **Found without a compile.** Studio compares the save against the record at start, when the
-  Compiler's or the Save editor's view opens, before every compile, and on the save file's change
-  while it runs (the watch only makes it sooner). The record also gets each player's export
-  folder, and the save's fingerprint (size, mtime, hash), which tells whether the save changed
-  without opening it.
+- **Found without a compile.** Studio compares the save against the record:
+  - at start, whatever tool is shown;
+  - each time the Compiler checks its grid: when its view first opens, when the settings or the
+    exports change, and when a run ends;
+  - when the save or the record changes on disk;
+  - before every compile.
+
+  It never does so while one of its own compiles runs, because a compile writes the save first and
+  the record after it, and between the two every player would look edited. Each time it opens the save itself, on a
+  background thread. That takes well under a second, so the record keeps no fingerprint to tell
+  whether the save changed.
+
+  The players' folders are looked up by player ID in the exports as they are now. The record doesn't
+  hold them, so folders and exports renamed since the compile are still found. Players whom no
+  export holds any more, or whose export the next compile skips, aren't listed, since that compile
+  doesn't write over them. Neither are edits that the export holds too, since the compile would write
+  the same value.
 
   Every key of the look is compared, and the boots and gloves IDs as generation
-  writes them: a stock ID (0 to 100) that differs comes back as the key, a custom one is folder
-  content and is named in the notice, not brought. A player's names are compared only when the
+  writes them: a stock ID (0 to 100) that differs comes back as the key, and a custom one is folder
+  content, which the table lists but can't bring. A player's names are compared only when the
   export carries `write_names`.
 - **Into the export from one table.** When the comparison finds edits, a notice says "3 players
   changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits**
   button that stands beside Compile while there are any, open a table: under each player, a row
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
-  `bringEdits`).
+  `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That
+  screen doesn't draw the face and the hair, so their values read as `ingame_face.toml` writes them.
 
   **Bring into the exports** writes the ticked values through
   `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
   comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
-  keys into `ingame_face.toml`. A value it refuses, past even its key's widest range, has no
-  box, and its row says why.
+  keys into `ingame_face.toml`.
 
-  The boxes start ticked but for two kinds, so nothing is overwritten unasked:
+  Some changes can't be brought. They have no box, and the table says why:
+  - a value that the conversion refuses, past even its key's widest range;
+  - a custom boots or gloves ID, which only a folder's own models can give;
+  - a setting that the compile decides whatever the file says, because the next compile would write
+    its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
+    `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
+  - every change of an export that is an archive, since Studio writes into none. The table says to
+    unpack it.
+
+  The boxes start ticked but for three kinds, so nothing is overwritten unasked:
   - the in-game face of a player whose folder holds a face model, which the game shows in its
     place;
   - a setting that changed in the export too since the compile, whose row says "changed in
-    both". Its box is the choice between the two values.
+    both". Its box is the choice between the two values;
+  - the settings of a player whose folder `players.txt` gives to others too, since bringing one
+    changes them all. When two of them have different values of one setting, ticking one unticks
+    the other.
 
   The record is updated to the brought values, so they aren't found again. The others stay in
   the table until a compile writes over them.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
-  this compile writes. A test output writes no save, so it doesn't ask. An autorun has nobody to
+  this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
+  archive to unpack. A test output writes no save, so it doesn't ask. An autorun has nobody to
   ask, so it compiles, and the Warning `savefile_edits_overwritten` names the players.
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save

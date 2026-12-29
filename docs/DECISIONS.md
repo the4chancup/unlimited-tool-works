@@ -23839,3 +23839,25 @@ Why: one question for each such player could mean many in a row, while an untick
 edits would be lost. An autorun may have nobody at the PC to answer, so the Warning `savefile_edits_overwritten` tells afterwards.
 Not chosen: a notice alone. Notices leave by themselves, and the edits would then be lost at the next compile.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-52 to 54; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — Which edits made in PES the table can't bring, and how it treats a shared folder
+Decision (lead): the table shows three more kinds of edits, which its first design left out. Settings that a compile decides whatever the file says (an FPC marker's strip and custom skin, the star rating
+written as 0) and every edit of an export that is an archive have no box, and the table says why. Edits of a player who shares his folder start unticked, since bringing one changes the others too, and ticking a
+value unticks another player's value of the same setting in that folder. A compile opens the table only when one of the edits it would write over can still be kept.
+Why: a value that the next compile replaces again looks brought and is not. Studio writes into no archive, and leaving such edits out of the table would hide that they are about to be lost.
+Not chosen: unpacking the archive for the member. It would leave two copies of one export in the folder, or replace the one they mean to send.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55 and TC-GUI-56; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — The compile record doesn't hold the players' folders
+Decision (lead): when edits made in PES are brought into the exports, each player's folder is looked up by his player ID in the exports as they are then. Players whom the next compile doesn't write aren't
+listed. This replaces the players' folders in the record, which the entry of today, "The compile record holds what the save took…", left to step 8.23c.
+Why: a recorded folder is wrong as soon as somebody renames it or its export, and the table would then need a case of its own for folders that are gone. The compile finds the players in the same way.
+Not chosen: listing the players of skipped exports too. Nothing writes over them, so there is nothing to ask.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-57; the drafts' `editsOf`.
+
+## 2026-12-29 — team_compiler — The compile record keeps no fingerprint of the save
+Decision (lead): when Studio looks for edits made in PES, it opens the save every time, on a background thread. This replaces the save's fingerprint (size, mtime, hash), which the entry of today, "The compile
+record holds what the save took…", left to step 8.23c.
+Why: the fingerprint was there to tell that a save hadn't changed without opening it. Opening two PES 2021 saves and comparing them took about 0.34 seconds, the program's start included, so it would save time that
+nobody notices, and it would be one more value to keep right after each write.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".
