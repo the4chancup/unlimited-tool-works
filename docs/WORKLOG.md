@@ -43,8 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer tries candidate builds (`cut003`). The faults they found in the first are fixed on a branch (`squadcols`), and
-  a last change they asked for after the second is in its checks (`squadwheel`).
+- Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer tries candidate builds (`cut003`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`), brings the changes into the
   exports (`8.23c3`, in its free review, `S1bringedits`), and asks before a compile writes over them (`8.23c4`).
 
@@ -12894,13 +12893,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       What 0.0.3 holds is settled since the maintainer started on the changelog: later fixes go to 0.1.0 unless they say otherwise
     - The changelog is approved. A candidate was built for the maintainer's last look on 2026-12-29, on the branch `candidate003` (`478781061`): its code is that of `25656fe57`, which passed the gates.
       The version and the tag wait for that look, and for their answer on the card `push-003`
-    - [~] **squadcols** 2026-12-29, two faults of the Squad screen that the maintainer found in that candidate, so they go in 0.0.3: the widths of its columns changed with the team, and its cells'
-      tooltips opened at the left end of the row. On the branch `sk/squadcols`, with the same tooltip fault in the AATF lists and in the Comparator. It owes no review (tier 2, a window).
-      Committed there (`ea337a459`), and in the second candidate, which the maintainer found "much better". Left: the merge, with `squadwheel`, and the gates → verify: SE-GUI-95, and the text of SE-GUI-96's Short cards
+    - 2026-12-29: the third candidate (`b3eb388ca` on `candidate003`) holds the two items below, which are what they asked for after trying the first two. Its code is main's as of `9f43140cd`. The cut waits for
+      the gates on main, for their yes on this build, and for `push-003`
+    - [x] **squadcols** 2026-12-29, two faults of the Squad screen that the maintainer found in that candidate, so they go in 0.0.3: the widths of its columns changed with the team, and its cells'
+      tooltips opened at the left end of the row. The same tooltip fault is fixed in the AATF lists and in the Comparator. It owes no review (tier 2, a window). Commit `ea337a459`, merged in `9f43140cd`.
+      The maintainer tried it in the second candidate: "much better" → verify: SE-GUI-95, and the text of SE-GUI-96's Short cards
       - [x] **look** 2026-12-29 the built window over seven teams, one of them in the light theme too, beside the draft: no column moves. The tooltips' place was seen in tests alone; the maintainer tried that build after
-    - [~] **squadwheel** 2026-12-29, the maintainer's last change for 0.0.3: when every player fits in the window, the wheel over the Squad table scrolls it sideways (DECISIONS of that day). On the same
-      branch, `sk/squadcols`. It owes no review (tier 2, a window) → verify: SE-GUI-127
-      - [ ] **look** the wheel in the next candidate's window, with every row in view and with some out of it
+    - [x] **squadwheel** 2026-12-29, the maintainer's last change for 0.0.3: when every player fits in the window, the wheel over the Squad table scrolls it sideways (DECISIONS of that day). It owes no
+      review (tier 2, a window). Commit `1c255ee56`, merged in `9f43140cd` → verify: SE-GUI-127
+      - [x] **look** 2026-12-29 the third candidate's window, in the dark theme: with every row in view the wheel moves the columns, 40 points a notch, and back; in a window 600 high it moves the rows
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
