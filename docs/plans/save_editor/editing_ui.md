@@ -532,8 +532,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 - **Every action that writes a file or the clipboard publishes a notice**, in the form
   `core/gui.md` "Status bar" gives (the thing first, then what was done to it): Save and
   Save as (`<file> saved (the replaced file is kept once as <file>.bak)`, the brackets only
-  when the write replaced a file: a Save as onto a new name reads `<file> saved`; Reload and
-  Save's own notice is under "Writing a save while its game runs"), Output
+  when the write replaced a file: a Save as onto a new name reads `<file> saved`; writes that first
+  read the file again have a notice of their own, in "Writing a save while its game runs"), Output
   rosters to TSV, the two Generate actions and each team file export (`<file> written`, with
   its detail after: `(team 701 as a PES 2021 Texport)`), the Comparator's Export (`<file>
   written`, SE-GUI-13), an imported ruleset (`<label> imported.`; when it replaced earlier imports,
@@ -1416,10 +1416,10 @@ writes that file.
 
   The window then shows the file as written, the game's changes included, and the notice
   reads `<file> read again and saved with your changes`, then Save's `(the replaced file is
-  kept once as <file>.bak)` when the write replaced a file. When the file read again holds what this editor last opened or wrote, the
-  game wrote nothing, and the undo history stays as after any Save. When the game changed
-  it, the history is cleared: an undo restores whole records, and an entry older than the
-  game's changes would write its record back over them.
+  kept once as <file>.bak)` when the write replaced a file. When the players and the teams of the
+  file read again are those that this editor last opened or wrote, the undo history stays as after
+  any Save. When the game changed one of them, the history is cleared: an undo restores whole
+  records, and an entry older than the game's changes would write its record back over them.
 - **An open save that a compile changed.** A compile writes the players' looks into the save, which
   may be open here. So a Save that has no question to ask about a running game first checks
   whether the open file was written
