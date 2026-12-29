@@ -622,6 +622,7 @@ fn select_on_the_team_matches_a_row_the_filter_hides() {
         view.group.contains(&(GD, 18)),
         "the filtered-out match is in the group"
     );
+    assert_eq!(view.filter, "", "the filter cleared");
 }
 
 // The Select under `Every team` keeps a category that already lists

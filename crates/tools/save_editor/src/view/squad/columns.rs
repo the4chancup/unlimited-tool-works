@@ -4,7 +4,6 @@
 //! ruleset's Tricks or Free cards and COM playing styles — and what a
 //! row's cell under one column reads. `grid` draws from it.
 
-use std::collections::{HashMap, HashSet};
 use std::ops::RangeInclusive;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -343,13 +342,6 @@ pub(super) struct RowRead<'a> {
 
 /// `team`'s rows, its filled roster slots in order.
 pub(super) fn team_rows<'a>(file: &'a EditFile, team: &'a TeamEntry) -> Vec<RowRead<'a>> {
-    let ids: HashSet<u32> = team.roster.iter().map(|slot| slot.player_id).collect();
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .filter(|player| ids.contains(&player.id))
-        .map(|player| (player.id, player))
-        .collect();
     team.roster
         .iter()
         .enumerate()
@@ -357,7 +349,7 @@ pub(super) fn team_rows<'a>(file: &'a EditFile, team: &'a TeamEntry) -> Vec<RowR
         .map(|(at, slot)| RowRead {
             version: file.version(),
             team,
-            player: players.get(&slot.player_id).copied(),
+            player: file.player(slot.player_id),
             slot: u8::try_from(at).expect("a roster is at most 40 slots"),
         })
         .collect()

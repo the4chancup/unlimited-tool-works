@@ -181,14 +181,8 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
     let changes = session.unsaved_changes()?;
     let player_diffs: HashMap<u32, Vec<PlayerDiff>> = changes.players.into_iter().collect();
     let team_diffs: HashMap<u32, Vec<TeamDiff>> = changes.teams.into_iter().collect();
-    // The All teams list runs to the thousands on a cup save: the id lookups
-    // go through indexes built once, since `EditFile::team` scans its list
-    // (`session`'s baseline lookups are already its own maps').
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .map(|player| (player.id, player))
-        .collect();
+    // The All teams list runs to the thousands on a cup save: the teams are
+    // looked up in an index built once, since `EditFile::team` scans its list.
     let teams: HashMap<u32, &TeamEntry> = file.teams().iter().map(|team| (team.id, team)).collect();
     let team_name = |id: u32| {
         teams
@@ -205,8 +199,7 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
         .map(|row| (row.team_id, row.slot))
         .collect();
     let name_of = |id: u32| {
-        players
-            .get(&id)
+        file.player(id)
             .map(|player| display_name(&player.name))
             .unwrap_or_else(|| id.to_string())
     };
@@ -258,8 +251,8 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
             let old_names = roster_names(baseline_team, |id| session.baseline_player(id));
             let old_roster =
                 roster_for(baseline_team, &old_names, |id| session.baseline_player(id));
-            let new_names = roster_names(team, |id| players.get(&id).copied());
-            let new_roster = roster_for(team, &new_names, |id| players.get(&id).copied());
+            let new_names = roster_names(team, |id| file.player(id));
+            let new_roster = roster_for(team, &new_names, |id| file.player(id));
             for (term, diffs) in terms::team_row_terms(
                 version,
                 team,
@@ -317,7 +310,7 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
                     term: Term {
                         label: PLAYER_ORDER.to_owned(),
                         old: places(group, |id| session.baseline_player(id)),
-                        new: places(group, |id| players.get(&id).copied()),
+                        new: places(group, |id| file.player(id)),
                         swatches: None,
                     },
                 },
@@ -345,8 +338,8 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
             .expect("a team diff implies a baseline");
         let old_names = roster_names(baseline_team, |id| session.baseline_player(id));
         let old_roster = roster_for(baseline_team, &old_names, |id| session.baseline_player(id));
-        let new_names = roster_names(team, |id| players.get(&id).copied());
-        let new_roster = roster_for(team, &new_names, |id| players.get(&id).copied());
+        let new_names = roster_names(team, |id| file.player(id));
+        let new_roster = roster_for(team, &new_names, |id| file.player(id));
         for (term, diffs) in terms::team_row_terms(
             version,
             team,
