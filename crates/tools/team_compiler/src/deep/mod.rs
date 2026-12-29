@@ -21,7 +21,8 @@
 //! - a refs export's kits, logo, portraits, collars and root `colors.txt`.
 //!
 //! It reports what the format crates' checks find
-//! (`spec/team_compiler/messages.md` "Model checks"): one finding per file and code, at the
+//! (`spec/team_compiler/messages.md` "Model checks"), except the mesh limits of a model that is
+//! converted (`file_outcome`): one finding per file and code, at the
 //! severity the format crate gives it. An Error drops what holds the file and may pass
 //! through; a Warning or an Info only informs. The far vertex, which both formats check, is
 //! reported as `vertex_too_far_from_origin` and never passes through. A file that does not

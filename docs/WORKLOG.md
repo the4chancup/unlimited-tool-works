@@ -4565,7 +4565,9 @@ and no phase closes with one outstanding.
       - [x] **cupfaces** 2026-12-28 (`a1222e083`), merged with `into003`: 30 players have a mesh past the 21,845 faces that the `.model` format is
         held to, 20 of them `/vt/`'s, and the Compiler left them out. On PES 18 to 21 the conversion splits such a mesh, so the limit is no longer checked on a model
         that is converted. On those exports, no such Error is left and none is new (`4cc-studio-temp/ovr21/.tmp/cupfaces_trial.log`)
-      - [ ] **S1cupfaces** the free round over it (Tier 1: the models in a CPK), queued (`4cc-studio-temp/ovr21/.tmp/S1cupfaces.md`; don't move that worktree)
+      - [x] **S1cupfaces** 2026-12-29 the free round over it (Tier 1: the models in a CPK), ruled (`.tmp/lead/lowswe_rulings/S1cupfaces_duck_rulings.md`): two accepted, a sentence of the
+        specification and one of a comment that forgot the exception, both corrected. Neither changes what is compiled, so the free loop ends here. The paid round is owed, with the whole
+        chain's (`.tmp/lead/astra_queue.md`, point 20)
       - [x] **cupfaceslook** 2026-12-28, with `cupmatslook`: PES 2017 draws a mesh past the limit whole. Two of `/vt/`'s players look the same with their own model and with it split into
         meshes under the limit, front and back, while a copy cut to each mesh's first 21,845 faces lacks most of the hair, the clothes and the head
         (`.tmp/lead/ingame_mats17/run/big_a.png` and `big_b.png`, read by the lead)

@@ -290,7 +290,8 @@ sets. The one renamed is the far vertex, which both formats report as
 - On a converted form only an Error acts (`model_conversion_failed`, the far vertex, both the
   package's). Its Warnings and Infos are not reported, because they describe the converter's
   output (every converted FMDL trips `fmdl_weights_not_normalized`), and what the member can
-  change is in the source, which the deep pass checks with every rule.
+  change is in the source, which the deep pass checks with every rule except the mesh limits
+  (the `fmdl_mesh_over_…` and `model_mesh_over_…` rows below).
 
 One finding per file and code, however many meshes trip the rule. Context: the model file, and
 the number of items that tripped it over the whole file: faces, vertices or bone slots for a rule
