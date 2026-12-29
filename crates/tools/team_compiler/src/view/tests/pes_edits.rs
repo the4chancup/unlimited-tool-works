@@ -1,8 +1,10 @@
 //! The players changed in PES since the last compile, in the window: when they are looked for, the
 //! notice, the button beside Compile, and the table that both open. The table's boxes and what they
-//! bring are in `pes_edits/bring.rs`, and what a search finds in the crate's `pes_edits/tests.rs`.
+//! bring are in `pes_edits/bring.rs`, what a click on Compile asks in `pes_edits/compile.rs`, and
+//! what a search finds in the crate's `pes_edits/tests.rs`.
 
 mod bring;
+mod compile;
 
 use studio_core::{ActionEffect, Notice, NoticeAction, NoticeKind};
 
@@ -65,16 +67,23 @@ fn notice(text: &str) -> Notice {
 /// The table's sentence when a change in it has a box, and when none has.
 const TICK: &str = "Tick the changes to bring into the exports:";
 const NONE: &str = "None of these changes can be brought into the exports:";
+/// The two sentences of a compile's question, in the same order.
+const KEEP: &str = "This compile would write over these changes. Tick the ones to keep:";
+const LOSE: &str = "This compile would write over these changes:";
+/// The button that writes the ticked changes, in the table and in a compile's question.
+const BRING_INTO: &str = "Bring into the exports";
+const BRING_AND: &str = "Bring in and compile";
+const WITHOUT: &str = "Compile without them";
 
 /// The table's cells, from top to bottom and left to right: every label and box of the frame
 /// between the table's sentence and its buttons, a box's text after `[x]` or `[ ]`.
 fn cells(nodes: &[accesskit::Node]) -> Vec<(egui::Rect, String)> {
     let above = nodes
         .iter()
-        .find(|node| matches!(node.value(), Some(TICK | NONE)))
+        .find(|node| matches!(node.value(), Some(TICK | NONE | KEEP | LOSE)))
         .and_then(node_rect)
         .expect("the table's sentence");
-    let right = ["Close", "Bring into the exports"]
+    let right = ["Close", BRING_INTO, BRING_AND, WITHOUT]
         .into_iter()
         .find(|label| labeled(nodes, label))
         .expect("the table's last button");

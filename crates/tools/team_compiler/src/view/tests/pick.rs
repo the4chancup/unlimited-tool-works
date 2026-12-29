@@ -15,7 +15,7 @@ use super::*;
 use crate::testing::tool_context_with_requests;
 use crate::view::picks::picked_exports;
 
-const COMPILE_ONLY: &str = "Compile only this export";
+pub(super) const COMPILE_ONLY: &str = "Compile only this export";
 
 /// The folder export of /co/ beside the sandbox's /egg/, `EGG`.
 pub(super) const CO: &str = "co Midcup Map";
@@ -26,17 +26,21 @@ pub(super) fn add_co(root: &Path) {
     add_player(root, CO, "03 - B");
 }
 
-/// The frame after a right-click on a row's label reading `label`, its menu open. The label is
-/// the leftmost node with that text: the title of an open detail window can read the same.
-fn label_menu(scene: &mut ToolScene, label: &str) -> Vec<accesskit::Node> {
-    let nodes = scene.frame(Vec::new());
-    let at = nodes
+/// The centre of a row's label reading `label`. It is the leftmost node with that text: the title
+/// of an open detail window can read the same.
+pub(super) fn label_at(nodes: &[accesskit::Node], label: &str) -> egui::Pos2 {
+    nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && node.value() == Some(label))
         .map(centre)
         .min_by(|a, b| a.x.total_cmp(&b.x))
-        .unwrap_or_else(|| panic!("no label {label:?}"));
-    let nodes = scene.right_click(at);
+        .unwrap_or_else(|| panic!("no label {label:?}"))
+}
+
+/// The frame after a right-click on a row's label reading `label`, its menu open.
+fn label_menu(scene: &mut ToolScene, label: &str) -> Vec<accesskit::Node> {
+    let nodes = scene.frame(Vec::new());
+    let nodes = scene.right_click(label_at(&nodes, label));
     assert!(labeled(&nodes, COMPILE_ONLY), "{label}: its menu");
     nodes
 }

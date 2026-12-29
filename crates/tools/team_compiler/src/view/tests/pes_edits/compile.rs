@@ -1,0 +1,556 @@
+//! What a click on Compile does about the players changed in PES: the question it opens over the
+//! changes that its compile would write over, what each answer does, the click held while a search
+//! goes, and what drops the one and closes the other.
+
+use super::super::autorun::gui_matches;
+use super::super::compile_menu::ARROW;
+use super::super::live_check::change_a_setting;
+use super::super::pick::{COMPILE_ONLY, SHOW, label_at};
+use super::super::rights::{run_to_end, shell_asks};
+use super::bring::{Bench, zip_folder};
+use super::*;
+
+const COMPILE: &str = "Compile";
+const SIDELOAD: &str = "Compile for sideloading";
+const TEST_OUTPUT: &str = "Test output";
+const CANCEL: &str = "Cancel";
+/// Player 07 of the tests' `/a/` export.
+const GOKU: &str = "a Midcup Spring/Players/07 - Goku";
+/// The table's lines for Snuffy's free kick changed from 2 to 5.
+const SNUFFY_S_KICK: [&str; 4] = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "5"];
+
+impl Bench<'_> {
+    fn runs(&self) -> bool {
+        self.tool.run_log.is_running()
+    }
+
+    /// Whether the question or the button's table is on screen.
+    fn shows_table(&mut self) -> bool {
+        self.shows(TITLE)
+    }
+
+    /// The buttons of the table on screen, from left to right.
+    fn buttons(&mut self) -> Vec<&'static str> {
+        let nodes = self.frame();
+        let labels = ["Close", BRING_INTO, CANCEL, WITHOUT, BRING_AND];
+        let mut shown: Vec<&str> = labels
+            .into_iter()
+            .filter(|label| labeled(&nodes, label))
+            .collect();
+        shown.sort_by_key(|label| node_rect(button(&nodes, label)).unwrap().left() as i32);
+        shown
+    }
+
+    /// Lets the run in flight end, and the check after it.
+    fn end_run(&mut self) {
+        run_to_end(&mut self.tool, &self.scene.ctx);
+    }
+
+    /// Whether the log holds the finding that names the players whose changes a run wrote over.
+    fn reports_changes_lost(&self) -> bool {
+        let texts = self.tool.run_log.texts();
+        let lost = |text: &String| text.contains("savefile_edits_overwritten");
+        texts.iter().any(lost)
+    }
+
+    /// Clicks Compile only this export in the menu of the row labelled `label`.
+    fn compile_only(&mut self, label: &str) {
+        let nodes = self.frame();
+        let (tool, ctx) = (&mut self.tool, &self.scene.ctx);
+        right_click_at(
+            &mut self.window,
+            label_at(&nodes, label),
+            |window, events| window.frame(events, |ui| tool.view(ui, ctx)).1,
+        );
+        self.click(COMPILE_ONLY);
+    }
+
+    /// Puts in flight a search that ends once what this returns is called, with the players it is
+    /// given.
+    fn hold_search(&mut self) -> impl FnOnce(Vec<PlayerEdits>) + use<> {
+        let (search, end) = EditSearch::in_flight();
+        self.tool.edit_search = search;
+        end
+    }
+
+    /// The players that the last search found.
+    fn found(&self) -> Vec<PlayerEdits> {
+        self.tool.detail.pes_edits.found().to_vec()
+    }
+
+    /// Makes the last check's answer that the game folder needs administrator rights, so that a
+    /// compile that would start asks for a restart, whose arguments say what it compiles.
+    fn need_rights(&mut self) {
+        self.tool.detail.elevation_needed = true;
+    }
+
+    /// The arguments of each restart asked for since the last call.
+    fn restarts(&self) -> Vec<String> {
+        shell_asks(&self.scene.requests).0
+    }
+
+    /// Lets the run in flight end and the searches after it, and checks that no other run or
+    /// question came: `end` is the notice of that one run.
+    fn runs_once(&mut self, end: &str) {
+        self.end_run();
+        let notices = self.search();
+        let ends: Vec<&String> = notices
+            .iter()
+            .filter(|text| text.starts_with("Compiled"))
+            .collect();
+        assert_eq!(ends, [end]);
+        assert!(!self.runs() && !self.shows_table(), "nothing after it");
+    }
+
+    /// Puts the cup's old list in the game, on which Compile is disabled, and lets the check find it.
+    fn outdate_the_list(&mut self) {
+        let list = self.scene.temp.path().join("PES/download/DpFileList.bin");
+        fs::write(list, pes17_list()).unwrap();
+        self.tool.start_check(&self.scene.ctx, Reach::Changed);
+        finish_check(&mut self.tool, &self.scene.ctx);
+        let nodes = self.frame();
+        assert!(button(&nodes, COMPILE).is_disabled(), "premise: outdated");
+    }
+}
+
+/// A scene of `two_exports`, Snuffy's free kick changed from 2 to 5.
+fn one_change(name: &str) -> Scene {
+    let scene = two_exports(name);
+    scene.edit(71405, kicks(5));
+    scene
+}
+
+/// The free kick that the `settings.toml` of the player folder `player` holds, as its whole text.
+fn settings_of(scene: &Scene, player: &str) -> String {
+    scene.read(&format!("{player}/settings.toml"))
+}
+
+// TC-GUI-54
+#[test]
+fn a_compile_over_a_change_asks_first_and_without_them_its_run_names_the_players() {
+    let scene = one_change("view_asks_without");
+    let mut bench = Bench::started(&scene);
+    bench.click(COMPILE);
+    assert!(!bench.runs());
+    assert!(bench.shows(TITLE) && bench.shows(KEEP));
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    assert_eq!(bench.buttons(), [CANCEL, WITHOUT, BRING_AND]);
+    assert!(!bench.reports_changes_lost(), "no run has said so yet");
+
+    bench.click(WITHOUT);
+    assert!(bench.runs() && !bench.shows_table());
+    bench.end_run();
+    assert!(bench.reports_changes_lost());
+    assert_eq!(settings_of(&scene, SNUFFY), free_kick(2));
+}
+
+// TC-GUI-54
+#[test]
+fn bring_in_and_compile_writes_the_ticked_change_and_its_run_is_the_only_answer() {
+    let scene = one_change("view_asks_bring");
+    let mut bench = Bench::started(&scene);
+    bench.click(COMPILE);
+    bench.click("Free kick motion");
+    let nodes = bench.frame();
+    assert!(button(&nodes, BRING_AND).is_disabled(), "nothing is ticked");
+    bench.click("Free kick motion");
+    bench.click(BRING_AND);
+    assert!(bench.runs() && !bench.shows_table());
+    assert!(!bench.tool.live_check.is_running(), "the run's end checks");
+    assert_eq!(settings_of(&scene, SNUFFY), free_kick(5));
+    bench.end_run();
+    assert!(!bench.reports_changes_lost());
+    assert_eq!(bench.search(), ["Compiled 2 exports"]);
+}
+
+#[test]
+fn both_answers_compile_the_exports_that_were_clicked_in_the_clicked_mode() {
+    let kick = free_kick(2);
+    let snuffy = format!("{SNUFFY}/settings.toml");
+    let goku = format!("{GOKU}/settings.toml");
+    let egg = "egg Midcup Spring/Players/03 - Hopper/settings.toml";
+    let files = [snuffy.as_str(), &goku, egg].map(|path| (path, kick.as_str()));
+    let scene = Scene::compiled("view_asks_picked", &files);
+    scene.edit(71405, kicks(5));
+    let mut bench = Bench::started(&scene);
+    bench.click(ARROW);
+    bench.click(SHOW);
+    bench.click_export("/egg/");
+    let given = ["a Midcup Spring", "co Midcup Spring"]
+        .map(|name| format!(" --export {}", scene.exports().join(name).display()));
+    let expected = format!("resume sideload{}", given.concat());
+    for answer in [WITHOUT, BRING_AND] {
+        bench.tool.detail.mode = Mode::Sideload;
+        bench.need_rights();
+        bench.click(SIDELOAD);
+        assert!(bench.shows_table(), "{answer}");
+        bench.click(answer);
+        assert_eq!(bench.restarts(), [expected.as_str()], "{answer}");
+    }
+}
+
+// The menu of a row unticked in the compile column has its entry greyed, so only a click held while
+// its row is unticked compiles such an export.
+// TC-GUI-54
+#[test]
+fn one_export_s_compile_asks_about_its_own_players_alone() {
+    let scene = one_change("view_asks_one_export");
+    let mut bench = Bench::started(&scene);
+    bench.need_rights();
+    bench.compile_only("/a/");
+    assert!(!bench.shows_table(), "the other export's change is safe");
+    let a = scene.exports().join("a Midcup Spring");
+    let expected = format!("resume compile --export {}", a.display());
+    assert_eq!(bench.restarts(), [expected]);
+
+    bench.click(ARROW);
+    bench.click(SHOW);
+    let found = bench.found();
+    let end = bench.hold_search();
+    bench.compile_only("/co/");
+    bench.click_export("/co/");
+    assert!(!bench.has_button(), "premise: the button's list is empty");
+    end(found);
+    bench.search();
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    assert!(bench.shows(KEEP));
+    assert_eq!(bench.restarts(), Vec::<String>::new());
+}
+
+// TC-GUI-54
+#[test]
+fn a_test_output_and_an_autorun_ask_nothing() {
+    let scene = one_change("view_asks_nobody");
+    let mut bench = Bench::started(&scene);
+    bench.tool.detail.mode = Mode::Test;
+    bench.click(TEST_OUTPUT);
+    assert!(bench.runs() && !bench.shows_table(), "a test output");
+    bench.end_run();
+    bench.search();
+    assert_eq!(bench.found().len(), 1, "premise: the change is still there");
+
+    let args = gui_matches(&["compile"]);
+    bench.tool.gui_run(&args, &scene.ctx).unwrap();
+    bench.tool.start_check(&scene.ctx, Reach::Changed);
+    finish_check(&mut bench.tool, &scene.ctx);
+    assert!(bench.runs() && !bench.shows_table(), "an autorun");
+    bench.end_run();
+    assert!(bench.reports_changes_lost());
+}
+
+// TC-GUI-54
+#[test]
+fn a_change_that_cannot_be_kept_is_no_reason_to_ask() {
+    let settings = format!("{SNUFFY}/settings.toml");
+    let marker = format!("{SNUFFY}/fpc_on");
+    let scene = Scene::compiled("view_asks_sleeves", &[(&settings, ""), (&marker, "")]);
+    scene.edit(71405, |player| player.appearance.sleeves = 1);
+    let mut bench = Bench::started(&scene);
+    assert_eq!(bench.found().len(), 1, "premise: the sleeves are found");
+    bench.click(COMPILE);
+    assert!(bench.runs() && !bench.shows_table());
+    bench.end_run();
+    assert!(bench.reports_changes_lost());
+}
+
+// TC-GUI-54
+#[test]
+fn a_refused_file_starts_no_run_and_the_others_are_written_and_checked() {
+    let scene = one_change("view_asks_refused");
+    scene.edit(70207, kicks(6));
+    let mut bench = Bench::started(&scene);
+    bench.click(COMPILE);
+    let broken = "[appearance.motion]\nfree_kick = \n";
+    scene.write(&format!("{SNUFFY}/settings.toml"), broken);
+    bench.click(BRING_AND);
+    assert!(!bench.runs() && !bench.shows_table());
+    assert_eq!(settings_of(&scene, SNUFFY), broken);
+    assert_eq!(settings_of(&scene, GOKU), free_kick(6));
+    let Checking::Rows(rows) = bench.tool.live_check.checking(false) else {
+        panic!("the export written is not checked");
+    };
+    assert_eq!(Vec::from_iter(rows), ["a Midcup Spring"]);
+    let refusal = "/co/ 05 - Snuffy: settings.toml not changed because it has an error: \
+                   TOML parse error at line 2, column 13";
+    assert_eq!(bench.search(), [refusal]);
+    assert!(!bench.runs());
+}
+
+// TC-GUI-54
+#[test]
+fn an_archive_s_change_asks_with_nothing_to_tick() {
+    let scene = one_change("view_asks_archive");
+    let folder = scene.exports().join("co Midcup Spring");
+    zip_folder(&folder, &scene.exports().join("co Midcup Spring.zip"));
+    fs::remove_dir_all(folder).unwrap();
+    let mut bench = Bench::started(&scene);
+    bench.click(COMPILE);
+    assert!(!bench.runs());
+    assert!(bench.shows(LOSE) && !bench.shows(KEEP));
+    let note = "/co/ 05 - Snuffy  In an archive: unpack it first";
+    assert_eq!(bench.table(), [note, "Free kick motion", "2", "5"]);
+    assert_eq!(bench.buttons(), [CANCEL, WITHOUT]);
+}
+
+#[test]
+fn a_cancelled_question_changes_nothing_and_leaves_the_button_s_ticks() {
+    let scene = one_change("view_asks_cancel");
+    scene.edit(70207, kicks(6));
+    let mut bench = Bench::started(&scene);
+    let ticks = |[goku, snuffy]: [&str; 2]| {
+        let goku = format!("[{goku}] Free kick motion");
+        let snuffy = format!("[{snuffy}] Free kick motion");
+        ["/a/ 07 - Goku", &goku, "2", "6"]
+            .into_iter()
+            .chain(["/co/ 05 - Snuffy", &snuffy, "2", "5"])
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    bench.open();
+    bench.click_box("Free kick motion", 0);
+    assert_eq!(bench.table(), ticks([" ", "x"]));
+    bench.click(CANCEL);
+
+    let outside = egui::pos2(5.0, 5.0);
+    for (how, events) in [
+        ("Cancel", None),
+        ("Esc", Some(vec![vec![key(egui::Key::Escape)]])),
+        ("outside", Some(vec![press(outside), release(outside)])),
+    ] {
+        bench.click(COMPILE);
+        assert_eq!(bench.table(), ticks(["x", "x"]), "{how}: as it starts");
+        bench.click_box("Free kick motion", 1);
+        assert_eq!(bench.table(), ticks(["x", " "]), "{how}");
+        match events {
+            None => bench.click(CANCEL),
+            Some(frames) => {
+                for events in frames {
+                    let (tool, ctx) = (&mut bench.tool, &scene.ctx);
+                    bench.window.frame(events, |ui| tool.view(ui, ctx));
+                }
+            }
+        }
+        assert!(!bench.runs() && !bench.shows_table(), "{how}");
+        for player in [SNUFFY, GOKU] {
+            assert_eq!(settings_of(&scene, player), free_kick(2), "{how}");
+        }
+        assert_eq!(bench.open(), ticks([" ", "x"]), "{how}: the button's");
+        bench.click(CANCEL);
+    }
+}
+
+// TC-GUI-58
+#[test]
+fn a_change_made_just_before_the_click_is_asked_about() {
+    let scene = two_exports("view_asks_watch");
+    let mut bench = Bench::started(&scene);
+    bench.tool.edit_search = EditSearch::new(watch_file);
+    bench.search_again();
+    scene.edit(71405, kicks(5));
+    // The system tells of the change from a thread of its own. No tick runs, so no search starts.
+    poll_until_done(|| bench.tool.edit_search.is_current(Instant::now()));
+    assert_eq!(bench.found(), [], "premise: not looked for yet");
+    bench.click(COMPILE);
+    assert!(!bench.runs() && !bench.shows_table(), "held");
+    poll_until_done(|| {
+        bench.tool.tick(&scene.ctx);
+        assert!(!bench.runs(), "started before the change was found");
+        bench.found().is_empty()
+    });
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    assert!(bench.shows(KEEP));
+}
+
+#[test]
+fn a_click_during_a_search_is_answered_by_what_the_search_finds() {
+    let scene = one_change("view_asks_held");
+    let mut bench = Bench::started(&scene);
+    let found = bench.found();
+    let held = |bench: &mut Bench| {
+        let end = bench.hold_search();
+        bench.click(COMPILE);
+        bench.tool.tick(&scene.ctx);
+        assert!(!bench.runs() && !bench.shows_table(), "held");
+        end
+    };
+    let end = held(&mut bench);
+    bench.open();
+    end(found);
+    bench.tool.tick(&scene.ctx);
+    assert!(!bench.runs());
+    let alone = bench.shows(KEEP) && !bench.shows(TICK);
+    assert!(alone, "the button's table gives way");
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    bench.click(CANCEL);
+
+    held(&mut bench)(Vec::new());
+    bench.tool.tick(&scene.ctx);
+    assert!(bench.runs() && !bench.shows_table(), "nobody was changed");
+    bench.runs_once("Compiled 2 exports");
+
+    // A search that crashed.
+    drop(held(&mut bench));
+    bench.tool.tick(&scene.ctx);
+    assert!(bench.runs());
+    bench.runs_once("Compiled 2 exports");
+}
+
+#[test]
+fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
+    let scene = one_change("view_asks_dropped");
+    let mut bench = Bench::started(&scene);
+
+    // A second click that is held too.
+    let end = bench.hold_search();
+    bench.click(COMPILE);
+    bench.tool.detail.mode = Mode::Sideload;
+    bench.click(SIDELOAD);
+    assert!(!bench.runs());
+    bench.need_rights();
+    end(Vec::new());
+    bench.tool.tick(&scene.ctx);
+    assert_eq!(bench.restarts(), ["resume sideload"]);
+    bench.search_again();
+
+    // A second click that never waits.
+    let end = bench.hold_search();
+    bench.tool.detail.mode = Mode::Normal;
+    bench.click(COMPILE);
+    bench.tool.detail.mode = Mode::Test;
+    bench.click(TEST_OUTPUT);
+    assert!(bench.runs());
+    end(Vec::new());
+    bench.runs_once("Compiled 2 exports");
+    let (mode, _) = bench.tool.run_log.ended_compile().expect("a compile ended");
+    assert_eq!(mode, Mode::Test);
+
+    // A changed setting.
+    let end = bench.hold_search();
+    bench.tool.detail.mode = Mode::Normal;
+    bench.click(COMPILE);
+    change_a_setting(&scene.ctx);
+    bench.tool.tick(&scene.ctx);
+    end(Vec::new());
+    bench.search();
+    assert_eq!(bench.found().len(), 1, "premise: a new search ended");
+    assert!(!bench.runs() && !bench.shows_table(), "nothing starts");
+
+    // An autorun's run.
+    let end = bench.hold_search();
+    bench.click(COMPILE);
+    let args = gui_matches(&["compile"]);
+    bench.tool.gui_run(&args, &scene.ctx).unwrap();
+    bench.tool.start_check(&scene.ctx, Reach::Changed);
+    finish_check(&mut bench.tool, &scene.ctx);
+    assert!(bench.runs());
+    end(Vec::new());
+    bench.runs_once("Compiled 2 exports");
+}
+
+#[test]
+fn the_question_stays_over_the_same_changes_alone() {
+    let scene = one_change("view_asks_closes");
+    let mut bench = Bench::started(&scene);
+    let unticked = ["/co/ 05 - Snuffy", "[ ] Free kick motion", "2", "5"];
+    bench.compile_only("/co/");
+    bench.click("Free kick motion");
+    assert_eq!(bench.table(), unticked);
+    bench.search_again();
+    assert_eq!(bench.table(), unticked, "the same changes");
+    scene.edit(70207, kicks(6));
+    bench.search_again();
+    assert_eq!(bench.table(), unticked, "another export's change");
+
+    bench.tool.notice_followed();
+    let alone = bench.shows(KEEP) && !bench.shows(TICK);
+    assert!(alone, "the notice's Show opens nothing");
+    bench.click(CANCEL);
+    assert!(!bench.shows_table(), "nor once the question is closed");
+
+    let closed = |bench: &mut Bench, what: &str| {
+        assert!(!bench.shows_table(), "{what}");
+        assert!(!bench.runs(), "{what}: no run");
+    };
+    bench.compile_only("/co/");
+    scene.edit(71405, kicks(7));
+    bench.search_again();
+    closed(&mut bench, "another change");
+
+    bench.compile_only("/co/");
+    assert!(bench.shows_table(), "premise");
+    change_a_setting(&scene.ctx);
+    bench.tool.tick(&scene.ctx);
+    closed(&mut bench, "a changed setting");
+    bench.search();
+
+    bench.compile_only("/co/");
+    assert!(bench.shows_table(), "premise");
+    let args = gui_matches(&["compile"]);
+    bench.tool.gui_run(&args, &scene.ctx).unwrap();
+    bench.tool.start_check(&scene.ctx, Reach::Changed);
+    finish_check(&mut bench.tool, &scene.ctx);
+    assert!(bench.runs() && !bench.shows_table(), "a run");
+    bench.runs_once("Compiled 2 exports");
+}
+
+// TC-GUI-59
+#[test]
+fn the_question_comes_before_the_rights_and_the_files_are_written_before_they_are_asked_for() {
+    let scene = one_change("view_asks_rights");
+    let mut bench = Bench::started(&scene);
+    bench.need_rights();
+    bench.click(COMPILE);
+    assert!(bench.shows_table());
+    assert_eq!(bench.restarts(), Vec::<String>::new());
+    bench.click(WITHOUT);
+    assert_eq!(bench.restarts(), ["resume compile"]);
+    assert!(!bench.runs() && !bench.shows_table());
+
+    bench.click(COMPILE);
+    // A request to the shell wakes the window before the call that sends it returns.
+    let at_each_wake = Arc::new(Mutex::new(Vec::new()));
+    let (texts, settings) = (Arc::clone(&at_each_wake), scene.exports().join(SNUFFY));
+    scene.ctx.set_wake(move |_| {
+        let text = fs::read_to_string(settings.join("settings.toml")).unwrap();
+        texts.lock().unwrap().push(text);
+    });
+    bench.click(BRING_AND);
+    let at_the_request = at_each_wake.lock().unwrap()[0].clone();
+    assert_eq!(at_the_request, free_kick(5));
+    assert_eq!(bench.restarts(), ["resume compile"]);
+    assert!(!bench.runs());
+    let Checking::Rows(rows) = bench.tool.live_check.checking(false) else {
+        panic!("the export written is not checked");
+    };
+    assert_eq!(Vec::from_iter(rows), ["co Midcup Spring"]);
+    bench.search();
+}
+
+#[test]
+fn a_compile_button_disabled_meanwhile_starts_and_writes_nothing() {
+    let scene = one_change("view_asks_disabled");
+    let list = scene.temp.path().join("PES/download/DpFileList.bin");
+    let official = fs::read(&list).unwrap();
+    let mut bench = Bench::started(&scene);
+    let nothing_done = |bench: &mut Bench, what: &str| {
+        assert!(!bench.runs() && !bench.shows_table(), "{what}");
+        assert_eq!(settings_of(&scene, SNUFFY), free_kick(2), "{what}");
+        fs::write(&list, &official).unwrap();
+        bench.tool.start_check(&scene.ctx, Reach::Changed);
+        bench.search();
+    };
+    for answer in [WITHOUT, BRING_AND] {
+        bench.click(COMPILE);
+        bench.outdate_the_list();
+        assert!(bench.shows_table(), "premise: {answer}");
+        bench.click(answer);
+        nothing_done(&mut bench, answer);
+    }
+
+    let end = bench.hold_search();
+    bench.click(COMPILE);
+    bench.outdate_the_list();
+    end(Vec::new());
+    bench.search();
+    nothing_done(&mut bench, "a held click");
+}

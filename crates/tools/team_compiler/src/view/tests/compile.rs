@@ -139,6 +139,7 @@ fn a_compile_click_through_the_tool_starts_a_run() {
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_search(&mut tool, &ctx);
     let target = centre(button(&nodes, "Compile"));
     window.frame(press(target), |ui| tool.view(ui, &ctx));
     window.frame(release(target), |ui| tool.view(ui, &ctx));
@@ -211,6 +212,7 @@ fn a_cancel_through_the_tool_stops_its_compile() {
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_search(&mut tool, &ctx);
     let target = centre(button(&nodes, "Compile"));
     window.frame(press(target), |ui| tool.view(ui, &ctx));
     window.frame(release(target), |ui| tool.view(ui, &ctx));

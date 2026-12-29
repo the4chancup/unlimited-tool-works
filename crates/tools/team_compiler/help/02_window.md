@@ -41,6 +41,10 @@ click it to compare each changed setting in the export and in PES. To keep chang
 click **Bring into the exports**, which writes them into the players' `settings.toml` and
 `ingame_face.toml`.
 
+**Compile** first lists the changes that it would write over, when you can still keep any of them.
+Tick the ones to keep and click **Bring in and compile**, or click **Compile without them**.
+Compiles started by `quick_compile.bat` never ask.
+
 Two kinds of changes start unticked: settings that you changed in the export too since the last
 compile, marked "changed in both", and those of players who share their folder with others, who
 would get them too.

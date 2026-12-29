@@ -4,6 +4,7 @@
 //! itself. It shows the export grid under its legend, or that the exports folder is empty, the
 //! toolbar under it, and the log panel.
 
+mod compile_question;
 mod pes_edits;
 pub(crate) mod picks;
 mod pictures;
@@ -39,6 +40,8 @@ use crate::row_actions::export_path;
 use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
+pub(crate) use compile_question::{Answer, CompileClick, CompileQuestion};
+pub(crate) use pes_edits::EditsTable;
 use pes_edits::PesEdits;
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label, skipped};
@@ -51,8 +54,11 @@ pub(crate) enum Intent {
     /// Compile the exports at these paths in `Mode`, with none every export of the exports
     /// folder. The split button's main part, labelled by the same mode, gives those the
     /// compile column picks ([`picks::picked_exports`]); Compile only this export, in the
-    /// menu of a row's label, gives that row's.
+    /// menu of a row's label, gives that row's. The run may wait for a search for players
+    /// changed in PES to end, and for the answer to [`CompileQuestion`].
     Compile(Mode, Vec<PathBuf>),
+    /// The answer to [`CompileQuestion`], which it closes.
+    AnswerCompile(Answer),
     /// Cancel: the split button's main part while a compile runs, or the close prompt's
     /// Cancel and close.
     Cancel,
@@ -80,7 +86,7 @@ pub(crate) enum Intent {
     /// ([`crate::fixes`]).
     FixFinding(FixClick),
     /// The table of the players changed in PES: Bring into the exports, for the edits ticked in it
-    /// ([`PesEdits::ticked`]).
+    /// ([`EditsTable::ticked`]).
     BringEdits,
 }
 
@@ -173,7 +179,8 @@ const LEGEND: [&[LegendEntry]; 6] = [
 /// the Compile button's output mode, a pick for the session alone (the next launch starts
 /// on Normal unless a `--gui` launch names another mode; it is no setting). It also keeps
 /// whether `show` has already decided if the log starts collapsed, the Upgrade
-/// DpFileList dialog while it is open, and the players changed in PES with their table.
+/// DpFileList dialog while it is open, the players changed in PES with their table, and the
+/// question that a compile asks about them.
 pub(crate) struct GridDetail {
     state: Detail,
     catalog: Vec<CatalogRow>,
@@ -188,6 +195,9 @@ pub(crate) struct GridDetail {
     pub(crate) dpfl_dialog: Option<DpflDialog>,
     /// The players changed in PES since the last compile, none while a run goes, and their table.
     pub(crate) pes_edits: PesEdits,
+    /// The question of a click on Compile that would write over changes made in PES, while it is
+    /// open. The table of `pes_edits` is closed meanwhile.
+    pub(crate) compile_question: Option<CompileQuestion>,
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
@@ -234,6 +244,7 @@ impl GridDetail {
             mode: Mode::Normal,
             dpfl_dialog: None,
             pes_edits: PesEdits::default(),
+            compile_question: None,
             run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
@@ -415,6 +426,11 @@ pub(crate) fn show(
     }
     if detail.pes_edits.show(ui) {
         intent = Some(Intent::BringEdits);
+    }
+    if let Some(question) = detail.compile_question.as_mut()
+        && let Some(answer) = question.show(ui)
+    {
+        intent = Some(Intent::AnswerCompile(answer));
     }
     // The question waits for an open close prompt: egui draws the newer dialog on top, so it would
     // hide the prompt.

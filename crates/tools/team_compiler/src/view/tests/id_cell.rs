@@ -284,7 +284,7 @@ fn an_id_entered_starts_one_check() {
     let ctx = tool_context(temp.path(), "");
     let mut tool = watching_tool();
     let mut window = Headless::new();
-    first_check(&mut tool, &ctx, &mut window);
+    first_check_alone(&mut tool, &ctx, &mut window);
     enter_id(&mut window, &mut tool, &ctx, "713");
     assert!(tool.live_check.is_running(), "premise: the entry's check");
     finish_check(&mut tool, &ctx);

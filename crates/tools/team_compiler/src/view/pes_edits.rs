@@ -1,6 +1,7 @@
 //! The players changed in PES in the window (the draft's `bringEdits`): what the last search found,
 //! and the table that lists it, which the toolbar's button and the notice's Show open. The member
-//! ticks there the changes to bring into the exports.
+//! ticks there the changes to bring into the exports. The question that a compile asks first
+//! ([`super::compile_question`]) draws a table of its own over the changes that it is about.
 
 use std::collections::BTreeSet;
 
@@ -35,8 +36,15 @@ pub(crate) struct PesEdits {
     found: Vec<PlayerEdits>,
     /// The grid rows of the exports unticked in the compile column.
     unticked: BTreeSet<String>,
-    /// The players listed: those found but for the unticked exports', whose edits the next compile
+    /// The table of the players found but for the unticked exports', whose edits the next compile
     /// leaves in the save.
+    pub(crate) table: EditsTable,
+    open: bool,
+}
+
+/// A table of players changed in PES, with the ticks of its boxes.
+#[derive(Default)]
+pub(crate) struct EditsTable {
     players: Vec<PlayerEdits>,
     /// The table's lines: a player, then each of his edits, by their places in `players`. Another
     /// save put in the place of the compiled one makes thousands of them, so a frame draws only
@@ -46,7 +54,6 @@ pub(crate) struct PesEdits {
     ticked: BTreeSet<Place>,
     /// The columns as the list's texts need them, measured in the table's first frame.
     columns: Option<Columns>,
-    open: bool,
     /// Whether the table opened since it was last drawn: its list then starts at the top, not where
     /// it was scrolled to before.
     from_top: bool,
@@ -70,6 +77,11 @@ impl PesEdits {
         }
     }
 
+    /// Every player that the last search found, those of the unticked exports included.
+    pub(crate) fn found(&self) -> &[PlayerEdits] {
+        &self.found
+    }
+
     /// Leaves out the players of the exports whose grid rows are `unticked` in the compile column.
     pub(super) fn leave_out(&mut self, unticked: &BTreeSet<String>) {
         if *unticked != self.unticked {
@@ -84,29 +96,17 @@ impl PesEdits {
         let found = self.found.iter();
         let listed = found.filter(|player| !self.unticked.contains(&player.row));
         let players: Vec<PlayerEdits> = listed.cloned().collect();
-        if players == self.players {
+        if players == self.table.players {
             return;
         }
-        let lines = players.iter().enumerate().flat_map(|(at, player)| {
-            std::iter::once((at, None))
-                .chain((0..player.edits.len()).map(move |edit| (at, Some(edit))))
-        });
-        let places = players.iter().enumerate().flat_map(|(at, player)| {
-            let edits = player.edits.iter().enumerate();
-            let ticked = edits.filter(|(_, edit)| player.starts_ticked(edit));
-            ticked.map(move |(edit, _)| (at, edit))
-        });
-        self.lines = lines.collect();
-        self.ticked = places.collect();
-        self.columns = None;
+        self.table = EditsTable::new(players);
         self.open = false;
-        self.players = players;
     }
 
     /// Opens the table, when there is anything to list.
     pub(crate) fn open(&mut self) {
-        self.open = !self.players.is_empty();
-        self.from_top = true;
+        self.open = !self.table.players.is_empty();
+        self.table.from_top = true;
     }
 
     /// Closes the table. Its ticks stay for when it opens again on the same list.
@@ -117,7 +117,7 @@ impl PesEdits {
     /// `3 players changed in PES since the last compile`: the notice's text. `None` when there are
     /// none.
     pub(crate) fn summary(&self) -> Option<String> {
-        let count = self.players.len();
+        let count = self.table.players.len();
         (count > 0).then(|| {
             format!(
                 "{} changed in PES since the last compile",
@@ -127,15 +127,81 @@ impl PesEdits {
     }
 
     /// The tooltip of Bring in PES edits, the [`PesEdits::summary`]; `None` while the button does
-    /// not stand beside Compile, since it never promises what cannot be done: an edit has to have a
-    /// box, or an archive that the member can unpack.
+    /// not stand beside Compile, since it never promises what cannot be done
+    /// ([`EditsTable::can_keep_any`]).
     pub(super) fn button_tip(&self) -> Option<String> {
-        let mut edits = self.players.iter().flat_map(|player| &player.edits);
-        if edits.any(|edit| matches!(edit.value, Ok(_) | Err(NoBox::Archive))) {
+        if self.table.can_keep_any() {
             self.summary()
         } else {
             None
         }
+    }
+
+    /// Draws the table while it is open. Returns whether Bring into the exports was clicked.
+    pub(super) fn show(&mut self, ui: &egui::Ui) -> bool {
+        if !self.open {
+            return false;
+        }
+        let any_box = self.table.any_box();
+        let sentence = if any_box {
+            "Tick the changes to bring into the exports:"
+        } else {
+            "None of these changes can be brought into the exports:"
+        };
+        let id = egui::Id::unique("compiler_pes_edits");
+        let response = self.table.show(ui, id, sentence, |ui, any_ticked| {
+            if !any_box {
+                return (false, ui.button("Close").clicked());
+            }
+            let bring = egui::Button::new("Bring into the exports");
+            let bring = add_enabled(ui, any_ticked, bring);
+            (bring.clicked(), ui.button("Cancel").clicked())
+        });
+        let (bring, close) = response.inner;
+        if close || response.should_close() {
+            self.close();
+        }
+        bring
+    }
+}
+
+impl EditsTable {
+    /// The table of `players`, its boxes ticked as [`PlayerEdits::starts_ticked`] says.
+    pub(crate) fn new(players: Vec<PlayerEdits>) -> EditsTable {
+        let lines = players.iter().enumerate().flat_map(|(at, player)| {
+            std::iter::once((at, None))
+                .chain((0..player.edits.len()).map(move |edit| (at, Some(edit))))
+        });
+        let places = players.iter().enumerate().flat_map(|(at, player)| {
+            let edits = player.edits.iter().enumerate();
+            let ticked = edits.filter(|(_, edit)| player.starts_ticked(edit));
+            ticked.map(move |(edit, _)| (at, edit))
+        });
+        EditsTable {
+            lines: lines.collect(),
+            ticked: places.collect(),
+            columns: None,
+            from_top: true,
+            players,
+        }
+    }
+
+    /// The players listed.
+    pub(crate) fn players(&self) -> &[PlayerEdits] {
+        &self.players
+    }
+
+    /// Whether the member can still keep one of the edits: it has a box, or its export is an archive
+    /// that can be unpacked.
+    pub(crate) fn can_keep_any(&self) -> bool {
+        let mut edits = self.players.iter().flat_map(|player| &player.edits);
+        edits.any(|edit| matches!(edit.value, Ok(_) | Err(NoBox::Archive)))
+    }
+
+    /// Whether one of the edits has a box.
+    pub(super) fn any_box(&self) -> bool {
+        let mut edits = self.players.iter().flat_map(|player| &player.edits);
+        edits.any(|edit| edit.value.is_ok())
     }
 
     /// The ticked edits, each with its player.
@@ -155,41 +221,28 @@ impl PesEdits {
         )
     }
 
-    /// Draws the table while it is open. Returns whether Bring into the exports was clicked.
-    pub(super) fn show(&mut self, ui: &egui::Ui) -> bool {
-        if !self.open {
-            return false;
-        }
-        let id = egui::Id::unique("compiler_pes_edits");
-        let response = modal(ui.ctx(), id, "Players changed in PES", |ui| {
+    /// Draws the table in the dialog `id`, between `sentence` and what `buttons` adds, laid out from
+    /// the right. `buttons` is told whether a box is ticked.
+    pub(super) fn show<R>(
+        &mut self,
+        ui: &egui::Ui,
+        id: egui::Id,
+        sentence: &str,
+        buttons: impl FnOnce(&mut egui::Ui, bool) -> R,
+    ) -> egui::ModalResponse<R> {
+        modal(ui.ctx(), id, "Players changed in PES", |ui| {
             ui.set_width(WIDTH);
-            let mut edits = self.players.iter().flat_map(|player| &player.edits);
-            let any_box = edits.any(|edit| edit.value.is_ok());
-            ui.label(if any_box {
-                "Tick the changes to bring into the exports:"
-            } else {
-                "None of these changes can be brought into the exports:"
-            });
+            ui.label(sentence);
             modal_sentence_gap(ui);
             list_box(ui, |ui| self.list(ui));
-            modal_buttons(ui, |ui| {
-                if !any_box {
-                    return (false, ui.button("Close").clicked());
-                }
-                let bring = egui::Button::new("Bring into the exports");
-                let bring = add_enabled(ui, !self.ticked.is_empty(), bring);
-                (bring.clicked(), ui.button("Cancel").clicked())
-            })
-        });
-        let (bring, close) = response.inner;
-        if close || response.should_close() {
-            self.close();
-        }
-        bring
+            let any_ticked = !self.ticked.is_empty();
+            modal_buttons(ui, |ui| buttons(ui, any_ticked))
+        })
     }
 
     /// The table's column titles, and its lines scrolling under them.
     fn list(&mut self, ui: &mut egui::Ui) {
+        let list_id = ui.scope_id();
         let columns = *self
             .columns
             .get_or_insert_with(|| Columns::measured(ui, &self.players));
@@ -225,7 +278,7 @@ impl PesEdits {
                     );
                     // An id that stays the line's while the list scrolls, so that a pressed box
                     // does not hand its state to the next one.
-                    let id = egui::Id::unique(("compiler_pes_edits", line));
+                    let id = list_id.with(line);
                     let ui = &mut ui.new_child(egui::UiBuilder::new().scope_id(id).max_rect(rect));
                     let player = &players[at];
                     let Some(edit) = edit else {

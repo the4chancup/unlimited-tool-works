@@ -61,6 +61,7 @@ fn a_compile_clicked_before_the_first_check_ends_keeps_its_outcomes() {
     tool.live_check = LiveCheck::in_flight(until_check, Vec::new());
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_search(&mut tool, &ctx);
 
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
     assert!(tool.run_log.is_running(), "the Compile click started a run");

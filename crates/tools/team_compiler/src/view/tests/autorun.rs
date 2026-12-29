@@ -152,6 +152,7 @@ fn a_compile_clicked_during_the_first_check_takes_the_autorun_s_place() {
             tool.live_check.is_running(),
             "{name}: the first frame started the check"
         );
+        finish_search(&mut tool, &ctx);
         click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
         assert!(tool.run_log.is_running(), "{name}: the click started a run");
         poll_until_done(|| {
@@ -419,7 +420,7 @@ fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
     let mut tool = Tool::new();
     tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
     let mut window = Headless::new();
-    let nodes = autorun_through(&mut tool, &ctx, &mut window);
+    autorun_through(&mut tool, &ctx, &mut window);
     assert!(!asked_to_close(&requests), "the setting is off");
 
     let mut table = ctx.tool_settings(TOOL_ID);
@@ -428,6 +429,8 @@ fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
         toml::Value::Boolean(true),
     );
     ctx.set_tool_settings(TOOL_ID, table);
+    // The changed setting starts a check and a search.
+    let nodes = first_check(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
     assert!(tool.run_log.is_running(), "the click started a run");
     poll_until_done(|| {

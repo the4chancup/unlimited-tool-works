@@ -9,20 +9,19 @@ use super::super::pick::{HIDE, SHOW, tick_box};
 use super::*;
 use crate::pes_edits::NoBox;
 
-const BRING: &str = "Bring into the exports";
 /// The titles over the table's columns, which every table starts with.
 const TITLES: [&str; 3] = ["Setting", "Export", "PES"];
 
 /// A tool over a scene, and its window.
-struct Bench<'a> {
-    scene: &'a Scene,
-    tool: Tool,
-    window: Headless,
+pub(super) struct Bench<'a> {
+    pub(super) scene: &'a Scene,
+    pub(super) tool: Tool,
+    pub(super) window: Headless,
 }
 
 impl<'a> Bench<'a> {
     /// The tool started over `scene`, its first check and search ended and the notices read.
-    fn started(scene: &'a Scene) -> Bench<'a> {
+    pub(super) fn started(scene: &'a Scene) -> Bench<'a> {
         let mut bench = Bench {
             scene,
             tool: Tool::new(),
@@ -34,31 +33,31 @@ impl<'a> Bench<'a> {
     }
 
     /// The nodes of a frame, a dialog just opened being drawn by then.
-    fn frame(&mut self) -> Vec<accesskit::Node> {
+    pub(super) fn frame(&mut self) -> Vec<accesskit::Node> {
         settled_frame(&mut self.window, &mut self.tool, &self.scene.ctx)
     }
 
     /// Lets the check and the search end, and returns the texts of the notices since the last call.
-    fn search(&mut self) -> Vec<String> {
+    pub(super) fn search(&mut self) -> Vec<String> {
         searched(&mut self.tool, &self.scene.ctx);
         let notices = notices(&self.scene.requests);
         notices.into_iter().map(|notice| notice.text).collect()
     }
 
     /// Searches again, as after a change of the save.
-    fn search_again(&mut self) -> Vec<String> {
+    pub(super) fn search_again(&mut self) -> Vec<String> {
         self.tool.start_edit_search(&self.scene.ctx);
         self.search()
     }
 
     /// Opens the table from the button beside Compile, and returns its cells but the titles.
-    fn open(&mut self) -> Vec<String> {
+    pub(super) fn open(&mut self) -> Vec<String> {
         self.click(BUTTON);
         self.table()
     }
 
     /// The table's cells but the titles.
-    fn table(&mut self) -> Vec<String> {
+    pub(super) fn table(&mut self) -> Vec<String> {
         let mut texts = table(&self.frame());
         let lines = texts.split_off(TITLES.len());
         assert_eq!(texts, TITLES);
@@ -66,14 +65,14 @@ impl<'a> Bench<'a> {
     }
 
     /// Clicks the button or the box labelled `label`.
-    fn click(&mut self, label: &str) {
+    pub(super) fn click(&mut self, label: &str) {
         let nodes = self.frame();
         let ctx = &self.scene.ctx;
         click_labeled(&mut self.window, &nodes, label, &mut self.tool, ctx);
     }
 
     /// Clicks the box labelled `label` that is the `nth` from the top.
-    fn click_box(&mut self, label: &str, nth: usize) {
+    pub(super) fn click_box(&mut self, label: &str, nth: usize) {
         let nodes = self.frame();
         let mut boxes: Vec<_> = nodes
             .iter()
@@ -84,7 +83,7 @@ impl<'a> Bench<'a> {
     }
 
     /// Clicks the compile column's box of the export labelled `label`.
-    fn click_export(&mut self, label: &str) {
+    pub(super) fn click_export(&mut self, label: &str) {
         let nodes = self.frame();
         self.click_node(tick_box(&nodes, label).expect("the export has a box"));
     }
@@ -98,15 +97,15 @@ impl<'a> Bench<'a> {
 
     /// Whether Bring into the exports can be clicked.
     fn can_bring(&mut self) -> bool {
-        !button(&self.frame(), BRING).is_disabled()
+        !button(&self.frame(), BRING_INTO).is_disabled()
     }
 
-    fn shows(&mut self, text: &str) -> bool {
+    pub(super) fn shows(&mut self, text: &str) -> bool {
         shows_text(&self.frame(), text)
     }
 
     /// Whether the button beside Compile is there.
-    fn has_button(&mut self) -> bool {
+    pub(super) fn has_button(&mut self) -> bool {
         labeled(&self.frame(), BUTTON)
     }
 }
@@ -148,7 +147,7 @@ fn a_change_is_brought_into_its_settings_file_and_the_button_goes() {
     assert_eq!(scene.read(&settings), text(2), "Cancel writes nothing");
     assert_eq!(bench.open(), listed);
 
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     assert!(!bench.shows(TITLE), "the table closes");
     assert_eq!(scene.read(&settings), text(5));
     assert_eq!(
@@ -189,7 +188,7 @@ fn a_face_needs_its_file_and_a_change_made_in_both_starts_unticked() {
     // The ticks stay while the list does.
     bench.click("Cancel");
     assert_eq!(bench.open()[5..], kick("x"));
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     assert_eq!(scene.read(&settings), free_kick(5));
     assert!(!scene.exports().join(face).exists(), "never created");
 
@@ -229,7 +228,7 @@ fn a_face_needs_its_file_and_a_change_made_in_both_starts_unticked() {
             "3"
         ]
     );
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     assert_eq!(scene.read(face), file("violet", 3));
     assert!(!no_settings.exists());
 }
@@ -271,7 +270,7 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
     assert!(bench.shows(NONE));
     assert!(!bench.shows(TICK));
     let nodes = bench.frame();
-    assert!(!labeled(&nodes, BRING) && !labeled(&nodes, "Cancel"));
+    assert!(!labeled(&nodes, BRING_INTO) && !labeled(&nodes, "Cancel"));
     bench.click("Close");
     assert!(!bench.shows(TITLE));
 
@@ -291,7 +290,7 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
 }
 
 /// Writes the files of `folder` into the archive `zip`, at their paths in it.
-fn zip_folder(folder: &Path, zip: &Path) {
+pub(super) fn zip_folder(folder: &Path, zip: &Path) {
     use std::io::Write;
     let mut archive = zip::ZipWriter::new(fs::File::create(zip).unwrap());
     let mut folders = vec![folder.to_owned()];
@@ -357,7 +356,7 @@ fn ticking_one_player_of_a_folder_unticks_another_value_of_the_same_setting() {
     assert_eq!(bench.table(), lines(["x", "x"], ["5", "5"]));
     bench.click_box("Free kick motion", 0);
     assert_eq!(bench.table(), lines([" ", "x"], ["5", "5"]), "unticked");
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     assert_eq!(scene.read(shared), free_kick(5));
     assert_eq!(
         bench.search(),
@@ -380,7 +379,7 @@ fn a_renamed_folder_s_file_is_the_one_written() {
         bench.open(),
         ["/co/ 05 - Hibiki", "[x] Free kick motion", "2", "5"]
     );
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     let hibiki = "co Midcup Spring/Players/05 - Hibiki/settings.toml";
     assert_eq!(scene.read(hibiki), free_kick(5));
     assert!(!players.join("05 - Snuffy").exists());
@@ -421,7 +420,7 @@ fn the_players_of_an_export_unticked_in_the_compile_column_are_not_listed() {
     assert!(!bench.has_button(), "no export is ticked");
     toggle_column(&mut bench, HIDE);
     assert_eq!(bench.open()[..4], goku);
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     let kicks = ["a Midcup Spring/Players/07 - Goku", SNUFFY]
         .map(|folder| scene.read(&format!("{folder}/settings.toml")));
     assert_eq!(kicks, [free_kick(5), free_kick(6)]);
@@ -436,7 +435,7 @@ fn what_was_not_brought_stays_listed_and_only_a_new_change_gives_a_notice() {
     let mut bench = Bench::started(&scene);
     bench.open();
     bench.click_box("Free kick motion", 0);
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     assert_eq!(
         bench.search(),
         ["PES edits of 1 player brought into the exports"],
@@ -462,7 +461,7 @@ fn several_players_are_told_as_such_and_their_rows_are_checked_again() {
     for _ in 0..2 {
         bench.click_box("Free kick motion", 0);
     }
-    bench.click(BRING);
+    bench.click(BRING_INTO);
     let checking = bench.tool.live_check.checking(false);
     let Checking::Rows(rows) = checking else {
         panic!("no row is being checked");
@@ -504,7 +503,7 @@ fn a_file_that_cannot_be_written_is_refused_by_name_and_no_success_is_told() {
         for path in &files[..number] {
             scene.write(path, broken);
         }
-        bench.click(BRING);
+        bench.click(BRING_INTO);
         let refusal = format!("{reason}{more}");
         let nodes = bench.frame();
         assert!(!shows_text(&nodes, TITLE));

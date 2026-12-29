@@ -592,6 +592,20 @@ fn click_on(
     frame(window, Vec::new())
 }
 
+/// A right-click at `at`: the secondary button pressed and released there, then the frame after,
+/// whose nodes it returns. `frame` runs each as `click_on`'s does.
+fn right_click_at(
+    window: &mut Headless,
+    at: egui::Pos2,
+    mut frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
+) -> Vec<accesskit::Node> {
+    let secondary = egui::PointerButton::Secondary;
+    let down = pointer_button(at, secondary, true);
+    frame(window, vec![egui::Event::PointerMoved(at), down]);
+    frame(window, vec![pointer_button(at, secondary, false)]);
+    frame(window, Vec::new())
+}
+
 /// One frame of the bare view over `log` and `detail` — no rows, no check running —
 /// for `click_on` and the tests that draw the toolbar alone: the events it is given,
 /// its nodes returned.
@@ -680,9 +694,31 @@ fn tool_without_edit_search() -> Tool {
     tool
 }
 
-/// The view's first frames: the check the window opens with ended, and the frame after's
-/// nodes, the state the check left (the log's lines, the toolbar's buttons).
+/// Lets the search for players changed in PES end, so that a click on Compile is answered at once
+/// and not held. The grid's check stays where it is, since no tick runs. For a
+/// [`tool_without_edit_search`] it would never end.
+fn finish_search(tool: &mut Tool, ctx: &ToolContext) {
+    poll_until_done(|| {
+        tool.follow_edits(ctx, Instant::now());
+        tool.edit_search.is_running()
+    });
+}
+
+/// The view's first frames: the check the window opens with ended and its search for players
+/// changed in PES too, and the frame after's nodes, the state the check left (the log's lines, the
+/// toolbar's buttons).
 fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec<accesskit::Node> {
+    window.frame(Vec::new(), |ui| tool.view(ui, ctx));
+    finish_search(tool, ctx);
+    first_check_alone(tool, ctx, window)
+}
+
+/// `first_check` for a [`tool_without_edit_search`]: the search still goes.
+fn first_check_alone(
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    window: &mut Headless,
+) -> Vec<accesskit::Node> {
     // The first frame starts the grid's check.
     window.frame(Vec::new(), |ui| tool.view(ui, ctx));
     finish_check(tool, ctx);
@@ -733,16 +769,14 @@ impl ToolScene {
         window.frame(events, |ui| tool.view(ui, ctx)).1
     }
 
-    /// A right-click at `at`: the secondary button pressed and released there, then the
-    /// frame after, whose nodes it returns.
+    /// A right-click at `at`; the frame after's nodes.
     fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
-        let secondary = egui::PointerButton::Secondary;
-        self.frame(vec![
-            egui::Event::PointerMoved(at),
-            pointer_button(at, secondary, true),
-        ]);
-        self.frame(vec![pointer_button(at, secondary, false)]);
-        self.frame(Vec::new())
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        right_click_at(window, at, |window, events| {
+            window.frame(events, |ui| tool.view(ui, ctx)).1
+        })
     }
 
     /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.

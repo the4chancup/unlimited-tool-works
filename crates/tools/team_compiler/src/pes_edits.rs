@@ -275,6 +275,12 @@ impl EditSearch {
         }
         FolderWatch::change_of_any(&self.watches, now)
     }
+
+    /// Whether what the last search found still holds as of `now`: no search is in flight, and
+    /// neither the save nor the record has changed since.
+    pub(crate) fn is_current(&self, now: Instant) -> bool {
+        self.running.is_none() && self.change(now) == FolderChange::None
+    }
 }
 
 #[cfg(test)]
@@ -288,6 +294,25 @@ impl EditSearch {
             }),
             ..EditSearch::new(|_, _| None)
         }
+    }
+
+    /// A search in flight, and what ends it with the players it found. Dropped without a call, the
+    /// search ends as one that crashed.
+    pub(crate) fn in_flight() -> (EditSearch, impl FnOnce(Vec<PlayerEdits>)) {
+        let (sender, found) = bounded(1);
+        let search = EditSearch {
+            running: Some(Running {
+                found,
+                let_go: false,
+            }),
+            ..EditSearch::new(|_, _| None)
+        };
+        let end = move |players| {
+            let watches = Vec::new();
+            let found = Found { players, watches };
+            sender.send(found).expect("the search waits for its end");
+        };
+        (search, end)
     }
 
     /// Whether a search is in flight, or its result not taken yet.

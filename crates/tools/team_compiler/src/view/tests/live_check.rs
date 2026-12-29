@@ -336,7 +336,7 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
     let exports = settings.lock().unwrap().common.exports_folder_path.clone();
     let mut tool = tool_without_edit_search();
     let mut window = Headless::new();
-    first_check(&mut tool, &ctx, &mut window);
+    first_check_alone(&mut tool, &ctx, &mut window);
     let check = tool.run_log.texts();
     assert!(!check.is_empty(), "premise: the first check logged lines");
 
@@ -436,7 +436,7 @@ fn a_missing_exports_folder_is_checked_once_it_is_there() {
     let ctx = tool_context(temp.path(), &setting);
     let mut tool = tool_without_edit_search();
     let mut window = Headless::new();
-    first_check(&mut tool, &ctx, &mut window);
+    first_check_alone(&mut tool, &ctx, &mut window);
     let refused = tool.run_log.texts();
     assert!(refused[0].starts_with("Error - "), "premise: {refused:?}");
     tool.tick(&ctx);
@@ -463,7 +463,7 @@ fn the_exports_folder_the_first_check_makes_is_watched() {
     fs::remove_dir_all(&exports).unwrap();
     let ctx = tool_context(temp.path(), "");
     let mut tool = watching_tool();
-    first_check(&mut tool, &ctx, &mut Headless::new());
+    first_check_alone(&mut tool, &ctx, &mut Headless::new());
     assert!(exports.is_dir(), "premise: made by the check");
     assert!(tool.live_check.rows().is_empty(), "premise");
 
@@ -488,7 +488,7 @@ fn a_check_refused_with_its_exports_folder_there_waits_for_a_change_in_it() {
         Watched::TeamsList(_) => None,
     });
     let mut window = Headless::new();
-    first_check(&mut tool, &ctx, &mut window);
+    first_check_alone(&mut tool, &ctx, &mut window);
     let refused = tool.run_log.texts();
     assert!(
         refused[0].contains("is not a valid teams list"),
@@ -648,7 +648,7 @@ fn a_change_in_the_exports_folder_checks_the_grid_again() {
     list_teams(root);
     let ctx = tool_context(root, "");
     let mut tool = watching_tool();
-    first_check(&mut tool, &ctx, &mut Headless::new());
+    first_check_alone(&mut tool, &ctx, &mut Headless::new());
     assert_eq!(shown_exports(&mut tool), ["egg Midcup Tracer"], "premise");
 
     add_file(root, "co Midcup Map/players.txt", b"01 Hibiki\n");
@@ -762,7 +762,7 @@ fn a_teams_list_corrected_or_made_in_an_editor_checks_the_grid_again() {
             name_teams_list(&ctx, &list.display().to_string());
         }
         let mut tool = watching_tool();
-        first_check(&mut tool, &ctx, &mut Headless::new());
+        first_check_alone(&mut tool, &ctx, &mut Headless::new());
         let refused = tool.run_log.texts()[0].contains("is not a valid teams list");
         assert_eq!(refused, before.is_some(), "premise: {test}");
         no_check_starts(&mut tool, &ctx, "nothing has changed");
@@ -812,7 +812,7 @@ fn a_click_that_changes_the_exports_folder_starts_one_check() {
     let ctx = tool_context(root, "");
     let mut tool = watching_tool();
     let mut window = Headless::new();
-    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let nodes = first_check_alone(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
     assert!(tool.live_check.is_running(), "premise: the click's check");
     finish_check(&mut tool, &ctx);
@@ -828,7 +828,7 @@ fn a_changed_folder_asks_for_a_frame_once_it_will_have_settled() {
     let ctx = tool_context(temp.path(), "");
     let asked = asked_frames(&ctx);
     let mut tool = watching_tool();
-    first_check(&mut tool, &ctx, &mut Headless::new());
+    first_check_alone(&mut tool, &ctx, &mut Headless::new());
     break_roster(temp.path(), &asked);
     tool.tick(&ctx);
     frame_asked_within_a_second(&tool, &asked);
@@ -842,7 +842,7 @@ fn a_run_holds_back_the_check_of_a_changed_folder() {
     let ctx = tool_context(temp.path(), "");
     let asked = asked_frames(&ctx);
     let mut tool = watching_tool();
-    first_check(&mut tool, &ctx, &mut Headless::new());
+    first_check_alone(&mut tool, &ctx, &mut Headless::new());
     let before = tool.live_check.rows_version();
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
@@ -899,7 +899,7 @@ fn a_refused_check_of_a_changed_folder_is_not_repeated() {
     let ctx = tool_context(root, "");
     let asked = asked_frames(&ctx);
     let mut tool = watching_tool();
-    first_check(&mut tool, &ctx, &mut Headless::new());
+    first_check_alone(&mut tool, &ctx, &mut Headless::new());
     fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
     break_roster(root, &asked);
     poll_until_done(|| {
@@ -924,7 +924,7 @@ fn unseen_break(root: &Path, tool: &mut Tool, ctx: &ToolContext, window: &mut He
     for name in PAIR {
         add_rostered(root, name);
     }
-    first_check(tool, ctx, window);
+    first_check_alone(tool, ctx, window);
     for team in ["/a/", "/co/"] {
         assert!(!line_unreadable(tool, team), "premise: {team}'s roster");
     }
@@ -1226,7 +1226,7 @@ fn one_check_of_every_export(tool: &mut Tool, before: u64, whose: &str) {
 }
 
 /// Changes a setting of the tool's that its check reads.
-fn change_a_setting(ctx: &ToolContext) {
+pub(super) fn change_a_setting(ctx: &ToolContext) {
     let mut table = ctx.tool_settings(TOOL_ID);
     let changed = table.insert(
         "strict_file_type_check".to_owned(),
