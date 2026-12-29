@@ -661,10 +661,12 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   import does this before it is compared with the team, so the panel never announces a change that
   Apply doesn't make. An instruction put back alone in the list of unsaved changes takes that byte
   too, or its target's row would stay, reading "No target" on both sides.
-- **A target put back in the list of unsaved changes brings its instruction back with it** when the
-  old or the new instruction takes none of our players. The target's byte means something only under its
-  own instruction: after Unassigned is changed to Defensive, putting back the file's 0, which the game
-  never read, would make player 01 the target. Between two instructions that take one, the target goes back alone.
+- **An instruction and its target go back together in the list of unsaved changes**, whichever row's X is
+  clicked, when the old or the new instruction takes none of our players. The target's byte means something
+  only under its own instruction. After Unassigned is changed to Defensive, putting back the target alone would write the
+  file's 0, which the game never read, and make player 01 the target. The same 0 would stay if the
+  instruction alone went back to Defensive after a preset with Unassigned there was copied over it. Between
+  two instructions that take one of our players, each goes back alone.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in
   his slot, as the game's drag does in Team Sheet/Edit Position (a save written after one

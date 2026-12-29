@@ -1153,8 +1153,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   those they would hold had the move been taken back. The move ends when fewer fields differ in the second
   comparison, counted over the whole group, since an import may bring edits of its own. One undo takes
   back the import and brings the move's row back. A move also ends once every one of its slots holds what
-  the file has there. A second move can bring that about when some of the players are alike, as the
-  placeholders of a team still being filled are. Were the move kept, its row would show no change and its X would do nothing. A group
+  the file has there, or a player exactly like the one it had there, both in the file and now.
+  A second move can bring that about when some of the players are alike, as the
+  placeholders of a team still being filled are, even after all of them were edited in the same way.
+  Were the move kept, its row would show no change and its X would do nothing. Players who became alike only
+  since the file was opened or saved keep their move, because Reload and Save needs it to give each slot the right look. A group
   stands under the first team that rosters any of its players, which is its own team: the
   cup's teams share no player, and no other team is shown ("Only the cup's teams are
   shown" above).

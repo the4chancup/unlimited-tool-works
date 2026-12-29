@@ -112,7 +112,9 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 `Player order` row is back; WHEN that file, with another Height for one of the
                 three, is imported THEN the list holds his Height row alone;
                 GIVEN two players alike on slots 01 and 02, then 01 dragged onto 03 and 03
-                onto 02 THEN every slot holds what it did and the list is empty
+                onto 02 THEN every slot holds what it did and the list is empty; GIVEN the
+                Height of both set to one new value before those drags THEN the list holds
+                their Height rows and no `Player order` row
 SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a team's Support
            range row and a `Player order` row
            WHEN the X at the end of the Height row is clicked
@@ -135,8 +137,10 @@ SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a tea
                 the file is unchanged;
                 GIVEN an instruction changed from Unassigned to Defensive WHEN the X of its
                 Target row is clicked THEN the instruction is Unassigned again and neither
-                has a row; GIVEN one changed from Counter Target to Defensive, and its target
-                too, THEN the same X puts the target back alone
+                has a row; GIVEN a preset with Unassigned copied over a Defensive that has a
+                target WHEN the X of the instruction's row is clicked THEN both are the
+                file's again; GIVEN one changed from Counter Target to Defensive, and its
+                target too, THEN each row's X puts back its own part alone
 SE-GUI-43  GIVEN the save open with a player's Height and Speed edited and team 701's colour 1
            edited
            WHEN the toolbar's `• unsaved changes` is clicked

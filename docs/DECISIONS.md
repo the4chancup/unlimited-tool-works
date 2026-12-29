@@ -23811,3 +23811,11 @@ Decision (lead): when `Browse…` picks the file of the open save, the Comparato
 Why: the window compared the save with itself and said "No differences.", which reads as if two saves were alike. The dropdown's own list never offers the open save.
 Not chosen: comparing the open save with its file to show the changes not saved yet. The toolbar's list of unsaved changes does that already.
 Plan: `plans/save_editor/README.md`, the Comparator's paragraph on the second save; SE-GUI-13 widened.
+
+## 2026-12-29 — save_editor — An instruction and its target go back together, whichever row's X is clicked
+Decision (lead): in the list of unsaved changes, the X of an advanced instruction's own row now undoes the change of its target too, under the same condition as the X of the
+Target row: when the old or the new instruction takes none of our players. This widens today's earlier entry, "The X of an instruction's Target row also undoes the change of instruction".
+Why: after a preset with an unassigned instruction was copied over a Defensive that had a target, the X of the instruction's row brought Defensive back over the copied 0,
+which made player 01 its target.
+Not chosen: taking the file's target back only when the one now is a 0. The number is wrong under the other instruction whatever its value, and the target's row would show it as a player.
+Plan: `plans/save_editor/tactics.md`, "An instruction and its target go back together"; SE-GUI-74 widened.

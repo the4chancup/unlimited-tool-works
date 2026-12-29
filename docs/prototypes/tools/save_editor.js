@@ -3787,10 +3787,10 @@ function unsavedChanges() {
           + playerName(marker), marked(o), marked(n), () => setAt(t, path, o), toTeam]);
         continue;
       }
-      // A target goes back with its instruction when the one before or the one
-      // now takes no player: its byte under the one is wrong under the other.
+      // An instruction and its target go back together when the one before or
+      // the one now takes no player: the byte under the one is wrong under the other.
       const entryOf = team => path.slice(0, -1).reduce((v, k) => v[k], team);
-      const together = path.includes("instructions") && path[path.length - 1] === "player"
+      const together = path.includes("instructions")
         && [bt, t].some(team => !takesTarget(entryOf(team).instruction));
       rows.push([t.name + " · " + changeLabel(path), o, n,
         () => { if (together) Object.assign(entryOf(t), clone(entryOf(bt))); else setAt(t, path, o); }, toTeam]);
@@ -7166,9 +7166,7 @@ function assignClick(t, fieldIdx) {
     const e = tacPreset(t).instructions[a.side][a.i];
     // The keeper takes no Counter Target: his click does nothing, the pick stays armed.
     if (outfieldTarget(e.instruction) && fieldIdx === keeperSlot(t)) return true;
-    // An instruction changed to one taking no player since the pick was armed: the
-    // click writes nothing and disarms.
-    if (takesTarget(e.instruction) && e.player !== roster) edit("Assign " + a.label, () => { e.player = roster; });
+    if (e.player !== roster) edit("Assign " + a.label, () => { e.player = roster; });
     S.assign = null;
     render();
     return true;
@@ -8080,7 +8078,8 @@ function tacticsTab(t) {
     // The target is picked as the assignments are: the chip armed, then a
     // pitch player clicked (an instruction that takes none greys it out; a
     // held Tight Marking's byte is the opposing formation's slot, so it
-    // names no player of ours).
+    // names no player of ours). A change to one that takes none ends the pick.
+    if (!targetable && S.assign && S.assign.kind === "target" && S.assign.side === side && S.assign.i === i) S.assign = null;
     const armed = S.assign && S.assign.kind === "target" && S.assign.side === side && S.assign.i === i;
     const marking = e.instruction === "tight_marking";
     const pick = h("button", { class: "rolechip" + (armed ? " armed" : ""),
@@ -8097,7 +8096,6 @@ function tacticsTab(t) {
         .map(x => [x, INSTRUCTION_LABEL[x] || titleCase(x)]),
         e.instruction, v => { edit(label, () => {
           const held = e.instruction; e.instruction = v;
-          if (armed && !takesTarget(v)) S.assign = null;
           if (!takesTarget(v)) e.player = openedTarget(t, side, i);
           else if (!takesTarget(held)) e.player = 255; }); render(); }),
       pick];
