@@ -258,7 +258,11 @@ The panel over the spec's `diff` report:
   under a separator, `Browse…`, which opens the file picker for any other file. A save picked
   through it stays in the list while it is picked. When the picked save becomes the open one, by
   being opened or written over by a save, nothing is picked any more: a save is not compared with
-  itself, and what was read of it is no longer what its file holds. The version comes from what each source
+  itself, and what was read of it is no longer what its file holds. For the same reason the open save, which
+  `Browse…` can reach, is refused under the dropdown: `The picked save is the open one: pick another.`
+  When something else writes the picked save, as PES or a compile does, it is read again the next time
+  the window is shown and before an export. We don't watch the file while the window stays shown,
+  because that is one more part to keep working for something that the next opening covers. The version comes from what each source
   already holds (discovery's folder, the version `recent_files` stores), so listing reads no
   save. A save of another version, which only `Browse…` can reach, is refused under the dropdown, saying what to pick:
   `The picked save is a PES 2021 save: pick a PES 2017 one.` (the command line keeps `diff`'s

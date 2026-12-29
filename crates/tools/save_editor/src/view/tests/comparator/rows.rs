@@ -491,28 +491,8 @@ fn dragged_to_its_narrowest_the_window_keeps_heads_whole_and_cuts_elided() {
     pick(&mut window, &mut view, picked);
     compared(&mut window, &mut view);
 
-    // Drag the window's bottom-right resize corner far left, past where
-    // the narrowest width puts it.
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let frame = comparator_frame(&pairs);
-    let (_, handle) = pairs
-        .iter()
-        .filter(|(_, node)| {
-            node.role() == Role::Splitter
-                && node.label() == Some("Resize window bottom-right corner")
-        })
-        .min_by(|(_, a), (_, b)| {
-            ((a.bounds().unwrap().x1 - frame.x1).abs())
-                .total_cmp(&(b.bounds().unwrap().x1 - frame.x1).abs())
-        })
-        .expect("the resize corner");
-    let from = centre(handle);
-    drag(
-        &mut window,
-        from,
-        egui::pos2(frame.x0 as f32 + 20.0, from.y),
-        &mut view,
-    );
+    let frame = comparator_frame(&draw_pairs(&mut window, &mut view));
+    drag_to_narrowest(&mut window, &mut view, frame);
 
     let name = format!("Name {LONG_NAME}X \u{2192} {LONG_NAME}");
     scroll_to(&mut window, &mut view, &name);

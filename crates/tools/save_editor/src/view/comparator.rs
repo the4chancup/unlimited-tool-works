@@ -60,6 +60,9 @@ static COLUMNS: Line = Line::Columns;
 /// is picked.
 const PICK_A_SAVE: &str = "(pick a save)";
 
+/// The refusal of the open save's own file as the second save.
+const OPEN_SAVE_PICKED: &str = "The picked save is the open one: pick another.";
+
 /// The dropdown's last row, which opens the file dialog, and its tooltip.
 const BROWSE_ROW: &str = "Browse\u{2026}";
 const BROWSE_TOOLTIP: &str = "Pick another save of this version";
@@ -130,6 +133,10 @@ pub(super) struct Comparator {
     pub(super) filter_team: TeamChoice,
     /// The Export's written path, for the `<path> written` line.
     pub(super) exported: Option<PathBuf>,
+    /// The frame that last drew the window (`cumulative_frame_nr`): one that
+    /// does not follow it shows the window again, after it was closed or
+    /// another tool stood in front.
+    drawn: u64,
     /// The comparison: the last result with the key it ran for and the run
     /// in flight (`WorkerResult`'s cycle, the AATF checks' own).
     pub(super) comparison: WorkerResult<CompareKey, Result<Vec<Line>, CompareError>>,
@@ -158,6 +165,7 @@ impl Comparator {
             scope: None,
             filter_team: TeamChoice::All,
             exported: None,
+            drawn: 0,
             comparison: WorkerResult::new(),
         }
     }
@@ -280,6 +288,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some(session) = session.as_ref() else {
         return;
     };
+    let frame = ui.ctx().cumulative_frame_nr();
+    if frame > comparator.drawn + 1 {
+        read_changed_pick(comparator, session);
+    }
+    comparator.drawn = frame;
     let file = session.file();
     let (_, end) = edit_settled(ui, *focused);
     // A run is due when the key moved on since the last result (a pick is
@@ -310,7 +323,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         ui.horizontal_top(|ui| {
             ui.weak("Second save ");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                if let Some((picked_path, picked)) = &comparator.picked
+                let scope = comparator.scope;
+                if comparator.picked.is_some()
                     && ui
                         .button("Export\u{2026}")
                         .on_hover_text(
@@ -319,9 +333,10 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         )
                         .clicked()
                     && let Some(path) = export_dialog("diff.txt")
+                    && let Some((picked_path, picked)) = read_changed_pick(comparator, session)
                 {
                     let picked = (picked_path.as_path(), picked);
-                    match write_report(&path, session, picked, comparator.scope) {
+                    match write_report(&path, session, picked, scope) {
                         Ok(()) => {
                             *notice = Some(Notice {
                                 text: format!("{} written", interchange::file_name(&path)),
@@ -595,13 +610,38 @@ fn second_saves(
     saves
 }
 
+/// The picked save as its file is now: read again (`pick_save`) when
+/// something else wrote it since, as a compile writes the game's save. `None`
+/// when nothing is picked, or when the file read again is refused.
+fn read_changed_pick<'pick>(
+    comparator: &'pick mut Comparator,
+    session: &Session,
+) -> Option<&'pick (PathBuf, Session)> {
+    let changed = comparator
+        .picked
+        .as_ref()
+        .filter(|(path, picked)| picked.changed_outside(path))
+        .map(|(path, _)| path.clone());
+    if let Some(path) = changed {
+        pick_save(comparator, session, path);
+    }
+    comparator.picked.as_ref()
+}
+
 /// Opens `path` as the second save. A save of the open save's version
-/// becomes the pick, which `show` then compares; a save of another version,
-/// or one that does not open, drops the pick and shows the refusal (a
-/// version mismatch is also recorded in the journal).
+/// becomes the pick, which `show` then compares; the open save itself, a
+/// save of another version, or one that does not open, drops the pick and
+/// shows the refusal (the first two also recorded in the journal).
 fn pick_save(comparator: &mut Comparator, session: &Session, path: PathBuf) {
     let open_version = session.file().version();
     comparator.exported = None;
+    if same_file(&path, session.path()) {
+        comparator.picked = None;
+        comparator.comparison.reset();
+        journal::refused(&path, session.recorder(), OPEN_SAVE_PICKED);
+        comparator.refused = Some(OPEN_SAVE_PICKED.to_owned());
+        return;
+    }
     match Session::open_for_comparison(&path, session.recorder().clone()) {
         Ok(picked) if picked.version() == open_version => {
             comparator.picked = Some((path, picked));

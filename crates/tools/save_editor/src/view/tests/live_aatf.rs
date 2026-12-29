@@ -2871,6 +2871,49 @@ fn assert_line_cut(test: &str, ruleset: &str) {
     );
 }
 
+/// The window dragged to its narrowest, then an edit: the line's count, the
+/// `checking…` mark and Copy to clipboard stand one after the other, none
+/// over the next, inside the window.
+// SE-GUI-124
+#[test]
+fn the_narrowest_window_keeps_the_count_the_mark_and_the_copy_button_apart() {
+    let (mut view, mut window) = open_734_with("live_aatf_narrowest", &[73401, 73404], 183);
+    view.live_aatf = true;
+    view.live_window = true;
+    let nodes = live_checked(&mut window, &mut view, &[734]);
+    let opened = live_window(&nodes).expect("the Live AATF window");
+    drag_to_narrowest(&mut window, &mut view, opened);
+    // The press lands on the toolbar's empty end; held, it keeps the edit's
+    // check from starting, so the mark stays.
+    window.frame(pointer_at(egui::pos2(1090.0, 12.0), true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    edit_player(view.session.as_mut().unwrap(), 73401, 1, |player| {
+        player.basic.height = 185;
+    });
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let frame = live_window(&nodes).expect("the Live AATF window");
+    assert!(
+        frame.x1 - frame.x0 < opened.x1 - opened.x0 - 100.0,
+        "premise: narrower than it opened: {frame:?}, {opened:?}"
+    );
+    let line = text_shape(&shapes, "6 issues \u{b7} 4cc Autumn 26");
+    let shown: String = line.galley.rows.iter().map(|row| row.text()).collect();
+    assert!(
+        shown.starts_with("6 issues") && line.galley.elided,
+        "the count is read, the rest cut: {shown:?}"
+    );
+    let line = ink(line);
+    let mark = value_bounds(&nodes, "checking\u{2026}");
+    let copy = node_labeled(&nodes, Role::Button, "Copy to clipboard")
+        .bounds()
+        .expect("the button's bounds");
+    assert!(
+        f64::from(line.right()) <= mark.x0 && mark.x1 <= copy.x0 && inside(copy, frame),
+        "the line, the mark, the button: {line:?}, {mark:?}, {copy:?} in {frame:?}"
+    );
+}
+
 /// The middle of `bounds`.
 fn centre_of(bounds: accesskit::Rect) -> egui::Pos2 {
     egui::pos2(

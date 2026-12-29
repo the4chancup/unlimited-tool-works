@@ -123,7 +123,8 @@ What this editor adds on top of the lib:
   opens 460 × 360 at the view's bottom right, where the dock stood and away from the floating
   panels' top-right spot, narrower than the dock, so two columns would wrap every sentence.
 
-  It is moved by its title and resized from its edges, as the floating panels are, and
+  It is moved by its title and resized from its edges, as the floating panels are, though never so
+  narrow that `checking…` would run under Copy to clipboard, and it is
   remembered between sessions as in the window or in the dock (`live_window`, a tool setting
   beside `live_aatf`), so turning Live AATF on again opens it where it was. A member keeps it
   open beside the player and the tactics they are fixing. An embedded window, not one of the
