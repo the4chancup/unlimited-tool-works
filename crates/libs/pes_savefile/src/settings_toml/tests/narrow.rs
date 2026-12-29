@@ -97,11 +97,18 @@ fn a_celebration_over_the_target_s_top_resets() {
 }
 
 /// Every value past the target's range resets in one call, reported in the
-/// key table's order, whatever the file's.
+/// key table's order, whatever the file's. A value inside its range and a key
+/// that the target lacks, each standing before one that resets, stay as set.
 #[test]
 fn several_values_over_the_target_s_ranges_all_reset() {
+    assert_eq!(
+        SettingKey::Dribbling.version_kind(PesVersion::Pes16),
+        None,
+        "premise: PES 16 lacks the key"
+    );
     let mut settings = PlayerSettings::parse(
-        "[appearance.motion]\ngoal_celebration_1 = 162\nhunching_dribbling = 5\n",
+        "[appearance.motion]\ngoal_celebration_1 = 162\nhunching_dribbling = 5\n\
+         hunching_running = 2\ndribbling = 2\n",
     )
     .expect("inside the widest range");
     settings.set_ingame_face(
@@ -126,6 +133,9 @@ fn several_values_over_the_target_s_ranges_all_reset() {
         SettingKey::FacialHairType,
     ] {
         assert_eq!(settings.get(key), Some(0), "{key:?}");
+    }
+    for key in [SettingKey::HunchingRunning, SettingKey::Dribbling] {
+        assert_eq!(settings.get(key), Some(1), "{key:?}: the file's 2, stored");
     }
 }
 
