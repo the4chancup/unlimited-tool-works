@@ -109,7 +109,10 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 file imported THEN the list is empty, a Height edited on one of the three
                 lists that row alone, and boots that a compile then gives each of them stay
                 his own after Reload and Save; GIVEN the edit and the import undone THEN the
-                `Player order` row is back
+                `Player order` row is back; WHEN that file, with another Height for one of the
+                three, is imported THEN the list holds his Height row alone;
+                GIVEN two players alike on slots 01 and 02, then 01 dragged onto 03 and 03
+                onto 02 THEN every slot holds what it did and the list is empty
 SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a team's Support
            range row and a `Player order` row
            WHEN the X at the end of the Height row is clicked
@@ -129,7 +132,11 @@ SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a tea
                 its items take no click, and Cancel then Undo sets the Height back to the
                 edited value; GIVEN the prompt's last row's X clicked THEN the prompt goes
                 on as for a clean save: the window closes, or the other save opens, and
-                the file is unchanged
+                the file is unchanged;
+                GIVEN an instruction changed from Unassigned to Defensive WHEN the X of its
+                Target row is clicked THEN the instruction is Unassigned again and neither
+                has a row; GIVEN one changed from Counter Target to Defensive, and its target
+                too, THEN the same X puts the target back alone
 SE-GUI-43  GIVEN the save open with a player's Height and Speed edited and team 701's colour 1
            edited
            WHEN the toolbar's `• unsaved changes` is clicked
@@ -223,7 +230,7 @@ SE-GUI-12  GIVEN the team view's Tactics on preset 1, and /vg/ League 27, which 
                 positions and spots are exchanged in preset 1's Kick-off alone, the starting
                 eleven, the other two formations and presets 2 and 3 unchanged; WHEN one held by the
                 edge of his portrait would stand within 8 units across and 2 up or down of a teammate,
-                the pointer over nobody, THEN that teammate carries the swap's brackets, and the
+                the pointer over nobody or over the keeper, THEN that teammate carries the swap's brackets, and the
                 release exchanges the two the same way; WHEN an XI row
                 is dropped on another THEN the two players are exchanged in the starting
                 eleven, every formation unchanged; WHEN a set-piece role is assigned from the palette THEN the taker field
@@ -241,7 +248,8 @@ SE-GUI-120 GIVEN the PES 21 save's team 701 (/3/) on Tactics, and the captain's 
            WHEN team 718's row is clicked and then a marker of its pitch
            THEN the marker's popover opens and no captain changes, and so it does after a player's
                 row and team 701's again; GIVEN an instruction's target chip clicked WHEN another
-                preset is picked THEN a marker's click opens its popover and no target changes;
+                preset is picked, or its instruction changed to Unassigned, THEN a marker's click
+                opens its popover and no target changes;
                 GIVEN "Join the attack" armed WHEN a player is clicked and Ctrl+Z pressed THEN the
                 mode is still armed; GIVEN a marker's popover open WHEN Escape is pressed THEN it
                 closes; GIVEN its position list open, or a number half typed in X or Y, THEN the

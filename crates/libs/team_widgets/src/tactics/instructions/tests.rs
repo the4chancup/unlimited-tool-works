@@ -771,6 +771,55 @@ fn a_pick_keeps_the_target_only_between_two_that_take_one_of_ours() {
     }
 }
 
+// A target's pick ends with an instruction that takes one of ours: changed
+// to one that takes none, the chip is no longer armed, and it is not armed
+// again when a third takes one. Changed to another that takes one, it stays
+// armed, and so does another chip's pick.
+#[test]
+fn a_target_pick_ends_with_an_instruction_that_takes_a_player() {
+    let version = PesVersion::Pes21;
+    let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    let pick_of = |index| {
+        Some(Assign::Target {
+            side: InstructionSide::Defence,
+            index,
+        })
+    };
+    for (index, now, armed) in [
+        (0, Instruction::Off, None),
+        (0, Instruction::TightMarking, None),
+        (0, Instruction::Defensive, pick_of(0)),
+        (1, Instruction::Off, pick_of(1)),
+    ] {
+        let mut window = Headless::sized(800.0, 1200.0);
+        let mut tactics = fixture_tactics(version);
+        for entry in tactics.presets[0]
+            .defence_instructions
+            .as_mut()
+            .expect("PES 21 has instructions")
+        {
+            entry.instruction = encode(Instruction::CounterTarget);
+        }
+        let mut view = TacticsView {
+            assign: pick_of(index),
+            ..TacticsView::default()
+        };
+        window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+        assert_eq!(view.assign, pick_of(index), "premise: armed");
+        for instruction in [now, Instruction::CounterTarget] {
+            first_instruction(&mut tactics, InstructionSide::Defence).instruction =
+                encode(instruction);
+            window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+            assert_eq!(
+                view.assign, armed,
+                "chip {index}, the first now {instruction:?}"
+            );
+        }
+    }
+}
+
 // A pick of an instruction that takes none of ours puts back the byte the
 // entry was opened with only where the opened instruction took no target:
 // a player's slot, or the opponent's under Tight Marking, left under an

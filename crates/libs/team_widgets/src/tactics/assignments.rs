@@ -76,10 +76,9 @@ impl Assign {
     /// ones up, a non-member joins after the members, a fourth on a full
     /// list is ignored); join stays
     /// armed; a target writes the clicked starter's roster slot and
-    /// disarms while the armed instruction still takes a player; one
-    /// changed to an instruction that takes none writes nothing and
-    /// disarms. Under Counter Target the keeper's click writes nothing
-    /// and leaves the pick armed.
+    /// disarms. Its instruction takes a player, since the pick ends with
+    /// one that does (`target_chip`). Under Counter Target the keeper's
+    /// click writes nothing and leaves the pick armed.
     /// `version` is the save's (the target's instruction decode).
     pub(crate) fn write(
         self,
@@ -132,7 +131,7 @@ impl Assign {
                     if inst == Some(Instruction::CounterTarget) && Some(slot) == keeper {
                         return;
                     }
-                    if entry.player != slot && inst.is_some_and(|inst| inst.takes_player()) {
+                    if entry.player != slot {
                         entry.player = slot;
                     }
                 }

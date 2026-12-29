@@ -23790,3 +23790,11 @@ socks at the waist. Nor moving it into the wearer's player folder as a part of h
 Only the folder's own `glove.xml` decides. A model that it does not name, or whose folder has no such file, still refuses the export, since no real export showed
 what the game does with one.
 Plan: `spec/export_upgrader.md` step 10 "Leftovers" and EU-PLY-27; RD-95 in `spec/team_compiler/red_divergences.md`.
+
+## 2026-12-29 — save_editor — The X of an instruction's Target row also undoes the change of instruction
+Decision (lead): in the list of unsaved changes, an advanced instruction's target goes back together with its instruction when the old or the new instruction takes none of
+our players. Between two that take one, the target still goes back alone.
+Why: the target's stored number means something only under its own instruction. PES mostly leaves a 0 under Unassigned, and never reads it. After Unassigned was changed to
+Defensive, the X on the Target row wrote that 0 back, and player 01 became Defensive's target.
+Not chosen: writing "no target" (255) instead. The row would stay, reading "No target" to "Unassigned", though the X is meant to end its row.
+Plan: `plans/save_editor/tactics.md`, the bullet after "An unread target byte never changes"; SE-GUI-74 widened.

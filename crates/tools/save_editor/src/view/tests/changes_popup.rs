@@ -1198,7 +1198,8 @@ fn a_dragged_player_is_one_player_order_row() {
 // Three players dragged round, then the team imported in the window from the
 // file exported before the drag: the move's row is gone, and an edit of one
 // of the three is his one row. Undo takes back the edit, then the import,
-// which brings the row back.
+// which brings the row back. The same file with another height for one of
+// the three ends the move too, and leaves that height as the one row.
 // SE-GUI-73
 #[test]
 fn an_import_from_before_a_drag_ends_its_player_order_row() {
@@ -1236,6 +1237,54 @@ fn an_import_from_before_a_drag_ends_its_player_order_row() {
     choose(&mut window, &mut view, "Edit", "Undo");
     choose(&mut window, &mut view, "Edit", "Undo");
     assert_eq!(both_lists(&mut window, &mut view), [moved]);
+
+    assert_eq!(
+        exported.matches("height = 172").count(),
+        1,
+        "premise: P02's"
+    );
+    let taller = exported.replace("height = 172", "height = 192");
+    picked(&mut window, &mut view, "3 tall.toml", taller.as_bytes());
+    apply(&mut window, &mut view);
+    assert_eq!(
+        both_lists(&mut window, &mut view),
+        [(
+            "P02 · Height".to_owned(),
+            "172".to_owned(),
+            "192".to_owned()
+        )]
+    );
+}
+
+// Two players alike on slots 01 and 02, as the placeholders of a team that
+// is being filled are: 01's dragged onto 03, then back up onto 02. The slots
+// hold what they did, so the list is empty.
+// SE-GUI-73
+#[test]
+fn players_alike_dragged_back_leave_no_player_order_row() {
+    let mut view = told_apart("changes_list_alike");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+    let session = view.session.as_mut().unwrap();
+    let first = session.file().player(70101).unwrap().clone();
+    let mut second = session.file().player(70102).unwrap().clone();
+    second.name = first.name;
+    second.basic.height = first.basic.height;
+    session.edit_players(vec![second]);
+    ctrl_s(&mut window, &mut view);
+    assert!(!view.is_dirty(), "premise: the save is written");
+
+    drag_row(&mut window, &mut view, "01 CB P01", "03 CB P03");
+    assert_eq!(
+        both_lists(&mut window, &mut view),
+        [order_row(
+            &["01 P01", "02 P01", "03 P03"],
+            &["01 P01", "02 P03", "03 P01"],
+        )],
+        "premise: the drag moved three"
+    );
+    drag_row(&mut window, &mut view, "03 CB P01 ●", "02 CB P03 ●");
+    assert!(!view.is_dirty(), "the slots hold what they did");
+    assert!(no_moves(&view), "the move is over");
 }
 
 /// The name of the player the selection's slot holds (`slot_player` on
@@ -1744,6 +1793,70 @@ fn a_rows_x_puts_that_change_back_alone() {
     click_x(&mut window, &mut view, "P04 · Height");
     assert!(view.changes_list.is_none(), "the list closes");
     assert!(!view.is_dirty(), "the save is clean");
+}
+
+// The X of an instruction's Target row. From or to an instruction that takes
+// no player of ours, the target's byte means something else under the other
+// one (the file's 0 would be player 01), so the instruction goes back with
+// it and neither has a row. Between two that take one, the target goes back
+// alone. Another instruction changed since stays as it is.
+// SE-GUI-74
+#[test]
+fn a_target_rows_x_puts_back_an_instruction_that_takes_no_player() {
+    use Instruction::{CounterTarget, Defensive, Off, TightMarking};
+    let instruction_row = "/3/ · Preset 2 · Defence 1";
+    let target_row = "/3/ · Preset 2 · Defence 1 · Target";
+    let other_row = "/3/ · Preset 2 · Defence 2";
+    for (test, opened, held, back) in [
+        ("target_x_unassigned", (Off, 0), (Defensive, u8::MAX), true),
+        ("target_x_picked", (Off, 0), (CounterTarget, 5), true),
+        ("target_x_dropped", (CounterTarget, 5), (Off, u8::MAX), true),
+        ("target_x_opponent", (TightMarking, 3), (Defensive, 5), true),
+        ("target_x_both", (CounterTarget, 5), (Defensive, 6), false),
+    ] {
+        let mut view = open_with_defence_1(test, opened, held);
+        let mut team = team_entry(&view, 701);
+        let second = &mut team.tactics.presets[1]
+            .defence_instructions
+            .as_mut()
+            .expect("PES 21 stores instructions")[1];
+        second.instruction =
+            pes_savefile::schema::instruction::encode(PesVersion::Pes21, Instruction::Gegenpress)
+                .expect("PES 21 stores it");
+        view.session.as_mut().unwrap().edit_team(2, team);
+        let mut window = Headless::new();
+        click_label(&mut window, &mut view);
+        let items = |rows: Vec<(String, String, String)>| -> Vec<String> {
+            rows.into_iter().map(|(item, ..)| item).collect()
+        };
+        assert_eq!(
+            items(list_rows(&mut window, &mut view)),
+            [instruction_row, target_row, other_row],
+            "{test}, premise"
+        );
+
+        click_x(&mut window, &mut view, target_row);
+
+        let entry = team_entry(&view, 701).tactics.presets[1]
+            .defence_instructions
+            .expect("PES 21 stores instructions")[0];
+        assert_eq!(entry.player, opened.1, "{test}: the file's target byte");
+        let left = if back {
+            vec![other_row]
+        } else {
+            vec![instruction_row, other_row]
+        };
+        assert_eq!(
+            items(list_rows(&mut window, &mut view)),
+            left,
+            "{test}: the rows left"
+        );
+        choose(&mut window, &mut view, "Edit", "Undo");
+        let undone = team_entry(&view, 701).tactics.presets[1]
+            .defence_instructions
+            .expect("PES 21 stores instructions")[0];
+        assert_eq!(undone.player, held.1, "{test}: one Undo");
+    }
 }
 
 // The X reads as a button: hovered, it paints the frameless button's

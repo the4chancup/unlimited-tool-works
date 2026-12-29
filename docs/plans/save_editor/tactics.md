@@ -441,7 +441,8 @@ Win32 original hurt the most):
   No note explains the armed mode: the highlighted chip and the candidates' corner brackets on
   the pitch say it. It ends when the pitch of another team or another screen is shown, and an
   instruction's target also when another preset is, because a click on a marker there would change
-  what the member no longer has in mind. An undo or a save leaves it, so a wrong click in the
+  what the member no longer has in mind. The mode of a target also ends when its instruction is changed
+  to one that takes no player; otherwise the next click on a marker would do nothing. An undo or a save leaves the mode on, so a wrong click in the
   "Join the attack" mode is undone without arming it again.
 - Copy/swap preset and copy/swap formation are two small menus, on the preset bar and the
   formation bar, each acting on the selected preset or formation: a copy to, then a swap
@@ -660,6 +661,10 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   import does this before it is compared with the team, so the panel never announces a change that
   Apply doesn't make. An instruction put back alone in the list of unsaved changes takes that byte
   too, or its target's row would stay, reading "No target" on both sides.
+- **A target put back in the list of unsaved changes brings its instruction back with it** when the
+  old or the new instruction takes none of our players. The target's byte means something only under its
+  own instruction: after Unassigned is changed to Defensive, putting back the file's 0, which the game
+  never read, would make player 01 the target. Between two instructions that take one, the target goes back alone.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in
   his slot, as the game's drag does in Team Sheet/Edit Position (a save written after one
@@ -762,7 +767,7 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   him, so a drag meant only to move a player shows the swap before the release and can be
   steered off it onto the grass. The dragged marker's own spot is never the target: the drop
   hits the marker drawn on top among the others, so the mark and the release always agree.
-  With the pointer on the grass, the target is the outfield teammate he would stand on: one
+  With the pointer on the grass or over the keeper, the target is the outfield teammate he would stand on: one
   within 8 units across and 2 up or down of the spot the held marker shows (the illegal
   formation check's distance), the top one of several. With the pointer off the pitch there is
   none, since a release there is no drop on the pitch. We do not ask the pointer alone, because

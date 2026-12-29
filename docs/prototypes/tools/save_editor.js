@@ -3787,7 +3787,13 @@ function unsavedChanges() {
           + playerName(marker), marked(o), marked(n), () => setAt(t, path, o), toTeam]);
         continue;
       }
-      rows.push([t.name + " · " + changeLabel(path), o, n, () => setAt(t, path, o), toTeam]);
+      // A target goes back with its instruction when the one before or the one
+      // now takes no player: its byte under the one is wrong under the other.
+      const entryOf = team => path.slice(0, -1).reduce((v, k) => v[k], team);
+      const together = path.includes("instructions") && path[path.length - 1] === "player"
+        && [bt, t].some(team => !takesTarget(entryOf(team).instruction));
+      rows.push([t.name + " · " + changeLabel(path), o, n,
+        () => { if (together) Object.assign(entryOf(t), clone(entryOf(bt))); else setAt(t, path, o); }, toTeam]);
     }
   }
   return rows;
@@ -7328,8 +7334,8 @@ function hitMarker(t, px, py, skip = -1) {
 const CLOSE_ACROSS = 8, CLOSE_UP_DOWN = 2;
 const offPitch = (px, py) => px < 0 || py < 0 || px > PITCH.w || py > PITCH.h;
 // The starter that the held marker `d` would swap with: the one under the
-// pointer, else, with the pointer over nobody, the one the held marker would
-// stand on (the top one of several), so that no drop leaves two starters on
+// pointer, else, with the pointer over nobody or the keeper, the one the held
+// marker would stand on (the top one of several), so that no drop leaves two starters on
 // each other. The keeper is never one, his slot's position and spot being fixed.
 // Off the pitch, where a release is no drop on it, there is none.
 // Under a ruleset that allows illegal formations there is none: the patched
@@ -7339,7 +7345,7 @@ function dropTarget(t, d) {
   if (illegalFormations() || offPitch(d.px, d.py)) return -1;
   const f = tacFormation(t).players;
   const i = hitMarker(t, d.px, d.py, d.i);
-  if (i >= 0) return f[i].position === "GK" ? -1 : i;
+  if (i >= 0 && f[i].position !== "GK") return i;
   const [x, y] = heldSpot(d);
   const near = drawOrder(t).reverse().find(j => j !== d.i && f[j].position !== "GK"
     && Math.abs(f[j].x - x) <= CLOSE_ACROSS && Math.abs(f[j].y - y) <= CLOSE_UP_DOWN);
@@ -8091,6 +8097,7 @@ function tacticsTab(t) {
         .map(x => [x, INSTRUCTION_LABEL[x] || titleCase(x)]),
         e.instruction, v => { edit(label, () => {
           const held = e.instruction; e.instruction = v;
+          if (armed && !takesTarget(v)) S.assign = null;
           if (!takesTarget(v)) e.player = openedTarget(t, side, i);
           else if (!takesTarget(held)) e.player = 255; }); render(); }),
       pick];

@@ -3049,8 +3049,9 @@ fn a_role_armed_on_a_pitch_that_was_left_takes_no_click() {
 }
 
 // An instruction's target is of the preset it was armed on: with another
-// one picked, a marker's click opens its popover and no target changes. A
-// role is the team's, so it stays armed.
+// one picked, a marker's click opens its popover and no target changes, and
+// so with the instruction changed to Unassigned. A role is the team's, so it
+// stays armed on another preset.
 // SE-GUI-120
 #[test]
 fn a_target_ends_with_its_preset_and_a_role_does_not() {
@@ -3087,6 +3088,23 @@ fn a_target_ends_with_its_preset_and_a_role_does_not() {
     click_marker(&mut window, &mut view, 701, 5);
     assert!(view.tactics.popover_area().is_some(), "the popover opens");
     assert!(!view.is_dirty(), "and no target changes");
+
+    // The same for the instruction changed to one that takes no player.
+    press_button(&mut window, &mut view, "Close");
+    let nodes = draw(&mut window, &mut view);
+    let target = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    click(&mut window, target, &mut view);
+    let mut team = team_entry(&view, 701);
+    team.tactics.presets[1]
+        .defence_instructions
+        .as_mut()
+        .unwrap()[0]
+        .instruction = 0;
+    view.session.as_mut().unwrap().edit_team(1, team.clone());
+    draw(&mut window, &mut view);
+    click_marker(&mut window, &mut view, 701, 5);
+    assert!(view.tactics.popover_area().is_some(), "the popover opens");
+    assert_eq!(team_entry(&view, 701), team, "and no target changes");
 
     press_button(&mut window, &mut view, "Close");
     let nodes = draw(&mut window, &mut view);
