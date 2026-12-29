@@ -724,7 +724,8 @@ a sentence naming:
   maximum and for an exact target;
 - a card limit below zero by its cause, since a member can do nothing with a limit of -1: `the extra A
   positions use up every card the rules allow, and 1 more`, after `2 non-free cards, where` when he
-  holds any.
+  holds any. Under rulesets whose B ratings count toward the A allowance too (`b_uses_a_allowance`),
+  the sentence says `the extra A and B positions`.
 
 Live AATF, its marks' tooltips, Multi-team AATF and its copy, and `check-aatf`'s lines all print
 that name and sentence; the sentences replace the ones `spec/aatf_rules.md` "Hints at a valid

@@ -402,8 +402,9 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 asked = Some(RulesDialog::Pick);
             }
             // egui by itself closes the list on the pointer's click alone,
-            // not on a row pressed from the keyboard or by a screen reader.
-            if picked.is_some() || matches!(asked, Some(RulesDialog::Pick)) {
+            // not on a row or an × pressed from the keyboard or by a screen
+            // reader.
+            if picked.is_some() || asked.is_some() {
                 ui.close();
             }
         })
