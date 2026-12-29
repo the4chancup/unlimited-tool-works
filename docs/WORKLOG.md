@@ -2499,15 +2499,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         (`4cc_10_seasonal.cpk`) shows over `dt00`'s and `dt11`'s copies (different sizes, checked), so a listed
         CPK wins for files read later. The plan's "The install's tree" now says so. Among the listed CPKs,
         `DpFileList.bin`'s order decides, and by convention it lists them by number (the maintainer, 2026-12-06,
-        DECISIONS). Open: which files are read at startup (`startuptest`); the order among
-        `Data/`'s CPKs is the maintainer's word, untested in game
-      - [ ] **startuptest** which files a cup CPK cannot replace. Ready since 2026-12-29, when the review queue (`LOWSWE`) ended: the run is SWE-2.1's, menu by
-        menu in the game, and nothing else then uses up the free models' hourly limit. It takes a stretch with no cargo build on this PC. As far as the maintainer knows, only those inside
-        `common_package.fpk` (2026-12-12, DECISIONS), but the skin textures `runs2` could not replace lie beside
-        it, loose in `dt00` (listed from PES 2021's `dt00_x64.cpk` by the `cpk_list` example: the package holds the
-        players' shared models and skeletons). An in-game run tells "the package's load also reads the skin
-        textures beside it" from "more is read at startup", with a file of `dt00` outside the package that no
-        player model uses
+        DECISIONS). Open: the order among `Data/`'s CPKs is the maintainer's word, untested in game
+      - [x] **startuptest** 2026-12-29: whether a cup CPK can replace the files of `dt00` that no player model uses. It can replace some: SWE-2.1 played one match with a test CPK that marks 36
+        of `dt00`'s textures and one without it, and the arrow over the controlled player took its mark, a green square. The bar of the stamina gauge changed color too. The round shadow, the crowd
+        and the 3D emblems did not change, which leaves open whether the game draws those files there at all. So the players' skin textures don't stand for the whole of `dt00`. The plan's "The install's tree"
+        lists what is known (`.tmp/ingame/startuptest/run2/findings.md`, the arrow's, gauges', shadow's and emblems' pictures looked at by the lead)
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -12866,7 +12862,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The next run, from `e9e033f0` to `9389b19f`, ended on 2026-12-29 at 09:43 (`.tmp/process/mutants_20261229_0850.log`) with five mutants left, all in one filter of aesthetics_export (`kitsurvivors`). The gates passed on
       `5870169e0`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_0930.log`), and on `c840a6031`, which adds `kitsurvivors`, `n3sefix` and `n3tw4fix` (`.tmp/process/pipeline_20261229_1006.log`)
     - The run after it, from `9389b19f` to `1c0568b9`, ended the same day at 11:28 (`.tmp/process/mutants_20261229_1024.log`) with four mutants left, all in the Save editor (`survivors1229se`). The gates passed on `9db750022` (`.tmp/process/pipeline_20261229_1103.log`)
-    - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`). The gates passed on `58a859a1c`, which has the answers to them, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1311.log`)
+    - The gates passed on `fa2cedee9`, on Windows and on the VPS (`.tmp/process/pipeline_20261229_1141.log`). The mutation run from `1c0568b9` to `26e371683` ended the same day at 12:59 (`.tmp/process/mutants_20261229_1156.log`) with three mutants left, all in the code that reads the mouse wheel (`survivors1229b`). The gates passed on `58a859a1c`, which has the answers to them, and on `768112c03`, which adds `a2runfix`, both times on Windows and on the VPS (`.tmp/process/pipeline_20261229_1311.log`, `.tmp/process/pipeline_20261229_1328.log`)
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
       used to end before its clock had reached half a second, and its turn begins exactly as far sideways as up. The third changes nothing that anyone could notice, and is left out of the runs with its reason. The 783 tests of `studio_core` and clippy pass (`.tmp/lead/survivors1229b_checks.log`)
     - [x] **survivors1229se** 2026-12-29 (`668fe348e`, merge `8daf02cad`), those four. Three were in the least width of the Live AATF window, whose test did not say how much of the count has to fit: now it does. The fourth changes nothing: its entry in the list of

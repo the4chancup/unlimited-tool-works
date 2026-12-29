@@ -30,14 +30,19 @@ How the game picks the CPK a path comes from:
   `dt00_x64.cpk` and `dt11_x64.cpk`, and the cup's kit bins (`UniformParameter.bin`,
   `UniColor.bin`) replace `dt00`'s.
 - The files the game reads while it starts come from `dt00_x64.cpk` alone, because the other
-  CPKs are not attached yet. On PES 2021, the players' skin textures
-  (`Asset/model/character/common/sourceimages/`) put in a listed CPK, in `dt17` or in `dt42` were
-  never drawn, whether `dt00` held them or not (worklog `dataorder`). As far as the maintainer
-  knows, only the files inside `common_package.fpk` (`Asset/model/character/#Win/`) cannot be
-  replaced. That package holds the players' shared models and skeletons, while those skin
-  textures lie beside it, loose in `dt00`: so either the package's load also reads the skin
-  textures beside it, or more is read at startup. A test in game decides it (worklog `startuptest`).
-  The explorer cannot tell those files from the archives.
+  CPKs are not attached yet. The explorer cannot tell those files from the archives. What we
+  know so far, all on PES 2021 (worklog `dataorder`):
+  - As far as the maintainer knows, the files inside `common_package.fpk`
+    (`Asset/model/character/#Win/`), the players' shared models and skeletons, cannot be replaced.
+  - Neither can the players' skin textures, loose in `dt00`
+    (`Asset/model/character/common/sourceimages/`). Copies in a listed CPK, in `dt17` or in `dt42`
+    were never drawn, whether `dt00` held them or not.
+  - Other files of `dt00` can be replaced. In a match, a listed CPK's copy of the arrow over the
+    controlled player was drawn (`Asset/model/game2d/`), and its copy of the stamina gauge
+    changed the bar's color.
+  - The same CPK's copies of the round shadow, the crowd's textures and the 3D emblems' textures
+    changed nothing on screen. The game may read `dt00`'s while it starts, or draw other files
+    there: the test cannot tell which.
 - Among `Data/`'s CPKs the highest number wins, which no test in game has checked yet. On PES 2021
   their shared copies are identical but for the `_4K_` fonts and `common/etc/TeamColor.bin`,
   which the cup replaces, so the order rarely shows.
