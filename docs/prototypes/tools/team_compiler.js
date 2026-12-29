@@ -1278,8 +1278,6 @@ function bringEdits(then, only) {
   const bring = () => {
     closeWindow();
     const brought = shown.filter(p => p.keys.some(k => k.on));
-    appendLog(brought.map(p => ({ severity: "Info", code: "pes_edits_brought", scope: null,
-      text: `Info - pes_edits_brought (player=${p.who}, settings=${p.keys.filter(k => k.on).map(k => k.name).join(", ")})` })), L);
     S.edits = S.edits.map(p => shown.includes(p) ? { ...p, keys: p.keys.filter(k => !k.on) } : p)
       .filter(p => p.keys.length);
     D.pesEdits = S.edits.length > 0;
@@ -1309,13 +1307,15 @@ function bringEdits(then, only) {
       h("td", {}, cell(p, k)),
       h("td", { class: "mono" }, k.file), h("td", { class: "mono" }, k.save),
       k.no ? h("td", {}, weak(k.no)) : h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
+  const none = !shown.some(p => !p.packed && p.keys.some(k => !k.no));
   window_("Players changed in PES", h("div", { style: "width:460px" },
     h("p", {}, then ? "This compile would write over these changes. Tick the ones to keep:"
+      : none ? "None of these changes can be brought into the exports:"
       : "Tick the changes to bring into the exports:"),
     h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
       h("table", { class: "grid tc-edits" },
         h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Export"), h("th", {}, "PES"), h("th", {}, "")), rows))),
-    [button("Cancel", closeWindow),
+    none && !then ? [button("Close", closeWindow)] : [button("Cancel", closeWindow),
      then ? button("Compile without them", () => { closeWindow(); then(); }) : null, go].filter(Boolean),
     then ? "pes-edits-compile" : "pes-edits");
 }

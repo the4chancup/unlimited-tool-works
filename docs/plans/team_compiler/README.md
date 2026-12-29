@@ -884,13 +884,15 @@ TC-GUI-54  GIVEN an edit found for a player of one of two exports
                 compile runs and reports savefile_edits_overwritten; GIVEN instead Bring in and compile
                 THEN the export holds the value and the compile does not report it; GIVEN instead
                 Compile only this export on the other export, Test output, or an autorun, THEN the run
-                starts with no table
+                starts with no table; GIVEN instead the savefile's sleeves alone changed, for a player
+                with fpc_on, WHEN Compile is clicked THEN the compile runs with no table and reports
+                savefile_edits_overwritten
 TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a free kick for a player
                 of a .zip export
            WHEN the table opens
            THEN neither row has a box, the first saying that his fpc_on sets it and the second player's
-                line to unpack the export; GIVEN the sleeves alone changed, WHEN Compile is clicked THEN
-                the compile runs with no table and reports savefile_edits_overwritten
+                line to unpack the export; the table says that none of the changes can be brought into
+                the exports, and Close is its only button
 TC-GUI-56  GIVEN a folder that players.txt gives to slots 06 and 08, and a free kick changed in the
                 savefile to 3 for 71406 and to 5 for 71408
            WHEN the table opens

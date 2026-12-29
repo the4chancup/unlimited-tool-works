@@ -131,15 +131,22 @@ default, over the edit.
   keys into `ingame_face.toml`.
 
   Some changes can't be brought. They have no box, and the table says why:
-  - a custom boots or gloves ID, which only a folder's own models can give;
+  - the boots or gloves ID of a player whose models give him one, and any ID that isn't one of the
+    game's stock models (0 to 100), since `settings.toml` takes no other;
   - a setting that the compile decides whatever the file says, because the next compile would write
     its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
     `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
   - the face, hair and iris of a player whose folder has no `ingame_face.toml`. The game draws the
     in-game face only with that file, and adding it would change the head he wears, or make the
     next compile refuse his folder when it holds a face model;
+  - a value past the range that the target version takes, which a save edited elsewhere can hold: the
+    next compile would write the setting's default instead;
+  - every change of a player whose `settings.toml` or `ingame_face.toml` has an error, until it is
+    corrected;
   - every change of an export that is an archive, since Studio writes into none. The table says to
     unpack it.
+
+  When no change in the table can be brought, its sentence says so, and Close is its only button.
 
   The boxes start ticked but for two kinds, so nothing is overwritten unasked:
   - a setting that changed in the export too since the compile, whose row says "changed in
@@ -150,7 +157,8 @@ default, over the edit.
 
   Brought values aren't found again, because the export then holds what the save does. The record
   isn't touched: the next compile writes them there. The others stay in the table until a compile
-  writes over them.
+  writes over them. A star rating that has a minus in the file keeps it when it is brought, or the
+  next compile could write 0 again.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
   this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
