@@ -757,7 +757,10 @@ fn a_teams_list_corrected_or_made_in_an_editor_checks_the_grid_again() {
             None => fs::remove_file(&list).unwrap(),
         }
         let ctx = tool_context(temp.path(), "");
-        name_teams_list(&ctx, &list.display().to_string());
+        // At its usual place, the default setting names it.
+        if named != usual {
+            name_teams_list(&ctx, &list.display().to_string());
+        }
         let mut tool = watching_tool();
         first_check(&mut tool, &ctx, &mut Headless::new());
         let refused = tool.run_log.texts()[0].contains("is not a valid teams list");

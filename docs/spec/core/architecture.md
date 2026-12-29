@@ -561,6 +561,9 @@ pub struct PipelineEventEnvelope {
 ```rust
 pub enum PipelineEvent {
     ExportStarted { export_id: ExportId, display_name: String },
+    // Every export of the run has been validated: the findings on exports sent before it are
+    // those that a check of the same exports makes too.
+    ExportsValidated,
     ExportProcessed { export_id: ExportId },
     FolderStatus { export_id: ExportId, path: vtree::ScopePath, status: FolderStatus },
     // Warnings/errors are structured messages (stable code + severity +

@@ -99,21 +99,35 @@ fn as_the_run_s(message: &Message) -> PipelineEvent {
 
 // A compile makes the check's findings again, each with its button, beside those that only it
 // can make. The member mends the files once the check after the compile has ended, or while it
-// still reads, once it has listed the exports or read this one.
+// still reads, once it has listed the exports or read this one. The check before the compile had
+// read the export, or not yet: Compile clicked as the window opens.
 // TC-GUI-05, TC-GUI-12, TC-GUI-48
 #[test]
 fn a_run_s_finding_that_the_check_gives_too_goes_once_its_file_is_mended() {
-    for steps in [None, Some(1), Some(2)] {
-        mended_after(steps);
+    for read_before in [true, false] {
+        for mended in [Mended::Listed, Mended::Read, Mended::Ended] {
+            mended_after(read_before, mended);
+        }
     }
 }
 
-/// Mends two files that a compile had findings on after the first `steps` steps of the check
-/// that follows it, or after its end for `None`, and asserts that the findings go.
-fn mended_after(steps: Option<u64>) {
+/// When a member mends an export's files, by what the check after a compile has done.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Mended {
+    /// It has listed the exports.
+    Listed,
+    /// It has read this export, and others are left.
+    Read,
+    /// It has ended.
+    Ended,
+}
+
+/// Mends two files that a compile had findings on, at `mended`, and asserts that the findings
+/// go. Without `read_before` no check has read an export when the compile starts.
+fn mended_after(read_before: bool, mended: Mended) {
     let export = "co Midcup Map";
     let misnamed = ["Players/03 - B/settings.toml.txt", "players.txt.txt"];
-    let test = format!("run_cells_steps_mended_{}", steps.unwrap_or(0));
+    let test = format!("run_cells_steps_mended_{mended:?}_{read_before}");
     let (temp, ctx, mut tool, release) = compiling(&test, |root| {
         for file in misnamed {
             add_file(root, &format!("{export}/{file}"), b"# Bob's\n");
@@ -138,8 +152,13 @@ fn mended_after(steps: Option<u64>) {
     let export_id = ExportId(9);
     let place = player(keyed(tool.rows(), export), 3).unwrap().place.clone();
     let path = ScopePath::new(&place).unwrap();
-    let mut events = vec![
-        started(9, export),
+    let mut events = vec![started(9, export)];
+    let checked = keyed(tool.live_check.rows(), export);
+    for cell in [player(checked, 3).unwrap(), &checked.label] {
+        events.extend(cell.messages.iter().map(as_the_run_s));
+    }
+    events.extend([
+        PipelineEvent::ExportsValidated,
         status(9, &place, FolderStatus::Processing),
         finding("pack_failed", Severity::Error, Scope::Export { export_id }),
         finding(
@@ -147,33 +166,41 @@ fn mended_after(steps: Option<u64>) {
             Severity::Error,
             Scope::Folder { export_id, path },
         ),
-    ];
-    let checked = keyed(tool.live_check.rows(), export);
-    for cell in [player(checked, 3).unwrap(), &checked.label] {
-        events.extend(cell.messages.iter().map(as_the_run_s));
-    }
-    events.extend([
         status(9, &place, FolderStatus::DoneWithErrors),
         processed(9),
         written(3),
     ]);
+    if !read_before {
+        tool.live_check = LiveCheck::new(crate::inputs_watch());
+    }
     tool.run_log.append_test_events(events);
     tool.tick(&ctx);
-    let before = tool.live_check.rows_version();
     end_run_alone(&mut tool, &ctx, &release);
-    match steps {
-        Some(steps) => {
-            steps_up_to(&mut tool, &ctx, before + steps);
-            assert!(tool.live_check.is_running(), "premise: {test}");
+    next_step(&mut tool, &ctx);
+    match mended {
+        Mended::Listed => {}
+        Mended::Read => {
+            // `checking(true)` gives the rows still to read, whatever the check's reach.
+            while matches!(tool.live_check.checking(true), Checking::Rows(rows) if rows.contains(export))
+            {
+                next_step(&mut tool, &ctx);
+            }
         }
-        None => finish_check(&mut tool, &ctx),
+        Mended::Ended => finish_check(&mut tool, &ctx),
     }
-    let compiled = CellState::DoneWithErrors;
     assert_eq!(
-        shown(tool.rows()),
-        [(compiled, 1, 1); 2],
-        "{test}: listed once"
+        tool.live_check.is_running(),
+        mended != Mended::Ended,
+        "premise: {test}"
     );
+    let compiled = CellState::DoneWithErrors;
+    if read_before || mended != Mended::Listed {
+        assert_eq!(
+            shown(tool.rows()),
+            [(compiled, 1, 1); 2],
+            "{test}: listed once"
+        );
+    }
 
     for file in misnamed {
         fs::remove_file(temp.path().join("exports").join(export).join(file)).unwrap();

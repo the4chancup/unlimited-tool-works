@@ -500,6 +500,7 @@ fn plan(
             content: checked.content,
         });
     }
+    events.exports_validated();
 
     let report = plan_run(exports, version, inputs.hide_ids);
     for message in report.messages.into_iter().chain(overrides_active) {

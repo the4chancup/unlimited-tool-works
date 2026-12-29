@@ -84,6 +84,10 @@ pub enum PipelineEvent {
         /// The exports the command will run.
         total: usize,
     },
+    /// Every export of the run has been validated. The findings about exports sent before this
+    /// event are those that a check of the same exports makes too; the later ones come from the
+    /// run's work.
+    ExportsValidated,
     /// An export left the pipeline, whatever its outcome.
     ExportProcessed {
         /// The export.
@@ -372,6 +376,7 @@ impl EventLines {
             PipelineEvent::Output(text) => Some(text.clone()),
             PipelineEvent::ExportRefused { reason, .. } => Some(format!("error: {reason}")),
             PipelineEvent::ExportsExpected { .. }
+            | PipelineEvent::ExportsValidated
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
             | PipelineEvent::StageChanged { .. }
@@ -771,6 +776,7 @@ mod tests {
         let mut printer = EventLines::new();
         let silent = [
             PipelineEvent::ExportsExpected { total: 2 },
+            PipelineEvent::ExportsValidated,
             PipelineEvent::ExportProcessed {
                 export_id: ExportId(1),
             },

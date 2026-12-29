@@ -222,6 +222,7 @@ impl Run {
                 PipelineEvent::ExportProcessed { .. }
                 | PipelineEvent::ExportNamed { .. }
                 | PipelineEvent::ExportsExpected { .. }
+                | PipelineEvent::ExportsValidated
                 | PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::Output(_)
                 | PipelineEvent::ExportRefused { .. }

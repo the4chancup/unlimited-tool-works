@@ -17,7 +17,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TryRecvError, bounded, unbounded};
-use export_grid::{Checking, IdCell, Row};
+use export_grid::{Checking, Row};
 use pipeline::{FolderChange, FolderWatch};
 use rayon::prelude::*;
 use studio_core::{Disposition, Message, Scope, ToolContext};
@@ -202,9 +202,9 @@ pub(crate) struct LiveCheck {
     /// and the row whose button or ID field asked for a check since. A run's start leaves it
     /// `entered`'s alone.
     reading: BTreeSet<String>,
-    /// The keys of the rows whose team's ID was entered and that still read `???`, up to the end
-    /// of the check that this asked for: a run's start keeps them in `reading`, or the cell would
-    /// be a field again, as if the ID had been refused.
+    /// The keys of the rows whose team's ID was entered and that no check has read since: a run's
+    /// start keeps them in `reading`, or the cell would be a field again, as if the ID had been
+    /// refused.
     entered: BTreeSet<String>,
     started: bool,
     /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
@@ -392,7 +392,7 @@ impl LiveCheck {
     }
 
     /// Makes `rows` and `layouts` those of `exports`, in their order, and `reading` the ones
-    /// still to read whose row shows no shallow check.
+    /// still to read whose row shows no shallow check or whose team's ID was entered.
     fn take_exports(&mut self, exports: Vec<StepExport>) {
         let mut last_rows: BTreeMap<String, Row> = std::mem::take(&mut self.rows)
             .into_iter()
@@ -419,7 +419,7 @@ impl LiveCheck {
                 StepExport::ToRead(unread) => {
                     let layout = last_layouts.remove(&unread.key);
                     let row = last_rows.remove(&unread.key).unwrap_or(*unread);
-                    if !shows_shallow(&row) {
+                    if !shows_shallow(&row) || self.entered.contains(&row.key) {
                         self.reading.insert(row.key.clone());
                     }
                     (row, layout)
@@ -430,11 +430,7 @@ impl LiveCheck {
             }
             self.rows.push(row);
         }
-        self.entered.retain(|key| {
-            self.rows
-                .iter()
-                .any(|row| row.key == *key && matches!(row.id, Some(IdCell::Missing { .. })))
-        });
+        self.entered.retain(|key| self.reading.contains(key));
     }
 
     /// What has happened in the exports folder and the teams list, as of `now`, since the last

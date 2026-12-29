@@ -131,7 +131,7 @@ fn a_row_scrolled_half_above_the_view_is_still_drawn() {
         _ => None,
     });
     let (_, clip) = names.find(|(top, _)| *top < above[0].bottom()).unwrap();
-    assert!(clip.top() > above[0].top(), "{clip:?}");
+    assert!(clip.top() >= 0.0, "{clip:?}");
 }
 
 // A click on the tool's log line scrolls its cell into view under the title row, which

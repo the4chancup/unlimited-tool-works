@@ -201,6 +201,7 @@ impl Run {
                 | PipelineEvent::Output(_)
                 | PipelineEvent::ExportRefused { .. }
                 | PipelineEvent::ExportsExpected { .. }
+                | PipelineEvent::ExportsValidated
                 | PipelineEvent::ExportProcessed { .. }
                 | PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::StageChanged { .. }

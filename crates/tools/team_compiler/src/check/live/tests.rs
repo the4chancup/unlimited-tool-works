@@ -90,32 +90,35 @@ fn a_step_and_the_end_of_a_check_each_settle_the_rows_entered_before() {
 }
 
 #[test]
-fn of_the_rows_entered_a_step_keeps_those_that_still_lack_their_id() {
-    let temp = sandbox("live_check_entered_rows");
-    let ctx = tool_context(temp.path(), "");
-    let row = |key: &str, id: IdCell| Row {
-        key: key.to_owned(),
-        id: Some(id),
-        ..stale_row()
+fn an_entered_row_is_drawn_as_checked_until_a_step_has_read_it() {
+    let row = |key: &str, state| {
+        Box::new(Row {
+            key: key.to_owned(),
+            label: Cell::new("/co/", state),
+            ..stale_row()
+        })
     };
-    let (listed, lacking) = ("egg Midcup Tracer", "co Midcup Map");
-    let rows = vec![
-        row(listed, IdCell::Known("792".to_owned())),
-        row(lacking, IdCell::Missing { tooltip: None }),
-    ];
-    let (release, until) = unbounded();
-    let mut check = LiveCheck::in_flight(until, rows);
-    for key in [listed, lacking] {
+    // `partly` shows its shallow check, as an archive's row does until it is unpacked.
+    let (read, partly) = ("co Midcup Map", "egg Midcup Cup.7z");
+    let mut check = LiveCheck::new(crate::inputs_watch());
+    for key in [read, partly] {
         check.mark_entered(key);
     }
-    release.send(()).unwrap();
-    poll_until_done(|| !check.has_ended());
-    assert_eq!(check.poll(&ctx), Polled::Step(Vec::new()));
-    check.let_go();
-    let Checking::Rows(marked) = check.checking(true) else {
-        panic!("a run marks rows by their keys")
+    check.take_exports(vec![
+        StepExport::Read(row(read, CellState::FullOk), None),
+        StepExport::ToRead(row(partly, CellState::PartialOk)),
+        StepExport::ToRead(row("v Midcup Spring.7z", CellState::PartialOk)),
+        StepExport::ToRead(row("a Midcup Grid", CellState::FullOk)),
+    ]);
+    let marked = |check: &LiveCheck| {
+        let Checking::Rows(rows) = check.checking(true) else {
+            panic!("a run marks rows by their keys")
+        };
+        rows.iter().cloned().collect::<Vec<_>>()
     };
-    assert_eq!(marked.iter().collect::<Vec<_>>(), [lacking]);
+    assert_eq!(marked(&check), ["a Midcup Grid", partly]);
+    check.let_go();
+    assert_eq!(marked(&check), [partly], "a run's start keeps it");
 }
 
 // The watches of the check before would find again the change that the crashed one was started

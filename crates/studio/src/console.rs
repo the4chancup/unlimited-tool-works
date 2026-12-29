@@ -178,6 +178,7 @@ fn print_events(
             )),
             PipelineEvent::ExportStarted { .. }
             | PipelineEvent::ExportsExpected { .. }
+            | PipelineEvent::ExportsValidated
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::ExportNamed { .. }
             | PipelineEvent::FolderStatus { .. }
@@ -277,6 +278,7 @@ impl RunCounts {
                 self.parts = Some((*processed, *total));
             }
             PipelineEvent::ExportNamed { .. }
+            | PipelineEvent::ExportsValidated
             | PipelineEvent::FolderStatus { .. }
             | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)

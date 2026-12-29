@@ -591,6 +591,23 @@ fn an_entry_that_is_no_team_id_writes_nothing_and_says_why_in_the_tooltip() {
     }
 }
 
+// The note goes once a check finds the team's ID, and stays gone when the team leaves the list
+// again: the cell then asks for the ID as at first.
+// TC-GUI-07
+#[test]
+fn a_note_goes_once_a_check_finds_the_id() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_note_gone");
+    enter_id(&mut window, &mut tool, &ctx, "7a");
+    for more in ["792\t/egg/\n", ""] {
+        write_teams_list(temp.path(), more);
+        tool.start_check(&ctx, Reach::Every);
+        finish_check(&mut tool, &ctx);
+    }
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    let asks = crate::id_cell::unknown_team_tooltip(&TeamName::new("egg").unwrap());
+    id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, &asks);
+}
+
 /// The centre of the `???` ID cell on the line of the row labelled `label`.
 fn id_cell_of(nodes: &[accesskit::Node], label: &str) -> egui::Pos2 {
     let line = cell_rect(nodes, label).center().y;
