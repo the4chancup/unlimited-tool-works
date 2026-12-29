@@ -512,13 +512,20 @@ fn opening_the_panel_again_reads_its_file_again() {
         let first = panel_cell(&mut window, &mut view, "FIRST");
         assert!(first.is_some(), "{test}: premise: the first is listed");
 
-        view.panel = None;
-        write_patch(&view, &renaming("SECOND"));
-        reopen(&mut window, &mut view);
-        let second = panel_cell(&mut window, &mut view, "SECOND");
-        assert!(second.is_some(), "{test}: the file as it is now");
-        let first = panel_cell(&mut window, &mut view, "FIRST");
-        assert!(first.is_none(), "{test}: nothing of the first");
+        for (text, listed) in [
+            (renaming("SECOND"), Some("SECOND")),
+            ("no patch".to_owned(), None),
+            (renaming("THIRD"), Some("THIRD")),
+        ] {
+            view.panel = None;
+            write_patch(&view, &text);
+            reopen(&mut window, &mut view);
+            for name in ["FIRST", "SECOND", "THIRD"] {
+                let cell = panel_cell(&mut window, &mut view, name);
+                let expected = listed == Some(name);
+                assert_eq!(cell.is_some(), expected, "{test}: {name}, under {text}");
+            }
+        }
     }
 }
 

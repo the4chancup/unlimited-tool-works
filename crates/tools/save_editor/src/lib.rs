@@ -433,6 +433,28 @@ mod tests {
         assert!(!tool.targets_pes_version());
     }
 
+    #[test]
+    fn the_tactics_help_names_the_rulesets_that_allow_illegal_formations() {
+        let help = Tool::new().help();
+        let topic = help.topics.iter().find(|topic| topic.slug == "tactics");
+        let body = topic.expect("the Tactics topic").body;
+        let text = body.split_whitespace().collect::<Vec<_>>().join(" ");
+        let (_, after) = text
+            .split_once("Illegal formations allowed (Whack Patch)")
+            .expect("the box's name");
+        let (named, _) = after
+            .split_once("among the built-in rulesets")
+            .expect("the end of the names");
+        for ruleset in aatf::templates().iter().map(|template| &template.ruleset) {
+            assert_eq!(
+                named.contains(&ruleset.name),
+                ruleset.universal.illegal_formations,
+                "{}, in {named:?}",
+                ruleset.name
+            );
+        }
+    }
+
     // The Set PES path button's ask reaches the common settings on the
     // frame it was made: the picked folder stored for the save's version with
     // its year as 20**, the selector's setting unmoved.
