@@ -27,8 +27,8 @@ time, as the arrows beside **X** and **Y** do.
 
 Some cups play a patched game that keeps any formation, and their ruleset says
 so (the Ruleset editor's **Illegal formations allowed (Whack Patch)** box; 4cc
-Autumn 26 and Divegrass Before Christmas 7 among the built-in rulesets). While
-such a ruleset is active:
+Autumn 26, Tag Team Cup 7 and Divegrass Before Christmas 7 among the built-in
+rulesets). While such a ruleset is active:
 
 - a dragged player keeps his own position wherever you let go;
 - he can stand on any row, the goalkeeper's area included;
