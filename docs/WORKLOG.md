@@ -45,6 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
 - The free review rounds (`LOWSWE`), Tier 1's first.
+- What the round over a kit's models in `Common/` asks for (`kitlinksfix`).
 
 **Started, paused**
 
@@ -4517,11 +4518,11 @@ and no phase closes with one outstanding.
         of `Common/` comes in by itself on PES 18 to 21, where the compile could crash when another player's link had led to it (`.tmp/lead/cupreview4_checks.log`). No real export has such a
         file, so whether that fix stays is on the questions page (`common-subfolder-mtl`), and the branch waits for the answer. Last, the texts and the four tests of `S1cupxml1_b`, `_d` and `_e` (`17ef4962a`): 2,377 tests and
         clippy pass, four wrong versions are red (`.tmp/lead/cupreview5_checks.log`), and one row of the messages' table after them (`47f9355c7`). It is merged into `sk/headhung` (`af78905e1`), whose checks passed again before that row (`.tmp/lead/headhung_merge_verify.log`). Merged with `into003`
-      - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
+      - [x] **cupmips** 2026-12-27, fixed by `cupfix1`: a DDS whose smallest levels are a few bytes short was refused whole (`buffer is truncated`), and only by a compile, not by a check:
         17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
         blocks. The cup was played with them, so the levels that are whole should be kept
-      - [/] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
-        `kitS_kitF`, which nothing in `Common/` is, where it means `kitS_kitN`. Eight players, and the whole export is refused
+      - [x] **cuplinks** 2026-12-27, fixed by `cupfix1`: the Export upgrader renamed a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` became
+        `kitS_kitF`, which nothing in `Common/` is, where it meant `kitS_kitN`. Eight players, and the whole export was refused
       - [x] **cupkitlinks** 2026-12-28 (`32f2f5172` on `sk/cupkitlinks`, from `cupmerge`'s commit), an Opus sidekick's, landed first time, with the lead's
         edits to the texts. A model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) couldn't be used through a link
         named `kitS_kitN.model.common`: a link found a kit's versions for textures only. Eight of `/cgl/`'s players use one, and 18 of `/an/`'s name
@@ -4529,13 +4530,16 @@ and no phase closes with one outstanding.
         entry that the Compiler would write for a link on PES 15 to 17 stays put off, as the specification says, until the cup next plays one of those
         games. On the real exports no such Error is left. The 18 of `/an/` are still left out on PES 2019, over `Common/tankbackground.dds`: it is 600 by
         1200, a size that those games refuse, and the export has to mend it. Merged with `into003`
-      - [ ] **S1cupkitlinks** the free round over it (Tier 1: exports and the models in a CPK), queued in five parts
-        (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1cupkitlinks_a.md` to `_e.md`; don't move that worktree)
+      - [/] **S1cupkitlinks** the free round over it (Tier 1: exports and the models in a CPK), in five parts
+        (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1cupkitlinks_a.md` to `_e.md`; don't move that worktree). Part b is ruled. In a, c and d one run of three is still open, and e has not started
+        - [~] **kitlinksfix** what the five parts ask for, on `sk/kitlinksfix`, for 0.0.3. So far, none of it changes what is compiled from the cup's exports: the links that the Compiler makes up for a
+          `face.xml` no longer show among the player's files in the size details; on PES 15 to 17 a file of the player's own named `kitN` is an error again, and no longer written as one of `Common/`; and the
+          specification's example for those games gets the `oral_` that PES 2016 asks for. It is committed once the last of the parts has ended
       - [ ] **kitgaps** waits for the maintainer's answer on the card `model-for-some-kits`: a model that a player has for some kits only. On PES 15 to 17 the
         Compiler copies the lowest one for the others, by the decision of 2026-10-09. The cup's exports hold two such gaps that look meant, both under a
         `face.xml` the member wrote: `/an/`'s `tank` (kit 5 alone, 18 players) and the `uniform` of `/vr/`'s slot 11 (kits 1 and 3)
-      - [/] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
-        clean the name, as it does for a player's
+      - [x] **cupnames** 2026-12-27, fixed by `cupfix1`: a zip with a folder whose name Windows can't hold was refused whole, on both of `/an/`'s exports. The Export upgrader now
+        cleans the name, as it does for a player's
       - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
         `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
@@ -12771,8 +12775,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     to the VTL12 organizer, who has to be told of it (`cut003`)
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). On 2026-12-29 the
-    section had its three readings as a whole, after line by line ones alone. It waits for the maintainer's yes on the text, on its order and on two small lines (the card `changelog-003`);
-    a line that lands before the cut is named there
+    section had its three readings as a whole, after line by line ones alone, and got the fourteen lines of `into003`'s fixes. It waits for the maintainer's yes on the text, on its order and on two
+    small lines that could go (the card `changelog-003`, which also lists the fourteen). Each line that lands before the cut is named there
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`).
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
@@ -12782,7 +12786,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003` is merged, so the gates on both systems and the mutation run, from `524359b4`, are owed again, and run now. After them, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003` is merged, so the gates on both systems and the mutation run are owed again, and run now. After them, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+    - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
+      checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
     changelog lines. The merges left one function that nothing called, since two branches had each taken away one of its two uses, and it is gone. The review rounds that these branches still owe go on,
     and what they find goes in while there is time
