@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, `S2n1gameplan` and `S1li3fix`.
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, which is being ruled, `S2n1gameplan`, `S1li3fix` and `S1li4fix`.
 
 **Started, paused**
 
@@ -4440,7 +4440,7 @@ and no phase closes with one outstanding.
             finding changes (`.tmp/lead/hairzero.log`). In PES 2019 it is as meant (`fixes19`). Left: `S1hairhead`
           - [x] **hairlook** 2026-12-28, the hair in PES 2019 with the fix, in one look with `headhung`, `kitgrey`, `skingrey` and `gamepics`: the white strips are gone (`.tmp/lead/ingame_look19b/run/hair_side.png`). The copy of the same hair
             with `alpharef` 0, which gets no flag, still has them, so there the answer of `hairzero` decides. The game's save and its CPK slot are back, their hashes read again by the lead
-          - [~] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. Going since 2026-12-29 03:34
+          - [~] **S1hairhead** the free round over it (Tier 1: the models in a CPK), one with the fixes of `headhung`, `kitgrey`, `gamepics`, `skingrey` and `kitnamed`. It ended on 2026-12-29 at 05:17, and its rulings are next
           - [x] **fixes19** 2026-12-28, one look in PES 2019 at what had not been seen in the game (`.tmp/lead/ingame_look19c/run/findings.md`, its pictures read by the lead), and every fix does what it is for.
             `hairzero`: at an `alpharef` of 0 the empty parts are holes, as at 128, and a half see-through part is dotted, or evenly tinted on an unlit material (`near_basic.png`, `near_cnsr.png`, `near_shadeless.png`). The hair with
               `alpharef` 0 has no white strips any more (`hair_side.png`), and the face of `/wg/`'s that is a fifth half see-through looks solid (`p14_front.png`).
@@ -12392,7 +12392,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li4fix** 2026-12-27 (`397541375`, merge `aa01ed09d`), what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it;
           rows for the keys that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan. The crate's 530 tests and clippy pass, 13 wrong versions
           are red (`.tmp/lead/li4fix_perturb.log`)
-          - [ ] **S1li4fix** the free round over it (Tier 1): queued since 2026-12-27 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
+          - [~] **S1li4fix** the free round over it (Tier 1): going since 2026-12-29 05:17 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
       - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
         - [x] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
@@ -12466,7 +12466,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **N2se4** 2026-12-29, the next round over the fixes of `N1se4` and `N1tw1`, before `N3cw5` and `N2sh` since 0.0.3 ships the Save editor and hides the Compiler: four of
         seven accepted, so its loop ends (`.tmp/lead/rulings_n2se4.md`)
         - [x] **se4fix2** 2026-12-29 (`e1188bf3b`, merge `98663750f`), what it asks for, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
-          below zero names the B positions too; a test of free cards on two panels, and two sentences in the documents. The tests and clippy of both crates pass, and four wrong versions are red (`.tmp/lead/se4fix2_checks.log`)
+          below zero names the B positions too; a test of free cards on two panels, and two sentences in the documents. The tests and clippy of both crates pass, and four wrong versions are red (`.tmp/lead/se4fix2_checks.log`).
+          Seen in the built window after the merge: Enter on the `×` leaves the same screen as a click (`.tmp/lead/look003c/enter.png`)
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
@@ -12790,7 +12791,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/process/pipeline_20261228_1402.log`). The mutation run over the lines they change ended the same day with no survivor and nothing untested (`.tmp/process/mutants_20261228_1402.log`).
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
-      `into003` and `n2sqfix` are merged, and the gates passed on them on Windows and on the VPS (`dadf570a`, `.tmp/process/pipeline_20261229_0218.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
+      `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2` and `kitlinksfix` are merged, and the gates passed on them on Windows and on the VPS (`bd74a804d`, `.tmp/process/pipeline_20261229_0443.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
