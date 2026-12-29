@@ -202,9 +202,9 @@ pub(crate) struct LiveCheck {
     /// and the row whose button or ID field asked for a check since. A run's start leaves it
     /// `entered`'s alone.
     reading: BTreeSet<String>,
-    /// The keys of the rows whose team's ID was entered and that no check has read since: a run's
-    /// start keeps them in `reading`, or the cell would be a field again, as if the ID had been
-    /// refused.
+    /// The keys of the rows whose team's ID was entered and that no step has replaced since, until
+    /// the check ends: a run's start keeps them in `reading`, or the cell would be a field again,
+    /// as if the ID had been refused.
     entered: BTreeSet<String>,
     started: bool,
     /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
@@ -392,7 +392,8 @@ impl LiveCheck {
     }
 
     /// Makes `rows` and `layouts` those of `exports`, in their order, and `reading` the ones
-    /// still to read whose row shows no shallow check or whose team's ID was entered.
+    /// still to read whose row shows no shallow check, or is an earlier one whose team's ID was
+    /// entered since.
     fn take_exports(&mut self, exports: Vec<StepExport>) {
         let mut last_rows: BTreeMap<String, Row> = std::mem::take(&mut self.rows)
             .into_iter()

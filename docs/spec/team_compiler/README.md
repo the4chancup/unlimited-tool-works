@@ -358,9 +358,10 @@ scenario's.
 
 Of the events, a compile emits `ExportStarted`, `Message`, `ExportsValidated`, `FolderStatus`,
 `ExportProcessed`, `Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the
-window's run strip and the status bar. `ExportsValidated` comes once every export has been validated: the findings on
-exports sent before it are those a check of them makes too, and the window lets go of them once the
-check after the run has read their export. Each task sends three `FolderStatus` events, naming its folder or
+window's run strip and the status bar. `ExportsValidated` comes once every export has been validated. The findings sent
+on exports before it are ones that a check makes too, so the window lets go of them once the check after the run has
+read their export. It does the same with the Warnings on the installed kit configs, which a check also makes, and
+which the run sends later, as it writes the bins. Each task sends three `FolderStatus` events, naming its folder or
 file: `Processing` when a worker starts it, `AwaitingWrite` when the worker is done with it, then
 its outcome once the writer has decided the task's batch, after the task's findings and before its
 export's `ExportProcessed`. The writer decides the batches in manifest order, so a task may wait for
