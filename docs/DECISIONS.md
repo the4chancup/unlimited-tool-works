@@ -23896,3 +23896,12 @@ Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back t
 Decision (the maintainer asked for one limit, the lead picked it): the lines of `CHANGELOG.md` are at most 95 characters long, and no code span is split over two of them.
 Why: no line of the released sections was longer, so only the unreleased one had to be wrapped again. Its lines went up to 120.
 Plan: `plans/core/distribution.md`, "Changelog and version display".
+
+## 2026-12-29 — team_compiler — What Compile's question about changes made in PES does in four cases
+Decision (lead): (1) When only archives hold changes that could be kept, the question has nothing to tick, so it has Cancel and **Compile without them** alone. (2) When a ticked change can't be written into its
+file, no compile starts, and an error names the file. (3) When the save changed just before the click, or a search still runs, Compile first waits for a new search, which takes under a second. (4) The question
+comes before Windows' own one about administrator rights. The archive's line in the table is now "In an archive: unpack it first".
+Why: (1) the draft asked to tick the changes to keep, over a table with no box. (2) The compile would write over the change that the member had just chosen to keep. (3) Members often leave PES and compile at once,
+and the last search knows nothing of what they did there. (4) After the restart the app compiles by itself, and nobody is asked then. The archive's old line was cut beside long names in the built window.
+Not chosen: a search before every compile. When neither the save nor the record has changed, the last one's answer still holds.
+Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-54; the drafts' `bringEdits`; the card `pes-edits-table`.

@@ -166,9 +166,21 @@ default, over the edit.
   next compile could write 0 again.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
-  this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
-  archive to unpack. A test output writes no save, so it doesn't ask. An autorun has nobody to
-  ask, so it compiles, and the Warning below names the players.
+  this compile writes.
+
+  - It doesn't ask when nothing in the table could be kept: neither a box nor an archive to unpack.
+    When only archives hold changes that could be kept, there is nothing to tick, so **Bring in and
+    compile** isn't there.
+  - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
+    and the Warning below names the players.
+  - When the save or the record changed a moment before the click, or a search still runs, the click
+    waits for a new search, which takes under a second. What the last search found would miss the
+    changes that a member made just before.
+  - When a ticked change can't be written into its file, no compile starts, because it would write
+    over the very change that the member chose to keep. The error names the file, as it does for
+    **Bring into the exports**.
+  - The question comes before Windows' own one about administrator rights, because the app that
+    restarts with them compiles by itself, and nobody is asked then.
 - **A compile never overwrites an edit silently.** When it writes another value over one that was
   edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the
   run, naming the players and the save's `.bak`, which still holds their edits until the next

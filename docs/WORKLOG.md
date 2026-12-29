@@ -5737,7 +5737,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
           draft leaves more room above each player, and its columns stand closer together
         - [~] **S1findedits** its free round
-      - [~] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. A sidekick writes it on the branch `sk/bringedits` (brief `.tmp/lead/brief_bringedits.md`)
+      - [~] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. Written by a sidekick on the branch `sk/bringedits`, read and finished by the lead, and in
+        its checks. Tier 1, since it writes exports:
+        - [x] **look** 2026-12-29 the notice, the table, two players of one folder, Bring, and exports unticked in the compile column, in the built window, over two real exports. Only the ticked
+          values changed in the files, and every comment stayed. Two faults found and mended: the table opened where it had been scrolled to before, and a long name cut the archive's note
+        - [ ] **look2** the two mended, and the light theme, in the next build
+        - [ ] **S1bringedits** its free loop, then a paid round
       - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
       the running-PES probe faked; nothing written while it reports PES running

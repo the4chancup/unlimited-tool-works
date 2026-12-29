@@ -886,7 +886,10 @@ TC-GUI-54  GIVEN an edit found for a player of one of two exports
                 Compile only this export on the other export, Test output, or an autorun, THEN the run
                 starts with no table; GIVEN instead the savefile's sleeves alone changed, for a player
                 with fpc_on, WHEN Compile is clicked THEN the compile runs with no table and reports
-                savefile_edits_overwritten
+                savefile_edits_overwritten; GIVEN instead the edited player's settings.toml broken
+                while the table is open, WHEN Bring in and compile is clicked THEN an error names the
+                file and no run starts; GIVEN instead his export as a .zip, THEN the table has no
+                box, and Cancel and Compile without them are its only buttons
 TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a free kick for a player
                 of a .zip export
            WHEN the table opens
