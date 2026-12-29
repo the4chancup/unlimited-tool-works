@@ -47,8 +47,7 @@ below, and only there: a copy kept here fell behind.
 
 **Started, paused**
 
-- The paid review rounds, one at a time: Neon's over the libraries and the areas (`areas`), all ruled so far, Astra's in the order of `.tmp/lead/astra_queue.md`, those of the branches merged late
-  (`HELDA1`) and of 0.0.3's last converge parts (`unread`); and what they ask for (`neonfixes`). Which of them are still owed has to be worked out (`roundsleft`).
+- The paid review rounds, one at a time: Neon's last over the Save editor and the rulesets (`N1se11`), Astra's in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles, which wait for 0.0.3's cut.
@@ -11147,7 +11146,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/lead/s1helpgatefix_wsl.log`), `duck.py`'s 27 on Windows
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
-- [/] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
+- [x] **HELDA1** 2026-12-29, all ruled but the one of `sk/aatflist`, which is in `N1se11`: the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
   its reviews are done, `REL010/merges`), whose SWE-2.1 loops have ended. Since
   the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
   its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
@@ -11198,11 +11197,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       real input, which ends the loop and the reviews of this slice
     - [x] **saveearlytests** 2026-12-26 (`8b0c3343a`, merge `7be2dab9e`), what it accepted: three tests of when a compile opens the
       savefile and what it does with it, two texts on what `auto` reports, and `savefile_path` in the plan's list of what starts the live check again
-  - [/] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
+  - [x] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it.
     **On main since 2026-12-22** (`39b0dd632`), its full checks passed with main's later work in it
-    (`.tmp/lead/verify_findsync2.log`), and the changelog lines its branches never wrote added. Left: Astra's rounds
-    below. The
+    (`.tmp/lead/verify_findsync2.log`), and the changelog lines its branches never wrote added. Its rounds are all ruled. The
     merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
     `.tmp/sidekick/sk_findsync.report.md` there), read whole against git's own merge by the lead, no test of either side
     missing. In the window's check, the exports holding a collar go together, as a team's do, and the installed kits are
@@ -11282,7 +11280,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       which ends the loop. Fixed on the branch (`236b82673`): the spec tells of the shirt number lowered to the highest a
       save holds, a comment is true again, and the number's test reads a file of the save's own version. Three wrong
       versions red (`.tmp/perturb_s1fheld.log` in `4cc-studio-temp/sk_mips`)
-  - [/] **A1findings** its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
+  - [x] **A1findings** its open rounds went to `findsync`'s on 2026-12-22, and those are ruled. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
     (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),
@@ -11338,7 +11336,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
         the nit's early return. Brief `sk_squad_s3b/.tmp/brief_a1conflictfix.md`
-  - [/] **A1held** (all but `sk/aatflist` read in `S1fheld`, then `A1fshirt`, since 2026-12-22) the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
+  - [x] **A1held** (`sk/shirtnum` read in `A1fshirt`, `sk/firstrun`, `sk/rulesundo` and `sk/aatfplayer` with their areas, `sk/aatflist` in `N1se11`) the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
     `sk/rulesundo`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines)
   - [x] **HELDA1/one** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): the four stay merged in
     `sk/findings` and the six keep their own branches. The squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
@@ -12373,8 +12371,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
     merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
     (`fa7042dc9`)
-  - [ ] **roundsleft** which paid rounds are still owed. Every round briefed so far for the areas and the libraries is ruled, and every loop has ended, yet several items stay open: `libs`, `saveeditor` and `rulesets` below, `unread` with its `A1uwidgets1`, and `HELDA1` with its `findsync`,
-    `A1findings` and `A1held`. Read each to its end, close those that owe nothing, and give each round that is still owed an item of its own. After 0.0.3's cut
+  - [x] **roundsleft** 2026-12-29, which paid rounds the older open items still owe: one, `N1se11`, over changes that came after the areas' rounds. The other items owe nothing and are closed: `libs` and `rulesets` below, `unread` and the converge
+    parts beside it, and `HELDA1`. The rounds in Astra's queue have items of their own
   - [/] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
@@ -12388,7 +12386,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/rulings_n1sh7.md`)
         - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
           shows, and a test of the wheel back to the bottom. Its free round is `N2sh`'s
-    - [/] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
+    - [x] **libs** 2026-12-29, no round is owed: the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
       - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
         real input, so a second round is owed (`.tmp/lead/rulings_n1li3.md`)
@@ -12487,6 +12485,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fixes owe no round
     - [/] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
+      - [~] **N1se11** Neon's round over what came after those rounds and after the rulesets', all of it in 0.0.3: no CPK kept open (`cpkheld`), the arrow keys on the pitch (`pitchkeys`), Tag Team Cup 7's ruleset with the check of
+        Auto Lineup Select (`ttc7`), `Copy/swap stats…` and the aesthetics patch panel (`winfaults`), and Multi-team AATF's report (`aatflist`). Its brief is `4cc-studio-temp/sk_n1squad/.tmp/N1se11.md`
       - [x] **N2se4** 2026-12-29, the next round over the fixes of `N1se4` and `N1tw1`, before `N3cw5` and `N2sh` since 0.0.3 ships the Save editor and hides the Compiler: four of
         seven accepted, so its loop ends (`.tmp/lead/rulings_n2se4.md`)
         - [x] **se4fix2** 2026-12-29 (`e1188bf3b`, merge `98663750f`), what it asks for, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
@@ -12515,9 +12515,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **n2sqfix** 2026-12-29 (`1ce0a32ca`), by the lead: on Squad the wheel steps the Team selector and the Ruleset dropdown again,
           and a help link or `Copy/swap stats…` picked again while its window is open gives that window the keys. Each wrong version
           is red (`.tmp/lead/n2sqfix_checks.log`). Both dropdowns were seen to step in the built window, each by one notch with the mouse over it (`.tmp/lead/look003b/wheel.png`)
-    - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
-      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
-      and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
+    - [x] **rulesets** 2026-12-29 the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`), and Tag Team Cup 7's is in `N1se11`. Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
+      and `ru4`, whose fixes wait for Phase 20 with the round after them (`ru3fixes`)
       - [x] **N2ru** 2026-12-27, the next round over the fixes of `N1ru2` (`n1rulesets`): three of five accepted, none on a real input, so its loop
         ends (`.tmp/lead/rulings_n2ru.md`)
         - [x] **ru2fix** 2026-12-27 (`ec1c2bdc8`, merge `5b7f4a133`), what it asks for, by the lead: the test of a goalkeeper under his target takes every
@@ -12843,7 +12843,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). On 2026-12-29 the
     section had its three readings as a whole, after line by line ones alone, and got the fourteen lines of `into003`'s fixes. It waits for the maintainer's yes on the text, on its order and on two
     small lines that could go (the card `changelog-003`, which also lists the fourteen, and the four that came after them). Each line that lands before the cut is named there, in the step that merges it
-  - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults, N1se11] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`).
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
       answered by an assertion (`6a86c2427`, and the one of this line's commit). The commits after the run's start had a run of their own the same day, on `83199631e`: their one changed program
@@ -12944,7 +12944,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `karpathy-guidelines` stop signs and `helium` section 5's signs) goes into each
         `review` brief over its crate's changes, since one reading by the lead cannot cover
         about 45,000 lines
-    - [/] **review** the cross-family converge review, one brief per surface (the Save
+    - [x] **review** 2026-12-29, every part ruled: the cross-family converge review, one brief per surface (the Save
       editor; the shell and `studio`; the Compiler and the Export upgrader; the Ruleset
       editor and the libraries), after the lead's audit and its fixes. Sized by RUNBOOK
       "Review rounds" into nine parts, each a diff since `v0.0.2` and its plan sections,
@@ -12965,7 +12965,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `accounts.md`): Codex cut it off ten minutes in, and the run ended with no report, so nothing of it was
       kept. The three rounds left run on Codex over only the code no paid round has read (the maintainer,
       2026-12-12; DECISIONS "Its last three converge rounds read only the code no paid round has read"):
-      - [/] **unread** the census, then the rounds: for each of the three parts, the commits since `v0.0.2`
+      - [x] **unread** 2026-12-29, its last rounds read with the areas (`REL010/areas`): the census, then the rounds: for each of the three parts, the commits since `v0.0.2`
         under its paths, less those a paid round (Astra, Neon, Carbon) reviewed, from the worklog's paid
         round items; the rest cut into rounds of about 100 KB of diff, briefed as `make_briefs.py` writes
         them, and run on Codex one at a time while 15% of both windows holds, ahead of the other Astra
@@ -13146,7 +13146,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               comment, so the loop ends; fixed the same day
           - [x] **A2ushell3** 2026-12-23, gone to `areas/shell`: Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
-        - [/] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
+        - [x] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
           06:49 to 07:07 from `4cc-studio-temp/review_a1uwidgets1` at `a57457089`. Ruled 07:17
           (`.tmp/duck_rulings.md`): 16 of 21 accepted. The one of reach (a): the Ruleset editor's preview wraps
           every line wider than its 100 columns, where the draft scrolls sideways. The rest: PES 2015-16's 32-bit lineup slots narrowed unchecked at decode, against the decisions log; the
@@ -13217,11 +13217,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
         - [x] **A1a** 2026-12-04 its Astra round: one accepted, a comment, so the part's reviews are closed
-      - [/] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
+      - [x] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1b-2` the Help window keeps its
         draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
-        its Astra round
+        its paid round, in `unread`
         - [x] `fixc1ab` the fix slice of `C1a` and `C1b`: SWE-2 Flash, merged 2026-12-03
           (`ac31dc31`). The lead put the app's start back inside the crash guard and the
           browser build's condition on a re-export. `C1b-1` is rejected on its red run: egui's
@@ -13268,19 +13268,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`bf2bee80`)
         - [x] `A1f` 2026-12-04 the savefile's Astra round: one fix, a refused value named by the file's number
           (`8ef405e4`), and the part's reviews are closed
-      - [/] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
+      - [x] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
         2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
         Abilities help no longer lists what a tier reads, `C1g-4` a group Make reads each
         team once per click, `C1g-5` an R, G or B edit through grey keeps the chosen hue),
-        then its Astra round on Codex
+        then its paid round, in `unread`
         - [x] `fixc1g` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`9a16d32c`). The lead cut a help sentence its brief had dictated, which repeated
           the one before, and made the test's teams alternate
-      - [/] `C1h` save_editor, in two parts along the view's boundary, each running on
+      - [x] `C1h` save_editor, in two parts along the view's boundary, each running on
         SWE-2.1 since 2026-12-03 at `4bdc6cfb` in `4cc-studio-temp/review_rel003h` (briefs
         and logs `.tmp/rel003_save_editor_{src,tests}.{md,run.log}` there):
-        - [/] `C1ha` the code and the help. Its first run stopped after Devin summarized its
+        - [x] `C1ha` the code and the help. Its first run stopped after Devin summarized its
           context, calling its review partial with most view files unread; resumed on the
           same session, it read the whole map (and every Devin run's note now says a summary
           is not the end of the task). Ruled 2026-12-03: one nit, fixed in `fixp1ab`, none
@@ -13290,10 +13290,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             2026-12-06 (`.tmp/rulings_rel003.md`), so its loop ends: Down in the open Nation list no longer ends the
             opening's undo entry; the help's Copy/swap Destination follows "a plain click" again; the range pictures'
             result reads "written to:". Fixed in `ff8c5a0d9`
-        - [/] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
+        - [x] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
           fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
           outlines; `C1hb-3` the floating windows open against a larger window's edges),
-          then its Astra round on Codex
+          then its paid round, in `unread`
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`b0eab0eb`)
   - [x] **check** The checkpoint over the fix slices and the text pass: passed 2026-12-03 at
