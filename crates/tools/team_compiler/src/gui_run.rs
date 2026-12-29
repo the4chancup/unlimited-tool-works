@@ -163,6 +163,7 @@ impl CompileStrip {
             PipelineEvent::Message(message) => self.not_installed |= stopped_install(message),
             PipelineEvent::ExportNamed { .. }
             | PipelineEvent::ExportsExpected { .. }
+            | PipelineEvent::ExportsValidated
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
             | PipelineEvent::Output(_)
@@ -612,6 +613,7 @@ impl RunLog {
                 | PipelineEvent::ExportProcessed { .. } => {
                     self.run_cells.queue(envelope.event.clone());
                 }
+                PipelineEvent::ExportsValidated => self.run_cells.exports_validated(),
                 PipelineEvent::Complete { files_written, .. } => {
                     self.run_cells
                         .complete(*files_written, self.written_menus.take());
@@ -645,8 +647,8 @@ impl RunLog {
 
     /// Places all of the compile's cell events again through the row layouts of
     /// `check`, at each step of the check after the run ([`RunCells::place_again`]).
-    pub(crate) fn place_cells_again(&mut self, check: &LiveCheck) {
-        self.run_cells.place_again(check.layouts(), check.rows());
+    pub(crate) fn place_cells_again(&mut self, check: &LiveCheck, read: &[PathBuf]) {
+        self.run_cells.place_again(check.layouts(), read);
     }
 
     /// The grid's check has ended, and places the compile's cell events no more

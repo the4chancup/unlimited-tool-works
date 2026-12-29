@@ -416,11 +416,10 @@ fn resolve_path(
         });
     }
     // The winning claimant's package in canonical order, `face` first.
-    let winner = ModelPackage::first_claimed(|package| {
-        copies.iter().any(|copy| copy.package == package)
-            || links.iter().any(|link| link.package == package)
-    })
-    .expect("the caller resolves a path a copy holds");
+    // No conflict, so a link here stands beside a copy of its own package.
+    let winner =
+        ModelPackage::first_claimed(|package| copies.iter().any(|copy| copy.package == package))
+            .expect("the caller resolves a path a copy holds");
     Ok(copies.iter().position(|copy| copy.package == winner))
 }
 

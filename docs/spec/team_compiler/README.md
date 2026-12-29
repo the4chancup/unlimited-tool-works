@@ -356,9 +356,11 @@ Findings are observed in `check`'s and `compile`'s console output, one line per 
 its code and scope. The compiled CPK's content is the parity test's (`testing.md`), not a
 scenario's.
 
-Of the events, a compile emits `ExportStarted`, `Message`, `FolderStatus`, `ExportProcessed`,
-`Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the window's
-run strip and the status bar. Each task sends three `FolderStatus` events, naming its folder or
+Of the events, a compile emits `ExportStarted`, `Message`, `ExportsValidated`, `FolderStatus`,
+`ExportProcessed`, `Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the
+window's run strip and the status bar. `ExportsValidated` comes once every export has been validated: the findings on
+exports sent before it are those a check of them makes too, and the window lets go of them once the
+check after the run has read their export. Each task sends three `FolderStatus` events, naming its folder or
 file: `Processing` when a worker starts it, `AwaitingWrite` when the worker is done with it, then
 its outcome once the writer has decided the task's batch, after the task's findings and before its
 export's `ExportProcessed`. The writer decides the batches in manifest order, so a task may wait for

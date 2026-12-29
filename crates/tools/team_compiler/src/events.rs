@@ -106,6 +106,11 @@ impl RunEvents {
         );
     }
 
+    /// Every export has been validated, its findings sent (`ExportsValidated`).
+    pub(crate) fn exports_validated(&self) {
+        self.emit(None, PipelineEvent::ExportsValidated);
+    }
+
     /// The export left the pipeline, whatever its outcome.
     pub(crate) fn processed(&self, export_id: ExportId) {
         self.emit(

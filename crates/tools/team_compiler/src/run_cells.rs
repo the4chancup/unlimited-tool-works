@@ -4,8 +4,9 @@
 //! layouts, and the grid's rows are drawn with them over the check's.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
-use export_grid::{CellState, KitIcon, Outline, Position, Row, RowBody, cell_places};
+use export_grid::{CellState, KitIcon, Outline, Position, Row, RowBody};
 use kit_config::KitSlot;
 use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
@@ -28,12 +29,12 @@ pub(crate) struct RunCells {
     rows: BTreeMap<String, RowRun>,
     /// Every event the run sent that a cell can show, in the order they came. The check
     /// after the run places them all again at each of its steps (`place_again`), without the
-    /// findings that its rows give too (`given`). They go
+    /// findings that it makes too. The events go
     ///
     /// - once that check has ended (`check_ended`); a check that is refused or replaced
     ///   leaves them to the next one;
     /// - when the next compile starts, or the run ends having written nothing (`reset`).
-    events: Vec<PipelineEvent>,
+    events: Vec<Kept>,
     /// How many of `events`, from the first, have been applied to `rows`; `place` applies
     /// the others.
     placed: usize,
@@ -44,6 +45,14 @@ pub(crate) struct RunCells {
     kit_menus: BTreeMap<String, BTreeMap<KitSlot, KitMenu>>,
     /// Bumped on each change to `rows` or `kit_menus`, for the outcome rows' rebuild.
     version: u64,
+}
+
+/// One event of the run, kept for the steps of the check after it.
+struct Kept {
+    event: PipelineEvent,
+    /// The run sent it before its `ExportsValidated`: a finding among these comes from the
+    /// validation, which the check makes too.
+    of_validation: bool,
 }
 
 /// One row's run state: its cells' and its label's.
@@ -89,8 +98,8 @@ struct CellRun {
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
-    /// The run's findings placed in the cell, after the check's. Those the check gives too go at
-    /// the first step of the check after the run that shows them (`place_again`).
+    /// The run's findings placed in the cell, after the check's. Those of the validation go at
+    /// the step of the check after the run that has read the export (`place_again`).
     messages: Vec<Message>,
 }
 
@@ -146,7 +155,18 @@ impl RunCells {
 
     /// `event`, one of the run's a cell can show, kept in `events` for `place`.
     pub(crate) fn queue(&mut self, event: PipelineEvent) {
-        self.events.push(event);
+        self.events.push(Kept {
+            event,
+            of_validation: false,
+        });
+    }
+
+    /// The run has validated every export (`ExportsValidated`): the events kept so far are the
+    /// validation's.
+    pub(crate) fn exports_validated(&mut self) {
+        for kept in &mut self.events {
+            kept.of_validation = true;
+        }
     }
 
     /// Drops every outcome, keeping `version` rising: a counter set back to 0 could meet
@@ -209,8 +229,8 @@ impl RunCells {
     /// no layout there changes nothing until `place_again`.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
         let events = std::mem::take(&mut self.events);
-        for event in &events[self.placed..] {
-            self.apply(event, layouts);
+        for kept in &events[self.placed..] {
+            self.apply(&kept.event, layouts);
         }
         self.placed = events.len();
         self.events = events;
@@ -223,45 +243,41 @@ impl RunCells {
     /// steps after this one. With no event kept, as at the steps of a later check, `rows`
     /// stays as it is.
     ///
-    /// A finding of the run that `checked`, the check's rows, give too is dropped for good: a
-    /// compile makes the check's findings again, and the run's would stay on the cell once the
-    /// member has mended the file, which they may do before this check has ended. A finding the
-    /// check does not give, which only a compile can make, stays.
-    pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>, checked: &[Row]) {
+    /// The findings that the run's validation made of an export in `read`, the paths of the
+    /// exports that the step has read, are dropped for good: the check makes them too, as long
+    /// as they hold, and the run's would stay on the cell once the member has mended the file.
+    /// The findings of the run's work, which only a compile can make, stay.
+    pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>, read: &[PathBuf]) {
         if self.events.is_empty() {
             return;
         }
         self.rows.clear();
         let mut events = std::mem::take(&mut self.events);
-        events.retain(|event| !self.given(event, checked));
-        for event in &events {
-            self.apply(event, layouts);
+        events.retain(|kept| !(kept.of_validation && self.made_again(&kept.event, read)));
+        for kept in &events {
+            self.apply(&kept.event, layouts);
         }
         self.placed = events.len();
         self.events = events;
         self.version += 1;
     }
 
-    /// Whether `event` is a finding of the run that its export's row in `checked`, the check's,
-    /// gives too. One that drops the export is never said to be: it marks the row
-    /// ([`RowRun::dropped`]), which shows none of the run's findings then.
-    fn given(&self, event: &PipelineEvent, checked: &[Row]) -> bool {
+    /// Whether `event` is a finding on an export in `read`, whose file name is its row's key. One
+    /// that drops the export is never said to be: it marks the row ([`RowRun::dropped`]), which
+    /// shows none of the run's findings then.
+    fn made_again(&self, event: &PipelineEvent, read: &[PathBuf]) -> bool {
         let PipelineEvent::Message(message) = event else {
             return false;
         };
-        if message.disposition == Disposition::DropExport {
-            return false;
-        }
         let key = message
             .scope
             .export_id()
             .and_then(|export_id| self.exports.get(&export_id));
-        let row = key.and_then(|key| checked.iter().find(|row| row.key == *key));
-        row.is_some_and(|row| {
-            cell_places(row)
-                .flat_map(|(_, cell)| &cell.messages)
-                .any(|held| same_finding(held, message))
-        })
+        message.disposition != Disposition::DropExport
+            && key.is_some_and(|key| {
+                read.iter()
+                    .any(|path| path.file_name().is_some_and(|name| name == key.as_str()))
+            })
     }
 
     /// The check after the run has ended: no step is left to place the events again for, so they
@@ -747,46 +763,33 @@ mod tests {
     }
 
     #[test]
-    fn a_finding_that_its_export_s_row_gives_too_is_placed_no_more() {
+    fn a_finding_of_the_validation_goes_once_its_export_is_read_again() {
         let found = finding(folder_scope(1, "Players/01 - A"));
-        let other = finding(folder_scope(1, "Players/02 - B"));
-        // The check numbers the export 5.
-        let given = finding(folder_scope(5, "Players/01 - A"));
-        let [dropping, given_dropping] = [&found, &given].map(|message| {
-            changed(message, |message| {
-                message.disposition = Disposition::DropExport;
-            })
+        let dropping = changed(&found, |message| {
+            message.disposition = Disposition::DropExport;
         });
-        for (case, key, held, made, left) in [
-            ("given", "co Midcup Map", &given, &found, 0),
-            ("another finding", "co Midcup Map", &given, &other, 1),
-            ("another export's", "a Midcup Map", &given, &found, 1),
-            (
-                "dropped whole",
-                "co Midcup Map",
-                &given_dropping,
-                &dropping,
-                1,
-            ),
+        let read = [
+            PathBuf::from("exports/a Midcup Map"),
+            PathBuf::from("exports/co Midcup Map"),
+        ];
+        for (case, made, validated_after, read, left) in [
+            ("read", &found, true, &read[..], 0),
+            ("another export read", &found, true, &read[..1], 1),
+            ("none read", &found, true, &[], 1),
+            ("the run's own work", &found, false, &read[..], 1),
+            ("dropped whole", &dropping, true, &read[..], 1),
         ] {
-            let mut label = export_grid::Cell::new("/co/", export_grid::CellState::FullOk);
-            label.messages = vec![held.clone()];
-            let row = Row {
-                key: key.to_owned(),
-                label,
-                id: None,
-                body: export_grid::RowBody::Lines(Vec::new()),
-                actions: Vec::new(),
-                choice: None,
-                tick: None,
-                off: false,
-                log_lines: Vec::new(),
-            };
             let mut cells = RunCells::default();
             cells.export_started(ExportId(1), "co Midcup Map");
+            if !validated_after {
+                cells.exports_validated();
+            }
             cells.queue(PipelineEvent::Message(made.clone()));
+            if validated_after {
+                cells.exports_validated();
+            }
 
-            cells.place_again(&BTreeMap::new(), std::slice::from_ref(&row));
+            cells.place_again(&BTreeMap::new(), read);
             assert_eq!(cells.events.len(), left, "{case}");
         }
     }
