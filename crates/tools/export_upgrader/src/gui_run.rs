@@ -607,7 +607,6 @@ impl Tool {
         self.run_written = vec![false; self.run_keys.len()];
         self.passed = 0;
         self.outcome_rows = None;
-        self.run_line = None;
         self.run_started = Instant::now();
         self.run_output = exports_folder(ctx);
         let cancel = Arc::clone(&self.cancel);

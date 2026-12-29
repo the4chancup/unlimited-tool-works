@@ -514,6 +514,9 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
             line.starts_with("Cancelled after ") && line.ends_with(&count),
             "{test}: {line}"
         );
+        let lines = run_lines(&w);
+        let finished = lines.iter().any(|line| line.contains("Run finished"));
+        assert!(!finished, "{test}: {lines:?}");
         assert!(
             w.requests.try_recv().is_err(),
             "{test}: a cancelled run publishes no notice"

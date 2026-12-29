@@ -289,7 +289,7 @@ impl SettingsMenu {
                     ui,
                     "Memory cap",
                     "memory_cap_percent",
-                    "The share of the PC's memory a compile can use.",
+                    "The share of the PC's free memory a compile can use.",
                 );
                 let mut memory_cap = common.memory_cap_percent;
                 // The box holds the number alone and `%` follows it as the row's text,
