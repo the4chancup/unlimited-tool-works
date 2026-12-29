@@ -600,6 +600,46 @@ fn a_content_finding_dropping_a_kit_folder_takes_the_kit_off() {
     );
 }
 
+// Two textures of `Kits/all/` with a finding on the kit that wears them: the
+// one that dropped it is not inherited by the empty kit in its place, and the
+// one that was only reported is.
+#[test]
+fn an_empty_kit_inherits_all_s_textures_but_those_a_content_finding_refused() {
+    let findings = [
+        ("Kits/all/kit.dds", Disposition::DropFolder),
+        ("Kits/all/kit_srm.dds", Disposition::Keep),
+    ]
+    .map(|(file, disposition)| ContentFinding {
+        code: "texture_type_mismatch",
+        scope: folder("Kits/p1"),
+        context: vec![("file", file.to_owned()), ("format", "png".to_owned())],
+        disposition,
+        pass_through_eligible: false,
+    });
+    let report = report(
+        "co Full Spring",
+        &[
+            ("Players/03 - A/face_high.fmdl", 10),
+            ("Players/03 - A/portrait.dds", 9),
+            ("Kits/all/kit.dds", 9),
+            ("Kits/all/kit_srm.dds", 9),
+            ("Kits/p1/kit_back.dds", 9),
+            ("logo.png", 9),
+        ],
+        &[],
+        &[],
+    )
+    .with_content_findings(findings.to_vec(), &crate::testing::context());
+
+    let kits = report.validated.unwrap().kits.kits;
+    let worn: Vec<&str> = kits[&kit_config::KitSlot::P1]
+        .textures
+        .iter()
+        .map(|texture| texture.file.path.as_str())
+        .collect();
+    assert_eq!(worn, ["Kits/all/kit_srm.dds"]);
+}
+
 #[test]
 fn a_content_finding_dropping_a_portrait_or_collar_file_takes_only_that_file_off() {
     let report = with_findings(
