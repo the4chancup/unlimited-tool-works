@@ -854,13 +854,17 @@ TC-GUI-54  GIVEN an edit found for a player of one of two exports
                 Compile only this export on the other export, Test output, or an autorun, THEN the run
                 starts with no table; GIVEN instead the savefile's sleeves alone changed, for a player
                 with fpc_on, WHEN Compile is clicked THEN the compile runs with no table and reports
-                savefile_edits_overwritten
+                savefile_edits_overwritten; GIVEN instead the edited player's settings.toml broken
+                while the table is open, WHEN Bring in and compile is clicked THEN an error names the
+                file and no run starts; GIVEN instead his export as a .zip, THEN the table has no
+                box, and Cancel and Compile without them are its only buttons
 TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a free kick for a player
                 of a .zip export
            WHEN the table opens
            THEN neither row has a box, the first saying that his fpc_on sets it and the second player's
                 line to unpack the export; the table says that none of the changes can be brought into
-                the exports, and Close is its only button
+                the exports, and Close is its only button; GIVEN the sleeves alone changed, THEN the
+                notice's Show opens the table, and Bring in PES edits doesn't stand beside Compile
 TC-GUI-56  GIVEN a folder that players.txt gives to slots 06 and 08, and a free kick changed in the
                 savefile to 3 for 71406 and to 5 for 71408
            WHEN the table opens
@@ -871,7 +875,8 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
                 one's folder then renamed in its export, and the second export given a NO_USE file
            WHEN the table opens
            THEN it lists the first player alone; WHEN Bring into the exports is clicked THEN the
-                settings.toml in the renamed folder holds the savefile's value
+                settings.toml in the renamed folder holds the savefile's value; GIVEN instead the second
+                export unticked in the compile column THEN the table lists the first player alone too
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

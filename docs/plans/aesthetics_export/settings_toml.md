@@ -92,8 +92,9 @@ into the export's files, so that the member needn't copy them by hand.
   The players' folders are looked up by player ID in the exports as they are now. The record doesn't
   hold them, so folders and exports renamed since the compile are still found. Players whom no
   export holds any more, or whose export the next compile skips, aren't listed, since that compile
-  doesn't write over them. Neither are edits that the export holds too, since the compile would write
-  the same value. Players for whom the save holds a value past even its key's widest range aren't
+  doesn't write over them. Unticking an export in the compile column has it skipped too, so it takes
+  the export's players off the table. Edits that the export holds too aren't listed either, since the
+  compile would write the same value. Players for whom the save holds a value past even its key's widest range aren't
   compared, because the record's format takes none.
 
   Every key of the look is compared, and the boots and gloves IDs as generation
@@ -102,11 +103,13 @@ into the export's files, so that the member needn't copy them by hand.
   ID keep the one in the save, so a change of theirs isn't listed. A player's names are compared
   only when the export carries `write_names`.
 - **Into the export from one table.** When the comparison finds edits, a notice says "3 players
-  changed in PES since the last compile". It isn't given again while the edits stay the same. Its **Show**, and the blue **Bring in PES edits**
-  button that stands beside Compile while there are any, open a table: under each player, a row
+  changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits** button
+  beside Compile, open a table: under each player, a row
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
   `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That
   screen doesn't draw the face and the hair, so their values read as `ingame_face.toml` writes them.
+  A new notice comes only when there is a change that the last one didn't cover, so bringing some of
+  the changes gives none for the rest.
 
   **Bring into the exports** writes the ticked values through
   `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
@@ -129,7 +132,9 @@ into the export's files, so that the member needn't copy them by hand.
   - every change of an export that is an archive, since Studio writes into none. The table says to
     unpack it.
 
-  When no change in the table can be brought, its sentence says so, and Close is its only button.
+  When no change in the table can be brought, its sentence says so, and Close is its only button. The
+  blue button stands only while one of the changes could still be kept, with its box or by unpacking an
+  archive, so that it never promises to bring in what can't be. Otherwise the notice alone tells of them.
 
   The boxes start ticked but for two kinds, so nothing is overwritten unasked:
   - a setting that changed in the export too since the compile, whose row says "changed in
@@ -144,9 +149,21 @@ into the export's files, so that the member needn't copy them by hand.
   next compile could write 0 again.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
-  this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
-  archive to unpack. A test output writes no save, so it doesn't ask. An autorun has nobody to
-  ask, so it compiles, and the Warning `savefile_edits_overwritten` names the players.
+  this compile writes.
+
+  - It doesn't ask when nothing in the table could be kept: neither a box nor an archive to unpack.
+    When only archives hold changes that could be kept, there is nothing to tick, so **Bring in and
+    compile** isn't there.
+  - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
+    and the Warning `savefile_edits_overwritten` names the players.
+  - When the save or the record changed a moment before the click, or a search still runs, the click
+    waits for a new search, which takes under a second. What the last search found would miss the
+    changes that a member made just before.
+  - When a ticked change can't be written into its file, no compile starts, because it would write
+    over the very change that the member chose to keep. The error names the file, as it does for
+    **Bring into the exports**.
+  - The question comes before Windows' own one about administrator rights, because the app that
+    restarts with them compiles by itself, and nobody is asked then.
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
   while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").

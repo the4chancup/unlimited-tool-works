@@ -23884,3 +23884,39 @@ the changes can be brought, the table says so and has only a Close button. A sta
 Why: a box means that the next compile will write that value, and for these it wouldn't. The minus is what stops the Compiler from writing 0 for a player with `fpc_on`, so losing it could undo the change.
 The log line would go at once, because bringing a change starts a new check, whose lines take the log's place. The notice says how many players were brought.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-54 and TC-GUI-55; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — team_compiler — The blue button stands only while a change made in PES can still be kept
+Decision (lead): **Bring in PES edits** stands beside Compile while at least one of the changes has a box, or is in an archive that can be unpacked. When there is none, the button goes and the notice alone tells of the
+changes; its Show still opens the table. Compile's question will follow the same rule.
+Why: with only the sleeves of a player with `fpc_on` changed, the button promised to bring them in and opened a table where nothing could be ticked. It would have stood there until the next compile.
+Not chosen: another name for the button in that case. There would be nothing to do in the table either way.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export"; TC-GUI-55; the drafts' `canKeep`; the card `pes-edits-table`.
+
+## 2026-12-29 — changelog — Lines of at most 95 characters
+Decision (the maintainer asked for one limit, the lead picked it): the lines of `CHANGELOG.md` are at most 95 characters long, and no code span is split over two of them.
+Why: no line of the released sections was longer, so only the unreleased one had to be wrapped again. Its lines went up to 120.
+Plan: `plans/core/distribution.md`, "Changelog and version display".
+
+## 2026-12-29 — team_compiler — What Compile's question about changes made in PES does in four cases
+Decision (lead): (1) When only archives hold changes that could be kept, the question has nothing to tick, so it has Cancel and **Compile without them** alone. (2) When a ticked change can't be written into its
+file, no compile starts, and an error names the file. (3) When the save changed just before the click, or a search still runs, Compile first waits for a new search, which takes under a second. (4) The question
+comes before Windows' own one about administrator rights. The archive's line in the table is now "In an archive: unpack it first".
+Why: (1) the draft asked to tick the changes to keep, over a table with no box. (2) The compile would write over the change that the member had just chosen to keep. (3) Members often leave PES and compile at once,
+and the last search knows nothing of what they did there. (4) After the restart the app compiles by itself, and nobody is asked then. The archive's old line was cut beside long names in the built window.
+Not chosen: a search before every compile. When neither the save nor the record has changed, the last one's answer still holds.
+Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-54; the drafts' `bringEdits`; the card `pes-edits-table`.
+
+## 2026-12-29 — changelog — One short section for each release, and nothing on the Compiler and the Export upgrader until 0.1.0
+Decision (the maintainer): the section for 0.0.3 was about 390 lines long, more than any member or contributor would ever read. Three rules follow. (1) The Compiler and the Export upgrader are set aside in it, since
+nobody has used them yet. (2) A changelog explains how to do something only when that is important and takes no more than a line or two; the rest is for the docs and the help. (3) While development is
+this heavy, bullets are grouped and summed up as far as they go.
+The lead picked the numbers: an unreleased section has at most 60 lines, and `just changelog` fails past that, and on entries about the two tools until 0.1.0 presents them.
+Why the check: the rule on bullets of one or two lines was there already, and one entry at a time the section still grew to 133 of them.
+Plan: `plans/core/distribution.md`, "Changelog and version display"; `CONTRIBUTING.md`, "Commits".
+
+## 2026-12-29 — pes_savefile — Team TOML files with numbers for the named settings keep importing
+Decision (the maintainer): the import of Team TOML files from 0.0.2, which hold numbers where 0.0.3 writes names, may stay, since it is small. Its line in the changelog and its two tests stay too.
+It is an exception and sets no precedent: keeping old formats working always costs extra work, in the code and in its tests, which the rule is there to avoid.
+Why it needed a ruling: before 1.0 nothing is kept for old files. Here no code is. A stored value that has no name is written as its number, so the import has to read numbers anyway.
+Tried the same day with the released 0.0.2 on a PES 2017 save: its file gives back the same team in today's build, and 0.0.2 refuses today's file, whose rivals it doesn't know.
+Plan: `plans/pes_savefile/operations.md`, where it says how the formats change until 1.0.

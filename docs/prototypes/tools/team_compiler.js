@@ -1220,7 +1220,7 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    editsOf().length && !run ? editsButton() : null,
+    canKeep(editsOf()) && !run ? editsButton() : null,
     // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
     // is the point of it. Missing rights block both, since livecpk is in the game folder too.
     // The test output stays in the output folder.
@@ -1250,13 +1250,13 @@ const sampleEdits = () => [
     { name: "Free kick motion", file: "1", save: "7", on: false }] },
   { row: "dbg", who: "/dbg/ 08 - Saiyan", why: "Shares his folder with 06, who gets this too", folder: "Saiyan", keys: [
     { name: "Free kick motion", file: "1", save: "12", on: false }] },
-  { row: "aco", who: "/aco/ 09 - Hopper", why: "In an archive: unpack the export to bring this in", packed: true, keys: [
+  { row: "aco", who: "/aco/ 09 - Hopper", why: "In an archive: unpack it first", packed: true, keys: [
     { name: "Corner kick motion", file: "1", save: "6" }] },
 ];
 // The edits of the players that a compile of `only`, or of every export, writes: the others are
 // in no danger, so nothing lists them.
 const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
-// Whether the member can still keep one of the edits: a compile asks about nothing else.
+// Whether the member can still keep one of the edits: the button stands, and a compile asks, for nothing else.
 const canKeep = edits => edits.some(p => p.packed || p.keys.some(k => !k.no));
 const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
 function editsButton() {
@@ -1309,14 +1309,14 @@ function bringEdits(then, only) {
       k.no ? h("td", {}, weak(k.no)) : h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
   const none = !shown.some(p => !p.packed && p.keys.some(k => !k.no));
   window_("Players changed in PES", h("div", { style: "width:460px" },
-    h("p", {}, then ? "This compile would write over these changes. Tick the ones to keep:"
+    h("p", {}, then ? "This compile would write over these changes" + (none ? ":" : ". Tick the ones to keep:")
       : none ? "None of these changes can be brought into the exports:"
       : "Tick the changes to bring into the exports:"),
     h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
       h("table", { class: "grid tc-edits" },
         h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Export"), h("th", {}, "PES"), h("th", {}, "")), rows))),
     none && !then ? [button("Close", closeWindow)] : [button("Cancel", closeWindow),
-     then ? button("Compile without them", () => { closeWindow(); then(); }) : null, go].filter(Boolean),
+     then ? button("Compile without them", () => { closeWindow(); then(); }) : null, none ? null : go].filter(Boolean),
     then ? "pes-edits-compile" : "pes-edits");
 }
 

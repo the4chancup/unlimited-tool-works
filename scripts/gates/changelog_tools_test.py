@@ -1,6 +1,8 @@
 """Tests for `changelog_tools.py`: python scripts/gates/temp_alias.py scripts/gates/changelog_tools_test.py"""
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import changelog_tools
@@ -39,6 +41,26 @@ class UnpresentedEntries(unittest.TestCase):
             "**export upgrader**", "**Help**"
         )
         self.assertEqual(changelog_tools.unpresented_entries(clean), [])
+
+
+class UnreleasedLength(unittest.TestCase):
+    def test_the_section_is_counted_from_its_heading_to_its_last_line_of_text(self):
+        self.assertEqual(changelog_tools.unreleased_length(CHANGELOG), 12)
+
+    def test_without_the_section_nothing_is_counted(self):
+        released = CHANGELOG.replace("## [Unreleased]", "## [0.0.2] - 2026-11-18")
+        self.assertEqual(changelog_tools.unreleased_length(released), 0)
+
+    def test_the_check_fails_one_line_past_the_limit_and_not_at_it(self):
+        for most, outcome in [(12, 0), (11, 1)]:
+            with (
+                tempfile.TemporaryDirectory() as folder,
+                mock.patch.object(changelog_tools, "ROOT", Path(folder)),
+                mock.patch.object(changelog_tools, "UNPRESENTED", ()),
+                mock.patch.object(changelog_tools, "MOST_LINES", most),
+            ):
+                (Path(folder) / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
+                self.assertEqual(changelog_tools.main(), outcome, most)
 
 
 if __name__ == "__main__":
