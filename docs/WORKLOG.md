@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: the maintainer is reading its changelog, so no more fixes go in (`cut003`).
+- Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer looks at a candidate build next (`cut003`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`, in its free review, `S1findedits`), brings the changes into the
   exports (`8.23c3`), and asks before a compile writes over them (`8.23c4`).
 
@@ -12870,9 +12870,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the new picture
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
-  - [/] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
+  - [x] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
-    keeps the lines on their windows for 0.1.0. It waits for the maintainer's yes (the card `changelog-003`). Until then nobody else changes the file unasked
+    keeps the lines on their windows for 0.1.0. The maintainer edited it last and approved it (`26f5b1b45`). Until the release nobody changes the file unasked
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults, N1se11] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. The gates passed on `068a3c7b5` on 2026-12-28, which holds all of 0.0.3's code, on Windows and on the VPS (`.tmp/process/pipeline_20261228_1036.log`).
     - Its mutation run, from `524359b4`, ended on 2026-12-28 at 09:22 with two survivors in 18 crates (`.tmp/process/mutants_20261228_0340.log`). Each is
@@ -12883,7 +12883,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
       `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). They passed again on `86606a262`, which adds `survivors1229tc` and `li2fix2` (`.tmp/process/pipeline_20261229_0820.log`).
-      The version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`. The maintainer has started on the changelog, so what 0.0.3 holds is settled: later fixes go to 0.1.0 unless they say otherwise
+      What 0.0.3 holds is settled since the maintainer started on the changelog: later fixes go to 0.1.0 unless they say otherwise
+    - The changelog is approved. A candidate was built for the maintainer's last look on 2026-12-29, on the branch `candidate003` (`478781061`): its code is that of `25656fe57`, which passed the gates.
+      The version and the tag wait for that look, and for their answer on the card `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
       checkpoint moves its mark, and never a run started by hand. It covers everything up to `e9e033f0`. In the first 16 crates, eight mutants were left: six are answered by a case added to a test that was there, one runs into its time
       limit because its loop never ends, and one changes nothing and is left out of the runs (`8822b76b6`, merge `5b89b1322`). The last three ended the same day at 07:51 with sixteen, all of them the Compiler's (`survivors1229tc`). The mark stands there now (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
