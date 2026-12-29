@@ -152,9 +152,22 @@ pub(crate) fn check(
         ));
     }
 
-    // `all/`'s surviving textures (empty when it is absent or dropped).
+    // `all/`'s surviving textures (empty when it is absent or dropped). One that a content
+    // finding refused is named there by its path, on each kit that would have worn it: those
+    // kits are dropped, and the empty ones standing in for them do not inherit it.
     let shared: Vec<FileDescriptor> = match all_index {
-        Some(index) => kit_textures(&draft.kits[index]).cloned().collect(),
+        Some(index) => kit_textures(&draft.kits[index])
+            .filter(|file| {
+                !issues.iter().any(|issue| {
+                    issue.disposition == Disposition::DropFolder
+                        && issue
+                            .context
+                            .iter()
+                            .any(|(key, value)| *key == "file" && value == file.path.as_str())
+                })
+            })
+            .cloned()
+            .collect(),
         None => Vec::new(),
     };
 

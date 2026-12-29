@@ -288,8 +288,8 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
 - **Kits, portraits, logo.** A `kit_folder_invalid` folder gets no other finding: which
   allowlist its contents answer to is unknown (it may be a misspelled `all`), and it is dropped
   whole anyway. `all` counts as a slot for `kit_slot_duplicate`. `all/` textures follow a kit's
-  `kit` prefix rule (`kit_texture_name_invalid`). `kit_all_unused` (an `all/` with no kit folder beside it;
-  a `Full` export's mandatory empty `p1`/`g1` count as kits) changes nothing (`Keep`).
+  `kit` prefix rule (`kit_texture_name_invalid`). `kit_all_unused` (an `all/` with no kit folder left to
+  inherit from it; a `Full` export's mandatory empty `p1`/`g1` count as kits) changes nothing (`Keep`).
   `kit_textures_inherited` lists the inherited stems without their `kit_` prefix, alphabetically
   (`back, leg, name`). A kit's icon is the number in its one `icon_<N>` marker's name: one
   numbered above 23 is `kit_icon_invalid`, and two or more are each `kit_icon_invalid` whatever

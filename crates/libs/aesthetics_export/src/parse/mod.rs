@@ -441,7 +441,7 @@ fn remove_layer(tree: &mut CanonicalTree, folder: &ScopePath, inner: &ScopePath)
     tree.empty_folders = empty_folders;
 }
 
-/// A file's draft descriptor: canonical path, raw source path, size, kind.
+/// The draft descriptor of the file at `path`.
 fn descriptor(path: &ScopePath, entry: &FileEntry) -> FileDescriptor {
     FileDescriptor {
         path: path.clone(),

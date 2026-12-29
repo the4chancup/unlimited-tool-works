@@ -827,7 +827,8 @@ mod tests {
     #[test]
     fn a_roster_that_drops_the_export_leaves_no_shared_folder_orphaned() {
         // A slot given twice, and a referee export with no roster: which
-        // players there are is not known, so neither is who links `Duo`.
+        // players there are is not known, so neither is who links `Duo`, nor
+        // whether nobody links `Solo`.
         for (name, roster, code) in [
             (
                 "egg Midcup",
@@ -836,7 +837,11 @@ mod tests {
             ),
             ("refs Cup", None, "players_txt_missing"),
         ] {
-            let mut files = vec![("Players/B/Duo.boots", 0), ("Boots/Duo/boots.fmdl", 10)];
+            let mut files = vec![
+                ("Players/B/Duo.boots", 0),
+                ("Boots/Duo/boots.fmdl", 10),
+                ("Boots/Solo/boots.fmdl", 10),
+            ];
             files.extend(roster.map(|_| ("players.txt", 9)));
             let metadata: Vec<_> = roster
                 .map(|bytes| ("players.txt", Ok(bytes)))
@@ -872,7 +877,7 @@ mod tests {
                 .map(|bytes| ("players.txt", Ok(bytes)))
                 .into_iter()
                 .collect();
-            let report = report("egg Midcup", &files, &["Players/03 - A"], &metadata);
+            let report = report("egg Midcup", &files, &["Players/A"], &metadata);
             let scope = IssueScope::Folder(ScopePath::new(path).unwrap());
             let on_it: Vec<&str> = report
                 .issues

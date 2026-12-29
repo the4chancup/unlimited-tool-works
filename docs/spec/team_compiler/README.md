@@ -611,9 +611,9 @@ TC-KIT-03  GIVEN kit folders "p10", "x1" and "home"
 TC-KIT-04  GIVEN all/ holding kit_back.dds and kit_name.dds, and p2/ holding its own kit_name.dds
            WHEN the export is checked
            THEN kit_textures_inherited lists only back for p2
-TC-KIT-05  GIVEN all/ holding config.toml, and in another export all/ with no kit folder
+TC-KIT-05  GIVEN two Midcup exports with an all/ and no kit folder, the first's holding config.toml
            WHEN each is checked
-           THEN the first reports kit_all_file_ignored, the second kit_all_unused
+           THEN both report kit_all_unused, and the first kit_all_file_ignored too
 TC-KIT-06  GIVEN a kit folder holding both the pre-fox and fox markers
            WHEN the export is checked
            THEN kit_layout_conflict is reported and the kit is dropped
@@ -2198,7 +2198,9 @@ TC-KIT-25  GIVEN Kits/all/kit.dds and an empty p2/
            WHEN the export is compiled for PES 21
            THEN p2's UniColor entry holds the pair the dominant-color extraction gives for
                 all/kit.dds, with kit_colors_derived reported for p2; an all/kit.dds the texture
-                checks refuse (a PNG named kit.dds) is reported at, and drops, p2 alone
+                checks refuse (a PNG named kit.dds) is reported at, and drops, p2 alone; WHEN a
+                Full export's p1/ and g1/ are both dropped for a texture of all/ THEN the empty
+                kits compiled in their place inherit the other textures of all/ and not that one
 TC-KIT-26  GIVEN p1/ holding kit.dds and a kit_back.dds column atlas (128x2048, ten flat-colored
            digit cells), and p2/ holding kit.dds and a kit_back.dds row atlas (2048x256)
            WHEN the export is compiled for PES 21, then for PES 17

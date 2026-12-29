@@ -876,7 +876,8 @@ pub(crate) fn check_shared(
         }
     }
 
-    // Its `.common` links are checked as a player's are.
+    // Its `.common` links are checked as a player's are, on the versions that read them
+    // (`shared_links`).
     let resolved = links::shared_links(folder, draft, context.version.engine());
     links::common_link_missing(&scope, &resolved, &draft.common, context, issues);
 
