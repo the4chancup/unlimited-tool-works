@@ -46,6 +46,19 @@
 - **All tools**: on PCs with OneDrive, saves in the local Documents folder are now found too.
 - **All tools**: many smaller fixes, mostly to large windows, scrolling, dropdowns and Help.
 
+### Other stuff
+
+- **Save editor**: with your PES folder set, the Gameplan pitch and the formation pictures now
+  show the game's own pitch on PES 2017 to 2021 saves.
+- **Save editor**: PES 2017 Texports now have the 4cc clover as their thumbnail.
+- **Save editor**: typing the start of a nation's name in the open Nation list now picks it.
+- **Save editor**: saves with no cup team now open with a warning that says so.
+- **Save editor**: `check-aatf` now gives the number and name of the player in each problem.
+- **Save editor and Ruleset editor**: paid cards are now called non-free cards, and the color
+  picker now also accepts `0xRRGGBB`, as Kit Manager writes colors.
+- **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box.
+- **All tools**: the sidebar no longer opens over Help and other windows.
+
 
 ## [0.0.2] - 2026-11-18
 

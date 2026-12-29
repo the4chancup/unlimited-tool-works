@@ -5741,7 +5741,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         its checks. Tier 1, since it writes exports:
         - [x] **look** 2026-12-29 the notice, the table, two players of one folder, Bring, and exports unticked in the compile column, in the built window, over two real exports. Only the ticked
           values changed in the files, and every comment stayed. Two faults found and mended: the table opened where it had been scrolled to before, and a long name cut the archive's note
-        - [ ] **look2** the two mended, and the light theme, in the next build
+        - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
         - [ ] **S1bringedits** its free loop, then a paid round
       - [ ] **8.23c4** [after 8.23c3] Compile asks first when it would write over an edit
     - [ ] **8.23d** Apply to the save once PES is closed (a pending patch) → verify:
@@ -12867,7 +12867,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the new picture
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
-  - [/] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: 45 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
+  - [/] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
     keeps the lines on their windows for 0.1.0. It waits for the maintainer's yes (the card `changelog-003`). Until then nobody else changes the file unasked
   - [~] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21, winfaults, N1se11] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
