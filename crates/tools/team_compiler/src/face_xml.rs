@@ -82,13 +82,15 @@ pub(crate) fn xml_type(stem: &str) -> String {
     xml_type.to_owned()
 }
 
-/// Whether `xml_type` is a `face.xml` type this module generates: a native type name, a
-/// glove's or a hand's side, or `uniform_sub`, PES 2015's `uniform` (`version_type`). A
-/// member's own `face.xml` naming another type is reported (`xml_type_unknown`): the game knows
-/// more types than these, such as `collar`, but it may be a misspelt one.
-pub(crate) fn is_generated_type(xml_type: &str) -> bool {
+/// Whether `xml_type` is a `face.xml` type known to work: one this module generates (a native
+/// type name, a glove's or a hand's side, or `uniform_sub`, PES 2015's `uniform`,
+/// `version_type`), or one of the game's others that it was seen to draw. A member's own
+/// `face.xml` naming another type is reported (`xml_type_unknown`): it may be one more of the
+/// game's, or a misspelt one.
+pub(crate) fn is_known_type(xml_type: &str) -> bool {
     NATIVE_TYPES.contains(&xml_type)
         || ["gloveL", "gloveR", "handL", "handR", "uniform_sub"].contains(&xml_type)
+        || [HEAD_TYPE, "collar", "pants_sub"].contains(&xml_type)
 }
 
 /// What the game draws on a mesh whose material no `.mtl` defines, as PES 2017 does

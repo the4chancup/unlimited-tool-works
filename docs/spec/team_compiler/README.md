@@ -2081,7 +2081,7 @@ TC-XML-35  GIVEN slots 05 and 06 each holding face_high.model, face_high.mtl, ha
                 06's holds both, and nothing of legs.model
 TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a face.xml or, with no
            xml, by its name hat_model_type_head.model; without bones, that name typed parts by a
-           face.xml, or hat.model that no xml names; and with bones, typed head by a face.xml
+           face.xml, or hat.model with no xml; and with bones, typed head by a face.xml
            WHEN the export is compiled for PES 21
            THEN the first two stand on the head and are bound to its bone sk_head, their vertices read
                 in that bone's frame; the two others without bones stand where their vertices are,

@@ -523,8 +523,8 @@ The type column is written to the `face.xml` **only when targeting pre-Fox and o
 generates that file**. A folder that ships its own xml carries the types there, and its file names are not
 interpreted for typing. A user-written `face.xml` is accepted as a second-class path: it is the
 way to experiment with what the pre-Fox engines can do beyond this table. The compiler checks it,
-with errors for what is known to break and warnings for everything outside the vocabulary it
-generates itself ("User-supplied `face.xml`" in the [Compiler
+with errors for what is known to break and warnings for everything it cannot vouch for
+("User-supplied `face.xml`" in the [Compiler
 spec](../team_compiler/README.md)).
 
 Fox has nothing resembling designable model types, so on Fox a type maps to a destination. When the

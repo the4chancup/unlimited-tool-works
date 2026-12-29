@@ -293,8 +293,8 @@ pub(crate) enum Code {
     /// PES 2015 to 2017: a `<model>` attribute of a member's own `face.xml` other than `level`,
     /// `type`, `path`, `material` and `ratio`: kept as written.
     XmlAttributeUnknown,
-    /// PES 2015 to 2017: a `type` of a member's own `face.xml` that the compiler never generates:
-    /// kept as written.
+    /// PES 2015 to 2017: a `type` of a member's own `face.xml` that the compiler does not know
+    /// (`face_xml::is_known_type`): kept as written.
     XmlTypeUnknown,
     /// A `level` other than 0 in a member's own `face.xml`: the model's level of detail, uncommon
     /// but known to work. PES 2015 to 2017: kept as written. PES 2018 to 2021: on a `.model` of
@@ -386,7 +386,8 @@ pub(crate) enum Code {
     /// for the target.
     BoneFoldedForVersion,
     /// A converted model's bind pose was re-bound from its source version's skeleton to the
-    /// target's (bones moved more than tolerance).
+    /// target's (bones moved more than tolerance), or a model without bones was bound to the
+    /// target's head bone (`face_xml::HEAD_TYPE`).
     SkeletonRetargeted,
     /// Neither the `.skl` paired with a converted FMDL nor PES 21's skeleton tables know one of
     /// its bones, so the bone's bind matrix is the identity: the mesh it skins sits where the
