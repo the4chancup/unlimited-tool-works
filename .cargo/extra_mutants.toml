@@ -833,7 +833,7 @@ why = "list, the one reader, is drawn only while a patch is loaded, and load, th
 [[exclude]]
 path = "crates/tools/save_editor/src/session/mod.rs"
 kind = "call"
-description = "in moves_taken_back: the insert() statement is deleted | removed: counted.insert(id);"
+description = "in moves_ended: the extend() statement is deleted | removed: asked.extend(pairs.iter().map(|(id, _)| id));"
 why = "each player of a group then finds the same group again, so took holds its pairs once for each: trade, and the undo of a Move, read every origin before the first write, and writing a pair twice writes the same origin"
 
 [[exclude]]

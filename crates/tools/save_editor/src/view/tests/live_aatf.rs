@@ -2873,7 +2873,8 @@ fn assert_line_cut(test: &str, ruleset: &str) {
 
 /// The window dragged to its narrowest, then an edit: the line's count, the
 /// `checking…` mark and Copy to clipboard stand one after the other, none
-/// over the next, inside the window.
+/// over the next, inside the window, and the line's room holds a count of
+/// two digits whole.
 // SE-GUI-124
 #[test]
 fn the_narrowest_window_keeps_the_count_the_mark_and_the_copy_button_apart() {
@@ -2891,7 +2892,10 @@ fn the_narrowest_window_keeps_the_count_the_mark_and_the_copy_button_apart() {
     edit_player(view.session.as_mut().unwrap(), 73401, 1, |player| {
         player.basic.height = 185;
     });
-    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (needed, nodes, shapes) = window.frame(Vec::new(), |ui| {
+        show(ui, &mut view, &|| Vec::new());
+        crate::view::team::text_width(ui, "99 issues\u{2026}") + ui.spacing().item_spacing.x
+    });
     let frame = live_window(&nodes).expect("the Live AATF window");
     assert!(
         frame.x1 - frame.x0 < opened.x1 - opened.x0 - 100.0,
@@ -2903,8 +2907,13 @@ fn the_narrowest_window_keeps_the_count_the_mark_and_the_copy_button_apart() {
         shown.starts_with("6 issues") && line.galley.elided,
         "the count is read, the rest cut: {shown:?}"
     );
-    let line = ink(line);
     let mark = value_bounds(&nodes, "checking\u{2026}");
+    let room = mark.x0 - f64::from(line.pos.x);
+    assert!(
+        room >= f64::from(needed) - 1.0,
+        "room for a count of two digits: {room} of {needed}"
+    );
+    let line = ink(line);
     let copy = node_labeled(&nodes, Role::Button, "Copy to clipboard")
         .bounds()
         .expect("the button's bounds");
