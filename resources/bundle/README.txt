@@ -1,5 +1,5 @@
-Unlimited Tool Works 0.0.3-dev
-==============================
+Unlimited Tool Works 0.0.3
+==========================
 
 The tools for making and running 4cc's PES cups, in one program:
 

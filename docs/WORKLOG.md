@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.3 (`REL003`), the next one: its changelog is approved, and the maintainer tries candidate builds (`cut003`).
+- Release 0.0.3 (`REL003`), the next one: its version is set, and the gates run on that commit before the push and the tag (`cut003`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them (`8.23c2`), brings the changes into the
   exports (`8.23c3`, in its free review, `S1bringedits`), and asks before a compile writes over them (`8.23c4`).
 
@@ -12892,9 +12892,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `into003`, `n2sqfix`, `fshirtfix3`, `se4fix2`, `kitlinksfix`, `hairheadfix`, the tests for the survivors below, `gameplanfix3`, `li4fix2` and `li4fix3` are merged, and the gates passed on them on Windows and on the VPS (`1f1486f15`, `.tmp/process/pipeline_20261229_0626.log`). They passed again on `86606a262`, which adds `survivors1229tc` and `li2fix2` (`.tmp/process/pipeline_20261229_0820.log`).
       What 0.0.3 holds is settled since the maintainer started on the changelog: later fixes go to 0.1.0 unless they say otherwise
     - The changelog is approved. A candidate was built for the maintainer's last look on 2026-12-29, on the branch `candidate003` (`478781061`): its code is that of `25656fe57`, which passed the gates.
-      The version and the tag wait for that look, and for their answer on the card `push-003`
-    - 2026-12-29: the third candidate (`b3eb388ca` on `candidate003`) holds the two items below, which are what they asked for after trying the first two. Its code is main's as of `9f43140cd`. The cut waits for
-      the gates on main, for their yes on this build, and for `push-003`
+    - 2026-12-29: the third candidate (`b3eb388ca` on `candidate003`) holds the two items below, which are what they asked for after trying the first two. Its code is main's as of `9f43140cd`.
+      The maintainer tried it the same day ("works well, I'm greenlighting it"), and gave the yes to push main and all that the release needs. The version is set on main with this line's commit
     - [x] **squadcols** 2026-12-29, two faults of the Squad screen that the maintainer found in that candidate, so they go in 0.0.3: the widths of its columns changed with the team, and its cells'
       tooltips opened at the left end of the row. The same tooltip fault is fixed in the AATF lists and in the Comparator. It owes no review (tier 2, a window). Commit `ea337a459`, merged in `9f43140cd`.
       The maintainer tried it in the second candidate: "much better" → verify: SE-GUI-95, and the text of SE-GUI-96's Short cards
