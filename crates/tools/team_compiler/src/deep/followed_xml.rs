@@ -773,6 +773,8 @@ mod tests {
                     (set, "team_common_folder/pants_kitN.mtl"),
                     ("team_common_folder/pants_kitN.model", "./z.mtl"),
                     ("team_common_folder/jessie/socks_kitN.model", "./z.mtl"),
+                    // The model that the set's link loads, by its own name.
+                    ("team_common_folder/jessie/socks_kit4.model", "./z.mtl"),
                     (legs, "team_common_folder/legs.mtl"),
                     (legs, "./z.mtl"),
                     (hand, "./z.mtl"),

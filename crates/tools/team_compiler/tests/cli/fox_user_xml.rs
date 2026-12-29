@@ -63,6 +63,27 @@ pub(crate) fn set_on_shader(shader: &str, coloured: bool) -> Vec<u8> {
     }
 }
 
+/// The card head with its one mesh twice, the second on a material of its own, `twin`.
+fn card_pair() -> Vec<u8> {
+    edited_card(|model| {
+        let mut twin = model.meshes[0].clone();
+        twin.material = model.materials.len();
+        model.materials.push("twin".to_owned());
+        model.meshes.push(twin);
+    })
+}
+
+/// The material set `set`, whose one material is `card`, with a second, `twin`, alike but for
+/// its name.
+fn paired(set: &[u8]) -> Vec<u8> {
+    let text = std::str::from_utf8(set).unwrap();
+    let end = text.find("</materialset>").unwrap();
+    let card = &text[text.find("  <material ").unwrap()..end];
+    let twin = card.replace(r#"name="card""#, r#"name="twin""#);
+    assert_ne!(twin, card, "{text}");
+    [&text[..end], &twin, &text[end..]].concat().into_bytes()
+}
+
 /// Completes the export and compiles it for PES 21: the exit code, the export's findings and
 /// the output CPK's entries, none when no CPK was written.
 fn compiled(sandbox: &Sandbox) -> (u8, Vec<String>, BTreeMap<String, Vec<u8>>) {
@@ -571,6 +592,8 @@ fn on_pes_21_a_model_without_bones_typed_head_stands_on_the_head() {
             mesh.vertices.bone_indices = None;
             mesh.vertices.bone_weights = None;
         }
+        // Each mesh is bound by itself.
+        model.meshes.push(model.meshes[0].clone());
     });
     let source = pes_model::format::PreFoxModel::read(&boneless).unwrap();
     let source = pes_model::model::Model::from_file(&source).unwrap();
@@ -795,11 +818,11 @@ fn on_pes_21_a_kit_s_shader_on_clothes_shows_the_kit_and_any_other_material_its_
     ];
     for (slot, shader, xml_type, coloured, _) in &cases {
         let player = format!("Players/{slot:02} - A");
-        write(&sandbox, &format!("{player}/cap.model"), &card_model());
+        write(&sandbox, &format!("{player}/cap.model"), &card_pair());
         write(
             &sandbox,
             &format!("{player}/cap.mtl"),
-            &set_on_shader(shader, *coloured),
+            &paired(&set_on_shader(shader, *coloured)),
         );
         write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
         let entry = format!(r#"type="{xml_type}" path="./cap.model" material="./cap.mtl""#);
@@ -890,14 +913,16 @@ fn sampler_textures(material: &MaterialInstance) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// The path of each texture that the one material of `slot`'s converted `cap.model` names, by its
-/// sampler.
+/// The path of each texture that the two materials of `slot`'s converted `cap.model`, a
+/// `card_pair`, name alike, by its sampler.
 fn cap_textures(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> BTreeMap<String, String> {
     let model = face_model(entries, slot);
-    let [material] = model.materials.as_slice() else {
-        panic!("one material: {:?}", model.materials)
+    let [first, second] = model.materials.as_slice() else {
+        panic!("two materials: {:?}", model.materials)
     };
-    sampler_textures(material)
+    let textures = sampler_textures(first);
+    assert_eq!(sampler_textures(second), textures, "slot {slot}");
+    textures
 }
 
 // TC-XML-38
@@ -947,6 +972,19 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
             ],
             [held.clone(), held.clone(), held],
         ),
+        (
+            9,
+            [
+                "model/character/face/common/Face_Eyelash.dds",
+                "model/character/body/skin_nrm.dds",
+                "common_folder/specular.dds",
+            ],
+            [
+                game("face_eyelash_alp.dds"),
+                game("dummy_nrm.dds"),
+                game("dummy_srm.dds"),
+            ],
+        ),
     ];
     write(&sandbox, "Common/cloth.dds", &small_dds());
     for (slot, [colour, normal, specular], _) in &cases {
@@ -961,8 +999,12 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
 </materialset>
 "#
         );
-        write(&sandbox, &format!("{player}/cap.model"), &card_model());
-        write(&sandbox, &format!("{player}/cap.mtl"), set.as_bytes());
+        write(&sandbox, &format!("{player}/cap.model"), &card_pair());
+        write(
+            &sandbox,
+            &format!("{player}/cap.mtl"),
+            &paired(set.as_bytes()),
+        );
         write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
         let entry = r#"type="parts" path="./cap.model" material="./cap.mtl""#;
         write(

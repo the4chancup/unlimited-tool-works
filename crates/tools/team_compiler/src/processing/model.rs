@@ -1445,7 +1445,7 @@ mod tests {
         /// A part: whether it comes from a `.model`, and its materials' names and shaders.
         type PartMaterials<'a> = (bool, &'a [(&'a str, &'a str)]);
         // The parts, then the names their materials have after it, part by part.
-        let cases: [(&[PartMaterials], &[&[&str]]); 7] = [
+        let cases: [(&[PartMaterials], &[&[&str]]); 8] = [
             (
                 &[(true, &[("skin", "a")]), (true, &[("skin", "b")])],
                 &[&["skin"], &["skin_2"]],
@@ -1472,6 +1472,14 @@ mod tests {
             (
                 &[(false, &[("skin", "a")]), (false, &[("skin", "b")])],
                 &[&["skin"], &["skin"]],
+            ),
+            (
+                &[
+                    (false, &[("skin", "a")]),
+                    (false, &[("hair", "a")]),
+                    (true, &[("hair", "b")]),
+                ],
+                &[&["skin"], &["hair"], &["hair_2"]],
             ),
             // One defined as the FMDL's stays one material with it.
             (
