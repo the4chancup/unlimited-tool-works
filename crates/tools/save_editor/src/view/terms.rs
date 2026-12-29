@@ -173,48 +173,55 @@ pub(super) fn team_row_terms(
     terms
 }
 
-/// What the X of `diff`'s row puts back: `diff`, and with an instruction's
-/// target the instruction too (its diff among `diffs`), when the one
-/// before or the one now takes no player of ours. Put back alone, the byte
-/// that the file holds under the one would be read as a player under the
-/// other.
+/// What the X of `diff`'s row puts back: `diff`, and for an instruction or
+/// its target the other of the two as well (its diff among `diffs`), when
+/// the instruction before or the one now takes no player of ours. Put back
+/// alone, one of them would leave a target byte that belongs to the one
+/// instruction under the other, read there as a player.
 fn put_back_with(version: PesVersion, diff: &TeamDiff, diffs: &[TeamDiff]) -> Vec<TeamDiff> {
-    let mut back = vec![diff.clone()];
-    if let TeamDiff::Tactics {
+    let alone = vec![diff.clone()];
+    let TeamDiff::Tactics {
         field:
             TacticsField::Instruction {
                 preset,
                 side,
                 index,
-                part: InstructionPart::PlayerId,
+                ..
             },
         ..
     } = *diff
-    {
-        let its_instruction = TacticsField::Instruction {
-            preset,
-            side,
-            index,
-            part: InstructionPart::Instruction,
-        };
-        let takes_player = |stored: u32| {
-            u8::try_from(stored)
-                .ok()
-                .and_then(|stored| instruction::decode(version, stored).ok().flatten())
-                .is_some_and(Instruction::takes_player)
-        };
-        back.extend(
-            diffs
-                .iter()
-                .filter(|other| {
-                    matches!(other, TeamDiff::Tactics { field, old, new }
-                        if *field == its_instruction
-                            && !(takes_player(*old) && takes_player(*new)))
-                })
-                .cloned(),
-        );
+    else {
+        return alone;
+    };
+    let takes_player = |stored: u32| {
+        u8::try_from(stored)
+            .ok()
+            .and_then(|stored| instruction::decode(version, stored).ok().flatten())
+            .is_some_and(Instruction::takes_player)
+    };
+    let part_of = |part| TacticsField::Instruction {
+        preset,
+        side,
+        index,
+        part,
+    };
+    let instruction = part_of(InstructionPart::Instruction);
+    let target = part_of(InstructionPart::PlayerId);
+    let together = diffs.iter().any(|other| {
+        matches!(other, TeamDiff::Tactics { field, old, new }
+            if *field == instruction && !(takes_player(*old) && takes_player(*new)))
+    });
+    if !together {
+        return alone;
     }
-    back
+    diffs
+        .iter()
+        .filter(|other| {
+            matches!(other, TeamDiff::Tactics { field, .. }
+                if *field == instruction || *field == target)
+        })
+        .cloned()
+        .collect()
 }
 
 /// A `TeamDiff`'s row in the views' terms, the team twin of `row_term`.
