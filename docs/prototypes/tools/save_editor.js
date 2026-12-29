@@ -6355,7 +6355,14 @@ function squadTable(team) {
       squadSyncSel(team, rows, cols);
       render();
     },
-    onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; } }, table);
+    onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; },
+    // With every row in view, the wheel scrolls the columns.
+    onwheel: e => {
+      const s = e.currentTarget;
+      if (e.ctrlKey || !e.deltaY || s.scrollHeight > s.clientHeight) return;
+      e.preventDefault();
+      s.scrollLeft += e.deltaX + e.deltaY;
+    } }, table);
   // Restored once the redraw has put the table in place, before a frame is drawn: drawn
   // once at the left edge, the table puts another cell under a held press, which takes it as
   // a drag and redraws again.

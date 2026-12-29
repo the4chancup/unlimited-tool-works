@@ -1208,6 +1208,11 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 dbc7 ruleset, which sets no cards apart, THEN the Show row has no Tricks and
                 no Free cards box; GIVEN a window wider than the default THEN the Show row
                 ends where the line under the title does, and the table starts below it
+SE-GUI-127 GIVEN Squad on /gd/ in a window high enough for all 23 rows
+           WHEN the wheel is turned down over the table
+           THEN the columns scroll to the left under the frozen ones and no row moves; GIVEN a
+                lower window, in which some rows are out of view THEN the rows scroll and no
+                column moves
 SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
            WHEN the Speed heading is clicked
            THEN 72210's row is first and 72204's last, the 21 others between them in roster

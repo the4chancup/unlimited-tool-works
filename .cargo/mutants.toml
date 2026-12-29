@@ -702,7 +702,7 @@ exclude_re = [
     # save_editor: the scrolled rows' regions start at the frozen columns' edge. Started left of it,
     # they reach under the frozen rows' own, made later, which take the pointer. Pinned to its line:
     # the row's right edge, a line below, has the same column and stays measured.
-    "save_editor/src/view/squad/grid\\.rs:935:33: replace \\+ with -",
+    "save_editor/src/view/squad/grid\\.rs:945:33: replace \\+ with -",
     # save_editor: the column under the pointer: `<=` differs only with the pointer exactly on an
     # edge.
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in cells",

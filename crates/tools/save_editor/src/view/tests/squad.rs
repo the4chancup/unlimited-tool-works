@@ -2843,6 +2843,42 @@ fn wheel_by(window: &mut Headless, view: &mut SaveView, by: egui::Vec2) -> Vec<a
     nodes
 }
 
+// The wheel scrolls the rows while some are out of view, and the columns once
+// they all fit, the room that the bar under them takes counted.
+// SE-GUI-127
+#[test]
+fn the_wheel_scrolls_sideways_once_every_row_is_in_view() {
+    let tall = DEFAULT_PANE.y;
+    let (mut view, mut window) = squad_selection_window("squad_wheel_room", DEFAULT_PANE.x, tall);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    let rows_bottom = heading_bounds(&nodes, "#").y1 as f32 + 23.0 * 20.0;
+    let bar = egui::style::ScrollStyle::solid().allocated_width();
+    let spare = table.max.y - bar - rows_bottom;
+    assert!(spare > 20.0, "premise: every row fits by default: {spare}");
+    for (height, moved) in [
+        (tall, (40.0, 0.0)),
+        (tall - spare + 2.0, (40.0, 0.0)),
+        // Two points short, which the wheel scrolls and no more.
+        (tall - spare - 2.0, (0.0, 2.0)),
+        (tall - spare - 100.0, (0.0, 40.0)),
+    ] {
+        let (mut view, mut window) =
+            squad_selection_window("squad_wheel_sideways", DEFAULT_PANE.x, height);
+        let place = |nodes: &[accesskit::Node]| {
+            let x = heading_bounds(nodes, "GK").x0;
+            (x, label_bounds(nodes, "P72206").y0)
+        };
+        let before = place(&draw(&mut window, &mut view));
+        let after = place(&wheel_down(&mut window, &mut view, 40.0));
+        let by = (before.0 - after.0, before.1 - after.1);
+        assert!(
+            (by.0 - moved.0).abs() < 1.5 && (by.1 - moved.1).abs() < 1.5,
+            "{height} high: moved by {by:?}, not {moved:?}"
+        );
+    }
+}
+
 /// How far `name`'s cell under `heading` is from being half covered by the
 /// headings over it and, but for a Pos cell, by the frozen columns left of it.
 fn to_half_covered(nodes: &[accesskit::Node], name: &str, heading: &str) -> egui::Vec2 {

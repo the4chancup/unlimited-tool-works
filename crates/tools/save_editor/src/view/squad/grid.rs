@@ -430,8 +430,18 @@ fn scroll_cells(
     // A solid bar's track paints the extreme fill in at full
     // opacity: the draft's bar has no track (as the list's bars).
     table_ui.visuals_mut().extreme_bg_color = egui::Color32::TRANSPARENT;
-    table_ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
-    let output = egui::ScrollArea::both()
+    let bars = egui::style::ScrollStyle::solid();
+    table_ui.spacing_mut().scroll = bars;
+    // With every row in view, over the bar under a table wider than its view,
+    // the wheel scrolls the columns.
+    let bar = if content.x > draw.table.width() {
+        bars.allocated_width()
+    } else {
+        0.0
+    };
+    let rows_scroll = content.y > draw.table.height() - bar;
+    table_ui.style_mut().always_scroll_the_only_direction = true;
+    let output = egui::ScrollArea::new([true, rows_scroll])
         .id_salt(("save_editor_squad", draw.generation))
         .auto_shrink([false, false])
         .show_viewport(&mut table_ui, |ui, viewport| {

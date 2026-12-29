@@ -1338,6 +1338,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   the value, and so does an undo that moves the selection. On the other screens the player list's Up and
   Down follow the same rule. Page Up and Page Down do not: they act with a window in front, and give the
   list the keys. Nor does Ctrl+V there, being the Edit menu's shortcut on the selected player, as Ctrl+Z is.
+- **The wheel** scrolls the rows when some are out of view. When they all fit, as they usually do, it
+  scrolls the columns instead, down to the right, with no Shift needed.
 - **What scrolls away.** The wheel turned while a list is open closes the list once its cell is
   out of view: a pick would otherwise go to a cell nobody sees. Text being typed stays when its cell
   is scrolled away, so that a member can compare it with another row, and the next letter typed

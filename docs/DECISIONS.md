@@ -23928,3 +23928,9 @@ Why: with widths taken from the shown team alone, picking another team moved eve
 Decision (the maintainer): the cards' tooltips open next to the cursor, and so do others with the same fault. Those found are the ones of the Live AATF marks, of the `Cards held` heading, and of the rows in the AATF lists and in the Comparator.
 Small controls keep their tooltips under them, which is close to the cursor anyway.
 Plan: `plans/save_editor/editing_ui.md`, "Widths don't depend on the team" and "The cells' tooltips"; SE-GUI-95 and 96.
+
+## 2026-12-29 — save_editor — The wheel scrolls the Squad table sideways when every player fits
+Decision (the maintainer): when the window is long enough to show all the players, the wheel over the Squad table scrolls it sideways. When some rows are out of view, it scrolls them as before.
+Why: all the players usually fit, and the wheel then did nothing without Shift, while the columns never all fit in the default window.
+How: the table's area scrolls in one direction alone while its rows fit, and egui then gives the wheel to that direction. The room that the bar under the table takes is counted, or the last row could stay half hidden with no way to reach it.
+Plan: `plans/save_editor/editing_ui.md`, "The wheel" in the Squad screen's section; SE-GUI-127.
