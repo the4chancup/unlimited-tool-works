@@ -422,22 +422,41 @@ impl Session {
                 .player(id)
                 .expect("a move trades players of the save")
         };
-        let mut counted: HashSet<u32> = HashSet::new();
-        let mut took = Vec::new();
-        for &start in self.origins.keys() {
-            if counted.contains(&start) {
-                continue;
-            }
-            let pairs = pairs_back(&self.origins, start);
+        self.moves_ended(|pairs| {
             let (mut kept, mut back) = (0, 0);
-            for &(id, holder) in &pairs {
-                counted.insert(id);
+            for &(id, holder) in pairs {
                 let now = held(id);
                 let after = players.iter().find(|player| player.id == id).unwrap_or(now);
                 kept += differing(now, after);
                 back += differing(&moved_record(held(holder), now), after);
             }
-            if back < kept {
+            back < kept
+        })
+    }
+
+    /// The trades that end every move whose players each hold what the file
+    /// holds for them. An import can leave a move so, and so can a second
+    /// move, where some of the players are alike.
+    fn moves_as_in_file(&self) -> Vec<(u32, u32)> {
+        self.moves_ended(|pairs| {
+            pairs
+                .iter()
+                .all(|(id, _)| self.file.player(*id) == self.baseline_players.get(id))
+        })
+    }
+
+    /// The trades that end every move for which `ended` holds, asked with
+    /// the move's own trades back (`pairs_back`).
+    fn moves_ended(&self, ended: impl Fn(&[(u32, u32)]) -> bool) -> Vec<(u32, u32)> {
+        let mut asked: HashSet<u32> = HashSet::new();
+        let mut took = Vec::new();
+        for &start in self.origins.keys() {
+            if asked.contains(&start) {
+                continue;
+            }
+            let pairs = pairs_back(&self.origins, start);
+            asked.extend(pairs.iter().map(|(id, _)| id));
+            if ended(&pairs) {
                 took.extend(pairs);
             }
         }
@@ -445,10 +464,11 @@ impl Session {
     }
 
     /// The body of the sealed edits: `players` and `teams` written
-    /// (`push_entries`) and the trade `took` applied to `origins`, as one
-    /// sealed undo entry. When no entry changes nothing is kept, the trade
-    /// included: records equal on every traded id leave the unsaved changes
-    /// as empty as the save.
+    /// (`push_entries`), the trade `took` applied to `origins`, and the
+    /// moves that this leaves as the file has them ended
+    /// (`moves_as_in_file`), all as one sealed undo entry. When no entry
+    /// changes nothing is kept, the trade included: records equal on every
+    /// traded id leave the unsaved changes as empty as the save.
     fn write_sealed(
         &mut self,
         players: Vec<PlayerEntry>,
@@ -458,8 +478,11 @@ impl Session {
         let Some(steps) = self.push_entries(players, teams) else {
             return;
         };
+        // Into the entry the changes opened: one undo takes all three.
         trade(&mut self.origins, took.iter().copied());
-        // Into the entry the changes opened: one undo takes both.
+        self.undo.push(SEALED_KEY, Change::Move { took }, self.now);
+        let took = self.moves_as_in_file();
+        trade(&mut self.origins, took.iter().copied());
         self.undo.push(SEALED_KEY, Change::Move { took }, self.now);
         // One entry for the whole batch, sealed: the next edit does not merge.
         self.undo.seal();

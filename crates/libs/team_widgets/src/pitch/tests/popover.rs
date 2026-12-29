@@ -285,8 +285,8 @@ fn join_clicks_fill_three_then_toggle_members_packed() {
 // An instruction's target chip arms the same pitch pick as the roles' —
 // click the chip, then a starter's marker writes his roster slot as the
 // target and disarms; a click on the player already the target writes
-// nothing; and an instruction changed while armed disarms the mode
-// without a write.
+// nothing; and an instruction changed while armed to one that takes no
+// player ends the pick, so the next marker clicked opens his popover.
 #[test]
 fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
     // The window is wide enough to hold the whole chips row.
@@ -393,8 +393,8 @@ fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
     assert_eq!(tactics, before, "the record is as it was");
     assert_eq!(view.assign, None, "still disarmed");
 
-    // Armed again, the instruction switched to Deep Defensive Line: it
-    // takes no target — the marker click writes nothing and disarms.
+    // Armed again, the instruction switched to Deep Defensive Line,
+    // which takes no target.
     let (nodes, _) = window.settings(version, &mut tactics, &mut view, &roster, vec![]);
     let chip = chip_under(&nodes, combo_row(&nodes, 0)[1]);
     let (_, _) = window.click_settings(centre(chip), version, &mut tactics, &mut view, &roster);
@@ -446,13 +446,11 @@ fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
         instruction::encode(version, Instruction::DeepDefensiveLine).expect("PES 21 stores it"),
         "the pick changed the instruction while armed"
     );
-    assert!(view.assign.is_some(), "the mode stays armed");
-    // The marker click writes nothing (the instruction takes no
-    // target) and disarms.
+    assert_eq!(view.assign, None, "the pick ends with the instruction");
     let (nodes, _) = window.pitch(version, &mut tactics, &mut view, &roster, vec![]);
     let at = marker_point(&nodes, &formation.players, 3);
     let (_, changed) = window.click_pitch(at, version, &mut tactics, &mut view, &roster);
-    assert!(!changed, "a target-less instruction writes nothing");
+    assert!(!changed, "the marker's click writes nothing");
     assert_eq!(
         tactics.presets[0]
             .defence_instructions
@@ -462,7 +460,7 @@ fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
         u8::MAX,
         "the player byte is untouched"
     );
-    assert_eq!(view.assign, None, "and the mode disarms");
+    assert!(view.popover.is_some(), "and it opens his popover");
 }
 
 // Under Counter Target the keeper is no candidate: his marker's click

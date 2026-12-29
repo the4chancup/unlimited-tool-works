@@ -260,6 +260,8 @@
   he still lands where you drop him.
 - **Save editor**: the list of unsaved changes could show a change from **No target** to **No target**, after a preset
   was copied, swapped, pasted or imported, or after you put back a change of an advanced instruction. It no longer does.
+- **Save editor**: in the list of unsaved changes, undoing an advanced instruction's new target with its X could make
+  player 01 the target, if the instruction was Unassigned before. The X now undoes the change of instruction too.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as

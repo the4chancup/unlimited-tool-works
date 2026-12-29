@@ -824,6 +824,72 @@ fn an_import_undone_after_a_save_is_the_move_against_the_written_file() {
     }
 }
 
+// Two players alike on slots 0 and 1: slot 0's dragged onto 2, then back up
+// onto 1. Every slot holds what the file has there, though the two have
+// traded places, so no move is left, and a later edit is the one row. An
+// undo of the second drag leaves the first one's group, and a redo ends it
+// again.
+#[test]
+fn a_move_that_leaves_players_alike_where_the_file_has_them_is_over() {
+    let mut session = told_apart("move_players_alike");
+    let first = session.file().player(70101).unwrap().clone();
+    let second = session.file.player_mut(70102).unwrap();
+    second.name = first.name;
+    second.basic.height = first.basic.height;
+    save_in_place(&mut session);
+    let [_, (_, group)] = moves_of_two_and_three();
+
+    session.move_player(701, 0, 2);
+    assert_unsaved(&session, &[], &group, "premise: moved");
+    session.move_player(701, 2, 1);
+    assert!(!session.is_dirty(), "every slot holds the file's record");
+    raise(&mut session, 70104);
+    let row = [(70104, vec![height_diff(174, 190)])];
+    assert_unsaved(&session, &row, &[], "moved back, another edited");
+
+    assert!(session.undo());
+    assert!(session.undo());
+    assert_unsaved(&session, &[], &group, "the second drag undone");
+    assert!(session.redo());
+    assert!(session.redo());
+    assert_unsaved(&session, &row, &[], "both redone");
+}
+
+// An edit made between the move and the import: the first player given his
+// own record back, by a paste or by a file that names him alone, or a value
+// that is neither's. The import gives each player what the file has for
+// him, so the move is over whatever the edit was.
+#[test]
+fn an_edit_between_the_move_and_the_import_does_not_keep_the_move() {
+    type Edit = fn(&mut Session, &TeamToml);
+    let edits: [(&str, Edit); 3] = [
+        ("pasted", |session, _| {
+            let own = session.baseline_player(70101).unwrap().clone();
+            session.edit_players(vec![own]);
+        }),
+        ("imported_alone", import_document),
+        ("raised", |session, _| raise(session, 70101)),
+    ];
+    let [(to, group), _] = moves_of_two_and_three();
+    for (name, edit) in edits {
+        let mut session = told_apart(&format!("edit_between_{name}"));
+        let exported = session.export_team(701).unwrap();
+        let first_alone = exported_places(&session, &[1]);
+        session.move_player(701, 0, to);
+        edit(&mut session, &first_alone);
+        assert_eq!(
+            session.unsaved_changes().unwrap().moves,
+            group,
+            "{name}, premise: the move stands"
+        );
+
+        import_onto_701(&mut session, &exported);
+
+        assert!(!session.is_dirty(), "{name}: the file's records are back");
+        assert_unsaved(&session, &[], &[], name);
+    }
+}
+
 /// The rows of a player of the file named `P<old>` who holds `P<new>`'s
 /// record: `told_apart`'s players differ in height and name.
 fn record_diffs(old: u8, new: u8) -> Vec<PlayerDiff> {

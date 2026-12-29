@@ -31,11 +31,11 @@ pub(crate) enum Change {
     },
     /// A trade of records between player ids, for the session's `Origins`:
     /// each `(id, the id whose record it took)`. A move makes one, and so
-    /// does what takes a move back, a put-back or an import. The trade is
+    /// does what ends a move (`Session::write_sealed`). The trade is
     /// kept rather than the map's entries before and after, so an undo
     /// past a save, which made the moved order the file's, still names
-    /// whose record of the written file each id holds. An entry holds at
-    /// most one: the players' changes and this one, sealed.
+    /// whose record of the written file each id holds. An entry can hold
+    /// several, in the order in which they were made.
     Move {
         /// The ids that traded, each with the id whose record it took.
         took: Vec<(u32, u32)>,
@@ -269,7 +269,9 @@ impl UndoStack {
         let Some(entry) = self.undo.pop() else {
             return false;
         };
-        for change in &entry.changes {
+        // Backwards, since a trade is taken back only from the state it
+        // left, and an entry can hold two.
+        for change in entry.changes.iter().rev() {
             change.restore(file, origins, true);
         }
         self.redo.push(entry);

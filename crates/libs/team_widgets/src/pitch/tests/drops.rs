@@ -658,6 +658,24 @@ fn a_marker_let_go_beside_a_teammate_swaps_with_him() {
         ..corner
     }
     .check(Some((6, (50, 40))));
+    // The CB in slot 1 stands in front of the goal, where the keeper's
+    // portrait covers his badge. The pointer over the keeper asks who stands
+    // near the spot, as over nobody.
+    let over_keeper = BesideDrop {
+        name: "over the keeper, 8 across from the CB",
+        press: egui::vec2(10.0, 0.0),
+        landing: (55, 7),
+        over: Some(0),
+        swaps: Some(1),
+        ..corner
+    };
+    over_keeper.check(Some((1, (47, 7))));
+    BesideDrop {
+        name: "over the keeper, 9 across from the CB",
+        swaps: None,
+        ..over_keeper
+    }
+    .check(Some((1, (46, 7))));
 }
 
 // The illegal formation rule's two starters on each other are this

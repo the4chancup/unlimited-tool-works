@@ -126,9 +126,9 @@ fn instruction_combo(
 /// its column's width): armed, the next pitch click writes the clicked
 /// starter to the target (`mode`, the slot's `Assign::Target`) — a
 /// same-player write skipped — and a click on the armed chip disarms;
-/// under an instruction that takes none the chip is disabled, reading
-/// `No target` — or `An opponent` under a held Tight Marking — the
-/// hovers the draft's titles.
+/// under an instruction that takes none the chip is disabled and
+/// disarmed, reading `No target` — or `An opponent` under a held Tight
+/// Marking — the hovers the draft's titles.
 fn target_chip(
     ui: &mut egui::Ui,
     version: PesVersion,
@@ -155,6 +155,9 @@ fn target_chip(
         "The instruction's target: click, then a pitch player"
     };
     if !targetable {
+        if armed {
+            view.assign = None;
+        }
         add_enabled_ui(ui, false, |ui| chip(ui, &text, false, title))
             .response
             .on_disabled_hover_text(title);

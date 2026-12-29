@@ -1009,8 +1009,8 @@ fn marker_at(
 /// The starter a release at `pos`, on the canvas, would swap with (the draft's
 /// `dropTarget`): the marker drawn on top among the others — `skip` is
 /// the dragged one's own spot, never a target — unless it is the
-/// keeper's (position 0), whose slot's position and spot are fixed, so
-/// over him there is none. With `pos` over no marker it is the outfield
+/// keeper's (position 0), whose slot's position and spot are fixed. With
+/// `pos` over the keeper or over no marker it is the outfield
 /// teammate the dragged one would stand on at `landing`, the snapped spot
 /// a release here gives him: within the illegal formation rule's reach,
 /// the one drawn on top of several. The pointer alone would not do, since
@@ -1029,10 +1029,11 @@ fn swap_target(
     top_first.reverse();
     let others = || top_first.iter().copied().filter(|&index| index != skip);
     let outfield = |index: usize| players[index].position != 0;
-    if let Some(over) =
-        others().find(|&index| marker_rect(centres[index], canvas, portraits).contains(pos))
-    {
-        return outfield(over).then_some(over);
+    let over = others()
+        .find(|&index| marker_rect(centres[index], canvas, portraits).contains(pos))
+        .filter(|&over| outfield(over));
+    if over.is_some() {
+        return over;
     }
     let (x, y) = landing;
     others().find(|&index| {

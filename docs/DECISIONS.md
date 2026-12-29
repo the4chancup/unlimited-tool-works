@@ -23797,3 +23797,10 @@ strip stays until the next read".
 Why: a second click finds the folders that the run has just written, and the row of each of those exports then says that its upgraded folder exists. The strip counts such rows as
 `cannot be read`. It still showed the run's line beside that count, so it said `2 written to exports · 2 cannot be read` for two exports.
 Plan: `plans/export_upgrader.md`, the paragraph on the strip.
+## 2026-12-29 — save_editor — The X of an instruction's Target row also undoes the change of instruction
+Decision (lead): in the list of unsaved changes, an advanced instruction's target goes back together with its instruction when the old or the new instruction takes none of
+our players. Between two that take one, the target still goes back alone.
+Why: the target's stored number means something only under its own instruction. PES mostly leaves a 0 under Unassigned, and never reads it. After Unassigned was changed to
+Defensive, the X on the Target row wrote that 0 back, and player 01 became Defensive's target.
+Not chosen: writing "no target" (255) instead. The row would stay, reading "No target" to "Unassigned", though the X is meant to end its row.
+Plan: `plans/save_editor/tactics.md`, the bullet after "An unread target byte never changes"; SE-GUI-74 widened.

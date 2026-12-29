@@ -12,13 +12,16 @@
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, PLAYABLE_POSITIONS, POSITIONS, SKILLS, card_name, stat_name,
 };
+use pes_savefile::model::instruction::Instruction;
 use pes_savefile::model::team::RIVAL_OFF;
 use pes_savefile::model::{TeamEntry, channel_to_show};
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_savefile::schema::fields::{
-    ABILITY_FIELDS, PlayerField, PlayerText, RosterField, TeamField, TeamText,
+    ABILITY_FIELDS, InstructionPart, PlayerField, PlayerText, RosterField, TacticsField, TeamField,
+    TeamText,
 };
 use pes_savefile::schema::ingame_face::IngameFaceField;
+use pes_savefile::schema::instruction;
 use pes_savefile::settings_toml::{Kind, SettingKey, leaf_path};
 use pes_version::PesVersion;
 use team_widgets::cards;
@@ -118,8 +121,8 @@ fn report_term(diff: &PlayerDiff) -> Term {
 
 /// `diffs`' rows in the views' terms, for the unsaved-changes prompt: one
 /// `Term` per row in `diffs`' order, beside the diffs it shows (what the
-/// row's X puts back) — a team colour's three channel diffs merge into the
-/// swatch's one row, at the first channel's place. `team`
+/// row's X puts back, `put_back_with`) — a team colour's three channel diffs
+/// merge into the swatch's one row, at the first channel's place. `team`
 /// is the open save's entry (its tactics' eleven name the slots);
 /// `baseline_team` is the file-as-opened's, whose tactics an
 /// instruction-target row's old side is worded under and whose colour a
@@ -163,11 +166,55 @@ pub(super) fn team_row_terms(
                     diff,
                     team_name,
                 ),
-                vec![diff.clone()],
+                put_back_with(version, diff, diffs),
             )),
         }
     }
     terms
+}
+
+/// What the X of `diff`'s row puts back: `diff`, and with an instruction's
+/// target the instruction too (its diff among `diffs`), when the one
+/// before or the one now takes no player of ours. Put back alone, the byte
+/// that the file holds under the one would be read as a player under the
+/// other.
+fn put_back_with(version: PesVersion, diff: &TeamDiff, diffs: &[TeamDiff]) -> Vec<TeamDiff> {
+    let mut back = vec![diff.clone()];
+    if let TeamDiff::Tactics {
+        field:
+            TacticsField::Instruction {
+                preset,
+                side,
+                index,
+                part: InstructionPart::PlayerId,
+            },
+        ..
+    } = *diff
+    {
+        let its_instruction = TacticsField::Instruction {
+            preset,
+            side,
+            index,
+            part: InstructionPart::Instruction,
+        };
+        let takes_player = |stored: u32| {
+            u8::try_from(stored)
+                .ok()
+                .and_then(|stored| instruction::decode(version, stored).ok().flatten())
+                .is_some_and(Instruction::takes_player)
+        };
+        back.extend(
+            diffs
+                .iter()
+                .filter(|other| {
+                    matches!(other, TeamDiff::Tactics { field, old, new }
+                        if *field == its_instruction
+                            && !(takes_player(*old) && takes_player(*new)))
+                })
+                .cloned(),
+        );
+    }
+    back
 }
 
 /// A `TeamDiff`'s row in the views' terms, the team twin of `row_term`.
