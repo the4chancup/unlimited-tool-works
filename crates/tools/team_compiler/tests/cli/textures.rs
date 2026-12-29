@@ -738,6 +738,77 @@ fn a_4096_kit_drops_on_pes_17_and_an_uncompressed_main_texture_is_argb8_on_pes_2
     assert_eq!(info.format, PixelFormat::Argb8);
 }
 
+// TC-TEX-30
+#[test]
+fn a_kit_and_a_portrait_short_in_their_smallest_levels_go_out_with_the_levels_they_hold() {
+    const SIDE: u32 = 2048;
+    let sandbox = Sandbox::new("tex_kit_short_levels");
+    let export = "co Midcup Kit";
+    // The levels down to 4x4, whole, and 5 bytes for the 2x2 and the 1x1 one, as a program
+    // that sizes a level by its pixels writes them. `stated` is the header's count.
+    let short = |side: u32, whole: u32, stated: u32| {
+        let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, side, side, stated);
+        let held: usize = (0..whole)
+            .map(|level| ftex::mip_size(PixelFormat::Bc3, side, side, 1, level))
+            .sum();
+        dds.resize(dds.len() + held + 5, 0);
+        dds
+    };
+    sandbox.write(
+        &format!("exports/{export}/Kits/p1/kit.dds"),
+        &short(SIDE, 10, 12),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Players/05 - A/portrait.dds"),
+        &short(128, 6, 8),
+    );
+    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes17, &[]);
+
+    for (version, entry, portrait) in [
+        (
+            17,
+            "common/character0/model/character/uniform/texture/u0714p1.dds".to_owned(),
+            "common/render/symbol/player/player_71405.dds",
+        ),
+        (
+            21,
+            kit_texture("u0714p1"),
+            "common/render/symbol/player/71405.dds",
+        ),
+    ] {
+        let settings = pes_settings(&sandbox, version);
+        for command in ["check", "compile"] {
+            let run = sandbox.run(&settings, &command_args(command));
+            let messages = run.messages();
+            assert!(
+                !messages
+                    .iter()
+                    .any(|line| line.contains("kit.dds") || line.contains("portrait.dds")),
+                "{command} for PES {version}: {messages:#?}"
+            );
+            assert_eq!(
+                run.exit_code(),
+                0,
+                "{command} for PES {version}: {messages:#?}"
+            );
+        }
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        // The count the emitted header states: `read_layout` would count the levels held.
+        let levels = match version {
+            17 => {
+                let dds = wezlib::decompress_if_wrapped(&entries[&entry]).unwrap();
+                u32::from_le_bytes(dds[28..32].try_into().unwrap())
+            }
+            _ => u32::from(ftex::info(&entries[&entry]).unwrap().mipmaps),
+        };
+        assert_eq!(levels, 10, "PES {version}");
+        assert!(
+            entries[portrait] == short(128, 6, 6),
+            "PES {version}: the portrait's data under a header of 6 levels"
+        );
+    }
+}
+
 // TC-TEX-01
 #[test]
 fn an_uncompressed_player_texture_stays_uncompressed_on_pes_17() {

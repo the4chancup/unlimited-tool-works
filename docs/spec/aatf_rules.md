@@ -77,8 +77,8 @@ VGL27 (4ccEditor-VGL, branch `vgl27`, tag `VGL27.B`) reshapes VGL26 toward the o
 no buffed tier and no per-stat targets, tiers recognized by rating alone, height brackets back
 (one exact height each, one set of quotas) and the official manlet bonus.
 
-The VGL26 and VGL27 rules pages (the VGL wiki's "Chapter III: Squad") state rules their checkers
-do not test, or test loosely:
+The VGL26 and VGL27 rules pages ("Chapter III: Squad" of the league's one rules page,
+`implyingrigged.info/wiki//vg/_League_Rules`) state rules their checkers do not test, or test loosely:
 
 - every position a player is fielded at in the first preset must be one of his A positions
   (VGL27's checker only asks that the registered position appear in the first preset);
@@ -258,8 +258,8 @@ pub struct HeightSystem {
 pub struct Universal {
     pub registered_position_a: bool,
     /// Presets (1 to 3) in which a starting-eleven player may be fielded only at positions he is
-    /// rated A at, in every formation the game can field from them (counted as for
-    /// `Condition::fielded_only_at`). Empty: no such rule.
+    /// rated A at, in each of their formations that counts for `Condition::fielded_only_at`.
+    /// Empty: no such rule.
     pub fielded_at_a: Vec<u8>,
     pub no_b_ratings: bool,
     /// B ratings count toward the A-position allowance, like extra A positions.
@@ -306,9 +306,9 @@ pub struct Condition {
     /// The name starts with one of these colour codes (the eight bytes after `\x11c`,
     /// `cc9900ff`; see `pes_savefile`'s "Name colour codes").
     pub name_colors: Vec<String>,
-    /// Fielded at this position in every formation the game can field: all three presets,
-    /// the three formations of a fluid preset, the kick-off formation of the others. A player
-    /// outside the starting eleven: registered there.
+    /// Fielded at this position in every formation of the three presets, which all count
+    /// whether Switch Preset Tactics is on or off: the three formations of a fluid preset, the
+    /// kick-off formation of the others. A player outside the starting eleven: registered there.
     pub fielded_only_at: Option<Position>,
     /// Each value within its inclusive range (`ranges: #{ speed: [90, 99] }`), on the game's
     /// scale; a stat the version lacks fails its range. Height has its own fields above.
@@ -404,7 +404,7 @@ pub struct TeamSettings {
     /// Auto Lineup Select: By Ability or No Preference (PES 17 to 21).
     pub auto_lineup: Option<bool>,
     /// Banned formation shapes, as defender, midfielder and forward counts (`[3, 4, 3]`), in
-    /// every formation the game can field from any preset. Defenders are CB, LB and RB;
+    /// each formation that counts for `Condition::fielded_only_at`. Defenders are CB, LB and RB;
     /// midfielders DMF, CMF, LMF, RMF and AMF; forwards LWF, RWF, SS and CF.
     pub forbidden_shapes: Vec<[u8; 3]>,
 }
@@ -764,7 +764,7 @@ from the VGL26 rules page and 4ccEditor-VGL's `vgl26` branch (tip `ad378d2`; `st
 | Cards | `tricks` (the rules page's twelve, Malicia included) free; Heading free for everyone (`free_cards`); non-free 9, 8, 8, 7, 6, goalkeeper 5; free COM 2 for medals, 1 for the rest; `a_positions` 2 (goalkeeper 1); the captain's Captaincy free and one extra card (`cards: 1` for `captain: true`) |
 | Injury resistance | exact: 2 for medals, 1 for the rest |
 | Universal | `fielded_at_a: [1]`; `max_skill_cards` 41, so no cap |
-| Team settings | no man marking; auto substitution, offside trap and preset change off; `forbidden_shapes: [[3, 4, 3]]` |
+| Team settings | no man marking; auto substitution, offside trap, preset change and Auto Lineup Select off; `forbidden_shapes: [[3, 4, 3]]` |
 | Suggestions | `cards`, `com`, `a_positions`, `weak_foot`, `free_cards` |
 
 Where the data reads differently from `aatf_single_vgl`, on purpose (the rules page is stricter):
@@ -783,8 +783,9 @@ The page's "medal and buffed players cannot be played as a goalkeeper at any tim
 preset 1 only (an outfielder cannot be rated A at GK, and preset 1 fields A positions alone):
 no condition reads the positions fielded in presets 2 and 3.
 
-The rules page's "support settings" are read as substitution, offside trap and preset change:
-its next rule allows auto attack/defence levels at fixed values, so that setting is left free.
+The rules page's "support settings" are read as substitution, offside trap, preset change and Auto
+Lineup Select, which stands in the game's Support Settings menu beside them: its next rule allows auto
+attack/defence levels at fixed values, so that setting is left free.
 The page's "switch preset tactic", which must be on, is not one of them. It is the tactics
 menu's option offering all three presets instead of one. The save holds it for each team from
 PES 19 on (`pes_savefile/model.md` "The tactics record"), and no ruleset checks it. `auto_preset_change` is the team's automatic preset
@@ -1093,9 +1094,9 @@ The script API, which `libs/aatf`'s crate doc lists too:
 | `team.captain` | the captain's slot; `()` for none |
 | `team.version` | the short number (`21`), as `TeamSettings::versions` spells it |
 | `team.fielded_positions(player, preset)` | the labels of the positions the player is fielded at in preset 1 to 3's formations (a fluid preset's three, another's kick-off one), once each, in the position table's order (GK first, CF last); empty for a player outside the starting eleven; a preset outside 1 to 3 is a script error |
-| `team.fielded_only_at(player, pos)` | whether every formation the game can field from the three presets fields the player at `pos`; for a player outside the starting eleven, whether `pos` is his registered position |
+| `team.fielded_only_at(player, pos)` | whether every formation of the three presets, which all count whether Switch Preset Tactics is on or off, fields the player at `pos` (a fluid preset's three formations, another's kick-off one); for a player outside the starting eleven, whether `pos` is his registered position; an unknown position is a script error |
 | `team.formation(preset, formation)` | the formation's eleven slots in order, each `#{ slot, position, x, y }`: the starting-eleven player's roster slot, the position's label and the coordinates as stored; presets and formations numbered as in `formation_shapes`, `()` for a formation the preset cannot field; a preset outside 1 to 3 is a script error |
-| `team.formation_shapes()` | one map per formation the game can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
+| `team.formation_shapes()` | one map per formation the three presets can field, `#{ preset, formation, shape: [defenders, midfielders, forwards] }`, presets and formations numbered from 1 |
 | `team.man_marking` | whether any of the three presets has a man-marking assignment set |
 | `team.auto_substitution` | the stored setting (0 off); `()` on a version without it |
 | `team.auto_offside_trap`, `.auto_preset_change`, `.auto_attack_defence_levels`, `.auto_lineup` | the flag; `()` on a version without it (the last two before PES 17) |

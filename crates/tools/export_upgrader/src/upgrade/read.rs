@@ -40,6 +40,7 @@ use crate::settings::{SettingsFiles, loose_settings_files, settings_files};
 use crate::source::{self, OldExport};
 use crate::staging::PlannedWrite;
 use crate::texture_pairs;
+use crate::undrawn_gloves::undrawn_gloves;
 
 /// What reading one export ends in, before anything is written.
 pub(crate) enum ReadOutcome {
@@ -649,8 +650,17 @@ fn plan_steps(
                 aesthetics_export::coverage(output_name),
                 Some(aesthetics_export::ExportCoverage::Full)
             );
-            let plan = player_folders(
-                &files,
+            // A model that its gloves folder's `glove.xml` types as neither a
+            // glove nor a hand never showed in the game, and the output has no
+            // place for it, so the folder migrates without it.
+            let undrawn = undrawn_gloves(&files, |path| export.read(path));
+            let folder_files: Vec<String> = files
+                .iter()
+                .filter(|file| !undrawn.contains(*file))
+                .cloned()
+                .collect();
+            let mut plan = player_folders(
+                &folder_files,
                 &folders,
                 roster.map(|(_, roster)| roster),
                 version.engine(),
@@ -659,6 +669,7 @@ fn plan_steps(
                     _ => false,
                 },
             );
+            plan.leftovers.extend(undrawn);
             // Step 8: a `settings.toml` per player folder, from the save's
             // records; loose mode's holds `name = true` alone (step 11).
             let settings = match roster {

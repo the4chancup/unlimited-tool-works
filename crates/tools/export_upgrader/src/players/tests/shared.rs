@@ -215,6 +215,28 @@ fn two_spellings_of_one_kit_texture_clash_and_dedupe_as_written() {
 }
 
 #[test]
+fn the_clash_check_sees_a_common_link_under_the_name_it_is_written_with() {
+    // The boots folder's `u0792p0.dds.common` is written `kitN.dds.common`: it
+    // meets a link already spelled so, and not one spelled `kitF`.
+    for (held, clashes) in [("kitN.dds.common", true), ("kitF.dds.common", false)] {
+        let held = format!("Faces/XXX05 - A/{held}");
+        let link = "Boots/k0430 - Crocs/u0792p0.dds.common";
+        let files = files(&[&held, link, "Boots/k0430 - Crocs/boots.fmdl"]);
+        let plan = plan_with_bytes(
+            &files,
+            Some(&wearing(&[(5, ("A", 430, 0))])),
+            Engine::Fox,
+            &[(&held, b"mine"), (link, b"theirs")],
+        );
+        let kept_shared = plan
+            .findings
+            .iter()
+            .any(|m| m.code.code == "merge_kept_shared");
+        assert_eq!(kept_shared, clashes, "{held}: {:?}", plan.findings);
+    }
+}
+
+#[test]
 fn two_spellings_of_one_kit_texture_in_an_item_folder_both_merge() {
     // `u0731p2.dds` and `u0XXXp2.dds` in one boots folder are the pair the
     // output's collision rule decides: both reach `plan.copies`, so the

@@ -97,7 +97,7 @@ fn points() -> Vec<Point> {
 fn overalls_read_in_game() {
     let points = points();
     let count = |version: &str| points.iter().filter(|p| p.version == version).count();
-    assert_eq!((count("pes17"), count("pes21")), (162, 224));
+    assert_eq!((count("pes17"), count("pes21")), (172, 224));
     for p in &points {
         assert_eq!(
             p.player.overall_at(p.position),

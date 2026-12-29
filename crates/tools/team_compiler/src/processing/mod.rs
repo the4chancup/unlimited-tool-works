@@ -31,13 +31,14 @@ use vtree::ScopePath;
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
 use crate::deep::named_on_folder;
+use crate::face_xml::DEFAULT_TYPE;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
 use crate::plan::{BuildTask, TaskGroup, TaskKind, keeps_installed};
 use crate::templates::Templates;
-use conversion::ConvertedMaterials;
+use conversion::{ConvertedMaterials, SourceMaterials};
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
 pub(crate) use materialize::{EntryTarget, TEST_BINS_PREFIX};
 use materialize::{TaskOutput, materialize};
@@ -359,7 +360,12 @@ pub(crate) fn process_task(
                 Engine::Fox => conversion::model_for_fox(
                     name,
                     &bytes,
-                    uniform_mtl,
+                    SourceMaterials {
+                        mtl: uniform_mtl,
+                        // A collar has no `face.xml`, and its materials become the stock ones, or
+                        // are refused.
+                        xml_type: DEFAULT_TYPE,
+                    },
                     ctx,
                     &mut findings,
                     ConvertedMaterials::StockCollar,
@@ -563,6 +569,7 @@ mod tests {
             common_models: Vec::new(),
             common_texture_stems: BTreeSet::new(),
             common_files: Vec::new(),
+            xml_materials: BTreeMap::new(),
             hand_split: BTreeSet::new(),
             environment_map: false,
             refkit_body: false,
@@ -1593,6 +1600,7 @@ mod tests {
             common_models: Vec::new(),
             common_texture_stems: BTreeSet::new(),
             common_files: Vec::new(),
+            xml_materials: BTreeMap::new(),
             hand_split: BTreeSet::new(),
             environment_map: false,
             refkit_body: false,
@@ -3463,10 +3471,9 @@ mod tests {
     fn a_common_models_task_finds_the_packed_model_s_mtl_by_its_inner_stem() {
         // The VG export's `Common/`: `oral_fbm_u_win32.model` beside `apc.mtl` and
         // `fbm.mtl`. The cap model needs conversion on PES 15 (its `dsk_*` bones
-        // are absent there), so the `.mtl` the search picks reaches the
-        // conversion's material check: `apc.mtl`, the first "any", defines none
-        // of its materials and would fail the task; `fbm.mtl` is the inner
-        // stem's name match.
+        // are absent there), so the conversion reads the `.mtl` the search
+        // picks: `apc.mtl`, the first "any", defines none of its materials,
+        // and `fbm.mtl` is the inner stem's name match.
         let common = vec![
             file("Common/oral_fbm_u_win32.model"),
             file("Common/apc.mtl"),

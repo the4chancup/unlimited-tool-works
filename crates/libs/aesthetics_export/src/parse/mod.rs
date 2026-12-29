@@ -973,6 +973,7 @@ mod tests {
                 ("readme.txt", 3),
                 ("wrapper/x.txt", 1),
                 ("Players/players.txt", 7),
+                ("Players/todo.txt", 4),
                 ("Players/03 - A/face_high.fmdl", 10),
                 ("Portraits/x/01.dds", 9),
                 ("Kits/all/kit_back.dds", 9),
@@ -1003,8 +1004,13 @@ mod tests {
             vec!["wrapper"]
         );
         assert_eq!(
-            parsed.draft.stray_files[0].path.as_str(),
-            "Players/players.txt"
+            parsed
+                .draft
+                .stray_files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Players/players.txt", "Players/todo.txt"]
         );
         assert_eq!(
             parsed.draft.portraits[0].path.as_str(),

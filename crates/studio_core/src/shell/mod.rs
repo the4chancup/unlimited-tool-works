@@ -803,8 +803,8 @@ impl StudioApp {
 
     /// Opens the help window at `target`. A shell modal (the settings menu, the About
     /// popup, the update and report dialogs) closes first so it cannot cover the
-    /// non-modal window. F1 does not come here while an update downloads, because a key
-    /// pressed in passing must not hide the download.
+    /// non-modal window. F1 does not come here while the update dialog shows a download,
+    /// because a key pressed in passing must not hide it.
     fn open_help(&mut self, target: &HelpTarget) {
         self.settings_menu.close();
         self.sidebar.about_open = false;

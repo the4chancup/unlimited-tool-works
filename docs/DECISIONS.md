@@ -23679,3 +23679,114 @@ two fixes to the Save editor's Import window: it does.
 A fix is merged once the lead's own checks of it pass (the lead). Its review rounds go on after that, and what they find goes in as well while there is time.
 Not chosen: waiting for each fix's last review before its merge, as those branches did (the lead). Tag Team Cup 7's exports are due on 2027-01-03, and the rounds still owed may not all be over by then.
 Plan: `core/development_plan.md` "Release 0.0.3"; worklog `cut003`, `into003`.
+## 2026-12-28 — team_compiler — a player whose `.mtl` lacks a material is compiled, with a Warning
+Decision: `model_material_undefined` is a Warning and leaves nobody out. On PES 15 to 17 the model is packed as it is. On PES 18 to 21 each
+missing material gets a definition that shows what PES 2017 does: the kit, through the stand-in `dummy_kit`, when the model's type is `shirt`,
+`collar` or `uniform`, and white, through the game's own `dummy_bsm`, for any other. Such a kit counts for the star rating of a player with
+`fpc_on`. A `.model` with no `.mtl` at all still leaves the folder out, under a code of its own, `model_mtl_not_found`.
+Why: 30 players of the Autumn 26 cup and its qualifiers were left out over it, though the cup was played with them. A look in PES 2017 showed that the game draws
+those meshes, and how. It could not settle the types `face_neck` and `parts`. We take white for them too, as on the hat, the hand and the shirt with no
+`face.xml`.
+Not chosen: dropping the mesh on PES 18 to 21, which would show a player without his clothes; and keeping the Error with `pass_through` as the way
+round it, because that setting lets every other fault through too.
+Not covered: a goalkeeper gets the outfield player's kit, since his stand-in has another name and an export does not say who keeps goal.
+Plan: moved to `spec/team_compiler/messages.md` "XML/MTL content checks", "A material that the `.mtl` does not define"; worklog `cupmats2`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a model that a `face.xml` names only at a level other than 0 is left out
+Decision: where the Compiler follows a member's `face.xml` for PES 18 to 21, an entry whose `level` is not 0 brings nothing in. A `.model` that
+only such entries name is left out, with the Info `xml_level_lod`. `hair_high_win32.model` stays, since PES 2017 loads it by name. An entry's
+type moves no model to the gloves, the boots or the face there, though the decision of 2026-12-27 said that it would.
+Why: four of `/fit/`'s players in the Autumn 26 cup hide their own face model by listing it at level 4. In PES 2017's Edit mode it isn't drawn, near
+or as far as the camera goes, while at level 0 its neck shows in the collar. A converted model shows at every distance, so the neck would show in PES
+19 and 21. As for the types, nearly all the entries whose type disagrees with the model's name are hands, which the Compiler already moves to the gloves whatever
+the name, or models named as boots, which go to the boots.
+Not chosen: converting the model as a lower level of detail, which is much work for a model that its players want unseen.
+Plan: moved to `spec/team_compiler/messages.md` "User-supplied `face.xml`"; `plans/team_compiler/pipeline.md` "3. Per-model-folder parallel
+steps (rayon)" edited; worklog `cuplevel`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a kit material that names no picture shows the kit
+Decision: when a `.model` is converted for PES 18 to 21, a material with the shader `Shirt_NB`, `Pants_NB` or `Uniform` that names no `DiffuseMap`
+gets the kit stand-in `dummy_kit` as its colour picture. Such a material counts for the star rating of a player with `fpc_on`.
+Why: PES 2017 fills in the kit there, as it does on its own uniform, whose materials name no picture either. PES 2019 draws the converted material plain
+grey, and shows the kit once the material names the kit's picture (both seen in game). In the Autumn 26 cup, 22 players of
+`/co/` and `/mlp/` have a model with such a material.
+Not chosen: the game's own material names (`uni_shirts`, `uni_socks`), which stay grey in PES 2019 on a player's own model; and the model's type in
+place of the shader, which would miss the shorts that three players wear under the types `pants_nocloth` and `pants_sub`.
+Not covered: a goalkeeper gets the outfield player's kit, as with a missing material.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 added, TC-SAV-23 widened; worklog `kitgrey`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, the older games' own eyelashes, normal maps and specular maps are replaced
+Decision: when a `.model` is converted for PES 18 to 21, the older games' eyelashes become the newer games' `face_eyelash_alp`, and a normal or
+specular map of the older games' own gives way to the neutral one (`dummy_nrm`, `dummy_srm`) that a material without a map gets. A file of the
+picture's name in the player's folder still comes first, as it did: `/o/` has such files.
+Why: PES 18 to 21 have no file at the old paths. In the Autumn 26 cup, 102 folders name the old eyelashes, and 13 to 32 folders each an old map of the face, the skin,
+the kit or the boots. Side by side, the new lashes have the old ones' layout. A map of the same name need not: the skin's and the socks', the two compared, are
+drawn for other models.
+Not chosen: the newer games' map of the same name, whose folds would fall in the wrong places; and packing PES 2017's own files in every CPK that needs one.
+Not covered: a colour picture other than the eyelashes, which one folder of the cup names, keeps its path.
+Not seen in the game yet: how a missing map looks there, and the new lashes on a converted face.
+Plan: `spec/model_format.md` "Textures" edited; TC-XML-38 added; worklog `gamepics`.
+
+## 2026-12-28 — model_convert — on PES 18 to 21, any material with `alphatest` 1 leaves out the empty parts of its texture
+Decision: when a `.model` is converted for PES 18 to 21, a material with `alphatest` 1 gets the FMDL's transparency flag whatever its `alpharef`,
+unless a `fox` table gives the flags.
+Why: PES 2017 leaves out the pixels whose alpha is 0 at an `alpharef` of 0 too (seen in game on `Basic_C`, `Shadeless` and `Basic_CNSR`). Without the
+flag, PES 2019 draws them on a deferred shader, which every converted material gets but the unlit ones. In the Autumn 26 cup, 794 opaque materials of
+that kind have an `alpharef` of 0, and 390 of them have such parts.
+Price: PES 2019 dithers what is half see-through, which PES 2017 draws solid at an `alpharef` of 0. On 16 of the 794, that is more than a fifth of what
+is drawn. The kits that are half see-through nearly everywhere (`/co/`'s, and three of one player of `/vm/`) are shown by materials with
+`alphatest` 0, which this does not change.
+Not chosen: asking for an `alpharef` above 0, which keeps those 16 solid and shows the empty parts of the 390; and reading each texture to flag only
+those with empty parts, which costs a decode and would not help the 16, since 15 of them have such parts. An unlit material gets the flag as well,
+where it adds nothing: leaving it out would take a condition of its own, and many members' files have the flag there.
+Not seen in the game yet: a converted material with an `alpharef` of 0 in PES 2019.
+Plan: `spec/model_conversion/ir.md` "Material sources per format" edited; worklog `hairzero`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a skin material that names no picture gets the light skin
+Decision: when a `.model` is converted for PES 18 to 21, a material with the shader `Skin_New` that names no colour picture gets the game's picture of
+the arms and legs in the default skin colour, Light (`skin_color_1_bsm`).
+Why: PES 2017 fills in the player's skin there, and PES 2019 draws the converted material grey. The picture is laid out as PES 2017's `skin_bsm_1` (compared side
+by side), unlike the newer games' `arm_1_bsm`, which was tried in the game and gave dark patches. One export made for the Autumn 26 cup needs it: `/xs/`'s hands, whose
+one wearer is Light.
+Not chosen: the picture of the player's own skin colour, since players of several colours can share a gloves folder, which is packed once; and the newer
+games' picture for a material that names one of PES 2017's six (`skin_bsm_1` to `skin_bsm_6`), since no model of the cup uses such a material.
+Not seen in the game yet: the new picture on converted hands.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" edited; TC-XML-37 widened; worklog `skingrey`.
+
+## 2026-12-28 — team_compiler — on PES 18 to 21, a kit material shows the kit by its shader and its model's type together
+Decision: when a `.model` is converted for PES 18 to 21, a material with one of the shaders `Shirt_NB`, `Pants_NB`, `Uniform` and `Sleeve`, on a model
+typed `shirt`, `collar`, `uniform`, `uniform_sub`, `pants_nocloth`, `pants_sub` or `sleeve_sub`, gets the kit stand-in `dummy_kit` as its colour picture, in
+place of any it names. On a model of another type it keeps its picture, or has none. This replaces the entry of the same day on "a kit material that names no picture",
+which went by the shader alone and kept a named picture.
+Why: a look at PES 2017 with one of the cup's models, given another type, shader or picture each time. With the types `uniform` and `shirt` and a kit's
+shader, the kit was drawn over a flat green picture. With `parts` and `Shirt_NB` the green showed, and without a picture the clothes were grey. With `shirt`
+and `Basic_C` they were white. The shorts typed `pants_nocloth` and `pants_sub` showed the kit. In the Autumn 26 cup, 25 players name a picture on such a
+material: 15 of `/vrpg/`'s would have worn their skin as a shirt, and eight of `/o/`'s name a file that they don't have.
+Inferred, not seen: that the kit also covers a named picture on the types `collar`, `pants_nocloth` and `pants_sub`, and that the shader `Sleeve` and the type
+`sleeve_sub` count as the others do. The game's own `uniform.mtl` uses `Sleeve` without a picture. Those eight of `/o/`'s wear the game's shirt, collar, shorts, sleeves
+and socks, and nearly all the parts name the same missing file, which makes sense only where the game draws the kit on each of them.
+Not chosen: giving the kit to a material without a picture on a model typed `parts`, which would show more than PES 2017 does. No model of the cup has one.
+Not covered: a goalkeeper gets the outfield player's kit, as before.
+Plan: `spec/model_format.md` "Kit-dependent assets (`kitN`)" and `spec/aesthetics_export/player_folders.md` edited; TC-XML-37 and TC-SAV-23 widened; worklog `kitnamed`.
+## 2026-12-28 — team_compiler — a mesh limit is not checked on a model that is converted
+Decision (lead): the six `*_mesh_over_*_limit` findings are made only for a model that the compile packs in the format it is in: an FMDL
+for PES 18 to 21, a `.model` for PES 15 to 17. A model that is converted to the other format is not held to the limits of the one it comes in.
+Why: the conversion splits a mesh that is past a limit, so the game gets a model it can load. Checked before it, the limit left out 30 players of
+the Autumn Cup's exports and their qualifiers for PES 2019, 20 of them of one team. We do not split a model that is packed as it is, because
+the file is the member's; whether PES 2017 draws such a mesh whole is a look still to be made.
+Plan: `spec/team_compiler/messages.md`, the two rows on mesh limits; TC-CHK-10.
+## 2026-12-28 — aatf — VGL 26 and VGL 27 also want Auto Lineup Select off
+Decision: the two leagues' "Support settings" entry gains `auto_lineup: false`.
+Why: their rules pages ask for every support setting to be off, and the game keeps Auto Lineup Select in that menu, which is why Tag Team Cup 7's
+ruleset has the same check (2026-12-27). Of 827 different PES 2019 teams read from real saves, 46 have it on.
+Not chosen: turning the automatic attack and defence levels off as well, since the pages' next rule allows them at fixed values.
+Plan: none open; `spec/aatf_rules.md` "VGL26".
+## 2026-12-28 — export_upgrader — A gloves folder's model that is no glove or hand is left out with a Warning
+Decision: a `.model` that its gloves folder's `glove.xml` types as neither a glove nor a hand is a leftover (`leftover_dropped`), and the rest of the folder migrates.
+Until now such a model refused the whole export.
+Why: PES 2017 draws no such model, seen in Edit mode with /xs/'s inline skates and socks, so the upgraded export loses nothing that showed in the cup.
+Not chosen: ending its name in `_gloveL`, so that the Compiler packs it with the left hand. PES 2017 still draws nothing, and PES 2019 draws the skates and the
+socks at the waist. Nor moving it into the wearer's player folder as a part of his face: he has the game's own face, which such a part would replace.
+Only the folder's own `glove.xml` decides. A model that it does not name, or whose folder has no such file, still refuses the export, since no real export showed
+what the game does with one.
+Plan: `spec/export_upgrader.md` step 10 "Leftovers" and EU-PLY-27; RD-95 in `spec/team_compiler/red_divergences.md`.

@@ -3,17 +3,16 @@
 //! 15-17 `TEXPORT00000000` (a whole savefile container; the table names where
 //! the team, roster, tactics and player records sit in its payload).
 //!
-//! Provenance: the 18-21 constants are measured on real files: four 18,
-//! eleven 19, one 20 and five 21 texports. The 15-17 layout is measured on all 46 texports of the
-//! reference machine (12 PES 16, 34 17; PES 15's is PES 16's, unverified), and PES
-//! 2017's writer template on ten of its files.
+//! Provenance: every version's constants are measured on real texports: one
+//! of PES 15, 12 of 16, 34 of 17, four of 18, eleven of 19, one of 20 and five
+//! of 21. PES 2017's writer template is measured on ten of its files.
 
 use pes_version::PesVersion;
 
 /// An 18-21 `.ted` layout. The record offsets are derived, not stored: the
 /// team record sits at 0x50, the coach block after it, then roster, tactics,
 /// a 660-byte block, `width` player records and the 12-byte tail.
-pub struct TexportLayout {
+pub(crate) struct TexportLayout {
     /// First key byte used.
     pub key_index: usize,
     /// Whole file.
@@ -144,7 +143,7 @@ pub fn texport_writes(version: PesVersion) -> bool {
 }
 
 /// The 18-21 `.ted` layout; `None` on 15-17.
-pub fn texport_layout(version: PesVersion) -> Option<&'static TexportLayout> {
+pub(crate) fn texport_layout(version: PesVersion) -> Option<&'static TexportLayout> {
     match version {
         PesVersion::Pes18 => Some(&PES18),
         PesVersion::Pes19 => Some(&PES19),

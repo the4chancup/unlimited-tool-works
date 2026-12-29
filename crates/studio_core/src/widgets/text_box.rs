@@ -282,10 +282,11 @@ mod tests {
             let focused = [visuals.selection.stroke, resting];
             assert_eq!(strokes, focused, "{theme:?}: focused");
 
-            let (strokes, _, error, _) = look(false, Vec::new());
+            let (strokes, text, error, _) = look(false, Vec::new());
             assert!(!error.enabled(), "{theme:?}: premise");
             let disabled = [egui::Stroke::NONE, resting];
             assert_eq!(strokes, disabled, "{theme:?}: disabled");
+            assert_eq!(text, red.color, "{theme:?}: the disabled one's text");
         }
     }
 

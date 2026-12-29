@@ -711,12 +711,24 @@ fn a_copy_link_is_written_as_the_player_s_base_copy_and_cleared_once_it_is_gone(
             let player = file.player(71405).unwrap();
             (player.appearance.base_copy_id, player.edit_flags.base_copy)
         };
+        let boots_and_skin = || {
+            let appearance = EditFile::load(&save)
+                .unwrap()
+                .player(71405)
+                .unwrap()
+                .appearance
+                .clone();
+            let skin = appearance.ingame_face.get(IngameFaceField::SkinColor);
+            (appearance.boots_id, skin.unwrap())
+        };
         assert_eq!(base_copy(), (7511, flag), "the premise, PES {number}");
+        let (boots, skin) = boots_and_skin();
+        assert!(boots != 12 && skin != 4, "the premise, PES {number}");
         let export = "exports/co Midcup Copy";
         let folder = format!("{export}/Players/05 - A");
         sandbox.write(
             &format!("{folder}/settings.toml"),
-            b"[appearance]\nskin_color = \"olive\"\n",
+            b"boots_id = 12\n[appearance]\nskin_color = \"olive\"\n",
         );
         sandbox.write(&format!("{folder}/101334.copy"), b"");
         sandbox.complete_for(export, version, &[]);
@@ -726,8 +738,9 @@ fn a_copy_link_is_written_as_the_player_s_base_copy_and_cleared_once_it_is_gone(
         assert_eq!(run.exit_code(), 0, "PES {number}: {:#?}", run.messages());
         let entry = &read_patch(&sandbox).teams[0].players[&5];
         assert_eq!(entry.base_copy_id, Some(101334), "PES {number}");
-        assert!(entry.appearance.is_some(), "PES {number}");
+        assert_eq!(entry.boots_id, Some(12), "PES {number}");
         assert_eq!(base_copy(), (101334, flag), "PES {number}");
+        assert_eq!(boots_and_skin(), (12, 4), "his settings.toml, PES {number}");
 
         // Without the link the player is no copy: his own id, the flag cleared.
         fs::remove_file(sandbox.root.join(format!("{folder}/101334.copy"))).unwrap();

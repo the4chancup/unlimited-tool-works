@@ -122,7 +122,8 @@ pub struct DdsLayout {
     pub width: u32,
     /// Level-0 height in pixels.
     pub height: u32,
-    /// Number of mip levels the file carries (at least 1).
+    /// Number of mip levels to read (at least 1): the header's count, less the
+    /// smallest ones a block-compressed file ends inside.
     pub mipmaps: u32,
     /// Offset of the first mip's data (128, or 148 with a DX10 extension).
     pub data_offset: usize,
@@ -162,10 +163,47 @@ pub fn is_cube_map(dds: &[u8]) -> bool {
         && Dx10Header::read(&mut cursor).is_ok_and(|ext| ext.misc_flags & DX10_MISC_CUBE != 0)
 }
 
+/// How many of the `declared` mip levels of a DDS to read from `data`, the
+/// bytes after its header(s), measured on its first 2D image.
+///
+/// Some programs size a block-compressed level by its pixels and not by its
+/// whole 4x4 blocks, so a file ends inside the levels with a side under 4
+/// pixels, the only ones the two sizes differ for when both sides are powers
+/// of two. Such a file has the levels that `data` holds whole. Any other gives
+/// `declared`, a file cut inside a larger level or its first one included:
+/// reading its levels is what finds it `Truncated`.
+pub(crate) fn held_mipmaps(
+    format: PixelFormat,
+    width: u32,
+    height: u32,
+    declared: u32,
+    data: &[u8],
+) -> u32 {
+    let (block_side, _) = format.block_size();
+    if block_side == 1 {
+        return declared;
+    }
+    let mut left = data.len();
+    for level in 0..declared {
+        let Some(rest) = left.checked_sub(mip_size(format, width, height, 1, level)) else {
+            let side = width.min(height).checked_shr(level).unwrap_or(0);
+            return if level > 0 && side < block_side {
+                level
+            } else {
+                declared
+            };
+        };
+        left = rest;
+    }
+    declared
+}
+
 /// Parses the DDS header(s) of a 2D texture. Cube maps and volume textures
 /// are `FtexError::UnsupportedDds("cube map")` / `("volume texture")`. The
 /// mip count is the count field alone, 0 meaning 1, as DirectXTex reads it
-/// (`dds_to_ftex` instead gates the count on the `DDSCAPS_MIPMAP` bit). sRGB
+/// (`dds_to_ftex` instead gates the count on the `DDSCAPS_MIPMAP` bit), less
+/// the smallest levels of a block-compressed texture that the file ends inside
+/// (`held_mipmaps`); no other missing data is noticed here. sRGB
 /// DXGI ids map to
 /// their UNORM twins. A zero dimension, and a mip count the dimensions
 /// cannot halve into, are refused: D3D rejects both at texture creation.
@@ -229,6 +267,14 @@ pub fn read_layout(dds: &[u8]) -> Result<DdsLayout, FtexError> {
                     .ok_or(FtexError::UnsupportedDds("unrecognized fourcc"))?,
             ),
         }
+    };
+
+    let mipmaps = match pixel {
+        DdsPixel::Format(format) => {
+            let data = &dds[data_offset..];
+            held_mipmaps(format, header.width, header.height, mipmaps, data)
+        }
+        DdsPixel::Uncompressed { .. } => mipmaps,
     };
 
     // The declared pitch counts only when it is wider than a tight row.

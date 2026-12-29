@@ -203,7 +203,7 @@ pub enum TeamViewError {
     },
 }
 
-/// The defender/midfielder/forward counts of one formation the game can
+/// The defender/midfielder/forward counts of one formation its preset can
 /// field, presets and formations numbered from 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct FormationShape {
@@ -215,7 +215,7 @@ pub(crate) struct FormationShape {
     pub(crate) shape: [u8; 3],
 }
 
-/// One slot of a formation the game can field: the starting-eleven
+/// One slot of a formation its preset can field: the starting-eleven
 /// player's roster slot, the position and the coordinates as stored.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct FormationSlotView {
@@ -407,9 +407,9 @@ impl TeamView {
         positions
     }
 
-    /// Whether every formation the game can field fields the player at
-    /// `position`; for a player outside the starting eleven, whether
-    /// `position` is his registered one.
+    /// Whether every formation the three presets can field
+    /// (`fielded_formations`) fields the player at `position`; for a player
+    /// outside the starting eleven, whether `position` is his registered one.
     pub(crate) fn fielded_only_at(&self, slot: u8, position: Position) -> bool {
         if !self.tactics.starting_eleven.contains(&slot) {
             return self
@@ -462,8 +462,8 @@ impl TeamView {
             .any(|preset| preset.man_marking.iter().any(|&marked| marked != 0xFF))
     }
 
-    /// One `FormationShape` per formation the game can field, in preset
-    /// then formation order.
+    /// One `FormationShape` per formation the three presets can field, in
+    /// preset then formation order.
     pub(crate) fn formation_shapes(&self) -> Vec<FormationShape> {
         let mut out = Vec::new();
         for p in 1..=3u8 {

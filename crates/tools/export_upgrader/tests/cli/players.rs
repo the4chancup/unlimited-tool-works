@@ -240,6 +240,50 @@ fn pre_fox_never_merges_the_alone_worn_folder() {
     }
 }
 
+// EU-PLY-27
+#[test]
+fn a_gloves_folder_s_model_typed_as_no_hand_is_left_out() {
+    let sandbox = Sandbox::new("ply_undrawn");
+    let folder = "co Spring/Gloves/g0432 - Inline";
+    let glove_xml = br#"<config>
+        <model level="0" type="handL" material="./materials.mtl" path="./hand_l.model"/>
+        <model level="0" type="handR" material="./materials.mtl" path="./hand_r.model"/>
+        <model level="0" type="uniform" material="./materials.mtl" path="./socks.model"/>
+        <model level="0" type="parts" material="./materials.mtl" path="./skates.model"/>
+        </config>"#;
+    sandbox.write(&format!("{folder}/glove.xml"), glove_xml);
+    sandbox.write(&format!("{folder}/materials.mtl"), &mtl(&[]));
+    for name in ["hand_l", "hand_r", "socks", "skates"] {
+        sandbox.write(&format!("{folder}/{name}.model"), name.as_bytes());
+    }
+    sandbox.save_edited("EDIT16", pes_version::PesVersion::Pes16, |file| {
+        wears(file, 71405, 0, 432);
+    });
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT16");
+    let stdout = run.stdout();
+    assert_eq!(run.exit_code(), 0, "{stdout}");
+    for name in ["hand_l", "hand_r"] {
+        assert_eq!(
+            fs::read(sandbox.path(&format!("co Full Spring/Gloves/Inline/{name}.model"))).unwrap(),
+            name.as_bytes(),
+            "{name}"
+        );
+    }
+    for name in ["socks", "skates"] {
+        assert!(
+            stdout.contains(&format!(
+                "- co Spring: Warning leftover_dropped at Gloves/g0432 - Inline/{name}.model: file left out\n"
+            )),
+            "{name}: {stdout}"
+        );
+        for entry in sandbox.listing("co Full Spring") {
+            assert!(!entry.contains(name), "{entry}");
+        }
+    }
+}
+
 // EU-PLY-09
 #[test]
 fn a_byte_clash_keeps_the_folder_shared_and_their_own_file() {

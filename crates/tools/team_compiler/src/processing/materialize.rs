@@ -317,6 +317,7 @@ mod tests {
             common_models: Vec::new(),
             common_texture_stems: BTreeSet::new(),
             common_files: Vec::new(),
+            xml_materials: BTreeMap::new(),
             hand_split: BTreeSet::new(),
             environment_map: false,
             refkit_body: false,

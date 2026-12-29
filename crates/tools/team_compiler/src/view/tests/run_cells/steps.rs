@@ -98,13 +98,23 @@ fn as_the_run_s(message: &Message) -> PipelineEvent {
 }
 
 // A compile makes the check's findings again, each with its button, beside those that only it
-// can make.
+// can make. The member mends the files once the check after the compile has ended, or while it
+// still reads, once it has listed the exports or read this one.
 // TC-GUI-05, TC-GUI-12, TC-GUI-48
 #[test]
 fn a_run_s_finding_that_the_check_gives_too_goes_once_its_file_is_mended() {
+    for steps in [None, Some(1), Some(2)] {
+        mended_after(steps);
+    }
+}
+
+/// Mends two files that a compile had findings on after the first `steps` steps of the check
+/// that follows it, or after its end for `None`, and asserts that the findings go.
+fn mended_after(steps: Option<u64>) {
     let export = "co Midcup Map";
     let misnamed = ["Players/03 - B/settings.toml.txt", "players.txt.txt"];
-    let (temp, ctx, mut tool, release) = compiling("run_cells_steps_mended", |root| {
+    let test = format!("run_cells_steps_mended_{}", steps.unwrap_or(0));
+    let (temp, ctx, mut tool, release) = compiling(&test, |root| {
         for file in misnamed {
             add_file(root, &format!("{export}/{file}"), b"# Bob's\n");
         }
@@ -149,17 +159,28 @@ fn a_run_s_finding_that_the_check_gives_too_goes_once_its_file_is_mended() {
     ]);
     tool.run_log.append_test_events(events);
     tool.tick(&ctx);
+    let before = tool.live_check.rows_version();
     end_run_alone(&mut tool, &ctx, &release);
-    finish_check(&mut tool, &ctx);
+    match steps {
+        Some(steps) => {
+            steps_up_to(&mut tool, &ctx, before + steps);
+            assert!(tool.live_check.is_running(), "premise: {test}");
+        }
+        None => finish_check(&mut tool, &ctx),
+    }
     let compiled = CellState::DoneWithErrors;
-    assert_eq!(shown(tool.rows()), [(compiled, 1, 1); 2], "listed once");
+    assert_eq!(
+        shown(tool.rows()),
+        [(compiled, 1, 1); 2],
+        "{test}: listed once"
+    );
 
     for file in misnamed {
         fs::remove_file(temp.path().join("exports").join(export).join(file)).unwrap();
     }
     tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
-    assert_eq!(shown(tool.rows()), [(compiled, 0, 1); 2], "mended");
+    assert_eq!(shown(tool.rows()), [(compiled, 0, 1); 2], "{test}: mended");
 }
 
 // TC-GUI-12

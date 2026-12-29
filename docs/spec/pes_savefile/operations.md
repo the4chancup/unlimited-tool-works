@@ -251,7 +251,7 @@ pub fn face_hash(face: &IngameFace) -> FaceHash;
 /// `ops/compare.rs`. Every difference between two players of the same version: the schema's
 /// stored fields (the player record's, plus the 15/16 appearance record's) through the model,
 /// the two texts, the known ingame-face bits, and the run's measured-unused bits as one row.
-/// `Err` only when a gated field the schema stores is `None` on either side (an entry not
+/// `Err` when a gated field the schema stores is `None` on either side (an entry not
 /// read from a save of this version).
 pub fn compare_players(
     a: &PlayerEntry, b: &PlayerEntry, schema: &VersionSchema,
@@ -265,11 +265,13 @@ pub enum PlayerDiff {
     /// A known bit run of the ingame-face block.
     Face { field: IngameFaceField, old: u8, new: u8 },
     /// Bits of the run no `IngameFaceField` names differ; the hashes are the reference's
-    /// fingerprints of the two runs.
-    FaceRun { old: FaceHash, new: FaceHash },
+    /// fingerprints of the two runs, and the bits are what writing the row sets.
+    FaceRun { old: FaceHash, new: FaceHash, old_bits: Vec<u8>, new_bits: Vec<u8> },
 }
 
 impl PlayerDiff {
+    /// The row with `old` and `new` traded, which writes the old value back.
+    pub fn reversed(&self) -> PlayerDiff;
     /// Aesthetics is a field the appearance block (the scripts' slice above) or a
     /// `settings.toml` key holds: the block's fields (the appearance id, the four appearance
     /// edit flags, boots/gloves/base-copy IDs, physique, strip), every key's source field
@@ -322,10 +324,29 @@ pub enum TeamDiff {
     /// A field of the tactics record.
     Tactics { field: TacticsField, old: u32, new: u32 },
 }
+impl TeamDiff {
+    /// As `PlayerDiff::reversed`.
+    pub fn reversed(&self) -> TeamDiff;
+}
 ```
 
 `compare` stays player-level (`SaveDiff`): a caller comparing teams pairs the two entries itself
 and calls `compare_teams`.
+
+`ops/apply.rs` writes one row onto an entry. `apply_player` and `apply_team` are for an entry that
+should hold the row's old value: a recorded session replayed or, with the row reversed, one unsaved
+change put back. When the entry holds another value they refuse the row as `Stale`, naming that
+value, and leave the entry as it was. `overwrite_player` and `overwrite_team` write the new value
+whatever the entry holds, for a save that the game or a compile wrote to after it was opened.
+
+```rust
+/// `ops/apply.rs`.
+pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), ApplyError>;
+pub fn overwrite_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), ApplyError>;
+pub fn apply_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyError>;
+pub fn overwrite_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyError>;
+pub enum ApplyError { Stale { holds: String }, Codec(#[from] CodecError) }
+```
 
 Parity:
 
@@ -349,8 +370,8 @@ serialize (the save editor is just UI over them):
 ### Team TOML (new, replaces `.4ccs`/`.4cct`)
 
 A human-readable full-fidelity dump of one team: team entry (names, colors,
-manager/stadium IDs, rivals, banners, kit slots), tactics (all 3 presets, formations,
-instructions, lineup), and every player with **all** known fields (gameplay stats, skills,
+manager/stadium IDs, rivals, banners, kit slots), tactics (the team-wide settings and the
+three presets), and every player with **all** known fields (gameplay stats, skills,
 positions, motion, edit flags, and the complete aesthetics including the
 ingame-face parameters (which the legacy formats omit)). Goals:
 
@@ -599,7 +620,8 @@ it is canonical 0x10 here and absent before PES 20.
 
 Three instructions take one of the team's own players as their target, its roster slot in the
 entry's `player`: `counter_target`, `defensive` and `anchoring` (`Instruction::takes_player`).
-Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
+Under `tight_marking` it is the slot of the opponent to mark, which the editor shows as "An
+opponent". Under every other instruction the saves hold 0 or 0xFF there, and nothing reads it.
 
 ```rust
 /// `model/instruction.rs`. The canonical advanced instruction, in the reference editor's
@@ -667,7 +689,7 @@ pub struct EditFlagsSection { /* the fourteen flags, `Option<bool>` each, names 
 /// `.4ccs` records carry no player id, so they are read against the team they import into.
 pub fn read_squad(bytes: &[u8], team: &TeamEntry, players: &[PlayerEntry]) -> Result<TeamToml, LegacyError>;
 pub fn read_tactics(bytes: &[u8]) -> Result<TeamToml, LegacyError>;   // .4cct
-pub enum LegacyError { BadTag { expected: &'static str, found: String }, BadVersion(String), BadTeamId(String),
+pub enum LegacyError { BadTag { kind: &'static str, expected: &'static str, found: String }, BadVersion(String), BadTeamId(String),
     Truncated { needed: usize, len: usize }, UnknownPlayingStyle { version: PesVersion, value: u8 },
     BadInstruction(u8), TooManyPlayers { count: usize }, MoreRecordsThanRoster { records: usize, rostered: usize },
     Value(TeamTomlError), Text(String) }
@@ -682,7 +704,8 @@ pub enum ImportNote {
     /// A shirt number above the target's top, written as the top. In a document of another
     /// version also a motion above its top (the same), a face type above the target's cap (reset
     /// to 0, the 2.17f rule) and a skin colour the target lacks (reset to `"light"`). `from` and
-    /// `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    /// `to` are the TOML text an export writes for the value (`"custom"`, a one-based motion's
+    /// shown number), even where the document wrote a label as its number.
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },
@@ -934,9 +957,9 @@ A census of 125 Fox saves on the maintainer's machine (2026-10-14,
 21 cup save, up to 117 on PES 19 and 988 on PES 18; counted are ids neither 0 nor the player's
 own.
 
-A compiled player whose export describes no face of his own (no face model, no
-`ingame_face.toml`) then shows the Placeholder face, as his export says, where the copy showed
-someone else's.
+A compiled player whose export gives him no face (no face model, no `ingame_face.toml`, no
+`.copy` link) then shows no head, because the compile packs a blank face for him, where the copy
+showed someone else's.
 
 A written name or shirt name sets the edited-player flag, as the Save editor's own name edit
 does: on PES 2019 a name edit shows in game only with that flag set, and alone it suffices (in
@@ -1105,8 +1128,8 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
 
   No real `.4cct` exists on this machine. The fixture is transcribed from the reference's write
   walk over the PES 19 fixture save's team 713 (provenance in the fixtures README), and the
-  test's evidence is that the Rust reader's `TeamTactics` equals the schema codec's for that
-  team.
+  test's evidence is that the Rust reader's tactics equal the schema codec's for that team, in all
+  that a `.4cct` holds.
 
 ### Texport (read + write)
 
@@ -1127,7 +1150,7 @@ table (`schema/texport.rs`). Two eras:
     record at `0x1028C`, the tactics record at `0x10330`.
 
   So the roster sits at the tactics offset minus the roster record's size and the team record
-  ends where the roster starts (17: where the coach block starts). In all 46 files the three
+  ends where the roster starts (17: where the coach block starts). In every measured file the three
   records' ids agree (`IdsDisagree` when they do not) and the roster holds the 23 player ids and
   their shirt numbers.
 
@@ -1140,8 +1163,8 @@ table (`schema/texport.rs`). Two eras:
   one (55 texports, 2026-10-15), so slot and packed positions agree on every file measured; a
   gapped roster laid out packed would be refused by the id check, never misread.
 
-  PES 15 lays out as 16 does (the same tactics offset and record sizes): its one real file (team
-  748 `/sci/`, read 2026-10-31) opens, and written back unedited reproduces its payload and
+  PES 15's team, roster and tactics records start where 16's do. Its one real file (team 748
+  `/sci/`, read 2026-10-31) opens, and written back unedited reproduces its payload and
   description byte for byte.
 
   The records are read rather than keeping the target save's team and roster because the file
@@ -1212,6 +1235,42 @@ A manager id naming no coach record is `NoCoach`, not a template: the game's fil
 carries one. The measured templates remain for what is not a record (the header, the tail, the
 zero 660-byte block).
 
+**Writing PES 2017.** `Texport::new` writes a PES 2017 file from templates and the open save,
+as it writes 18-21, rather than by editing a real 5.6 MB file the app would have to ship. Ten
+real files measured (2026-10-30) put everything but the team's records and emblem in a fixed
+layout. The payload, 5,578,704 bytes, is zero but:
+
+- `0x00..0x30`, the header template (`0x17`, `0x50`, `0x551f80`, `0x27d8`, `4`, `4`, then `0x0c`
+  at `0x20`), then 32 bytes written zero: they differ in every real file, no digest of the
+  payload tried matches them, and the game imports a file with them zeroed and its records
+  changed;
+- the emblem block, `0x50..0x10050`, written zero: the save holds no emblem image (a cup
+  team's comes from the CPK, and PES 2017 goes on showing it after the import), and a real export
+  of a team without one is zero there;
+- `01 00 00 00` at `0x10050`;
+- the records, where the reader finds them (above);
+- the 8-byte tail `04 00 00 00 01 00 00 00`.
+
+The container:
+
+- the PES 2017 key;
+- the description `Team Export Data 01` with the team's name at `0x80` (the number differs
+  between real files, and the game lists the name);
+- a 320 x 176 PNG thumbnail: the 4cc clover, the suite's own (`resources/thumbnails/`,
+  rendered by a script from its SVG, whose shapes are the clover's
+  `resources/symbols/f100-4cc-clover-ring.svg` and `f101-4cc-clover-leaves.svg`). The game's
+  own (equal in all ten files: PES 2017's logo over a Team Export shield) is not shipped,
+  since the suite ships Konami material only to make files the games read. PES 2017 imports a
+  file carrying the clover, but its list shows its own stock picture for every file, so the
+  thumbnail is never seen in game;
+- the identifier's 64 per-file bytes zero, then `TEXPORT` (the game imports a file with them
+  zeroed);
+- the writer's serial, which `new` takes from the caller (the open save's,
+  `EditFile::serial`) and ignores on 18-21.
+
+PES 2015 and 2016 are `NoTemplate`: no file of theirs was studied for a writer, and no cup
+asks for one.
+
 ```rust
 /// `file.rs`: a team's own record bytes in the open save, as loaded (slices of the retained
 /// payload: an unsaved edit is not in them, the writer writes the entry over them).
@@ -1229,13 +1288,13 @@ impl EditFile {
 
 ```rust
 /// `schema/texport.rs`: the 18-21 layout, offsets derived from the record sizes.
-pub struct TexportLayout {
+pub(crate) struct TexportLayout {
     pub key_index: usize,       // first key byte used
     pub size: usize,            // whole file
     pub header: [u8; 0x30],     // the fixture's header, the writer's template
     pub tail: [u8; 12],
 }
-pub fn texport_layout(version: PesVersion) -> Option<&'static TexportLayout>;   // None on 15-17
+pub(crate) fn texport_layout(version: PesVersion) -> Option<&'static TexportLayout>;   // None on 15-17
 
 /// `interchange/texport.rs`.
 pub struct Texport { /* version, the plaintext (18-21) or the SaveContainer (15-17), team, players */ }
@@ -1246,7 +1305,7 @@ pub enum TexportError { UnknownVersion, WrongSize { version, expected, actual },
 // roster and tactics records' ids disagree — the invariant every measured 15-17 texport holds.
 
 impl Texport {
-    /// `version = None` detects: by size for 18-21 (every size is distinct once 20's is derived;
+    /// `version = None` detects: by size for 18-21 (no two versions' files have the same;
     /// the candidate whose team, roster and tactics record ids agree wins, `UnknownVersion` when
     /// none or several do), then the container's version for 15-17. `Some(version)` on 15-17
     /// defers to the container's own version (no variant expresses the mismatch).
@@ -1258,8 +1317,8 @@ impl Texport {
     /// size is `RecordSize`. Around the records, 18-21 the layout's header, a zero 660-byte
     /// block and the tail, the key written by `to_bytes`; 17 a PES 2017 container around `PES17`'s
     /// payload template, carrying `serial`, the writer's serial (the open save's,
-    /// `EditFile::serial`; unused on 18-21). 15 and 16 are `NoTemplate`: write by reading a real
-    /// file and replacing its team and players (`team_mut`/`players_mut`).
+    /// `EditFile::serial`; unused on 18-21). 15 and 16 are `NoTemplate`: no cup asks for a file
+    /// of theirs.
     pub fn new(version: PesVersion, team: &TeamEntry, records: &TeamRecords<'_>, players: &[(&PlayerEntry, &[u8])], serial: &[u8]) -> Result<Texport, TexportError>;
     pub fn version(&self) -> PesVersion;
     pub fn team(&self) -> &TeamEntry;            // team + roster + tactics, the file's records on
@@ -1286,11 +1345,12 @@ instead, per the 2.17f rule.
 Because the game itself consumes these, full compatibility matters in both directions: read
 (the reference already does) **and write** (new; the reference is import-only), so the editor
 can produce a file PES can import. Every player record's appearance id holds the player's own id
-in each export the game wrote (the 18-21 fixtures), so the writer writes it so, whatever the
-save's entry holds.
+in each PES 17 to 21 export the game wrote, so the writer writes it so, whatever the save's
+entry holds.
 
 The round trip `from_bytes` → `to_bytes` is byte-identical on every fixture (the codec and the
-carried bytes cover the whole file). Whether the game accepts a `new` file, and a file whose
-records were edited, is the manual per-version check in [Verification](verification.md).
+carried bytes cover the whole file). PES 2017 to 2021 each imported a `new` file. Whether they
+take a read file whose records were edited is still to be checked by hand
+(`plans/pes_savefile/verification.md` "Verification").
 
 ---

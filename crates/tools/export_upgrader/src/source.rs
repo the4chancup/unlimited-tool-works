@@ -2,18 +2,21 @@
 //! `.zip` or a `.7z` — listed to its root, then read file by file. The root is
 //! the input's own, or its one wrapper folder's when the top level is no
 //! export's, old or already upgraded; OS artifacts and `*.fpk.xml` files are left
-//! out of the listing and never reported. The root's entries also tell an
-//! export already in the UTW format from an old one.
+//! out of the listing and never reported. An archive's names that Windows can't
+//! hold are cleaned. The root's entries also tell an export already in the UTW
+//! format from an old one.
 
+use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::is_os_artifact;
 use archives::Archive;
-use vtree::ScopePath;
+use vtree::{PathError, ScopePath};
 
 use crate::note;
+use crate::players::clean_folder_name;
 use crate::referees::find_refs_txt;
 
 /// Why a source could not be listed or read (`export_extract_failed`): the
@@ -51,14 +54,19 @@ pub(crate) struct OldExport {
 /// `Archive::open`.
 enum Reader {
     Folder,
-    Archive(Archive<File>),
+    Archive {
+        archive: Archive<File>,
+        /// Each file listed under a cleaned path ([`clean_path`]), with the
+        /// path the archive has it under.
+        cleaned: BTreeMap<String, String>,
+    },
 }
 
 impl OldExport {
     /// Opens the export at `path`, a folder or an archive (the caller has
     /// already checked it is one), and lists it to its root. A folder's name
-    /// that is not UTF-8, a path that cannot name a scope path, and an archive
-    /// that does not open refuse the source.
+    /// that is not UTF-8, a path that cannot name a scope path (an archive's
+    /// once cleaned), and an archive that does not open refuse the source.
     pub(crate) fn open(path: &Path) -> Result<OldExport, SourceFailure> {
         let name = source_name(path);
         let (files, folders, reader) = if path.is_dir() {
@@ -66,12 +74,11 @@ impl OldExport {
             (paths_only(files), folders, Reader::Folder)
         } else {
             let archive = Archive::open(path).map_err(|error| failure(path, &error))?;
-            let files: Vec<String> = archive
-                .entries()
-                .iter()
-                .map(|entry| entry.path.clone())
-                .collect();
-            let mut folders: Vec<String> = archive.folders().to_vec();
+            let (files, cleaned) = clean_files(&archive)?;
+            let folders = archive.folders().iter();
+            let mut folders: Vec<String> = folders
+                .map(|folder| clean_path(folder))
+                .collect::<Result<_, _>>()?;
             // A writer may list no directory entries: a file's folders still
             // exist.
             for file in &files {
@@ -81,7 +88,7 @@ impl OldExport {
                     ancestor = parent;
                 }
             }
-            (files, folders, Reader::Archive(archive))
+            (files, folders, Reader::Archive { archive, cleaned })
         };
         let (files, folders) = below_root(files, folders);
         let prefix = root_prefix(&files, &folders);
@@ -109,14 +116,17 @@ impl OldExport {
                 path: path.to_owned(),
                 error: error.to_string(),
             }),
-            Reader::Archive(archive) => archive.read(&stored).map_err(|error| SourceFailure {
-                path: path.to_owned(),
-                error: error.to_string(),
-            }),
+            Reader::Archive { archive, cleaned } => {
+                let entry = cleaned.get(&stored).unwrap_or(&stored);
+                archive.read(entry).map_err(|error| SourceFailure {
+                    path: path.to_owned(),
+                    error: error.to_string(),
+                })
+            }
         }
     }
 
-    /// `path`, a path below the root, as the source stores it: under the
+    /// `path`, a path below the root, as the source's listing had it: under the
     /// root's prefix, and with the level of a flattened same-named subfolder
     /// put back. `Faces/XXX15/x` is stored `Faces/Faces/XXX15/x` (the child's
     /// own spelling, `Kit Configs/x` → `Kit Configs/kit configs/x`).
@@ -134,7 +144,7 @@ impl OldExport {
     pub(crate) fn on_disk(&self, path: &str) -> Option<PathBuf> {
         match self.reader {
             Reader::Folder => Some(self.path.join(self.stored(path))),
-            Reader::Archive(_) => None,
+            Reader::Archive { .. } => None,
         }
     }
 }
@@ -349,6 +359,68 @@ fn strip_prefix(
     (files, folders)
 }
 
+/// The files of `archive`, each under its path cleaned by [`clean_path`], and
+/// of the paths that changed, the one the archive has. A cleaned path that
+/// another file takes too, letter case aside, refuses the source: one of the
+/// two would be lost.
+fn clean_files(
+    archive: &Archive<File>,
+) -> Result<(Vec<String>, BTreeMap<String, String>), SourceFailure> {
+    let mut files = Vec::new();
+    let mut cleaned = BTreeMap::new();
+    // Each path taken, folded, with the archive's own path where it was cleaned.
+    let mut taken: BTreeMap<String, Option<&str>> = BTreeMap::new();
+    for entry in archive.entries() {
+        let path = clean_path(&entry.path)?;
+        let stored = (path != entry.path).then_some(entry.path.as_str());
+        // Two paths that differ in letter case alone and were not cleaned are
+        // left to the rules for two files of one output path.
+        if let Some(other) = taken.insert(vtree::fold_name(&path), stored)
+            && let Some(clash) = stored.or(other)
+        {
+            return Err(SourceFailure {
+                path: clash.to_owned(),
+                error: "another file of the archive ends up with the same name on Windows"
+                    .to_owned(),
+            });
+        }
+        if let Some(stored) = stored {
+            cleaned.insert(path.clone(), stored.to_owned());
+        }
+        files.push(path);
+    }
+    Ok((files, cleaned))
+}
+
+/// `path`, an archive's, with each segment Windows can't hold cleaned as a
+/// player's name is ([`clean_folder_name`]); every other segment stays as
+/// written, a leading space included. A path that still names no scope path (a
+/// segment with nothing left, `.` or `..`) refuses the source.
+fn clean_path(path: &str) -> Result<String, SourceFailure> {
+    let mut cleaned = path.to_owned();
+    while let Err(error) = ScopePath::new(&cleaned) {
+        let clean = match &error {
+            PathError::InvalidSegment { segment } => {
+                clean_folder_name(segment).map(|name| (segment, name))
+            }
+            PathError::Empty
+            | PathError::Absolute
+            | PathError::Traversal
+            | PathError::EmptySegment => None,
+        };
+        let Some((refused, name)) = clean else {
+            return Err(SourceFailure {
+                path: path.to_owned(),
+                error: error.to_string(),
+            });
+        };
+        let segments = cleaned.split('/');
+        let segments = segments.map(|segment| if segment == refused { &name } else { segment });
+        cleaned = segments.collect::<Vec<_>>().join("/");
+    }
+    Ok(cleaned)
+}
+
 /// Every listed path must name a scope path, or the source is refused: a file
 /// that cannot be scoped could not be reported or migrated.
 fn check_paths(files: &[String], folders: &[String]) -> Result<(), SourceFailure> {
@@ -424,7 +496,10 @@ fn failure(path: &Path, error: &impl Display) -> SourceFailure {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+
     use super::*;
+    use crate::test_support::scratch;
 
     /// `files` and `folders` as `below_root`'s caller builds them (unsorted is
     /// fine: it sorts).
@@ -470,10 +545,119 @@ mod tests {
         assert_eq!(root_prefix(&files, &folders), "co Spring/");
     }
 
+    /// Opens a `.zip`, in the scratch folder `name`, that holds `files`: each
+    /// one's path in the archive and its bytes.
+    fn open_zip(name: &str, files: &[(&str, &[u8])]) -> Result<OldExport, SourceFailure> {
+        let path = scratch(name).join("co Spring.zip");
+        let mut writer = zip::ZipWriter::new(File::create(&path).unwrap());
+        for (file, bytes) in files {
+            let options = zip::write::SimpleFileOptions::default();
+            writer.start_file(*file, options).unwrap();
+            writer.write_all(bytes).unwrap();
+        }
+        writer.finish().unwrap();
+        OldExport::open(&path)
+    }
+
+    /// Each file `export` lists, with the bytes `read` gives for it.
+    fn contents(export: &mut OldExport) -> Vec<(String, Vec<u8>)> {
+        let files = export.files.clone();
+        let read = files.into_iter().map(|path| {
+            let bytes = export.read(&path).unwrap();
+            (path, bytes)
+        });
+        read.collect()
+    }
+
+    #[test]
+    fn an_archives_unholdable_names_are_cleaned_and_read_back() {
+        let mut export = open_zip(
+            "source_cleaned",
+            &[
+                ("co Spring /Faces/Faces/XXX05 - A./what?.dds", b"what"),
+                ("co Spring /Faces/Faces/ XXX06 - B/a.dds", b"kept"),
+            ],
+        )
+        .unwrap();
+        // The wrapper's name and the doubled folder's are clean before the root
+        // is looked for, and the leading space, which Windows takes, stays.
+        assert_eq!(
+            contents(&mut export),
+            [
+                ("Faces/ XXX06 - B/a.dds".to_owned(), b"kept".to_vec()),
+                ("Faces/XXX05 - A/what.dds".to_owned(), b"what".to_vec()),
+            ]
+        );
+        assert_eq!(
+            export.folders,
+            ["Faces", "Faces/ XXX06 - B", "Faces/XXX05 - A"]
+        );
+    }
+
+    #[test]
+    fn two_folders_cleaned_to_one_name_keep_the_files_of_both() {
+        let mut export = open_zip(
+            "source_folders_meet",
+            &[
+                ("Faces/XXX05 - A/a.dds", b"a"),
+                ("Faces/XXX05 - A?/b.dds", b"b"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            contents(&mut export),
+            [
+                ("Faces/XXX05 - A/a.dds".to_owned(), b"a".to_vec()),
+                ("Faces/XXX05 - A/b.dds".to_owned(), b"b".to_vec()),
+            ]
+        );
+        assert_eq!(export.folders, ["Faces", "Faces/XXX05 - A"]);
+    }
+
+    #[test]
+    fn two_files_cleaned_to_one_path_refuse_the_source() {
+        let cleaned = "Faces/XXX05 - A?/b.dds";
+        // In either order, and in another letter case: the cleaned one is named.
+        for (name, files) in [
+            ("source_files_meet", ["Faces/XXX05 - A/b.dds", cleaned]),
+            ("source_files_meet_late", [cleaned, "Faces/XXX05 - A/B.DDS"]),
+        ] {
+            let Err(failure) = open_zip(name, &files.map(|file| (file, &b"b"[..]))) else {
+                panic!("{name}: accepted two files under one path");
+            };
+            assert_eq!(failure.path, cleaned, "{name}");
+        }
+        // Two names that Windows takes and that differ in letter case alone are
+        // no cleaning's doing: they are listed as they are.
+        let files = ["Common/a.dds", "Common/A.DDS"].map(|file| (file, &b"a"[..]));
+        assert_eq!(open_zip("source_case", &files).unwrap().files.len(), 2);
+    }
+
     #[test]
     fn a_path_that_cannot_name_a_scope_path_refuses_the_source() {
-        // A `.zip` can hold a folder whose name ends in a space; `ScopePath`
-        // refuses the segment, so the whole listing is refused.
+        // Nothing is left of the first two names once cleaned; the others are
+        // no name with a character too many.
+        for (index, path) in [
+            "Faces/?/a.dds",
+            "Faces/...",
+            "Faces/./a.dds",
+            "../a.dds",
+            "C:/a.dds",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let files = [("Common/a.dds", &b"a"[..]), (path, b"a")];
+            let Err(failure) = open_zip(&format!("source_refused_{index}"), &files) else {
+                panic!("accepted {path}");
+            };
+            assert!(
+                failure.path == path || failure.error.contains(path),
+                "{path}: {failure:?}"
+            );
+        }
+        // A folder's names are not cleaned: a file system that lets a name end
+        // in a space (Linux's do) gives one the source is refused for.
         let Err(failure) = check_paths(&["Other /readme.txt".to_owned()], &[]) else {
             panic!("accepted a trailing-space segment");
         };

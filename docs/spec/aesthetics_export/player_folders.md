@@ -241,8 +241,8 @@ Each refusal is an Error that drops the player folder, as the other link rules d
   a teammate's id is a valid copy).
 
 The link counts directly in the player folder alone, as `settings.toml` and the markers do: a
-player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is anywhere in a
-referee export, since a referee has no record in the save to write it to.
+player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is in a referee's
+folder, since a referee has no record in the save to write it to.
 
 **A player who wears a copy gets no face folder**, as one with `ingame_face.toml` gets none, and
 every file of his goes where it goes under that marker (above): his other models into his boots,
@@ -328,8 +328,15 @@ nothing to name.
   (`./kitN/armor_bsm`), so sharing a texture is replacing it by a link of its name in its place,
   and a player's `kitN/` folder of links reaches a per-kit set in `Common/`.
 
-  This is also the xml-less way to what a pre-Fox `face.xml` does by naming
-  `.../common/<team>/jessie/oral_body_*.model`, and on PES 18-21, which has no xml, the only way.
+  A link to a model with a version for each kit does the same: `pants_kitN.model.common` names
+  the set of `Common/pants_kit1.model`, `Common/pants_kit2.model` and so on. PES 18-21 get the
+  set's fallback (its `kitF` file, else the lowest variant), as from a set in the player's own
+  folder, and `kit_variant_model_left_out` says so. On PES 15-17 the link gives him no model yet
+  (`file_not_used`), and his own `face.xml` can name the set there
+  (`team_common_folder/pants_kitN.model`).
+
+  A `.common` link is also the xml-less way to what a pre-Fox `face.xml` does by naming
+  `.../common/<team>/jessie/oral_body_*.model`.
   A `Common/` subfolder file no link names and no linked model or `.mtl` brings is
   `file_not_used` there (`team_compiler/pipeline.md` step 6).
 
@@ -461,6 +468,13 @@ allowed output name are merged into that one model**, in alphabetical source-nam
 Parts may be in any supported source format (converted to FMDL first, then merged via the `fmdl`
 crate's mesh merging).
 
+A merged model has one material of each name. PES 2015 to 2017 draw each `.model` with its own
+`.mtl`, so two `.mtl` files of one folder can define a name such as `skin` in two ways. Where a
+part converted from a `.model` meets a name that another part defines differently, its material is
+renamed: `skin_2`, or the first number after it whose name is free or defined alike. An FMDL keeps
+its names. A member made it for the newer games, so two of them that disagree are more likely a
+mistake, and an error says so (`merge_material_conflict`).
+
 **Merging is Fox-only.** Fox model sets are closed (a face is a fixed list of FMDL names, and
 boots and gloves are separate ID'd folders with one model each: `boots`, `glove_l`, `glove_r`), so
 every extra part has to be merged into one of those. Pre-Fox needs none of it: the typed
@@ -505,17 +519,21 @@ file name (a PES 16 loading requirement). The hair PES 15-17 load by name
 folder, is packed under those names and gets no entry: listed as `parts`, it is drawn with its
 strands stretched down to the player's feet.
 
-The type column applies **only when targeting pre-Fox and only when the compiler generates the
-`face.xml`**. A folder that ships its own xml carries the types there, and its file names are not
+The type column is written to the `face.xml` **only when targeting pre-Fox and only when the compiler
+generates that file**. A folder that ships its own xml carries the types there, and its file names are not
 interpreted for typing. A user-written `face.xml` is accepted as a second-class path: it is the
 way to experiment with what the pre-Fox engines can do beyond this table. The compiler checks it,
 with errors for what is known to break and warnings for everything outside the vocabulary it
 generates itself ("User-supplied `face.xml`" in the [Compiler
 spec](../team_compiler/README.md)).
 
-Fox has nothing resembling designable model types, so on Fox a type maps to a destination and
-nothing more. glTF models follow the same table: the type lives in the file name, not in the glTF
-or the material toml, so a `.glb` authored once compiles typed on pre-Fox and merged on Fox.
+Fox has nothing resembling designable model types, so on Fox a type maps to a destination. When the
+Compiler converts a `.model`, the type also says how a material that no `.mtl` defines is shown,
+whether the model hangs on the head (`spec/team_compiler/messages.md` "Message catalog" and
+"User-supplied `face.xml`"), and whether a material with a kit's shader shows the kit
+(`spec/model_format.md` "Kit-dependent assets"). glTF models follow the same table: the type lives in
+the file name, not in the glTF or the material toml, so a `.glb` authored once compiles typed on
+pre-Fox and merged on Fox.
 
 **This inverts Red's typing, which matched types as prefixes** (`gloveL_foo.model`). The Studio
 format matches them as suffixes (`foo_gloveL.model`), the same position the Fox allowed names
@@ -779,7 +797,8 @@ Kits/
 **Portraits**: a player's portrait normally lives in their player folder (stem `portrait`, any
 accepted image format).
 
-- A DDS source under the legacy 128-byte header passes through unchanged.
+- A DDS source under the legacy 128-byte header passes through as it is, but for a file that ends
+  inside its smallest levels: its header's count is lowered to the levels it holds whole.
 - One under a DX10 extension header goes out re-headered, its pixel data untouched:
   - the legacy FourCC header for BC1, BC2 and BC3 (an sRGB DXGI id as its UNORM twin);
   - the masks header for BGRA8;

@@ -1,9 +1,9 @@
 //! A selected model of the other engine's format converted for the target through
 //! `model_convert::convert`, which also moves it onto the target version's skeleton. On PES
 //! 15-17 an `.fmdl`, with its paired `.skl` as the bind pose, is written as a `.model` and its
-//! material set. On PES 18-21 a `.model`, with the `.mtl` its search finds (a collar's, the
-//! templates' `uniform.mtl`), is written as an FMDL and, when the conversion makes one, a
-//! skeleton. A model of the target's own format that the conversion pre-check
+//! material set. On PES 18-21 a `.model`, with the `.mtl` that `mtl_search::fox_mtl_for` gives it
+//! (a collar's, the templates' `uniform.mtl`), is written as an FMDL and, when the conversion makes
+//! one, a skeleton. A model of the target's own format that the conversion pre-check
 //! (`needs_conversion`) finds posed off the version's skeleton is converted the same way: an
 //! FMDL on PES 18-21, a `.model` on PES 15-17.
 //!
@@ -11,15 +11,29 @@
 //! `vertex_too_far_from_origin`): what the source passed, the conversion may still have moved
 //! or split past a limit.
 
+use model_convert::affine::Affine;
 use model_convert::{Converted, NativeModelBundle, Subject, convert, loss, needs_conversion};
 use pes_model::format::PreFoxModel;
-use pes_model::format::mtl::MaterialSet;
+use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet, Sampler};
 use pes_version::PesVersion;
 
 use super::{CompileContext, Finding, TaskFailure};
 use crate::deep::{FAR_VERTEX_CODES, Fired, summed};
+use crate::face_xml::{HEAD_TYPE, UndefinedLook, is_colour, is_drawn_as_kit, is_filled_with_skin};
 use crate::messages::Code;
 use crate::paths;
+use crate::user_face_xml::TEAM_COMMON_FOLDER;
+
+/// What a `.model` converted for PES 18-21 is read with.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SourceMaterials<'a> {
+    /// The bytes of the `.mtl` that defines its materials.
+    pub(super) mtl: &'a [u8],
+    /// Its `face.xml` type, which says how a material that this `.mtl` does not define is shown
+    /// (`UndefinedLook`), whether one with a kit's shader shows the kit (`is_drawn_as_kit`), and
+    /// whether the model hangs on the head (`hang_on_head`).
+    pub(super) xml_type: &'a str,
+}
 
 /// What the materials of a model converted to the other engine's format are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,7 +150,9 @@ pub(super) fn model_for_pre_fox(
         // The `.model`, its IR and the `.model` written, charged at the source's size, an
         // estimate of each form, while they are built.
         let _conversion_charge = ctx.budget.charge(source.len());
-        let bundle = pre_fox_bundle(&source, mtl).map_err(|error| failed(name, error))?;
+        // The look is any: the material set it goes to is dropped, and the member's `.mtl` packed.
+        let bundle = pre_fox_bundle(&source, mtl, UndefinedLook::White)
+            .map_err(|error| failed(name, error))?;
         if !needs_conversion(&bundle, ctx.version) {
             return Ok(source);
         }
@@ -234,20 +250,36 @@ fn stock_collar_materials(model: &mut pes_model::model::Model, version: PesVersi
 }
 
 /// The `.model` `name` (as its findings name it, `named_on_folder`), `bytes`, converted for
-/// `ctx.version`, a PES 18-21 target, `mtl` being the bytes of the `.mtl` its search found
-/// (`mtl_search::mtl_for`), or a collar's, the templates' `uniform.mtl`, which defines its
+/// `ctx.version`, a PES 18-21 target, `source` holding the `.mtl` it takes
+/// (`mtl_search::fox_mtl_for`), or a collar's, the templates' `uniform.mtl`, which defines its
 /// materials, the FMDL's materials as `materials` says. Charged, reported and failed as
 /// `fmdl_for_pre_fox` is, the FMDL written checked by `fmdl`'s check.
 pub(super) fn model_for_fox(
     name: &str,
     bytes: &[u8],
-    mtl: &[u8],
+    source: SourceMaterials,
     ctx: &CompileContext,
     findings: &mut Vec<Finding>,
     materials: ConvertedMaterials,
 ) -> Result<FoxConversion, TaskFailure> {
     let _conversion_charge = ctx.budget.charge(bytes.len());
-    let bundle = pre_fox_bundle(bytes, mtl).map_err(|error| failed(name, error))?;
+    let mut bundle = pre_fox_bundle(bytes, source.mtl, UndefinedLook::of(source.xml_type))
+        .map_err(|error| failed(name, error))?;
+    if let NativeModelBundle::PreFox { model, mtl } = &mut bundle {
+        // PES 2018 to 2021 never draw the kit or the skin by themselves: each material shows the
+        // colour picture it names, or plain grey without one.
+        for material in &mut mtl.materials {
+            if is_drawn_as_kit(&material.shader, source.xml_type) {
+                material.entries.retain(|entry| !is_colour(entry));
+                material.entries.push(colour(kit_stand_in()));
+            } else if is_filled_with_skin(material) {
+                material.entries.push(colour(light_skin()));
+            }
+        }
+        if source.xml_type == HEAD_TYPE {
+            hang_on_head(model);
+        }
+    }
     let (converted, losses) = fox_written(name, bundle, ctx.version, materials)?;
     findings.extend(
         losses
@@ -256,6 +288,23 @@ pub(super) fn model_for_fox(
             .filter_map(|loss| reported(name, loss)),
     );
     Ok(converted)
+}
+
+/// Binds `model`, one of the type `HEAD_TYPE`, to the head bone when it has no bone at all. Its
+/// vertices are in that bone's own frame, so the bone gets the identity as its pose, and the
+/// conversion moves the model to where the version's head rests, turned as that bone is.
+fn hang_on_head(model: &mut pes_model::model::Model) {
+    if !model.bones.is_empty() {
+        return;
+    }
+    model.bones.push(pes_model::format::Bone {
+        name: "sk_head".to_owned(),
+        matrix: Affine::IDENTITY.0,
+    });
+    for mesh in &mut model.meshes {
+        mesh.bone_group = vec![0];
+        mesh.vertices.bone_indices = Some(vec![[0; 4]; mesh.vertices.positions.len()]);
+    }
 }
 
 /// The member's FMDL `name` (as its findings name it, `named_on_folder`), `bytes`, for a PES
@@ -296,8 +345,13 @@ pub(super) fn fmdl_for_fox(
 
 /// The `.model` `bytes` read, with the `.mtl` `mtl` defining its materials, a kit
 /// stand-in the `.mtl` names read in the game's spelling, so a model converted for
-/// Fox names what the exes substitute.
-pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle> {
+/// Fox names what the exes substitute. The conversion refuses a name with no definition, so each
+/// one the `.mtl` lacks gets one that looks as `undefined` says (`undefined_material`).
+pub(super) fn pre_fox_bundle(
+    bytes: &[u8],
+    mtl: &[u8],
+    undefined: UndefinedLook,
+) -> anyhow::Result<NativeModelBundle> {
     let model = pes_model::model::Model::from_file(&PreFoxModel::read(bytes)?)?;
     let mut mtl = MaterialSet::read(mtl)?;
     pes_model::ops::paths::rewrite_texture_paths(&mut mtl, |path| {
@@ -305,7 +359,60 @@ pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeM
             path.file_name = game_name;
         }
     });
+    for name in &model.materials {
+        if !mtl.materials.iter().any(|material| &material.name == name) {
+            mtl.materials.push(undefined_material(name, undefined));
+        }
+    }
     Ok(NativeModelBundle::PreFox { model, mtl })
+}
+
+/// A lit material `name` that shows on PES 18-21 what `look` says: the kit's stand-in, or the
+/// game's own white placeholder.
+fn undefined_material(name: &str, look: UndefinedLook) -> Material {
+    let path = match look {
+        UndefinedLook::Kit => kit_stand_in(),
+        UndefinedLook::White => {
+            format!("{}sourceimages/dummy_bsm.dds", paths::FOX_COMMON_DIRECTORY)
+        }
+    };
+    Material {
+        name: name.to_owned(),
+        shader: "Basic_C".to_owned(),
+        entries: vec![colour(path)],
+    }
+}
+
+/// The path of the game's picture of the arms and legs with the skin colour Light, the default one,
+/// laid out as the older games' own. The player's colour does not choose it, because players of
+/// several colours can share a gloves folder.
+fn light_skin() -> String {
+    format!(
+        "{}sourceimages/skin_color_1_bsm.dds",
+        paths::FOX_COMMON_DIRECTORY
+    )
+}
+
+/// The path of the kit's stand-in, which the modded exes replace with the kit's picture.
+fn kit_stand_in() -> String {
+    format!("{TEAM_COMMON_FOLDER}dummy_kit.dds")
+}
+
+/// The entry that gives a material the colour picture at `path`.
+fn colour(path: String) -> MaterialEntry {
+    MaterialEntry::Sampler(Sampler {
+        name: "DiffuseMap".to_owned(),
+        path,
+        srgb: Some(true),
+        minfilter: None,
+        maxfilter: None,
+        magfilter: None,
+        mipfilter: None,
+        uaddr: None,
+        vaddr: None,
+        waddr: None,
+        maxaniso: None,
+    })
 }
 
 /// The FMDL `bytes` read, with the `.skl` `skeleton` as its bind pose when there is one.
@@ -534,6 +641,15 @@ mod tests {
     use crate::bins::installed::InstalledPaths;
     use crate::processing::EntryTarget;
     use crate::templates::Templates;
+    use crate::testing::shrink;
+
+    /// The materials of the `.mtl` `mtl`, which defines every one the model uses.
+    fn defined_by(mtl: &[u8]) -> SourceMaterials<'_> {
+        SourceMaterials {
+            mtl,
+            xml_type: "parts",
+        }
+    }
 
     /// A run's context for `version`, with nothing installed and no memory limit.
     fn context(version: PesVersion) -> CompileContext {
@@ -595,7 +711,7 @@ mod tests {
         let Ok(converted) = model_for_fox(
             "card.model",
             &source,
-            &mtl,
+            defined_by(&mtl),
             &context(PesVersion::Pes21),
             &mut findings,
             ConvertedMaterials::Converted,
@@ -644,7 +760,7 @@ mod tests {
         let Ok(converted) = model_for_fox(
             "cap.model",
             &source,
-            &mtl,
+            defined_by(&mtl),
             &context(version),
             &mut findings,
             ConvertedMaterials::Converted,
@@ -746,7 +862,7 @@ mod tests {
         let Ok(_) = model_for_fox(
             "card.model",
             &card_source,
-            &card_mtl,
+            defined_by(&card_mtl),
             &ctx,
             &mut findings,
             ConvertedMaterials::Converted,
@@ -772,7 +888,7 @@ mod tests {
             failure(model_for_fox(
                 "card.model",
                 &far_card,
-                &mtl,
+                defined_by(&mtl),
                 &context(PesVersion::Pes21),
                 &mut findings,
                 ConvertedMaterials::Converted
@@ -848,6 +964,44 @@ mod tests {
                 Code::SkeletonRetargeted
             ]
         );
+    }
+
+    #[test]
+    fn a_model_with_a_tiny_mesh_on_a_missing_material_is_moved_for_pre_fox() {
+        // The cap, posed off PES 15's skeleton, with a shrunk copy of its mesh on "hidden",
+        // which the cap's `.mtl` does not define.
+        let file = PreFoxModel::read(&convert_fixture("konami_modD_cap.model")).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        model.materials.push("hidden".to_owned());
+        let mut tiny = model.meshes[0].clone();
+        tiny.material = 1;
+        shrink(&mut tiny);
+        model.meshes.push(tiny);
+        let source = model.to_file().unwrap().write().unwrap();
+        let mut findings = Vec::new();
+
+        let moved = model_for_pre_fox(
+            "cap.model",
+            source.clone(),
+            &convert_fixture("konami_modD_cap.mtl"),
+            &context(PesVersion::Pes15),
+            &mut findings,
+        )
+        .map_err(|failure| failure.context)
+        .unwrap();
+
+        assert!(moved != source, "the cap is moved");
+        let moved =
+            pes_model::model::Model::from_file(&PreFoxModel::read(&moved).unwrap()).unwrap();
+        assert_eq!(moved.materials, model.materials);
+        let drawn = |model: &pes_model::model::Model| -> Vec<(usize, usize)> {
+            model
+                .meshes
+                .iter()
+                .map(|mesh| (mesh.material, mesh.faces.len()))
+                .collect()
+        };
+        assert_eq!(drawn(&moved), drawn(&model));
     }
 
     #[test]
@@ -955,7 +1109,7 @@ mod tests {
             failure(model_for_fox(
                 "collar_12.model",
                 &source,
-                ctx.templates.uniform_mtl(),
+                defined_by(ctx.templates.uniform_mtl()),
                 &ctx,
                 &mut findings,
                 ConvertedMaterials::StockCollar,

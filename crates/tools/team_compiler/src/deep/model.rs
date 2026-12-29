@@ -14,6 +14,7 @@ use model_convert::ops::hand_split::{
 };
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet};
+use pes_version::Engine;
 
 use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
 
@@ -21,6 +22,17 @@ use crate::user_face_xml::{COMMON_FOLDER, CPK_ROOT, after_prefix};
 pub(crate) const FAR_VERTEX_CODES: [&str; 2] = [
     "fmdl_vertex_far_from_origin",
     "model_vertex_far_from_origin",
+];
+
+/// The format crates' codes for a mesh past a hard limit of its format. The conversion to the
+/// other format splits such a mesh, so they hold only for a model the game gets in its own.
+pub(super) const MESH_LIMIT_CODES: [&str; 6] = [
+    "fmdl_mesh_over_bone_limit",
+    "fmdl_mesh_over_vertex_limit",
+    "fmdl_mesh_over_face_limit",
+    "model_mesh_over_bone_limit",
+    "model_mesh_over_vertex_limit",
+    "model_mesh_over_face_limit",
 ];
 
 /// Which format crate checks a model or material set.
@@ -32,6 +44,18 @@ pub(super) enum ModelKind {
     PreFoxModel,
     /// A pre-Fox material set, checked by `pes_model`.
     Mtl,
+}
+
+impl ModelKind {
+    /// Whether a compile for `engine` converts such a model to that engine's format.
+    pub(super) fn is_converted_for(self, engine: Engine) -> bool {
+        match (self, engine) {
+            (ModelKind::Fmdl, Engine::PreFox) | (ModelKind::PreFoxModel, Engine::Fox) => true,
+            (ModelKind::Fmdl, Engine::Fox)
+            | (ModelKind::PreFoxModel, Engine::PreFox)
+            | (ModelKind::Mtl, Engine::Fox | Engine::PreFox) => false,
+        }
+    }
 }
 
 /// One rule a format crate's check fired on a file, or on a converted model in its target form
@@ -99,12 +123,12 @@ pub(super) struct ModelRead {
     /// On a PES 15-17 run the deep pass drops such a file (`model_hidden_dropped`). Always
     /// `false` for a pre-Fox model or a material set.
     pub(super) hidden: bool,
-    /// Its materials, in order: for a pre-Fox model the names it lists (`Model::materials`, as
-    /// `pes_model::check::check_bundle` compares them, a name no mesh uses included), for a
-    /// material set the ones it defines with their texture paths; empty for an FMDL, whose
-    /// materials are not paired with a material set. The deep pass compares a model's names
-    /// with its `.mtl`'s (`model_material_undefined`) and looks for the textures of the ones
-    /// its meshes bind (`mtl_texture_not_found`).
+    /// Its materials, in order: for a pre-Fox model the names it lists (`Model::materials`, a
+    /// name no mesh uses included), for a material set the ones it defines with their texture
+    /// paths; empty for an FMDL, whose materials are not paired with a material set. The deep
+    /// pass compares the names a mesh one can see uses with its `.mtl`'s
+    /// (`model_material_undefined`) and looks for the textures of the ones its meshes bind
+    /// (`mtl_texture_not_found`).
     pub(super) materials: Vec<MaterialRead>,
     /// The texture directories an FMDL's table names that `fmdl_common_path_invalid`
     /// refuses: below the game's Fox common directory (`paths::FOX_COMMON_DIRECTORY`)
@@ -157,6 +181,13 @@ pub(super) struct MaterialRead {
     /// (`model_material_unused`) is never drawn, so its textures are never loaded. `false` for
     /// a material set's.
     pub(super) mesh_used: bool,
+    /// For a model's, whether a mesh that can be seen uses its name
+    /// (`pes_model::model::Model::seen_materials`): a `.mtl` may lack any other. `false` for a
+    /// material set's.
+    pub(super) seen: bool,
+    /// For a material set's, its shader, which says with a model's type whether the game draws
+    /// the kit on it (`face_xml::is_drawn_as_kit`). Empty for a model's.
+    pub(super) shader: String,
 }
 
 /// What `bytes`, read as `kind`, tells the deep pass (`ModelRead`), or the reader's error text
@@ -196,11 +227,14 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
             let materials = model
                 .materials
                 .iter()
+                .zip(model.seen_materials())
                 .enumerate()
-                .map(|(index, name)| MaterialRead {
+                .map(|(index, (name, seen))| MaterialRead {
                     name: name.clone(),
                     paths: Vec::new(),
                     mesh_used: model.meshes.iter().any(|mesh| mesh.material == index),
+                    seen,
+                    shader: String::new(),
                 })
                 .collect();
             ModelRead {
@@ -410,8 +444,8 @@ fn fox_common_folder_invalid(directory: &str) -> bool {
         || folder.eq_ignore_ascii_case("sourceimages"))
 }
 
-/// `material` of a material set as the deep pass keeps it: its name and every sampler's
-/// texture path, a path two samplers name included.
+/// `material` of a material set as the deep pass keeps it: its name, its shader and every
+/// sampler's texture path, a path two samplers name included.
 fn material_read(material: Material) -> MaterialRead {
     let paths = material
         .entries
@@ -425,6 +459,8 @@ fn material_read(material: Material) -> MaterialRead {
         name: material.name,
         paths,
         mesh_used: false,
+        seen: false,
+        shader: material.shader,
     }
 }
 
@@ -451,7 +487,18 @@ mod tests {
         bc1_dds, counted, edited, far_boots, findings_for, findings_of, fixture, folder,
         glove_over_the_face_limit, mtl_texture, path, pre_fox_fixture, tracer_boots, tracer_file,
     };
-    use crate::testing::scratch;
+    use crate::testing::{scratch, shrink};
+
+    #[test]
+    fn the_mesh_limit_codes_are_every_limit_the_format_crates_check() {
+        let fox = fmdl::check::CODES.iter().map(|(code, _)| *code);
+        let pre_fox = pes_model::check::CODES.iter().map(|(code, _)| *code);
+        let limits: Vec<&str> = fox
+            .chain(pre_fox)
+            .filter(|code| code.contains("_over_"))
+            .collect();
+        assert_eq!(limits, MESH_LIMIT_CODES);
+    }
 
     /// `code` on the folder `scope`: the file `file` does not parse, for `error`.
     fn broken(code: &'static str, scope: &str, file: &str, error: String) -> ContentFinding {
@@ -570,10 +617,11 @@ mod tests {
             &[],
         );
         let b = folder("Players/05 - B");
-        // The boots' two meshes are empty; the shadow's one material names no state. On PES
-        // 21 each `.model`, no FMDL beside it, is converted with the `.mtl` its search finds,
-        // which here defines none of its materials, and whose texture paths are looked up: the
-        // card head's `./texture.dds`, of a material no mesh binds, is missing.
+        // The shadow's one material names no state. On PES 21 each `.model`, no FMDL beside it,
+        // is converted with the `.mtl` its search finds, which here defines none of its
+        // materials: the card's is undefined, and the boots' two are not, their meshes being
+        // empty. The `.mtl`'s texture paths are looked up: the card head's `./texture.dds`, of a
+        // material no mesh binds, is missing.
         assert_eq!(
             findings,
             [
@@ -597,12 +645,6 @@ mod tests {
                     2,
                     Disposition::Keep,
                     false
-                ),
-                undefined(
-                    "Players/05 - B",
-                    "boots.model",
-                    "boots.mtl",
-                    "Boots_Game_mat, Boots_Game_Alpha_mat"
                 ),
                 counted(
                     "mtl_state_missing",
@@ -656,7 +698,7 @@ mod tests {
         assert_eq!(
             findings,
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "legs.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -666,9 +708,9 @@ mod tests {
     }
 
     #[test]
-    fn under_ingame_face_a_model_link_with_no_mtl_anywhere_is_undefined() {
+    fn under_ingame_face_a_model_link_with_no_mtl_anywhere_drops_the_folder() {
         // The link is a part of his boots, whose `boots.mtl` needs the Common model's `.mtl`.
-        let temp = scratch("deep_pre_fox_marked_link_undefined");
+        let temp = scratch("deep_pre_fox_marked_link_no_mtl");
         let findings = findings_for(
             PesVersion::Pes17,
             temp.path(),
@@ -686,7 +728,7 @@ mod tests {
         assert_eq!(
             findings,
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "kit_boots.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -717,22 +759,22 @@ mod tests {
             &[],
             &[],
         );
-        let undefined: Vec<&ContentFinding> = findings
+        let no_mtl: Vec<&ContentFinding> = findings
             .iter()
-            .filter(|finding| finding.code == "model_material_undefined")
+            .filter(|finding| finding.code == "model_mtl_not_found")
             .collect();
         assert_eq!(
-            undefined,
+            no_mtl,
             [
                 &ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/06 - C"),
                     context: vec![("file", "hat.model.common".to_owned())],
                     disposition: Disposition::DropFolder,
                     pass_through_eligible: false,
                 },
                 &ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/07 - D"),
                     context: vec![("file", "arm.fmdl.common".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -756,10 +798,10 @@ mod tests {
         };
         // A Common `.model` with no `.mtl` anywhere; one an FMDL of its stem beats loads the
         // FMDL, which carries its materials.
-        let codes = ["model_material_undefined", "mtl_texture_not_found"];
+        let codes = ["model_mtl_not_found", "mtl_texture_not_found"];
         assert_eq!(
             found(
-                "deep_fox_model_link_undefined",
+                "deep_fox_model_link_no_mtl",
                 &[
                     ("Players/05 - B/hat.model.common", Vec::new()),
                     ("Common/hat.model", card()),
@@ -770,7 +812,7 @@ mod tests {
                 &codes,
             ),
             [ContentFinding {
-                code: "model_material_undefined",
+                code: "model_mtl_not_found",
                 scope: folder("Players/05 - B"),
                 context: vec![("file", "hat.model.common".to_owned())],
                 disposition: Disposition::DropFolder,
@@ -825,7 +867,7 @@ mod tests {
             findings,
             [
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/05 - B"),
                     context: vec![("file", "legs.model.common".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -853,13 +895,13 @@ mod tests {
                 ("mtl", mtl.to_owned()),
                 ("materials", materials.to_owned()),
             ],
-            disposition: Disposition::DropFolder,
-            pass_through_eligible: true,
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
         }
     }
 
     #[test]
-    fn a_pre_fox_model_material_its_mtl_lacks_is_undefined_and_may_pass_through() {
+    fn a_pre_fox_model_material_its_mtl_lacks_is_undefined_and_its_folder_kept() {
         // Konami's referee card binds `judge_card_red`; the card head's material set defines
         // only `card`, which the card head's model binds.
         let temp = scratch("deep_pre_fox_named_undefined");
@@ -898,6 +940,45 @@ mod tests {
                 "judge_card_red"
             )]
         );
+    }
+
+    #[test]
+    fn a_model_too_small_to_see_needs_a_mtl_but_not_its_materials() {
+        // Konami's referee card, shrunk, whose `judge_card_red` the card head's set does not
+        // define.
+        let file = PreFoxModel::read(&pre_fox_fixture("konami_card.model")).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        shrink(&mut model.meshes[0]);
+        let tiny = model.to_file().unwrap().write().unwrap();
+        for version in [PesVersion::Pes17, PesVersion::Pes21] {
+            let temp = scratch(&format!("deep_tiny_card_{version}"));
+            let findings = findings_for(
+                version,
+                temp.path(),
+                &[
+                    ("Players/03 - A/face_high.model", tiny.clone()),
+                    (
+                        "Players/03 - A/face_high.mtl",
+                        pre_fox_fixture("cardhead_materials.mtl"),
+                    ),
+                    ("Players/03 - A/texture.dds", bc1_dds(4, 4)),
+                    ("Players/05 - B/face_high.model", tiny.clone()),
+                ],
+                &[],
+                &[],
+            );
+            assert_eq!(
+                findings,
+                [ContentFinding {
+                    code: "model_mtl_not_found",
+                    scope: folder("Players/05 - B"),
+                    context: vec![("file", "face_high.model".to_owned())],
+                    disposition: Disposition::DropFolder,
+                    pass_through_eligible: false,
+                }],
+                "{version}"
+            );
+        }
     }
 
     #[test]
@@ -951,7 +1032,7 @@ mod tests {
                     "card"
                 ),
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/05 - B"),
                     context: vec![("file", "face_high.model".to_owned())],
                     disposition: Disposition::DropFolder,
@@ -1201,13 +1282,13 @@ mod tests {
         let mtl_error = MaterialSet::read(b"not a material set")
             .unwrap_err()
             .to_string();
-        // The model with no `.mtl` beside it has every material undefined too.
+        // The model has no `.mtl` beside it either.
         assert_eq!(
             findings,
             [
                 broken("model_broken", "Players/03 - A", "boots.model", model_error),
                 ContentFinding {
-                    code: "model_material_undefined",
+                    code: "model_mtl_not_found",
                     scope: folder("Players/03 - A"),
                     context: vec![("file", "boots.model".to_owned())],
                     disposition: Disposition::DropFolder,

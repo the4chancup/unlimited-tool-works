@@ -154,6 +154,14 @@ fn tool_context_with_settings(
     (ctx, settings, requests_rx)
 }
 
+/// Makes `path` the teams list that the settings of `ctx` name.
+fn name_teams_list(ctx: &ToolContext, path: &str) {
+    let mut table = ctx.tool_settings(TOOL_ID);
+    let path = toml::Value::String(path.to_owned());
+    table.insert("teams_list_path".to_owned(), path);
+    ctx.set_tool_settings(TOOL_ID, table);
+}
+
 /// The shared settings' PES folder made `folder`, as the sidebar's pick writes it.
 fn set_pes_folder(settings: &Arc<Mutex<Settings>>, folder: &Path) {
     settings.lock().unwrap().common.pes_folder_path = folder.display().to_string();

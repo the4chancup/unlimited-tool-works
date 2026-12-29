@@ -66,9 +66,12 @@ approach in production, in `Engines/stages/lib/dxt.py` + the `texture2ddecoder` 
   texture is not known yet; Red passes one through on Fox, and so does Studio until an in-game
   check says otherwise.
 - **Mipmaps**: each mip level is decoded and re-encoded individually.
-  - A DDS/FTEX source keeps its own mip count whatever its codec, uncompressed included (Konami
+  - A DDS/FTEX source keeps its own mip count, less the levels that a short DDS lacks (`decode`,
+    below), whatever its codec, uncompressed included (Konami
     ships single-mip pre-Fox textures; on Fox the Compiler's deep pass refuses a mipped
-    texture with neither side a power of two, as `texture_not_pow2`).
+    texture with neither side a power of two, as `texture_not_pow2`). The one exception is a
+    single-mip source given a list of several alpha values: it gets the full chain, for the
+    values to have levels to fade.
   - A raster source gets the full chain down to 1×1 by 2×2 box averaging on straight alpha (odd
     sides floor, never below 1).
 
@@ -256,8 +259,12 @@ view, its logo, its kit's sock band and number glyphs ("Layout conversion" in th
 
 `Converter::convert_levels` gives a texture hand-made mip levels: other images in place of its
 smaller levels, or its levels faded by a list of alpha values, which makes the smaller levels
-first when the file holds none and the list has several values. A BC5 texture stays a normal map
-whatever role the target gives, and no normal map is faded.
+first when the file holds none and the list has several values. Once an image gives one level, every
+level that no image gives is made from the top one, and the smaller levels that the file held are
+dropped. The file's own blocks are never passed through. An image given for a level is
+resized by the same filter with each channel on its own, not on premultiplied colour, because a
+normal map's alpha can hold a direction, which must not weigh on the other channels. A BC5 texture
+stays a normal map whatever role the target gives, and no normal map is faded.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize_straight_alpha`'s reason.
@@ -341,6 +348,8 @@ pub struct LevelFile<'a> {
     pub bytes: &'a [u8],
     /// The format `bytes` is in.
     pub format: SourceFormat,
+    /// What the caller calls the file, to report it by when it can't be decoded.
+    pub name: &'a str,
 }
 
 /// The session cache: finished container bytes by (source hash, source format, target).
@@ -380,8 +389,8 @@ The compiler sends no cube map here: it routes one by `ftex::dds::is_cube_map` b
 (`team_compiler/pipeline.md` step 5), since referee exports carry copies of the template
 `env.dds`.
 
-`decode` also rejects (and `probe`, which reads the same layout, all but the block texture past
-4 GiB and the header with no channel mask):
+`decode` also rejects these, and so does `probe`, which reads the same layout, except for the
+layouts that only the decode refuses, listed below where `probe` is described:
 
 - a zero width or height and a mip count past what the dimensions halve into
   (`log2(larger side) + 1`), as D3D and texconv's default loader do; `ftex`'s own FTEX↔DDS
@@ -399,6 +408,11 @@ How `decode` reads what it accepts:
 
 - The mip count is the header's count field alone, as DirectXTex reads it; `dds_to_ftex` keeps
   pes-file-tools' rule that a cleared `DDSCAPS_MIPMAP` means one level.
+- A block texture whose data ends inside its smallest levels, those with a side under 4 pixels, is
+  read as the levels it holds whole (`dds_to_ftex` too). A program that members use sizes a level by
+  its pixels and not by whole blocks, which leaves only those levels short when both sides are powers
+  of two: 17 textures of the Autumn 26 exports, such as a 2048x2048 kit with 10 whole levels of the 12
+  it declares. A file that ends any earlier is a cut one, and is refused.
 - The alpha mask of an uncompressed header counts only under `DDPF_ALPHAPIXELS` or `DDPF_ALPHA`
   (DirectXTex reads an RGB header as opaque).
 - The named uncompressed layouts (32-bit ARGB8, 8-bit luminance) are matched on the bit count as
@@ -430,8 +444,9 @@ pass, which checks every texture of an export and must not pay a decode for each
 - a raster source's through the `image` decoder's dimensions;
 - a JPEG XL's through `jxl`'s basic info.
 
-`Probe.mipmaps` is the level count the converted texture carries: a DDS or FTEX source's own
-count, and for a raster source the full chain down to 1x1, which conversion generates.
+`Probe.mipmaps` is the level count the converted texture carries, unless hand-made levels or a
+list of alpha values change it: a DDS or FTEX source's own count, less the levels that a short
+DDS lacks, and for a raster source the full chain down to 1x1, which conversion generates.
 `Probe.uncompressed` is true for a DDS or FTEX in no block codec this crate keeps: stored
 uncompressed, `Decoded::uncompressed`'s notion read from the header, or in a format `decode`
 refuses (BC6H, the float and packed formats). It is false for a block codec this crate keeps and
@@ -439,9 +454,9 @@ for every raster source.
 
 `probe` fails on a header `decode` would fail to read, except the layouts only the decode refuses:
 BC6H and the float and packed formats, a block texture past 4 GiB, an uncompressed pixel
-`decode`'s channel reader does not take, and an FTEX cube map, volume, zero size or mip count past its chain,
-which the FTEX header's read lets through. It also says nothing of the pixel data behind the
-header, so a texture that probes can still fail to decode.
+`decode`'s channel reader does not take (one with no channel mask at all included), and an FTEX
+cube map, volume or mip count past its chain, which the FTEX header's read lets through. It also
+says nothing of the pixel data behind the header, so a texture that probes can still fail to decode.
 
 ### In-memory conversion cache
 
@@ -461,7 +476,8 @@ of times with minor edits to one or two files. Carrying the cache across runs is
 - The cache key includes the source content hash and every output-affecting conversion choice:
   target codec/container, texture role and channel swizzle, and mip/color-space settings, all
   decided by the target: the key is the source hash, the source format and the target. The
-  source hash is computed at materialization and reused. DXT5 color data and DXT5nm normal data
+  source hash is computed at materialization and reused; `convert_levels` makes one of its own, over
+  the level files and the alpha list too. DXT5 color data and DXT5nm normal data
   must not alias merely because they share a codec.
 - Cache misses fall through to the normal decode → mipmap → encode path, or, for a source
   whose blocks the target keeps, to the passthrough, which rewraps them without a decode.

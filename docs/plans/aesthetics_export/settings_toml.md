@@ -53,15 +53,19 @@ side, so the export could not set them and the Save editor left them outside the
 - generation writes both from the save, so an upgraded export keeps each player's values,
   and the aesthetics patch writes them as it writes the other `[appearance]` keys;
 - the Team TOML carries them in its embedded `[appearance]` table, no longer beside the
-  stats, and `diff` tags their rows aesthetics (`plans/pes_savefile/operations.md`);
+  stats, and `diff` tags their rows aesthetics (`spec/pes_savefile/operations.md`
+  "Save-to-save operations");
 - an edit made in PES comes back to the export like the appearance keys' (below).
 
 **From 0.1.0, a pre-match screen that shows the kit.** The pre-match screen's featured player
 is where a member looks at a kit's colours while picking one. A player with FPC on shows none of the
 kit there unless a model he wears, his own or a linked folder's, uses a texture that follows the
 kit: a path holding a `kitN` token, or a `team_kit` stand-in (`spec/model_format.md` "Kit-dependent
-assets"). When none does, the compiler writes his star rating as 0 whatever his `star_rating` key
-says, so a teammate whose kit shows is more likely to stand there. A minus sign keeps the value for such a player:
+assets"). A material that the game shows as the kit by itself counts too: one on a kit's shader on a
+model of clothes (the same section), or one that the `.mtl` does not define
+(`spec/team_compiler/messages.md` "XML/MTL content checks"). When none does, the
+compiler writes his star rating as 0 whatever his `star_rating` key says, so a teammate whose
+kit shows is more likely to stand there. A minus sign keeps the value for such a player:
 `star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special
 occasions. A player with a `<id>.copy` link keeps his rating with no minus: he wears the face of a
 player who can be the game's own or another export's, so the compiler cannot tell whether it shows

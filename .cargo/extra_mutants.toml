@@ -607,12 +607,6 @@ description = "in tick_reads: the insert() statement is deleted | removed: self.
 why = "a read ends Stopped only when its thread panics (Reads::poll's join), and no export and save a test can build panic it: each expect on the read path stands behind an earlier check (check_paths, the decoded config's names, the loaded save)"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/gui_run.rs"
-kind = "call"
-description = "in tick_reads: the clear() statement is deleted | removed: self.run_written.clear();"
-why = "run_keys is cleared on the line before, and run_written is read only below run_keys' length (append_event's index guard, pass_exports' count), so nothing reads it again until start_run sets both; it is cleared so the two keep one length, as Tool's field docs pair them"
-
-[[exclude]]
 path = "crates/libs/export_grid/src/grid.rs"
 kind = "bool"
 description = "in of_titles: checking: false becomes true | removed: false"
@@ -822,7 +816,7 @@ why = "each player of a group then finds the same group again, so took holds its
 path = "crates/studio_core/src/widgets/wheel.rs"
 kind = "bool"
 description = "in default: taken: false becomes true | removed: false"
-why = "the first turn of the wheel sets the flag false before it is read, and until then it zeroes a vertical scroll that is zero already"
+why = "it is read before any turn of the wheel has set it only when the window's first control that takes the wheel appears while a pane still glides to the end of its scroll: that one scroll then stops a few points short, which no member would notice"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/patch.rs"

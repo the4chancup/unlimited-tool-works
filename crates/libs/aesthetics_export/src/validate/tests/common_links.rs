@@ -9,7 +9,9 @@ fn a_common_link_resolves_or_drops_the_player() {
             ("Common/torso.fmdl", 10),
             ("Players/01 - A/torso.fmdl.common", 0),
             ("Players/02 - B/torso.fmdl.common.txt", 0),
-            ("Players/03 - C/missing.fmdl.common", 0),
+            // A link that resolves, then one that does not.
+            ("Players/03 - C/torso.fmdl.common", 0),
+            ("Players/03 - C/wings.fmdl.common", 0),
         ],
         &[],
         &[],
@@ -21,7 +23,7 @@ fn a_common_link_resolves_or_drops_the_player() {
     assert_eq!(report.issues[0].scope, folder("Players/03 - C"));
     assert_eq!(
         report.issues[0].context,
-        link_path("missing.fmdl.common", "Common/missing.fmdl")
+        link_path("wings.fmdl.common", "Common/wings.fmdl")
     );
     let validated = report.validated.unwrap();
     assert_eq!(
@@ -133,6 +135,31 @@ fn a_missing_common_texture_with_an_alpha_list_is_proposed_before_a_nearer_name(
             &["Jessie/Body_Mips_Alpha255-0.PNG", "Jessie/body_mip1.png"],
             "jessie/body.png",
             Some("Jessie/Body_Mips_Alpha255-0.PNG"),
+        ),
+        // The list was changed, and a texture of nearly the same name has the old one.
+        (
+            &[
+                "jessie/arm_l_mips_alpha255-0.png",
+                "jessie/arm_r_mips_alpha255-127-0.png",
+            ],
+            "jessie/arm_r_mips_alpha255-0.png",
+            Some("jessie/arm_r_mips_alpha255-127-0.png"),
+        ),
+        // The list was taken away.
+        (
+            &["jessie/arm_l_mips_alpha255-0.png", "jessie/arm_r.png"],
+            "jessie/arm_r_mips_alpha255-0.png",
+            Some("jessie/arm_r.png"),
+        ),
+        // Every file of a kit set was given the list.
+        (
+            &[
+                "kit1/armor_mip1.png",
+                "kit1/armor_mips_alpha255-0.png",
+                "kit2/armor_mips_alpha255-0.png",
+            ],
+            "kitN/armor.png",
+            Some("kitN/armor_mips_alpha255-0.png"),
         ),
         // No link names a `kitF` texture, with a list or without.
         (&["pants_kitF_mips_alpha255-0.png"], "pants_kitF.png", None),
@@ -502,6 +529,16 @@ fn a_common_link_naming_a_kit_set_resolves_to_its_lowest_variant() {
             ][..],
             "Common/kit1/armor_bsm.dds",
         ),
+        // A set of models.
+        (
+            &[
+                ("Common/pants_kit3.model", 9),
+                ("Common/pants_kit2.model", 9),
+                ("Players/03 - A/face_high.fmdl", 10),
+                ("Players/03 - A/pants_kitN.model.common", 0),
+            ][..],
+            "Common/pants_kit2.model",
+        ),
         // A `kitN` stem's set: `pants_kitN.dds.common` names `Common/pants_kit2.dds`.
         (
             &[
@@ -575,10 +612,66 @@ fn common_link_files_orders_a_texture_set_s_members_representative_first() {
     assert_eq!(reached("kit1/c.dds"), ["Common/kit1/c.dds"]);
     // A path naming the fallback finds nothing.
     assert!(reached("kitF/a.dds").is_empty());
-    // A link to a model or skeleton is a literal lookup: `boots_kitN.fmdl` matches
-    // nothing the set names, and `boots_kitF.skl` is a plain name to it.
-    assert!(reached("boots_kitN.fmdl").is_empty());
+    // A skeleton is looked for by its literal name: `boots_kitF.skl` is a plain one.
     assert_eq!(reached("boots_kitF.skl"), ["Common/boots_kitF.skl"]);
+    assert!(reached("boots_kitN.skl").is_empty());
+}
+
+#[test]
+fn common_link_files_finds_a_set_of_models_or_of_mtl_files_in_the_directory_it_names() {
+    let files = [
+        // A set of both formats, kit 2 in each, with a texture and a `.mtl` of its name.
+        ("Common/pants_kit3.model", 10),
+        ("Common/pants_kit2.fmdl", 10),
+        ("Common/pants_kit2.model", 10),
+        ("Common/pants_kit1.dds", 9),
+        ("Common/pants_kit3.mtl", 10),
+        ("Common/pants_kit1.mtl", 10),
+        // With a fallback.
+        ("Common/hat_kitF.model", 10),
+        ("Common/hat_kit1.model", 10),
+        ("Common/hat_kitF.mtl", 10),
+        // A lone variant.
+        ("Common/tank_kit5.model", 10),
+        // The set of a subfolder, beside the one of its name directly in `Common/`.
+        ("Common/jessie/pants_kit4.model", 10),
+        ("Common/jessie/pants_kit1.model", 10),
+        // One folder per kit is a set of textures alone.
+        ("Common/kit1/coat.model", 10),
+        ("Common/kitF/coat.model", 10),
+    ];
+    let draft = crate::testing::parsed("egg Midcup", &files, &[], &[]).draft;
+    for (below, expected) in [
+        (
+            "pants_kitN.model",
+            &["pants_kit2.fmdl", "pants_kit2.model", "pants_kit3.model"][..],
+        ),
+        (
+            "Pants_kitN.fmdl",
+            &["pants_kit2.fmdl", "pants_kit2.model", "pants_kit3.model"],
+        ),
+        ("pants_kitN.mtl", &["pants_kit1.mtl", "pants_kit3.mtl"]),
+        ("hat_kitN.model", &["hat_kit1.model", "hat_kitF.model"]),
+        ("hat_kitN.mtl", &["hat_kitF.mtl"]),
+        ("tank_kitN.model", &["tank_kit5.model"]),
+        (
+            "jessie/pants_kitN.model",
+            &["jessie/pants_kit1.model", "jessie/pants_kit4.model"],
+        ),
+        // The fallback has no name of its own, and a variant's name is its own alone.
+        ("hat_kitF.model", &[]),
+        ("hat_kitF.mtl", &[]),
+        ("hat_kit1.model", &["hat_kit1.model"]),
+        ("pants_kit2.model", &["pants_kit2.model"]),
+        ("kitN/coat.model", &[]),
+        ("kitF/coat.model", &["kitF/coat.model"]),
+    ] {
+        let reached: Vec<&str> = common_link_files(&draft.common, below)
+            .into_iter()
+            .map(|file| file.path.as_str().strip_prefix("Common/").unwrap())
+            .collect();
+        assert_eq!(reached, expected, "{below}");
+    }
 }
 
 #[test]
@@ -625,24 +718,32 @@ fn a_common_link_naming_a_set_of_the_kitf_file_alone_resolves_to_it() {
 #[test]
 fn a_common_link_naming_the_kitf_fallback_or_an_empty_set_is_common_link_missing() {
     // `kitF` is never a file under its own name: `Common/kitF/armor_bsm.dds` sits there,
-    // and a link naming it finds nothing.
-    let fallback = report(
-        "egg Midcup",
-        &[
-            ("Common/kitF/armor_bsm.dds", 9),
-            ("Players/03 - A/face_high.fmdl", 10),
-            ("Players/03 - A/kitF/armor_bsm.dds.common", 0),
-        ],
-        &[],
-        &[],
-    );
-    assert_eq!(
-        issue_codes(&fallback),
-        vec![("common_link_missing", Disposition::DropFolder)]
-    );
-    let mut context = link_path("armor_bsm.dds.common", "Common/kitF/armor_bsm.dds");
-    context.push(("closest", "Common/kitN/armor_bsm.dds".to_owned()));
-    assert_eq!(fallback.issues[0].context, context);
+    // and a link naming it finds nothing. The set's name is proposed.
+    for (directory, name, set) in [
+        ("kitF/", "armor_bsm.dds", "kitN/armor_bsm.dds"),
+        ("", "pants_kitF.model", "pants_kitN.model"),
+        ("", "pants_kitF.mtl", "pants_kitN.mtl"),
+    ] {
+        let common = format!("Common/{directory}{name}");
+        let link = format!("Players/03 - A/{directory}{name}.common");
+        let fallback = report(
+            "egg Midcup",
+            &[
+                (common.as_str(), 9),
+                ("Players/03 - A/face_high.fmdl", 10),
+                (link.as_str(), 0),
+            ],
+            &[],
+            &[],
+        );
+        assert_eq!(
+            issue_codes(&fallback),
+            vec![("common_link_missing", Disposition::DropFolder)]
+        );
+        let mut context = link_path(&format!("{name}.common"), &common);
+        context.push(("closest", format!("Common/{set}")));
+        assert_eq!(fallback.issues[0].context, context);
+    }
 
     // Another file in a member folder is no member of `armor_bsm`'s set.
     let missing = report(

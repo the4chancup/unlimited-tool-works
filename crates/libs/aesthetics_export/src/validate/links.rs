@@ -15,8 +15,8 @@ use super::folders::{alpha_claim, below_common, counts_as_link, fold, shared_fol
 use super::roster::{SlotMap, roster_drops_export};
 use crate::FileKind;
 use crate::conventions::{
-    KitToken, SharedKind, classify, common_link_target, kit_path_token, kit_set_member,
-    names_kit_fallback, shared_link_name,
+    KitToken, ModelFormat, SharedKind, classify, common_link_target, kit_path_token,
+    kit_set_member, kit_token, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, FileDescriptor, FolderDraft};
@@ -118,27 +118,27 @@ pub(crate) fn player_links(
 }
 
 /// The `Common/` files a `.common` link's target `below` (a path below `Common/`, as
-/// `common_link_target` gives it) reaches, its representative first: what a link resolves
-/// to and the planner reads. When `below`'s file name is no texture (`classify`), the
-/// literal folded match alone — a link to a model or material-file set stays one until
-/// the per-kit model pipeline for Common models lands, `kitF` included. For a texture:
-/// nothing when `below` names the set's `kitF` fallback (`names_kit_fallback`), a path
-/// that finds nothing whatever `Common/` holds; else the `Common/` file at that path, then
-/// every texture member of the set `below` names (`kit_set_member`; none when it names no
-/// set), the lowest `kit1`…`kit9` variant first and the `kitF` member last.
+/// `common_link_target` gives it) reaches: the `Common/` file at that path, then every member
+/// of the kit set that `below` names (`common_set`, `kit_set_member`), the lowest
+/// `kit1`…`kit9` variant first and the `kitF` member last. Nothing when `below` names a set's
+/// `kitF` fallback, which is never a file under its own name.
+///
+/// The members are the files of `below`'s own kind, an FMDL and a `.model` counting as one kind.
+///
+/// The first file is the one that the set's `kitN` reference stands for. Where one model serves
+/// every kit it is the `kitF` member instead, when there is one, which the caller picks.
 pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&'a FileDescriptor> {
-    let name = below.rsplit_once('/').map_or(below, |(_, name)| name);
     let key = fold(below);
     let literal = common.iter().find(|file| fold(&below_common(file)) == key);
-    if classify(name) != FileKind::Texture {
-        return literal.into_iter().collect();
+    match common_set(below) {
+        Some((KitToken::Fallback, _)) => return Vec::new(),
+        Some((KitToken::Reference, _)) => {}
+        Some((KitToken::Variant(_), _)) | None => return literal.into_iter().collect(),
     }
-    if names_kit_fallback(below) {
-        return Vec::new();
-    }
+    let kind = classify(below.rsplit_once('/').map_or(below, |(_, name)| name));
     let mut members: Vec<(Option<u8>, &FileDescriptor)> = common
         .iter()
-        .filter(|file| file.kind == FileKind::Texture)
+        .filter(|file| file.kind == kind || (is_native_model(kind) && is_native_model(file.kind)))
         .filter_map(|file| {
             let kit = match kit_set_member(below, &below_common(file))? {
                 KitToken::Variant(kit) => Some(kit),
@@ -153,6 +153,29 @@ pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&
         .into_iter()
         .chain(members.into_iter().map(|(_, file)| file))
         .collect()
+}
+
+/// The kit token of `path`, a path below `Common/`, and the `kitN` path of its set, when a file
+/// of its kind can be one of a set there. A texture's token is its file name's or a whole
+/// folder's (`kit_path_token`), an FMDL's, a `.model`'s and a `.mtl`'s its file name's alone: a
+/// set of those is the files of one directory. `None` for any other kind.
+fn common_set(path: &str) -> Option<(KitToken, String)> {
+    let name = path.rsplit_once('/').map_or(path, |(_, name)| name);
+    let kind = classify(name);
+    if kind == FileKind::Texture
+        || ((is_native_model(kind) || kind == FileKind::Mtl) && kit_token(stem(name)).is_some())
+    {
+        return kit_path_token(path);
+    }
+    None
+}
+
+/// Whether `kind` is a model in a format that a game reads, an FMDL or a `.model`.
+fn is_native_model(kind: FileKind) -> bool {
+    matches!(
+        kind,
+        FileKind::Model(ModelFormat::Fmdl | ModelFormat::PesModel)
+    )
 }
 
 /// The `.common` links of a shared folder, resolved as `player_links` resolves a player
@@ -220,32 +243,33 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension: the texture `below` names under a name with an alpha list (`alpha_claim`),
-/// else the one nearest by its letters. A texture of a kit set gives its set's name
-/// (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since no link names it
-/// (`common_link_files`).
+/// its extension: the one that differs from it by an alpha list alone (`alpha_claim`), given,
+/// changed or taken away, else the one nearest by its letters. A file of a kit set (`common_set`)
+/// gives its set's name (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since
+/// no link names it (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
-    let missing = fold(below);
-    let listed = common.iter().find(|file| {
-        file.kind == FileKind::Texture && fold(&alpha_claim(&below_common(file))) == missing
-    });
-    if let Some(file) = listed.filter(|_| !names_kit_fallback(below)) {
-        return Some(format!("Common/{}", below_common(file)));
-    }
     let (_, extension) = below.rsplit_once('.')?;
-    let names = common.iter().flat_map(|file| {
-        let path = below_common(file);
-        match kit_path_token(&path).filter(|_| file.kind == FileKind::Texture) {
-            Some((KitToken::Fallback, set)) => vec![set],
-            Some((_, set)) => vec![set, path],
-            None => vec![path],
-        }
-    });
-    let candidates = names.filter(|path| {
-        path.rsplit_once('.')
-            .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
-    });
-    closest(below, candidates).map(|found| format!("Common/{found}"))
+    let names: Vec<String> = common
+        .iter()
+        .flat_map(|file| {
+            let path = below_common(file);
+            match common_set(&path) {
+                Some((KitToken::Fallback, set)) => vec![set],
+                Some((_, set)) => vec![set, path],
+                None => vec![path],
+            }
+        })
+        .filter(|path| {
+            path.rsplit_once('.')
+                .is_some_and(|(_, own)| own.eq_ignore_ascii_case(extension))
+        })
+        .collect();
+    let without_list = fold(&alpha_claim(below));
+    let renamed = names
+        .iter()
+        .find(|name| fold(&alpha_claim(name)) == without_list);
+    let found = renamed.cloned().or_else(|| closest(below, &names))?;
+    Some(format!("Common/{found}"))
 }
 
 /// Whether `file` is one of `resolved`'s `.common` links whose target is absent
@@ -263,7 +287,8 @@ pub(crate) fn common_target_absent(
 
 /// Whether a `.common` link's target counts as dropped: every `Common/` file it
 /// reaches is ("Dropped link targets": a link naming a kit set falls only with
-/// its last member, a dropped member being a gap the set's completion fills).
+/// the last of them, the file of its own name included, since the set's
+/// completion fills the gap that a dropped one leaves).
 /// A link `common_link_files` finds nothing for is no link to a dropped file. A file
 /// counts as dropped by `common_file_dropped`: itself, or a `Common/` subfolder above it.
 fn common_link_dropped(
@@ -306,8 +331,8 @@ fn first_drop(issues: &[ValidationIssue], key: &str) -> &'static str {
 }
 
 /// The cascade: `link_target_dropped` for each surviving shared folder or player's link
-/// to a dropped target (a `.common` link's: every `Common/` file it reaches, a kit set
-/// falling only with its last member) — the shared folders' `.common` links first, so
+/// to a dropped target (a `.common` link's: every `Common/` file it reaches, as
+/// `common_link_dropped` says) — the shared folders' `.common` links first, so
 /// the players linking a folder one drops follow in the same pass — then
 /// `shared_folder_orphaned` for shared folders no surviving player links, unless the
 /// roster drops the export.

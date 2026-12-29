@@ -264,9 +264,10 @@ pub struct Probe {
     pub width: u32,
     /// Level-0 height in pixels.
     pub height: u32,
-    /// The level count the converted texture carries: a DDS or FTEX
-    /// source's own, a raster source's full chain down to 1x1, which
-    /// conversion generates.
+    /// The level count the converted texture carries, unless hand-made
+    /// levels or a list of alpha values change it: a DDS or FTEX source's
+    /// own, less the levels a short DDS lacks ([`ftex::dds::read_layout`]),
+    /// a raster source's full chain down to 1x1, which conversion generates.
     pub mipmaps: u32,
     /// True when the source is a DDS or FTEX in no block codec this crate
     /// keeps: stored uncompressed, the notion [`Decoded::uncompressed`]
@@ -276,10 +277,11 @@ pub struct Probe {
     pub uncompressed: bool,
 }
 
-/// Reads a source's size, level count and stored layout from its header
-/// alone, for checks that must not pay a decode per texture: a DDS's
-/// (WESYS-wrapped or not) through its DDS header, an FTEX's through its
-/// FTEX header, a raster source's through its decoder's header read.
+/// Reads a source's size, level count and stored layout from its header (for
+/// a DDS's level count, from the file's length too), for checks that must not
+/// pay a decode per texture: a DDS's (WESYS-wrapped or not) through its DDS
+/// header, an FTEX's through its FTEX header, a raster source's through its
+/// decoder's header read.
 ///
 /// # Errors
 ///
@@ -779,10 +781,10 @@ mod tests {
             let mut tiff = TiffEncoder::new(&mut bytes).unwrap();
             let mut image = tiff.new_image::<colortype::RGBA8>(1, 1).unwrap();
             image.encoder().write_tag(Tag::ExtraSamples, 1u16).unwrap();
-            image.write_data(&[1, 0, 0, 2]).unwrap();
+            image.write_data(&[0, 1, 2, 2]).unwrap();
         }
         let decoded = decode(&bytes.into_inner(), SourceFormat::Tiff).unwrap();
-        assert_eq!(decoded.mips[0], [128, 0, 0, 2]);
+        assert_eq!(decoded.mips[0], [0, 128, 255, 2]);
     }
 
     #[test]
@@ -800,11 +802,11 @@ mod tests {
             let mut image = tiff.new_image::<colortype::RGBA16>(2, 1).unwrap();
             image.encoder().write_tag(Tag::ExtraSamples, 1u16).unwrap();
             image
-                .write_data(&[128u16, 0, 0, 256, 4, 0, 0, 157])
+                .write_data(&[128u16, 64, 192, 256, 1, 3, 5, 6])
                 .unwrap();
         }
         let decoded = decode(&bytes.into_inner(), SourceFormat::Tiff).unwrap();
-        assert_eq!(decoded.mips[0], [128, 0, 0, 1, 6, 0, 0, 1]);
+        assert_eq!(decoded.mips[0], [128, 64, 191, 1, 43, 128, 213, 0]);
     }
 
     #[test]
@@ -812,16 +814,17 @@ mod tests {
         use std::io::Cursor;
         use tiff::encoder::{TiffEncoder, colortype};
         use tiff::tags::Tag;
-        // (1, 6) un-multiplies to 43 in the u8 formula.
+        // 1, 2 and 3 under alpha 6 un-multiply to 43, 85 and 128 in the u8
+        // formula.
         let mut bytes = Cursor::new(Vec::new());
         {
             let mut tiff = TiffEncoder::new(&mut bytes).unwrap();
             let mut image = tiff.new_image::<colortype::RGBA8>(1, 1).unwrap();
             image.encoder().write_tag(Tag::ExtraSamples, 1u16).unwrap();
-            image.write_data(&[1, 0, 0, 6]).unwrap();
+            image.write_data(&[1, 2, 3, 6]).unwrap();
         }
         let decoded = decode(&bytes.into_inner(), SourceFormat::Tiff).unwrap();
-        assert_eq!(decoded.mips[0], [43, 0, 0, 6]);
+        assert_eq!(decoded.mips[0], [43, 85, 128, 6]);
     }
 
     #[test]
@@ -841,20 +844,21 @@ mod tests {
         use std::io::Cursor;
         use tiff::encoder::{TiffEncoder, colortype};
         use tiff::tags::Tag;
-        // The channel 5e-6 under alpha 1e-5 is 0.5 straight; quantizing to
-        // u16 or u8 first would have zeroed it before the divide. A zero
-        // alpha leaves the stored channel as decoded.
+        // The channel 5e-6 under alpha 1e-5 is 0.5 straight, half of it 0.25
+        // and half as much again 0.75; quantizing to u16 or u8 first would
+        // have zeroed them before the divide. A zero alpha leaves the stored
+        // channels as decoded.
         let mut bytes = Cursor::new(Vec::new());
         {
             let mut tiff = TiffEncoder::new(&mut bytes).unwrap();
             let mut image = tiff.new_image::<colortype::RGBA32Float>(2, 1).unwrap();
             image.encoder().write_tag(Tag::ExtraSamples, 1u16).unwrap();
             image
-                .write_data(&[5e-6f32, 0.0, 0.0, 1e-5, 0.5, 0.0, 0.0, 0.0])
+                .write_data(&[5e-6f32, 2.5e-6, 7.5e-6, 1e-5, 0.5, 0.25, 0.75, 0.0])
                 .unwrap();
         }
         let decoded = decode(&bytes.into_inner(), SourceFormat::Tiff).unwrap();
-        assert_eq!(decoded.mips[0], [128, 0, 0, 0, 128, 0, 0, 0]);
+        assert_eq!(decoded.mips[0], [128, 64, 191, 0, 128, 64, 191, 0]);
     }
 
     #[test]
@@ -885,7 +889,7 @@ mod tests {
             1, 0, 1, 0, // 1x1
             32, 0x28, // 32 bits, top-left, eight attribute bits
         ];
-        tga.extend_from_slice(&[0, 0, 128, 128]); // BGRA, premultiplied red
+        tga.extend_from_slice(&[32, 64, 128, 128]); // BGRA, premultiplied
         assert_eq!(tga.len(), 22);
         let mut extension = vec![0u8; 495];
         extension[0..2].copy_from_slice(&495u16.to_le_bytes()); // wSize
@@ -900,24 +904,25 @@ mod tests {
     #[test]
     fn premultiplied_tga_is_un_premultiplied() {
         // Extension attributes type 4 declares premultiplied alpha: the
-        // premultiplied red of 128 under alpha 128 straightens to 255.
+        // premultiplied red of 128 under alpha 128 straightens to 255, the
+        // green of 64 to 128 and the blue of 32 to 64.
         let tga = premultiplied_tga(4, 22);
         assert_eq!(
             decode(&tga, SourceFormat::Tga).unwrap().mips[0],
-            [255, 0, 0, 128]
+            [255, 128, 64, 128]
         );
         // Type 3 (unassociated) keeps the stored values.
         let unassociated = premultiplied_tga(3, 22);
         assert_eq!(
             decode(&unassociated, SourceFormat::Tga).unwrap().mips[0],
-            [128, 0, 0, 128]
+            [128, 64, 32, 128]
         );
         // An extension offset past the end of the file is not
         // premultiplied, and does not panic.
         let dangling = premultiplied_tga(4, 1 << 20);
         assert_eq!(
             decode(&dangling, SourceFormat::Tga).unwrap().mips[0],
-            [128, 0, 0, 128]
+            [128, 64, 32, 128]
         );
     }
 
@@ -2255,28 +2260,32 @@ mod tests {
         pixels[3 * 4] = 1;
         let chain = mips::generate(2, 2, &pixels);
         assert_eq!(chain[0].pixels[0], 1);
-        // 1x2 with 40 and 81: (40 + 81 + 1) / 2 = 61.
-        let pixels = [40, 0, 0, 255, 81, 0, 0, 255];
+        // 1x2, each channel's two values half a step from their average:
+        // 60.5, 15.5, 150.5 and 191.5.
+        let pixels = [40, 10, 200, 255, 81, 21, 101, 128];
         let chain = mips::generate(1, 2, &pixels);
-        assert_eq!(chain[0].pixels[0], 61);
+        assert_eq!(chain[0].pixels.as_ref(), &[61, 16, 151, 192]);
     }
 
     #[test]
     fn mip_generation_averages_the_2x2_box() {
-        // 4x2 with channel values that average exactly.
+        // 4x2 with channel values that average exactly, a gradient of its
+        // own in each channel.
         let mut pixels = vec![0u8; 4 * 2 * 4];
-        for (i, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            pixel[0] = i as u8 * 4;
-            pixel[1] = 8;
-            pixel[3] = 255;
+        for (i, pixel) in (0u8..).zip(pixels.as_chunks_mut::<4>().0) {
+            *pixel = [i * 4, i * 8, 100 - i * 4, 255 - i * 8];
         }
         let chain = mips::generate(4, 2, &pixels);
         assert_eq!(chain.len(), 2);
         assert_eq!((chain[0].width, chain[0].height), (2, 1));
-        assert_eq!(chain[0].pixels[0], 10); // (0+4+16+20)/4
-        assert_eq!(chain[0].pixels[4], 18); // (8+12+24+28)/4
+        // The red of each: (0+4+16+20)/4 and (8+12+24+28)/4.
+        assert_eq!(
+            chain[0].pixels.as_ref(),
+            &[10, 20, 90, 235, 18, 36, 82, 219]
+        );
         assert_eq!((chain[1].width, chain[1].height), (1, 1));
-        assert_eq!(chain[1].pixels[0], 14); // (10+18)/2
+        // (10+18)/2 in red.
+        assert_eq!(chain[1].pixels.as_ref(), &[14, 28, 86, 227]);
 
         // 5x3 -> 2x1 -> 1x1.
         let pixels = vec![128u8; 5 * 3 * 4];

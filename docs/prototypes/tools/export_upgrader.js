@@ -167,14 +167,14 @@ function oldExport(key, name, o = {}) {
     x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}${(o.emptyFaces || []).includes(n) ? EMPTY : ""}`,
       `Players/${player(n)}`);
   for (const [kind, folder, list] of [["boots", "Boots", o.boots || []], ["gloves", "Gloves", o.gloves || []]])
-    for (const [id, title, wearers, kept] of list) {
+    for (const [id, title, wearers, kept, paired] of list) {
       const src = `${folder}/${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
       const own = wearers.length === 1 && !kept;
       if (!own) x.shared.push({ kind, id, title, wearers,
         cell: cell(src, `${folder}/${title}`, { id, title, wearers }) });
       for (const n of wearers)
         x[kind][n] = cell(src, own ? `Players/${player(n)}` : `Players/${player(n)}/${title}.${kind}`,
-          { id, title, wearers, link: !own });
+          { id, title, wearers, link: !own, paired });
     }
   for (const [slot, a, b] of o.kits || [["GK", "#202020", "#f0f0f0"], ["K1", "#c02020", "#f0f0f0"], ["K2", "#f0f0f0", "#2040a0"]]) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
@@ -231,7 +231,7 @@ function sampleExports() {
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
   const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
-  const an = oldExport("an", "/an/", { boots: [["0240", "Paws", [3]]] });
+  const an = oldExport("an", "/an/", { boots: [["0240", "Paws", [3], false, true]] });
   for (const [n, c] of Object.entries(an.faces)) c.status = n <= 9 ? "fullOk" : n <= 16 ? "checking" : "unchecked";
   for (const c of everyCell(an)) if (!Object.values(an.faces).includes(c)) c.status = "unchecked";
   an.label.status = "checking";
@@ -778,9 +778,12 @@ function detailPanel() {
     ? `Without the save, the folder's ID gives them to player ${pad(c.wearers[0])}: `
       + (c.link ? "the folder stays shared, a link in his folder." : "they move into his folder.")
     : c.wearers.length > 1
-    ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
-    : c.link ? `The save has player ${pad(c.wearers[0])} alone wear them: the folder stays shared, a link in his folder.`
-    : `The save has player ${pad(c.wearers[0])} alone wear them: they move into his folder.`));
+    ? (c.paired ? `Paired with players ${c.wearers.map(pad).join(", ")}, who wear another ID in the save: `
+        : `The save has players ${c.wearers.map(pad).join(", ")} wear them: `)
+      + "the folder stays shared, a link in each player's folder."
+    : (c.paired ? `Paired with player ${pad(c.wearers[0])}, who wears another ID in the save: `
+        : `The save has player ${pad(c.wearers[0])} alone wear them: `)
+      + (c.link ? "the folder stays shared, a link in his folder." : "they move into his folder.")));
   if (d.what === "referee" && slotsOf(x, +d.slot).length > 1)
     extra.push(h("p", {}, `refs.txt gives this folder to slots ${slotsOf(x, +d.slot).map(pad).join(", ")}.`));
   if (d.what === "left") extra.push(...x.left.map(([path, why]) => h("div", { class: "find" }, h("div", { class: "mono path" }, path), weak(why))));

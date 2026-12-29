@@ -744,8 +744,8 @@ Requirements:
   write there (the boundary's other side, another order, another field): failing on the
   mutant alone proves only the mutant.
   What a clean run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and
-  guards, a field, and a function's whole return value; it never edits a literal or removes a
-  method call. So the cycle's runs also run five such kinds, which `crates/dev/extra_mutants`
+  guards, a field, and a function's whole return value; it never edits a literal, removes a
+  method call or cuts a loop short. So the cycle's runs also run six such kinds, which `crates/dev/extra_mutants`
   lists, their survivors in the same lists tagged with their kind and triaged the same way:
   `literal` removes one alternative of a `matches!` or one element of a literal list a `split`,
   `contains` or similar method decides by; `normalize` removes a `.trim()`-style or
@@ -753,7 +753,9 @@ Requirements:
   a `sort*`, `dedup*` or `reverse` call; `call` drops any other statement that is a method call
   alone, made for its effect (a repaint asked, a message sent, a shape painted); `bool` flips a
   `true`/`false` argument or struct field, the flags that land in a written file and that
-  cargo-mutants never touches.
+  cargo-mutants never touches; `first` ends a `for` loop after its first item, which finds the
+  tests that have one of a thing where the code handles several, and which the driver runs over
+  changed lines alone.
   Equivalent extra mutants go into `.cargo/extra_mutants.toml` with their reason, matched by
   path, kind and whole description (no line number: a description names its function and its
   site, the field, or the call and its receiver). So do survivors that only an OS or a device
@@ -764,7 +766,7 @@ Requirements:
   extra mutants of the entry's kind reports them, and a diff run lists those only when its changed
   lines hold one, so stale entries can wait several runs. The driver's runs leave out the
   lister's other kind (`guard`): too few of its survivors were real gaps. `tend extra_mutants
-  <crate>`, run by hand, runs every kind unless `--kind` names some.
+  <crate>`, run by hand, runs every kind but `first` unless `--kind` names some.
   The cycle's runs share a crate's mutants with a Linux machine. Mutants missed there (not
   timeouts), an extra kind's included, whose only catching test is `#[cfg(windows)]` or whose
   code only Windows compiles are rerun on Windows when their job finishes, and the outcome on

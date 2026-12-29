@@ -461,6 +461,9 @@ mod tests {
         // A 16x16 texture supports five levels; a sixth mip has no pixels
         // left to halve.
         let mut dds = BC1_DDS.to_vec();
+        // The fixture holds three levels: one 8-byte block each for the 2x2 and
+        // the 1x1 one.
+        dds.extend_from_slice(&[0; 16]);
         dds[28..32].copy_from_slice(&5u32.to_le_bytes());
         assert_eq!(dds::read_layout(&dds).unwrap().mipmaps, 5);
         dds[28..32].copy_from_slice(&6u32.to_le_bytes());
@@ -474,6 +477,93 @@ mod tests {
             dds::read_layout(&dds),
             Err(FtexError::UnsupportedDds("zero dimension"))
         ));
+    }
+
+    /// `len` bytes of pixel data that differ from one block to the next.
+    fn pixel_data(len: usize) -> Vec<u8> {
+        (0..len).map(|i| (i / 16 + i % 16) as u8).collect()
+    }
+
+    #[test]
+    fn a_block_dds_short_in_its_smallest_levels_reads_as_the_levels_it_holds_whole() {
+        use PixelFormat::{Bc1, Bc3, Bc7};
+        // (format, width, height, levels declared, bytes of data, the levels held
+        // whole and their bytes, or `None` for a file that is cut).
+        for (format, width, height, declared, len, held) in [
+            // 16x16 at 16 bytes a block: levels of 256, 64, 16, 16 and 16 bytes,
+            // the third 4x4.
+            (Bc3, 16, 16, 5, 368, Some((5, 368))),
+            (Bc3, 16, 16, 5, 367, Some((4, 352))),
+            (Bc3, 16, 16, 5, 336, Some((3, 336))),
+            (Bc3, 16, 16, 5, 335, None),
+            // The same under a DX10 header, whose data starts 20 bytes later.
+            (Bc7, 16, 16, 5, 367, Some((4, 352))),
+            // 8x32 at 8 bytes a block: 8x32 is 128 bytes, 4x16 is 32, 2x8 is 16,
+            // and 1x4, 1x2 and 1x1 are 8 each. Sized by its pixels, at half a byte
+            // each, the file has 128 + 32 + 8 + 2 + 1 + 0 = 171: the third level,
+            // under 4 pixels on one side alone, is the first one short.
+            (Bc1, 8, 32, 6, 171, Some((2, 160))),
+            (Bc1, 32, 8, 6, 171, Some((2, 160))),
+            // A first level under 4 pixels is still the whole texture.
+            (Bc3, 2, 2, 2, 15, None),
+        ] {
+            let case = format!("{format:?} {width}x{height}, {len} bytes");
+            let data = pixel_data(len);
+            let dds = [
+                dds::header_bytes(format, width, height, declared),
+                data.clone(),
+            ]
+            .concat();
+            let layout = dds::read_layout(&dds).unwrap();
+            let ftex = dds_to_ftex(&dds, ColorSpace::Srgb);
+            let Some((levels, whole)) = held else {
+                // The layout is the header's alone; the levels' reader refuses it.
+                assert_eq!(layout.mipmaps, declared, "{case}");
+                assert!(matches!(ftex, Err(FtexError::Truncated)), "{case}");
+                continue;
+            };
+            assert_eq!(layout.mipmaps, levels, "{case}");
+            let expected = [
+                dds::header_bytes(format, width, height, levels),
+                data[..whole].to_vec(),
+            ];
+            assert_eq!(
+                ftex_to_dds(&ftex.unwrap()).unwrap(),
+                expected.concat(),
+                "{case}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_pixel_stored_a_cube_and_a_volume_dds_short_in_the_last_level_are_truncated() {
+        // 16x16 at 4 bytes a pixel: 1024 + 256 + 64 + 16 + 4 = 1364 bytes.
+        let mut pixels = dds::header_bytes(PixelFormat::Argb8, 16, 16, 5);
+        pixels.extend_from_slice(&pixel_data(1364));
+        // 8x8x2 at 16 bytes a block: 128 bytes, then 16 for each smaller level.
+        let mut volume = dds::header_bytes(PixelFormat::Bc3, 8, 8, 4);
+        volume[24..28].copy_from_slice(&2u32.to_le_bytes()); // depth
+        volume[112..116].copy_from_slice(&0x200000u32.to_le_bytes()); // caps2
+        volume.extend_from_slice(&pixel_data(176));
+        // Each with the lengths its data is cut to: a byte short at its end, and
+        // for a volume and a cube, a byte short of its first image's last level
+        // (a slice of 8x8 has 112 bytes, a face of the 128x128 cube 21872).
+        for (kind, dds, cuts) in [
+            ("pixels", &pixels, &[1363][..]),
+            ("volume", &volume, &[175, 111]),
+            ("cube", &environment_template(), &[6 * 21872 - 1, 21871]),
+        ] {
+            assert!(dds_to_ftex(dds, ColorSpace::Linear).is_ok(), "{kind}");
+            for cut in cuts {
+                let ftex = dds_to_ftex(&dds[..128 + cut], ColorSpace::Linear);
+                assert!(
+                    matches!(ftex, Err(FtexError::Truncated)),
+                    "{kind} cut to {cut}"
+                );
+            }
+        }
+        let layout = dds::read_layout(&pixels[..128 + 1363]).unwrap();
+        assert_eq!(layout.mipmaps, 5);
     }
 
     #[test]

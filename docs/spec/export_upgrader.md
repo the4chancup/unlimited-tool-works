@@ -45,6 +45,12 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    An archive's name is its file's stem, the name of the folder inside it aside, as Red named an
    export (a member's renamed `day5.zip` holding `co Spring/` is `day5`).
 
+   An archive can hold a file or folder whose name Windows can't: one with a `?`, or one that ends
+   in a space (`/an/`'s Autumn 26 export has one of each). Such a name is cleaned as a player's is in
+   step 3: the characters no name can hold are dropped, and the dots and spaces at its end trimmed.
+   Two files that this brings under one name refuse the export, and so does a name with nothing
+   left. Two folders that it brings under one name are read as one.
+
    The export's root is the input's own. When that holds none of the files and folders this
    step and step 9 read, but exactly one folder and no other file (OS artifacts aside), the root
    is that folder instead, unless its name is `Kits`: that is an upgraded export's own. The AET page packs an export inside one main folder, and a folder
@@ -55,6 +61,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `refs.txt` and `Players/` alone) is reported as no old export, nothing written, exit 1, as
    Red refused it ("No usable files found"). Resolved from its name alone, it would become a
    Full export without kits, which compiles placeholder kits over the team's installed ones.
+   An export already in the UTW format is looked for first, and stops with `already_upgraded`,
+   whose row in the catalog says how it is told.
 2. **Reads the team's savefile data** (via `pes_savefile`) to map old boots/gloves IDs to players:
    the old format encodes "which player wears boots k0915" only in the savefile, so the savefile is
    the input for a faithful migration; without one, loose mode (step 11) infers the wearers from the
@@ -134,12 +142,13 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `ingame_face.toml`, since a stray boots/gloves folder is exactly the ingame-face case. Either
    player gets a `.copy` link in its place when his record copies another player's face (step 8).
 
-   An empty face folder is never that case. It is how a player with an FBM removes the
+   An empty face folder never gets that marker. It is how a player with an FBM removes the
    placeholder face, as part of the FPC system (Red packs an empty face package for it, so the
    player's own face never shows). It migrates to nothing of its own: its player folder is
    written as any face folder's is, holding no face file and no marker (its `settings.toml`
    alone when the player wears nothing custom), and the compiler writes the blank face for a
-   player folder with no face model (`spec/team_compiler/pipeline.md` step 1). The upgrader only
+   player folder with no face model (`spec/team_compiler/pipeline.md` step 1). Where his record copies
+   another player's face, his folder gets the `.copy` link all the same, and no blank face then. The upgrader only
    has to see it, which a listing of files alone does not; the real PMMM, GIG VGL26 exports
    hold 18 and 10 such folders.
 
@@ -533,10 +542,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    nearest the line by a point or two — `/omg/` VGL26, a downscale, 30 % to 32 %, and `/vrg/`
    VGL26, a variant, 53 % to 54 % — and no verdict changes:
 
-   - the 77 downscales score 0–30 %, far above codec noise, because authors downscaled with
+   - the 77 downscales scored 0–30 %, far above codec noise, because authors downscaled with
      nearest-neighbor or sharpening kernels, shifted or cut alpha edges differently, which the
      channel tolerance does not absorb;
-   - the 17 deliberate variants score 53–97 %: a different drawing, a recolored crest (`/pmmm/`
+   - the 17 deliberate variants scored 53–97 %: a different drawing, a recolored crest (`/pmmm/`
      VGL26), a crop (`/tf2g/` VGL26).
 
    40 % sits in the empty band, so neither mistake has a real pair behind it, and the one nearer
@@ -715,7 +724,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    - `u0???p1`…`u0???p9` → `kit1`…`kit9`, in file and folder names and in `.mtl`/`face.xml`
      paths and FMDL path tables alike;
    - `u0???p0` → `kitN` in those paths but → `kitF` in a file or folder name (`u0875p0.dds` →
-     `kitF.dds`, `Common/u0XXXp0/` → `Common/kitF/`).
+     `kitF.dds`, `Common/u0XXXp0/` → `Common/kitF/`);
+   - in the name of a `.common` link, which refers to a file of `Common/` and is none itself, as in
+     a path: `kitS_u0XXXp0.model.common` → `kitS_kitN.model.common` (eight players of `/cgl/`'s
+     Autumn 26 export).
 
    A `u0???p0` path is the reference, while a `u0???p0` file is what a kit without a variant of
    its own loads, FoxDen's kit swapper keeping a path whose variant is missing. That is `kitF`'s
@@ -949,10 +961,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    We take any other ID as it is, even a leftover one for which the game has no face. The game shows that player
    with his own face, but nothing in the save tells a leftover from a real copy.
 
-   - A player with a face of his own keeps it and gets no link. The game showed the copy over that
-     face, so the cup never saw it, and `base_copy_beside_face` (W: his face folder, the copied ID)
-     tells the member rather than choosing for them in silence. A face of his own is a model of any name
-     in his face folder, since the old compile packed the whole folder as his face, or a
+   - A player with a face of his own keeps it and gets no link. A real copy was shown over that face, so
+     the cup never saw it, while a leftover one was not. `base_copy_beside_face` (W: his face folder, the
+     copied ID) tells the member rather than choosing for them in silence. A face of his own is a model of
+     any name in his face folder, since the old compile packed the whole folder as his face, or a
      `face.xml`, which can name models of `Common/`.
    - A face folder holding the old `ingame_face` marker is no face of his own, whatever else it
      holds: the marker asked for the in-game face, over which the game drew the copy. He gets the
@@ -1044,7 +1056,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    matched so too, as real exports spell them `Refs.txt`, `Face/`.
 
    A `refs` export without a `refs.txt` or `Refs list.txt` holds no roster to migrate and is
-   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export.
+   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export. One that holds a
+   `players.txt` is already upgraded, and step 1 stops it before this.
 
    The roster file's older spelling `Refs list.txt`, the refs compiler's, is read when there is
    no `refs.txt`, and that layout's referee folders stand directly at the export root instead of
@@ -1115,6 +1128,13 @@ to moving, flattening, or removing files describe that draft, not destructive ed
       since Spring 25 hold some: they keep more referees than one day needs, and the list picks.
       It is reported once, as a folder, and no step reads what is in it;
     - a second or later goalkeeper kit (step 5: no version the cup plays shows one);
+    - a `.model` that its own gloves folder's `glove.xml` types as neither a glove nor a hand
+      (any type but `gloveL`, `gloveR`, `handL` and `handR`). PES 2017 draws no such model:
+      /xs/'s inline skates and socks, typed `parts` and `uniform`, showed nowhere on their
+      wearer in Edit mode. Kept, it would refuse the export, since the Studio format has no
+      place for it in a gloves folder (`model_name_invalid`). Its textures and materials stay in
+      the folder, as a far-hidden model's `.mtl` does (step 7). A model that the file does not
+      name, or whose folder has no such file, stays, and the output's check names it;
     - and two kinds of stray file, which the compile would otherwise refuse a folder for or
       misread:
       - a file the shared `classify` reads as no known kind and that is no `.txt` note, wherever
@@ -1562,6 +1582,11 @@ EU-IN-04   GIVEN a Fox export whose face folder "XXX05 - Bob" holds face.fpk.xml
                 boots folder "k2180 - Bob", worn by slot 05, holds boots.fpk.xml
            WHEN it is upgraded
            THEN the output holds no .fpk.xml file and the report names none
+EU-IN-05   GIVEN a .zip whose face folders are named "XXX05 - What is this?" and
+                "XXX06 - Bob " (a space at its end), names that Windows can't hold
+           WHEN it is upgraded
+           THEN Players/ holds "05 - What is this" and "06 - Bob" with the files of the two,
+                and the exit code is 0
 ```
 
 **Team identity and root files**
@@ -1786,6 +1811,13 @@ EU-PLY-26  GIVEN slot 01's face folder "XXX01 - Bard", his record wearing boots 
            WHEN the export is upgraded
            THEN custom_model_unpaired (Error) names slot 01, boots_id and 3460, nothing is
                 written, and the run ends migration_not_clean
+EU-PLY-27  GIVEN the gloves folder "g0432 - Inline", worn by slot 05, holding hand_l.model,
+                 hand_r.model, socks.model, skates.model and a glove.xml that types them handL,
+                 handR, uniform and parts
+           WHEN the export is upgraded with a PES 16 save
+           THEN Gloves/Inline/ holds the two hands, the output holds neither socks.model nor
+                skates.model, leftover_dropped is reported for each of those two, and the exit
+                code is 0
 ```
 
 **Kits**
@@ -2043,6 +2075,11 @@ EU-MDL-45  GIVEN EU-MDL-44's export with u0799p2.dds in place of u0XXXp2.dds
            WHEN the export is upgraded
            THEN unmigrated_content is reported for Boots/k0860/u0799p2.dds, naming
                 Boots/k0860/u0731p2.dds, nothing is written, and the exit code is 1
+EU-MDL-46  GIVEN a pre-Fox face folder holding the empty link kitS_u0XXXp0.model.common, with
+                kitS_u0XXXp1.model and kitS_u0XXXp2.model in Common/
+           WHEN the export is upgraded
+           THEN the player folder holds kitS_kitN.model.common, Common/ holds kitS_kit1.model
+                and kitS_kit2.model, no common_link_missing is reported, and the exit code is 0
 EU-MDL-39  GIVEN a Fox face folder whose face_high.fmdl names dummy_kit in
                 /Assets/pes16/model/character/common/000/sourceimages/, hair in
                 /Assets/pes16/model/character/common/ikachan/sourceimages/, shoe in

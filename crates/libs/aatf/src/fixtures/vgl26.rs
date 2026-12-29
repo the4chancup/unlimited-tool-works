@@ -352,11 +352,8 @@ fn the_samples_3_4_3_preset_3_is_banned() {
     );
 }
 
-/// The support settings and the man-marking ban are checked, each its
-/// own violation (the settings are stored on every version; the PES 15
-/// build shows them).
 #[test]
-fn man_marking_and_the_support_settings_are_checked() {
+fn man_marking_is_checked() {
     let rules = rules();
     let mut team = legal_team();
     team.tactics.presets[0].man_marking[4] = 3;
@@ -371,44 +368,19 @@ fn man_marking_and_the_support_settings_are_checked() {
             }
         )]
     );
-    let mut team = legal_team();
-    team.tactics.auto.substitution = Some(2);
-    assert_eq!(
-        problems(&rules, &team),
-        vec![error(
-            None,
-            ViolationKind::TeamSetting {
-                label: "Support settings".to_string(),
-                setting: "auto_substitution".to_string(),
-                wanted: false
-            }
-        )]
-    );
-    let mut team = legal_team();
-    team.tactics.auto.preset_change = Some(true);
-    assert_eq!(
-        problems(&rules, &team),
-        vec![error(
-            None,
-            ViolationKind::TeamSetting {
-                label: "Support settings".to_string(),
-                setting: "auto_preset_change".to_string(),
-                wanted: false
-            }
-        )]
-    );
-    let mut team = legal_team();
-    team.tactics.auto.offside_trap = Some(true);
-    assert_eq!(
-        problems(&rules, &team),
-        vec![error(
-            None,
-            ViolationKind::TeamSetting {
-                label: "Support settings".to_string(),
-                setting: "auto_offside_trap".to_string(),
-                wanted: false
-            }
-        )]
+}
+
+#[test]
+fn the_support_settings_must_be_off_but_the_attack_and_defence_levels() {
+    check_support_settings(
+        &rules(),
+        &legal_team(),
+        &[
+            "auto_substitution",
+            "auto_offside_trap",
+            "auto_preset_change",
+            "auto_lineup",
+        ],
     );
 }
 

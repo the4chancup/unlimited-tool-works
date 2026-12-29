@@ -196,8 +196,9 @@ impl TeamToml {
     /// Writes the document's present keys into `team`, all-or-nothing: a
     /// cloned team is patched and swapped in only when every key applied (or
     /// was noted and skipped). `team.id` and which player fills each roster
-    /// slot are never written — `id` is informational, and a player
-    /// section's `shirt_number` is written to his slot's number.
+    /// slot are never written: `id` only tells which team the file came from
+    /// (`TeamSection::id`), and a player section's `shirt_number` is written
+    /// to his slot's number.
     ///
     /// A key the target's schema lacks is a `NotInThisVersion` note when the
     /// document's `pes_version` differs from `to`, and a
@@ -681,8 +682,8 @@ mod tests {
     use crate::model::team::Banner;
     use crate::test_support::{FIXTURES, open, test_salt};
 
-    /// `team` with every field defaulted except `id` and `roster`, which Team
-    /// TOML never carries.
+    /// `team` with every field defaulted except `id` and `roster`, since an
+    /// import writes neither the team's id nor which player fills a slot.
     fn blank_slate(team: &TeamEntry) -> TeamEntry {
         TeamEntry {
             id: team.id,
@@ -1311,13 +1312,18 @@ mod tests {
     /// player: a `manager_id` equal to the file's `[team] id` names the
     /// source team's own coach record, so the import writes the target's
     /// own id; any other value names a coach the member chose and applies
-    /// as written. Team 714 (/co/)'s file onto team 701 (/3/).
+    /// as written, and so does every value of a file with no `[team] id`.
+    /// Team 714 (/co/)'s file onto team 701 (/3/).
     #[test]
     fn an_own_team_manager_id_imports_as_the_targets_own_id() {
         let (file, _) = open(PesVersion::Pes19);
         let team = file.team(701).expect("team 701 is in the fixture");
-        for (manager_id, expected) in [(714, 701), (790, 790)] {
-            let doc = TeamToml::parse(&format!("[team]\nid = 714\nmanager_id = {manager_id}\n"))
+        for (id, manager_id, expected) in [
+            ("id = 714\n", 714, 701),
+            ("id = 714\n", 790, 790),
+            ("", 714, 714),
+        ] {
+            let doc = TeamToml::parse(&format!("[team]\n{id}manager_id = {manager_id}\n"))
                 .expect("parses");
             let mut target = team.clone();
             // Neither outcome the target already holds, so a skipped write
@@ -1328,8 +1334,9 @@ mod tests {
             assert_eq!(
                 target.manager_id,
                 Some(expected),
-                "manager_id = {manager_id}"
+                "{id:?}, manager_id = {manager_id}"
             );
+            assert_eq!(target.id, 701, "{id:?}");
         }
     }
 

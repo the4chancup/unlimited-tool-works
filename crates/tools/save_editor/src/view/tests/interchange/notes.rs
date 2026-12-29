@@ -1,6 +1,6 @@
 use super::*;
 
-// SE-GUI-16
+// SE-GUI-68
 #[test]
 fn a_file_of_another_version_lists_its_notes_in_words() {
     let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_notes", CO);
@@ -583,7 +583,7 @@ fn the_panel_holds_still_with_a_wrapped_applied_line_in_the_shortest_window() {
 // SE-GUI-68
 #[test]
 fn every_empty_place_a_file_names_is_one_group() {
-    // PES 21's team 701 fills places 01 to 23 of its 32.
+    // PES 21's team 701 fills places 01 to 23.
     let (mut view, mut window) = open_on(PesVersion::Pes21, "interchange_empty_places", 701);
     let team = team_entry(&view, 701);
     assert_eq!(
@@ -731,7 +731,7 @@ fn a_refusal_of_a_chosen_section_stands_under_the_choices_until_it_is_unticked()
 // SE-GUI-68
 #[test]
 fn the_notes_head_by_what_happened_in_a_fixed_order() {
-    // PES 21's team 701 fills places 01 to 23 of its 32 (the premise of
+    // PES 21's team 701 fills places 01 to 23 (the premise of
     // `every_empty_place_a_file_names_is_one_group`).
     let (mut view, mut window) = open_on(PesVersion::Pes21, "interchange_note_heads", 701);
     let text = "pes_version = 17\n\n[team.edit_flags]\nstrip = true\n\n\

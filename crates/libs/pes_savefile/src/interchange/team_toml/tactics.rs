@@ -1,6 +1,5 @@
-//! `team.toml`'s `[tactics]` half: emit, parse and apply for the squad order,
-//! set pieces, auto flags and the three presets' styles, sliders, formations
-//! and instructions.
+//! `team.toml`'s `[tactics]` half: emit, parse and apply for the team-wide
+//! settings and the three presets.
 
 use pes_version::PesVersion;
 use toml_edit::Item;

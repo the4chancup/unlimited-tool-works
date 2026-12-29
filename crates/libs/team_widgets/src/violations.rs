@@ -103,21 +103,6 @@ pub enum ListUse {
     Report,
 }
 
-impl ListUse {
-    /// The width of the rule name's column in this list's rows.
-    fn rule_column(self) -> f32 {
-        match self {
-            ListUse::Editing {
-                one_column: true, ..
-            } => NARROW_RULE_COL,
-            ListUse::Editing {
-                one_column: false, ..
-            }
-            | ListUse::Report => RULE_COL,
-        }
-    }
-}
-
 /// What the rows name things from: the rules a check ran under, whose
 /// labels name its tiers, brackets and height systems, and the PES version
 /// of the save it checked, whose game names the stats (PES 2017's Header).
@@ -145,25 +130,27 @@ pub fn violations_list(
     list_use: ListUse,
 ) -> Option<SelectedPlayer> {
     ui.push_id(id_salt, |ui| {
+        let (show_suggestions, one_column) = match list_use {
+            ListUse::Editing {
+                show_suggestions,
+                one_column,
+            } => (show_suggestions, one_column),
+            ListUse::Report => {
+                for team in teams {
+                    report_team(ui, team, wording);
+                }
+                return None;
+            }
+        };
         let mut selected = None;
         for team in teams {
             let groups = issue_groups(team.violations);
-            match list_use {
-                ListUse::Editing { .. } => {
-                    // A team the check found nothing wrong with gets no header of its own.
-                    if groups.is_empty() {
-                        continue;
-                    }
-                    team_header(ui, team, true);
-                }
-                ListUse::Report => {
-                    team_header(ui, team, false);
-                    if groups.is_empty() {
-                        all_clean(ui);
-                    }
-                }
+            // A team the check found nothing wrong with gets no header of its own.
+            if groups.is_empty() {
+                continue;
             }
-            if let Some(player) = part(ui, team, &groups, wording, list_use) {
+            team_header(ui, team, true);
+            if let Some(player) = part(ui, team, &groups, wording, one_column) {
                 selected = Some(player);
             }
         }
@@ -171,18 +158,11 @@ pub fn violations_list(
             .iter()
             .flat_map(|team| team.violations)
             .any(|v| v.severity == aatf::Severity::Suggestion);
-        let suggestions_asked = matches!(
-            list_use,
-            ListUse::Editing {
-                show_suggestions: true,
-                ..
-            }
-        );
-        if suggestions_asked && any_suggestions {
+        if show_suggestions && any_suggestions {
             ui.strong("Suggestions");
             for team in teams {
                 let groups = suggestion_groups(team.violations);
-                if let Some(player) = part(ui, team, &groups, wording, list_use) {
+                if let Some(player) = part(ui, team, &groups, wording, one_column) {
                     selected = Some(player);
                 }
             }
@@ -192,30 +172,54 @@ pub fn violations_list(
     .inner
 }
 
+/// One team of a report: its header, then every group of its rows in one column, or `All
+/// clean`. A report may list every team of a save, and wording and laying out them all takes
+/// tens of milliseconds, so a team out of view only takes up the room it was last drawn in. It
+/// is drawn again when the list's width or its number of rows has changed since.
+fn report_team(ui: &mut egui::Ui, team: &TeamViolations<'_>, wording: Wording<'_>) {
+    ui.push_id(team.team_id, |ui| {
+        let drawn_for = (ui.available_width(), team.violations.len());
+        let memory_id = ui.scope_id().with("drawn");
+        let drawn: Option<((f32, usize), egui::Vec2)> = ui.data(|data| data.get_temp(memory_id));
+        if let Some((known_for, size)) = drawn
+            && known_for == drawn_for
+            && !ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, size))
+        {
+            ui.allocate_space(size);
+            return;
+        }
+        let groups = issue_groups(team.violations);
+        team_header(ui, team, false);
+        if groups.is_empty() {
+            all_clean(ui);
+        }
+        draw_groups(ui, team, groups.iter(), wording, false, RULE_COL);
+        let size = ui.min_size();
+        ui.data_mut(|data| data.insert_temp(memory_id, (drawn_for, size)));
+    });
+}
+
 /// The gap between the two columns of player groups, the draft's
 /// `column-gap`.
 const COLUMN_GAP: f32 = 16.0;
 
-/// One part of `team`'s list (its violations, or its suggestions), drawn as
-/// `list_use` says: while editing, the team's own group first at the full
-/// width, then the players' groups in two top-aligned columns of equal
-/// width, the starting eleven's left and every other slot's right, each in
-/// `groups`' order; a player's rows are short and the dock is wide.
-/// Editing in one column, the team's own group, then the players' in
-/// `groups`' order. A report reads team by team, so it keeps every group in
-/// one column in `groups`' order (the team's own first), its rows only
-/// reporting. Returns the player whose row was clicked.
+/// One part of `team`'s list while it is edited (its violations, or its
+/// suggestions): the team's own group first at the full width, then the
+/// players' groups, each column in `groups`' order. With `one_column` there is one; otherwise
+/// two top-aligned ones of equal width, the starting eleven's left and every other slot's
+/// right, since a player's rows are short and the dock is wide. Returns the player whose row
+/// was clicked.
 fn part(
     ui: &mut egui::Ui,
     team: &TeamViolations<'_>,
     groups: &[(Option<u8>, Vec<&aatf::Violation>)],
     wording: Wording<'_>,
-    list_use: ListUse,
+    one_column: bool,
 ) -> Option<SelectedPlayer> {
-    let rule_col = list_use.rule_column();
-    let one_column = match list_use {
-        ListUse::Report => return draw_groups(ui, team, groups.iter(), wording, false, rule_col),
-        ListUse::Editing { one_column, .. } => one_column,
+    let rule_col = if one_column {
+        NARROW_RULE_COL
+    } else {
+        RULE_COL
     };
     let column_groups = |starting: bool| {
         groups.iter().filter(move |(slot, _)| {
@@ -1701,6 +1705,58 @@ mod tests {
             (clean.x0 - heading.x0 - 4.0).abs() <= 0.5,
             "All clean the row's inset in: {clean:?} vs heading {heading:?}"
         );
+    }
+
+    /// A report draws the teams in view alone. One out of view keeps the room
+    /// it was drawn in, so the list keeps its length, and is drawn again once
+    /// the list's width or its number of rows has changed.
+    #[test]
+    fn a_report_draws_the_teams_in_view() {
+        // The headings drawn and the list's whole height, `offset` points
+        // scrolled, each team with `rows` rows that wrap in the narrow list.
+        let frame = |window: &mut Headless, width: f32, offset: f32, rows: usize| {
+            let violations =
+                vec![violation(None, aatf::Severity::Error, aatf::ViolationKind::Captain); rows];
+            let teams =
+                [(734, "/lit/"), (714, "/co/")].map(|(team_id, team_name)| TeamViolations {
+                    team_id,
+                    team_name,
+                    players: &[],
+                    violations: &violations,
+                    starting_eleven: &[],
+                });
+            let mut height = 0.0;
+            let (nodes, _) = window.frame(vec![], |ui| {
+                height = egui::ScrollArea::vertical()
+                    .max_height(100.0)
+                    .vertical_scroll_offset(offset)
+                    .show(ui, |ui| {
+                        ui.set_width(width);
+                        violations_list(ui, "list", &teams, official_17(), ListUse::Report);
+                    })
+                    .content_size
+                    .y;
+            });
+            let headings: Vec<String> = drawn_lines(&nodes)
+                .into_iter()
+                .filter(|line| line.starts_with('7'))
+                .collect();
+            (headings, height)
+        };
+        let both = ["734 /lit/", "714 /co/"];
+        let mut window = Headless::new();
+        let (headings, full) = frame(&mut window, 400.0, 0.0, 12);
+        assert_eq!(headings, both, "every team once, to measure it");
+        let top = frame(&mut window, 400.0, 0.0, 12);
+        assert_eq!(top, (vec![both[0].to_owned()], full), "at the top");
+        let bottom = frame(&mut window, 400.0, full - 100.0, 12);
+        assert_eq!(bottom, (vec![both[1].to_owned()], full), "at the bottom");
+
+        let narrow = frame(&mut Headless::new(), 220.0, 0.0, 12);
+        assert!(narrow.1 > full, "premise: the rows wrap in the narrow list");
+        assert_eq!(frame(&mut window, 220.0, 0.0, 12), narrow, "narrower");
+        let longer = frame(&mut Headless::new(), 220.0, 0.0, 13);
+        assert_eq!(frame(&mut window, 220.0, 0.0, 13), longer, "one more row");
     }
 
     // A group's errors come before its warnings, the check's order kept

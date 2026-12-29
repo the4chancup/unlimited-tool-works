@@ -225,7 +225,7 @@ impl Tool {
         }
         let save_text = self.save_to_read();
         let output = exports_folder(ctx);
-        let outdated = !self.reads.started_with(save_text.as_deref(), &output);
+        let outdated = !self.reads.started_with(save_text, &output);
         let save_changed = settled(self.save_watch.as_ref(), ctx);
         if changed || ((outdated || save_changed) && !self.listed().is_empty()) {
             self.read_every(ctx);
@@ -249,18 +249,18 @@ impl Tool {
     }
 
     /// The save's path, for a read; `None` with the switch ticked.
-    fn save_to_read(&self) -> Option<String> {
-        (!self.loose).then(|| self.save_text.clone())
+    fn save_to_read(&self) -> Option<&str> {
+        (!self.loose).then_some(self.save_text.as_str())
     }
 
     /// Asks for a read of every listed export, under a new watch of the save it
     /// is made with, when it is made with one.
     fn read_every(&mut self, ctx: &ToolContext) {
-        let save_text = self.save_to_read();
-        let save = save_text.as_deref().filter(|text| !text.is_empty());
+        let save = self.save_to_read().filter(|text| !text.is_empty());
         // Before the read, so that a change made during it is seen.
         self.save_watch =
             save.and_then(|save| (self.make_watch)(Watched::Save(Path::new(save)), ctx));
+        let save_text = self.save_to_read().map(str::to_owned);
         let listed = self.listed().iter();
         let exports = listed.map(|path| self.with_pick(path)).collect();
         self.reads.start(exports, save_text, exports_folder(ctx));
@@ -323,7 +323,7 @@ impl Tool {
 
     /// The export at `path` with the member's pick for it.
     fn with_pick(&self, path: &Path) -> ListedExport {
-        let key = grid_rows::key_of(path, &source_name(path));
+        let key = grid_rows::key_of(path);
         ListedExport {
             path: path.to_path_buf(),
             pick: self.picks.get(&key).copied(),
@@ -529,7 +529,7 @@ impl Tool {
         };
         let keys = commands
             .iter()
-            .map(|(path, _)| grid_rows::key_of(path, &source_name(path)))
+            .map(|(path, _)| grid_rows::key_of(path))
             .collect();
         self.start_run(ctx, keys, move |ctx, cancel| {
             let exports: Vec<(&Path, &UpgradeArgs)> = commands
@@ -555,12 +555,11 @@ impl Tool {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
         for path in upgrade::exports_in(&old_exports(ctx))? {
-            let name = source_name(&path);
-            if self.reads.is_message(&grid_rows::key_of(&path, &name)) {
+            if self.reads.is_message(&grid_rows::key_of(&path)) {
                 continue;
             }
             let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
-            if !upgrade::is_referee_export(&name) {
+            if !upgrade::is_referee_export(&source_name(&path)) {
                 if self.loose {
                     words.push(OsStr::new("--loose"));
                 } else {
@@ -609,6 +608,7 @@ impl Tool {
         self.outcome_rows = None;
         self.run_line = None;
         self.run_started = Instant::now();
+        self.run_output = exports_folder(ctx);
         let cancel = Arc::clone(&self.cancel);
         self.run = Some(CommandRun::start(ctx, move |ctx| command(ctx, &cancel)));
     }
@@ -659,10 +659,6 @@ impl Tool {
     pub(crate) fn tick_reads(&mut self, ctx: &ToolContext) {
         match self.reads.poll() {
             ReadPoll::Rows => {
-                self.run_keys.clear();
-                self.run_written.clear();
-                self.passed = 0;
-                self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
                 self.look_at_outputs(ctx, (0..self.reads.rows().len()).collect());
@@ -729,7 +725,6 @@ impl Tool {
             .0
             .checked_sub(upgrade::FIRST_RUN.0)
             .map(|index| index as usize)
-            && index < self.run_keys.len()
         {
             self.pass_exports(index);
             if clean {
@@ -801,7 +796,7 @@ impl Tool {
             kind: NoticeKind::Success,
             action: Some(NoticeAction {
                 label: "Open exports folder".to_owned(),
-                effect: ActionEffect::OpenFolder(exports_folder(ctx)),
+                effect: ActionEffect::OpenFolder(self.run_output.clone()),
             }),
         });
     }

@@ -242,7 +242,8 @@ Key behavior areas:
 - **Deployment and environment**:
   - the installed ID kept for players whose boots/gloves task failed (on every version: his
     savefile ID, the patch carrying no key for that category) while independent settings still
-    apply;
+    apply, unless every task of his own folder failed or he has `fpc_on`, which leaves him out of
+    the patch;
   - with either FPC marker, successful standalone assets overriding preset IDs, failed/dropped
     requested assets preserving existing IDs, and absent standalone assets using preset IDs
     (including pre-Fox face-XML-local parts);

@@ -2,18 +2,6 @@
 
 > **Plan:** work not built yet (the open phase's sections may be partly built). What the suite does now is described in `docs/spec/`.
 
-## Save-to-save operations
-
-What exists of this is in `spec/pes_savefile/operations.md` "Save-to-save operations".
-
-**The comparator's scope follows the stats/aesthetics rule** (`plans/aesthetics_export/settings_toml.md`,
-the star and attitude paragraph): a row is gameplay when its field affects play, and
-aesthetics otherwise. `PlayerDiff::scope` today follows the compare script's byte slice (the
-appearance block), which leaves three aesthetics on the gameplay side: the motions, the star
-rating and playing attitude, which the export carries. They become aesthetics rows, in
-`diff` and in the Save editor's Comparator alike; the appearance block's fields stay
-aesthetics.
-
 ## Interchange formats
 
 ### Team TOML (new, replaces `.4ccs`/`.4cct`)
@@ -103,8 +91,8 @@ maintainer's PES 2017 save holds a swap, /k/ (732) and Invitational 12 (862) eac
 other's record; what a swap shows in game is not measured.
 
 **Star rating and playing attitude move into `[players.NN.appearance]`.** They are
-aesthetics (the rule above), so the Team TOML carries them where it carries the export's
-keys, in the embedded table `[players.NN.appearance.presentation]` (`star_rating`,
+aesthetics, since neither affects play, so the Team TOML carries them where it carries the
+export's keys, in the embedded table `[players.NN.appearance.presentation]` (`star_rating`,
 `playing_attitude`, the stored values as the other appearance keys are), and no longer
 beside the stats. The new key is `star_rating`, the name managers know, not the old
 `star`. The old place is not read: until 1.0 the formats change without a migration, so a
@@ -168,53 +156,6 @@ The sample Team TOML in the Save editor's draft (`"pes17/718"` in `save_editor.j
 slices, one per kind above. Each one's tests round-trip a stored value through every name
 and through a number past them, and show that a Team TOML's old numbers are read as stored;
 the appearance slice's tests also show a number in either export file refused.
-
-### Texport (read + write)
-
-What exists of this is in `spec/pes_savefile/operations.md` "Texport (read + write)". Planned
-on top of it:
-
-**Writing PES 2017.** `Texport::new` writes a PES 2017 file from templates and the open save,
-as it writes 18-21, rather than by editing a real 5.6 MB file the app would have to ship. Ten
-real files measured (2026-10-30) put everything but the team's records and emblem in a fixed
-layout. The payload, 5,578,704 bytes, is zero but:
-
-- `0x00..0x30`, the header template (`17`, `0x50`, `0x551f80`, `0x27d8`, `4`, `4`, then `0x0c`
-  at `0x24`), then 32 bytes written zero: they differ in every real file, no digest of the
-  payload tried matches them, and the game imports a file with them zeroed and its records
-  changed;
-- the emblem block, `0x50..0x10050`, written zero: the save holds no emblem image (a cup
-  team's comes from the CPK, and PES 2017 goes on showing it after the import), and a real export
-  of a team without one is zero there;
-- `01 00 00 00` at `0x10050`;
-- the records where the reader finds them: the team record at `0x10054`, the coach block at
-  `0x10234`, the roster at `0x1028C`, the tactics at `0x10330`, and each filled roster slot's
-  player from `0x510840` at the player record's stride, each the open save's own record
-  bytes with the codec's fields written over them ("The records are the save's", below);
-- the 8-byte tail `04 00 00 00 01 00 00 00`.
-
-The container:
-
-- the PES 2017 key;
-- the description `Team Export Data 01` with the team's name at `0x80` (the number differs
-  between real files, and the game lists the name);
-- a 320 x 176 PNG thumbnail: the 4cc clover, the suite's own (`resources/thumbnails/`,
-  rendered by a script from its SVG, whose shapes are the clover's
-  `resources/symbols/f100-4cc-clover-ring.svg` and `f101-4cc-clover-leaves.svg`). The game's
-  own (equal in all ten files: PES 2017's logo over a Team Export shield) is not shipped,
-  since the suite ships Konami material only to make files the games read. The container's
-  digests cover whatever PNG it holds: PES 2017 imports a file carrying the clover, but its
-  list shows its own stock picture for every file, so the thumbnail is never seen in game;
-- the identifier's 64 per-file bytes zero, then `TEXPORT` (the game imports a file with them
-  zeroed);
-- the writer's serial, which `new` takes from the caller (the open save's,
-  `EditFile::serial`) and ignores on 18-21.
-
-PES 2015 and 2016 stay `NoTemplate`: no file of theirs was studied for a writer, and no cup
-asks for one.
-
-**The records are the save's** (17-21): built, in `spec/pes_savefile/operations.md`
-"Texport (read + write)", the paragraph "A written file's records are the save's".
 
 ### Aesthetics patch (new)
 

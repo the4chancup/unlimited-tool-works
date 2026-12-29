@@ -301,7 +301,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "merge_material_conflict",
         CatalogSeverity::Error,
-        r#"Models merged into one define a material of the same name differently."#,
+        r#"Models merged into one define a material of the same name differently. In PES 2018 to 2021 this happens between `.fmdl` files only, since the materials of `.model` files are renamed instead."#,
         r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree."#,
     ),
     (
@@ -337,13 +337,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_variant_missing",
         CatalogSeverity::Warning,
-        r#"A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` file to fall back on. On PES 2018 to 2021 a file named `pants_kitN` counts as one too."#,
+        r#"A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a folder's own model set that a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` file to fall back on. On PES 2018 to 2021 a file named `pants_kitN` counts as one too."#,
         r#"The lowest variant fills the gap. It is copied under the missing number's name on PES 2015 to 2017 (for a model set, the files the lowest variant's entries name), and written once as `pants_kitN` on PES 2018 to 2021."#,
     ),
     (
         "kit_variant_model_left_out",
         CatalogSeverity::Warning,
-        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link."#,
+        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."#,
         r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted."#,
     ),
     (
@@ -355,7 +355,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_face_neck_added",
         CatalogSeverity::Info,
-        r#"A face's `face.xml` has no `face_neck` entry (a generated one or a member's own, but not a blank face's)."#,
+        r#"In PES 2015 to 2017, a face's `face.xml` has no `face_neck` entry (a generated one or a member's own, but not a blank face's)."#,
         r#"The invisible stand-in model and its `.mtl` are added."#,
     ),
     (
@@ -367,13 +367,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "face_diff_invalid",
         CatalogSeverity::Error,
-        r#"A `face_diff.bin`, a `face_diff.xml` or the `<dif>` of a member's own `face.xml` holds no face diff the game can read. The last two hold it as base64 text."#,
+        r#"A `face_diff.bin`, a `face_diff.xml` or, in PES 2015 to 2017, the `<dif>` of a member's own `face.xml` holds no face diff the game can read. The last two hold it as base64 text."#,
         r#"The folder is left out. The line's `reason` says what is wrong."#,
     ),
     (
         "xml_dif_conflict",
         CatalogSeverity::Error,
-        r#"The folder gives its face diff twice. Its `face.xml` holds a `<dif>` beside a `face_diff.xml`, or it holds both `face_diff.bin` and `face_diff.xml` (a `<dif>` beside a `face_diff.bin` is no conflict, since each game reads its own)."#,
+        r#"The folder gives its face diff twice. It holds both `face_diff.bin` and `face_diff.xml`, or, in PES 2015 to 2017, its `face.xml` holds a `<dif>` beside a `face_diff.xml` (a `<dif>` beside a `face_diff.bin` is no conflict, since each game reads its own)."#,
         r#"The folder is left out. Keep one source of the face diff."#,
     ),
     (
@@ -425,6 +425,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The folder is left out."#,
     ),
     (
+        "model_mtl_not_found",
+        CatalogSeverity::Error,
+        r#"No `.mtl` was found for a `.model`, or the one it uses was left out for an Error of its own."#,
+        r#"The folder is left out. Put the `.mtl` that defines the model's materials beside it, with the same name, or fix the one that was left out."#,
+    ),
+    (
         "xml_common_path_invalid",
         CatalogSeverity::Error,
         r#"A `path` or `material` of a member's `face.xml` goes into the common folder but starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."#,
@@ -439,55 +445,55 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_element_unknown",
         CatalogSeverity::Warning,
-        r#"A member's `face.xml` holds a child of `<config>` other than `<model>` or `<dif>`."#,
+        r#"In PES 2015 to 2017, a member's `face.xml` holds a child of `<config>` other than `<model>` or `<dif>`."#,
         r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_attribute_unknown",
         CatalogSeverity::Warning,
-        r#"A `<model>` of a member's `face.xml` carries an attribute other than `level`, `type`, `path`, `material` or `ratio`."#,
+        r#"In PES 2015 to 2017, a `<model>` of a member's `face.xml` carries an attribute other than `level`, `type`, `path`, `material` or `ratio`."#,
         r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_type_unknown",
         CatalogSeverity::Warning,
-        r#"A `type` of a member's `face.xml` is one the compiler never generates, so it has not been tested in the game."#,
-        r#"Kept as written."#,
+        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates."#,
+        r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_level_lod",
         CatalogSeverity::Info,
-        r#"A member's `face.xml` gives a `level` (the model's level of detail) other than 0. Higher levels are uncommon but known to work."#,
-        r#"Kept as written."#,
+        r#"A member's `face.xml` gives a model a `level` (its level of detail) other than 0. This is uncommon but known to work: PES 2017 doesn't show such a model up close."#,
+        r#"In PES 2015 to 2017, the entry is kept as written. In PES 2018 to 2021, which would show it at every distance, the model is left out unless another entry names it at level 0. `hair_high_win32.model` is kept either way."#,
     ),
     (
         "xml_ratio_invalid",
         CatalogSeverity::Warning,
-        r#"A `ratio` of a member's `face.xml` is not a number."#,
+        r#"In PES 2015 to 2017, a `ratio` of a member's `face.xml` is not a number."#,
         r#"Kept as written."#,
     ),
     (
         "xml_path_unchecked",
         CatalogSeverity::Warning,
-        r#"A `path` or `material` of a member's `face.xml` is in a form the compiler cannot resolve (a game path such as `model/character/face/common/`), so the compiler does not check that it exists."#,
+        r#"In PES 2015 to 2017, a `path` or `material` of a member's `face.xml` is in a form the compiler cannot resolve (a game path such as `model/character/face/common/`), so the compiler does not check that it exists."#,
         r#"Kept as written, but a `common_folder/` path is written out in full (`model/character/uniform/common/`)."#,
     ),
     (
         "xml_face_neck_multiple",
         CatalogSeverity::Warning,
-        r#"A member's `face.xml` has more than one `face_neck` entry."#,
+        r#"In PES 2015 to 2017, a member's `face.xml` has more than one `face_neck` entry."#,
         r#"Kept as written."#,
     ),
     (
         "xml_model_unlisted",
         CatalogSeverity::Warning,
         r#"A `.model` sits in a folder whose own `face.xml` does not list it (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside."#,
-        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are packed whether or not the xml lists them, the game loading them by name."#,
+        r#"The file is not packed and not checked. A `.mtl` that no entry names is skipped the same way. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are used whether or not the xml lists them, because PES 2015 to 2017 load them by name. PES 2018 to 2021 have no use for `hair_d_win32.model`, so it is always left out there, with no message."#,
     ),
     (
         "xml_ignored_fox",
         CatalogSeverity::Info,
-        r#"In PES 2018 to 2021, a player or shared folder holds its own `face.xml`, which these versions do not read."#,
+        r#"In PES 2018 to 2021, which do not read a `face.xml` themselves, a folder holds one that the compiler has no use for: the folder has no `.model` to compile, it is a shared `Boots/` or `Gloves/` folder, or its player wears an in-game face or a copy of another player's (`ingame_face.toml` or a `.copy` file)."#,
         r#"The xml is ignored, and the folder's models compile as they would without it."#,
     ),
     (
@@ -1043,19 +1049,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "fmdl_mesh_over_bone_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "fmdl_mesh_over_vertex_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "fmdl_mesh_over_face_limit",
         CatalogSeverity::Error,
-        r#"A mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."#,
+        r#"In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
@@ -1103,19 +1109,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_mesh_over_bone_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "model_mesh_over_vertex_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
         "model_mesh_over_face_limit",
         CatalogSeverity::Error,
-        r#"A mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
@@ -1204,9 +1210,9 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     ),
     (
         "model_material_undefined",
-        CatalogSeverity::Error,
-        r#"A `.model` uses a material name its `.mtl` does not define (the mesh would render with the game's fallback), or no `.mtl` was found for it at all."#,
-        r#"The folder is left out. `pass_through` packs it as it is, but only when a `.mtl` was found."#,
+        CatalogSeverity::Warning,
+        r#"The `.mtl` of a `.model` does not define a material that the model uses. A material used only by meshes with no face, or too small to see (under a millimetre), is not reported."#,
+        r#"The model is compiled. The game shows that material as the player's kit when the model's type is `shirt`, `collar`, `uniform` or `uniform_sub`, and usually as plain white otherwise. The type is the one that `face.xml` gives the model or, without a `face.xml`, the one its name ends with. For another look, define the material in the `.mtl`."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.
     (

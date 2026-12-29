@@ -418,6 +418,52 @@ fn a_finding_that_names_a_wearer_of_a_folder_stands_on_his_cell_alone() {
     assert_eq!(places, [gloves_of(4), gloves_of(5)]);
 }
 
+// The save has nobody wear the folder's own ID, so no cell's window may say that it does.
+// EU-GUI-13
+#[test]
+fn a_paired_folder_s_note_says_that_its_wearers_wear_another_id() {
+    let one = "Paired with player 05, who wears another ID in the save:";
+    let two = "Paired with players 05, 06, who wear another ID in the save:";
+    let moved = "they move into his folder.";
+    let linked = "the folder stays shared, a link in his folder.";
+    let each = "the folder stays shared, a link in each player's folder.";
+    for (test, wearers, clash, who, place) in [
+        ("view_paired_moved", &[71405][..], false, one, moved),
+        ("view_paired_linked", &[71405][..], true, one, linked),
+        ("view_paired_shared", &[71405, 71406][..], false, two, each),
+    ] {
+        let mut w = open(test, PesVersion::Pes21);
+        let mut files: Vec<(&str, &[u8])> = vec![("Gloves/g2799 - Mitts/glove_l.fmdl", b"glove_l")];
+        if clash {
+            // Another file where his folder would take the gloves': they stay shared.
+            files.push(("Faces/XXX05 - A/glove_l.fmdl", b"face"));
+        }
+        fixture_export(&w, "co Spring", &files);
+        let save = game_save(&w.documents, PesVersion::Pes21, None);
+        let worn: Vec<_> = wearers.iter().map(|&player| (player, 0, 2500)).collect();
+        wear(&save, &worn);
+        draw_empty(&mut w);
+        read_to_end(&mut w);
+
+        let row = grid_row(&w, "co Spring");
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("{test}: a read export is lines: {:?}", row.body)
+        };
+        let gloves = lines[2].groups[0].iter();
+        let notes: Vec<_> = gloves
+            .filter_map(|position| match position {
+                Position::Cell(cell) => Some(&cell.notes),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(notes.len(), wearers.len(), "{test}: a cell for each wearer");
+        let note = format!("{who} {place}");
+        for of_cell in notes {
+            assert!(of_cell.contains(&note), "{test}: {of_cell:?}");
+        }
+    }
+}
+
 #[test]
 fn the_ids_and_the_team_files_cells_take_the_drafts_text_sizes() {
     let mut w = open("view_read_text_sizes", PesVersion::Pes21);

@@ -6,7 +6,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use egui::accesskit::{Node, Role};
 use export_grid::RowBody;
@@ -22,7 +21,6 @@ use super::{
     tooltip_shows, tree, upgrade_to_end, wait_until, wear, written_alone,
 };
 use crate::cli::Coverage;
-use crate::grid_rows::{ListedExport, read_rows};
 use crate::gui_run::start_watch;
 use crate::test_support::complete_old_with_a_face;
 
@@ -213,22 +211,6 @@ fn a_pick_s_read_says_whether_the_save_lacks_its_team() {
     assert!(field_is_red(&mut w));
 }
 
-#[test]
-fn an_empty_save_text_leaves_a_team_export_unread_and_reads_a_referee_one() {
-    let w = open("save_args_unread", PesVersion::Pes21);
-    clean_old_export(&w, "co Spring");
-    let old_exports = w.root.join("old_exports");
-    fs::create_dir_all(old_exports.join("refs 2026")).unwrap();
-    complete_old_with_a_face(&old_exports.join("refs 2026"));
-    let listed = ["co Spring", "refs 2026"].map(|name| ListedExport {
-        path: old_exports.join(name),
-        pick: None,
-    });
-    let rows = read_rows(listed.into(), Some(String::new()), w.root.join("exports"));
-    let ready: Vec<bool> = rows.iter().map(|read| read.ready).collect();
-    assert_eq!(ready, [false, true]);
-}
-
 /// Selects `version` in the sidebar, and draws the frame that sees it.
 fn select_version(w: &mut Window, version: PesVersion) {
     w.settings.lock().unwrap().common.pes_version = version;
@@ -264,10 +246,20 @@ fn browse_starts_in_the_found_save_s_folder_and_its_pick_is_an_edit() {
         assert!(field_is_red(&mut w), "{test}: red until read again");
         assert_eq!(missing_message(&w, "trg Spring").as_deref(), Some(NO_TRG));
         read_to_end(&mut w);
+        let alone = written_alone(&w, "trg Spring", Some(&picked), None);
         let picked = picked.display().to_string();
         assert_eq!(w.tool.save_text, picked, "{test}");
         assert_eq!(w.tool.reads.ready(), [true], "{test}: read with it");
         assert!(!field_is_red(&mut w), "{test}");
+        // The save found in Documents lacks `/trg/`: a run that took it writes nothing.
+        let nodes = draw_empty(&mut w);
+        upgrade_to_end(&mut w, &nodes);
+        let written = tree(&w.root.join("exports"));
+        assert!(
+            written == alone,
+            "{test}: upgraded with it: {:?}",
+            w.tool.lines
+        );
 
         game_save(&w.documents, PesVersion::Pes20, None);
         select_version(&mut w, PesVersion::Pes20);
@@ -313,6 +305,10 @@ fn the_field_s_own_save_picked_again_is_read_again() {
     assert_eq!(PathBuf::from(&w.tool.save_text), found, "the same path");
     assert_eq!(w.tool.reads.ready(), [true], "read with what it now holds");
     assert!(!field_is_red(&mut w));
+
+    game_save(&w.documents, PesVersion::Pes20, None);
+    select_version(&mut w, PesVersion::Pes20);
+    assert_eq!(PathBuf::from(&w.tool.save_text), found, "the pick stays");
 }
 
 // EU-GUI-04
@@ -730,14 +726,13 @@ fn cancel_stops_a_run_without_the_save_and_asks_nothing() {
 /// Draws, with a tick too when `ticks`, until `done` answers true of the frame's nodes, bounded:
 /// a test fails, it never hangs. `never` says what did not happen.
 fn draw_until(w: &mut Window, ticks: bool, never: &str, done: impl Fn(&[Node]) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(120);
-    while !done(&draw_empty(w)) {
-        assert!(Instant::now() < deadline, "{never} in 120 s");
-        if ticks {
+    wait_until(never, || {
+        let ended = done(&draw_empty(w));
+        if ticks && !ended {
             tick(w);
         }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+        ended
+    });
 }
 
 // EU-GUI-05
@@ -792,6 +787,7 @@ fn a_run_greys_the_save_s_field_both_browses_and_the_switch() {
     let release_run = released_run(&mut w);
     let nodes = draw_empty(&mut w);
     assert_eq!(greyed(&nodes), [true; 4]);
+    assert!(field_is_red(&mut w), "greyed, its team still missing");
     click(&mut w, switch(&nodes));
     assert!(!w.tool.loose, "a greyed switch takes no click");
     release_run.send(()).unwrap();

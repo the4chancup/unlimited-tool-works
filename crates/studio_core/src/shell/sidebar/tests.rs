@@ -2114,6 +2114,19 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
     check_planned_entry(&egui_ctx, &mut app, "C");
     assert_eq!(calls[0].views(), 0, "C's view never ran");
 
+    // Each window tool's entry opens that tool and is then the one marked, though C is
+    // registered before them.
+    for (label, index) in [("B", 2), ("A", 1)] {
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        click(&egui_ctx, &mut app, entry(&nodes, label));
+        assert_eq!(app.active, index, "{label}'s entry opens {label}");
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        for other in ["A", "B"] {
+            let marked = entry(&nodes, other).toggled() == Some(accesskit::Toggled::True);
+            assert_eq!(marked, other == label, "{other}'s entry with {label} open");
+        }
+    }
+
     // A switch request naming it is ignored, as an unknown id is.
     ctx.switch_to_tool("c");
     frame(&egui_ctx, &mut app, Vec::new(), true);

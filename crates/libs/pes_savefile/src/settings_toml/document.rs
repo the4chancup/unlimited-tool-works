@@ -84,7 +84,7 @@ fn stored_bound(key: SettingKey) -> i64 {
 /// `stored_ranges` mode the bound is the field's stored width, and a
 /// width-valid value with no label emits as the integer. `pub(crate)` for
 /// `narrow_to`'s report, the aesthetics patch's refusal and the Team TOML's
-/// capped-value notes, each of the value as the file wrote it.
+/// capped-value notes.
 pub(crate) fn toml_form(
     key: SettingKey,
     stored: u8,

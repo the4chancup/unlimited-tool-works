@@ -362,8 +362,8 @@ check on record), or **Records disagree** (the repository states two different t
   downscales the compiler regenerates, while a deliberate variant (`logo_small`) is carried
   when more than 40 % of pixels differ.
 - **Evidence:** census of the 94 distinct real `Logo/` pairs on the maintainer's machine
-  (77 downscales score 0–30 %, 17 deliberate variants 53–97 %; the two real pairs nearest
-  the line are the fixtures).
+  (no more than 32 % of pixels differ in the 77 downscales, and 54 % or more in the 17
+  deliberate variants; the two real pairs nearest the line are the fixtures).
 - **Status:** Checked.
 - **Stated in:** `export_upgrader.md` step 7 "Logo"; `pipeline.md` "Per-export non-model
   steps" (Logo); DECISIONS 2026-09-11 "logo is one root image (+ optional `_small`), sizes
@@ -419,6 +419,19 @@ check on record), or **Records disagree** (the repository states two different t
   they are 89 files (9 distinct) in 47 folders across 7 exports.
 - **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 7 "Two cleanups"; classes.md I37.
+
+### RD-95: A gloves folder's model typed as no glove or hand is dropped by the upgrade
+
+- **Red:** packed the gloves folder as authored, such a model and its `glove.xml` line included.
+- **Ours:** the upgrader drops a model that the folder's `glove.xml` types as neither a glove
+  nor a hand, with a `leftover_dropped` Warning.
+- **Why:** PES 2017 draws no such model, and the Studio format has no place for it in a gloves
+  folder, so keeping it would refuse the whole export.
+- **Evidence:** the exports of the Autumn 26 cup and its qualifiers hold eight `glove.xml`
+  files. /xs/'s alone has such models, skates and socks; in Edit mode PES 2017 drew neither on
+  their wearer, whatever their types and file names and with the game's own boots too.
+- **Status:** Checked.
+- **Stated in:** `spec/export_upgrader.md` step 10 "Leftovers".
 
 ### RD-26: The hand auto-split moves hand-weighted meshes into the gloves
 
@@ -612,7 +625,7 @@ check on record), or **Records disagree** (the repository states two different t
   listing's order, and finding nothing, it named a missing `materials.mtl` in the xml — a file
   the game cannot load.
 - **Ours:** takes an exact `materials.mtl`, then any `.mtl`, in case-folded name order;
-  finding nothing is `model_material_undefined` (Error) instead of a broken reference.
+  finding nothing is `model_mtl_not_found` (Error) instead of a broken reference.
 - **Why:** an exact name and a defined order give the same answer on every real export and
   one a member can predict; a name the game cannot load is an Error's subject.
 - **Evidence:** both searches, run over the file names of the 633 real face folders that hold

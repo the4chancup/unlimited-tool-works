@@ -230,11 +230,20 @@ fn an_id_entered_during_a_run_is_checked_after_it_its_row_alone_drawn_as_checked
     }
 }
 
-// The compile lets go of the check that the entry had just started.
+// The compile lets go of the check that the entry had just started, before its first step or
+// once it has listed the exports and read none.
 // TC-GUI-07
 #[test]
 fn an_id_entered_just_before_a_compile_keeps_its_row_drawn_as_checked() {
-    let temp = sandbox("view_id_cell_before_run");
+    for listed in [false, true] {
+        entered_then_compiled(listed);
+    }
+}
+
+/// Enters an ID and starts a compile, after the first step of the check that the entry starts
+/// when `listed`, and asserts how the rows are drawn until the check at the compile's end.
+fn entered_then_compiled(listed: bool) {
+    let temp = sandbox(&format!("view_id_cell_before_run_{listed}"));
     let root = temp.path();
     list_teams_but_egg(root);
     add_player(root, "v Midcup Spring", "05 - B");
@@ -245,11 +254,17 @@ fn an_id_entered_just_before_a_compile_keeps_its_row_drawn_as_checked() {
     let at = id_cell_of(&nodes, "/egg/");
     type_at(&mut window, &mut tool, &ctx, at, "713");
     frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    if listed {
+        next_step(&mut tool, &ctx);
+        let unread = &row(tool.rows(), "/egg/").id;
+        assert!(matches!(unread, Some(IdCell::Missing { .. })), "premise");
+    }
     tool.start(&ctx, a_compile());
     assert!(tool.run_log.is_running(), "premise");
     let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
     for (label, entered) in [("/egg/", true), ("/v/", false)] {
-        assert_eq!(drawn_as_checked(&window, &nodes, label), entered, "{label}");
+        let drawn = drawn_as_checked(&window, &nodes, label);
+        assert_eq!(drawn, entered, "{label}, listed: {listed}");
         assert_eq!(has_field(&nodes, label), !entered, "{label}");
     }
 
@@ -634,12 +649,7 @@ fn a_settings_change_takes_the_open_question_away_and_keeps_the_typed_text() {
         "ID\tName\n702\t/a/\n714\t/co/\n",
     )
     .unwrap();
-    let mut table = ctx.tool_settings(TOOL_ID);
-    table.insert(
-        "teams_list_path".to_owned(),
-        toml::Value::String("other_list.txt".to_owned()),
-    );
-    ctx.set_tool_settings(TOOL_ID, table);
+    name_teams_list(&ctx, "other_list.txt");
     let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
     assert!(
         !nodes.iter().any(|node| {
@@ -678,12 +688,7 @@ fn an_id_entered_writes_the_file_the_setting_names() {
     )
     .unwrap();
     let ctx = tool_context(root, "");
-    let mut table = ctx.tool_settings(TOOL_ID);
-    table.insert(
-        "teams_list_path".to_owned(),
-        toml::Value::String("other_list.txt".to_owned()),
-    );
-    ctx.set_tool_settings(TOOL_ID, table);
+    name_teams_list(&ctx, "other_list.txt");
     let mut tool = Tool::new();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
@@ -785,12 +790,7 @@ fn an_id_entered_while_a_run_holds_the_grid_goes_to_the_list_it_was_checked_agai
     // The setting now names the other list, but a run holds the grid: no check
     // rereads it, so the cell's verdict still comes from teams_list.txt, where
     // /cm/ does not hold 713.
-    let mut table = ctx.tool_settings(TOOL_ID);
-    table.insert(
-        "teams_list_path".to_owned(),
-        toml::Value::String("other_list.txt".to_owned()),
-    );
-    ctx.set_tool_settings(TOOL_ID, table);
+    name_teams_list(&ctx, "other_list.txt");
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
     enter_id(&mut window, &mut tool, &ctx, "713");

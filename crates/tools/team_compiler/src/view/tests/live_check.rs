@@ -738,21 +738,26 @@ fn a_check_s_watch_of_the_teams_list_begins_before_the_list_is_read() {
 }
 
 // The refusal's line tells the member to correct the list, and the window sees them do it. A list
-// that is not there is not refused: the bundled one stands in for it until it is made.
+// that is not there is not refused: the bundled one stands in for it until it is made. The list
+// is the one that the settings name.
 // TC-GUI-05
 #[test]
 fn a_teams_list_corrected_or_made_in_an_editor_checks_the_grid_again() {
-    for (test, before) in [
-        ("view_watch_list_corrected", Some("no team\n")),
-        ("view_watch_list_made", None),
+    let usual = "data/teams_list.txt";
+    for (test, named, before) in [
+        ("view_watch_list_corrected", usual, Some("no team\n")),
+        ("view_watch_list_made", usual, None),
+        ("view_watch_list_named", "lists/cup.txt", Some("no team\n")),
     ] {
         let temp = sandbox(test);
-        let list = temp.path().join("data/teams_list.txt");
+        let list = temp.path().join(named);
+        fs::create_dir_all(list.parent().unwrap()).unwrap();
         match before {
             Some(text) => fs::write(&list, text).unwrap(),
             None => fs::remove_file(&list).unwrap(),
         }
         let ctx = tool_context(temp.path(), "");
+        name_teams_list(&ctx, &list.display().to_string());
         let mut tool = watching_tool();
         first_check(&mut tool, &ctx, &mut Headless::new());
         let refused = tool.run_log.texts()[0].contains("is not a valid teams list");

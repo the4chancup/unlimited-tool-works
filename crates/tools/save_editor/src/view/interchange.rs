@@ -236,7 +236,8 @@ pub(super) struct Interchange {
     staged: Option<(StageKey, Result<Staged, String>)>,
     /// `Session::revision` right after Apply's edit, and the team applied
     /// onto: the Applied line stands while the save is still in it,
-    /// unsaved, and that team is the target.
+    /// unsaved, that team is the target, and the chosen sections would
+    /// change nothing more.
     applied: Option<(u64, u32)>,
     /// Whether the picked file's refusal is already in the journal: a
     /// refusal records once per pick, not once per refresh.
@@ -1132,21 +1133,26 @@ fn contents(
     // one applied already): Apply is disabled and says so rather than
     // record an edit that changes nothing.
     let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
+    let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     // The line under the lists, worked out once before the rooms below
     // reserve its height and drawn from this same string at the end.
-    let under = if unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id)))
-    {
+    let applied = unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id)));
+    // With another section ticked since, not applied yet, the Applied line
+    // would read as if that one had been.
+    let under = if applied && unchanged {
         Some(format!(
             "Applied {}. The changes stay unsaved until you click Save.",
             file_name(&picked.path)
         ))
+    } else if unchanged && notes_follow {
+        // The notes name values of the file that the team does not hold.
+        Some("The team already holds every value it can take from the chosen sections.".to_owned())
     } else if unchanged {
         Some("The team already holds every value of the chosen sections.".to_owned())
     } else {
         None
     };
     let under_room = under_room(ui, under.as_deref());
-    let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     if !staged.pairing.is_empty() {
         ui.label("Who gets which record");
         // Under the pairing: the section choices (Apply ends their row),
@@ -1502,7 +1508,7 @@ mod tests {
     /// One note of each kind onto PES 19's team 701 (`/3/`), whose places
     /// 01 to 23 hold players of distinct names and 24 none: its row's place,
     /// the target's stored name at that place and the detail, and its
-    /// subject.
+    /// subject. The notes are made by hand: an import may never give some.
     #[test]
     fn each_note_kind_reads_its_place_name_detail_and_subject() {
         let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes19)).expect("fixture save");
@@ -1639,7 +1645,8 @@ mod tests {
     }
 
     /// A note about a player's Form names it as the open save's game does:
-    /// Conditioning on PES 2021, Form on PES 2017.
+    /// Conditioning on PES 2021, Form on PES 2017. The note is made by
+    /// hand, since both games store his Form.
     #[test]
     fn a_form_notes_subject_is_the_games_name_for_it() {
         let note = ImportNote::NotInThisVersion {
@@ -1660,8 +1667,8 @@ mod tests {
         let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes16)).expect("fixture");
         let team = file.team(701).expect("team 701");
         let document = TeamToml::parse(
-            "pes_version = 21\n\n[tactics]\nswitch_preset_tactics = true\n\
-             auto_lineup_select = true\n",
+            "pes_version = 21\n\n[team]\ncolor_1 = [31, 58, 15]\n\n\
+             [tactics]\nswitch_preset_tactics = true\nauto_lineup_select = true\n",
         )
         .expect("the document parses");
 
@@ -1672,21 +1679,17 @@ mod tests {
             .iter()
             .map(|group| group.subject.as_str())
             .collect();
-        assert_eq!(subjects, ["Switch Preset Tactics", "Auto Lineup Select"]);
-
-        // Any other key beside them is spelled out.
-        let note = ImportNote::NotInThisVersion {
-            path: "tactics.players_to_join_attack".to_owned(),
-        };
+        // The colour's key already spells the label on the screen.
         assert_eq!(
-            note_subject(PesVersion::Pes16, &note),
-            "Players to join attack"
+            subjects,
+            ["Color 1", "Switch Preset Tactics", "Auto Lineup Select"]
         );
     }
 
     /// The names the import notes give the keys whose own words are not the
     /// screens': the changes table's label, a motion's and an edit flag's
-    /// with what they belong to, a preset's key with its preset.
+    /// with what they belong to, a preset's key with its preset. The notes
+    /// are made by hand: an import may never give some.
     #[test]
     fn a_notes_subject_is_the_screens_label_for_the_key() {
         use PesVersion::{Pes16, Pes21};

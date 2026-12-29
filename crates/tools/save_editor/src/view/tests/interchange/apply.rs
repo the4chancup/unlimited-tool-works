@@ -89,6 +89,48 @@ fn the_applied_line_stands_only_under_the_team_applied_onto() {
     assert!(lines.contains(&applied), "back on /3/: {lines:#?}");
 }
 
+/// One section applied, then one that was not ticked along with it: the
+/// Applied line goes, whether that section can be applied or is refused,
+/// and is back once it is unticked.
+// SE-GUI-67
+#[test]
+fn the_applied_line_goes_while_a_section_not_applied_is_ticked() {
+    let applied = "Applied co.toml. The changes stay unsaved until you click Save.".to_owned();
+    for (test, long_name, left_out) in [
+        ("interchange_applied_then_other", false, "Aesthetics"),
+        ("interchange_applied_then_refused", true, "Stats"),
+    ] {
+        let (mut view, mut window) = open_on(PesVersion::Pes19, test, THREE);
+        let mut co = export(&view, CO);
+        if long_name {
+            let line = "name = \"/co/\"";
+            assert_eq!(co.matches(line).count(), 1, "premise: [team] name");
+            co = co.replacen(line, &format!("name = \"{}\"", "X".repeat(200)), 1);
+        }
+        picked(&mut window, &mut view, "co.toml", co.as_bytes());
+        toggle(&mut window, &mut view, left_out);
+        apply(&mut window, &mut view);
+        let lines = panel_lines(&mut window, &mut view);
+        assert!(lines.contains(&applied), "{left_out}: {lines:#?}");
+
+        toggle(&mut window, &mut view, left_out);
+        assert_eq!(
+            apply_button(&mut window, &mut view).is_disabled(),
+            long_name,
+            "premise: {left_out} is refused only with the long name"
+        );
+        let lines = panel_lines(&mut window, &mut view);
+        assert!(
+            !lines.iter().any(|line| line.starts_with("Applied")),
+            "{left_out} was not applied: {lines:#?}"
+        );
+
+        toggle(&mut window, &mut view, left_out);
+        let lines = panel_lines(&mut window, &mut view);
+        assert!(lines.contains(&applied), "{left_out}, back: {lines:#?}");
+    }
+}
+
 /// Apply ends the Sections row at its right edge, its centre on the
 /// Sections label's line — not beside the boxes on a row of its own.
 #[test]

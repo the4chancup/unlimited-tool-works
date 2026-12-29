@@ -7,12 +7,14 @@ use std::time::Duration;
 
 use egui::accesskit;
 use pes_version::PesVersion;
-use studio_core::{ActionEffect, ShellRequest, StudioTool};
+use studio_core::{ActionEffect, PipelineEvent, ShellRequest, StudioTool};
 
 use super::{
-    Window, button, centre, draw_empty, game_save, labeled, old_export, open, painted, read_to_end,
-    save_field, set_modified, tooltip_shows, type_into_save, upgrade_to_end,
+    Window, at_export, button, centre, clean_old_export, draw_empty, game_save, labeled,
+    old_export, open, painted, read_to_end, read_with_a_save, save_field, scripted_run,
+    set_modified, tick_until_done, tooltip_shows, type_into_save, upgrade_to_end, written,
 };
+use crate::messages::INPUT;
 
 // The scenario's Save half:
 // EU-GUI-01
@@ -283,5 +285,43 @@ fn the_exports_folder_follows_the_setting() {
         action.effect,
         ActionEffect::OpenFolder(w.root.join("cup exports")),
         "the action opens the configured exports folder"
+    );
+}
+
+#[test]
+fn a_run_shows_and_opens_the_folder_it_writes_into_when_the_setting_changes_meanwhile() {
+    let mut w = open("view_exports_folder_changed", PesVersion::Pes21);
+    let set_folder = |w: &Window, folder: &str| {
+        w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from(folder);
+    };
+    let shows = |w: &Window, folder: &str| {
+        let into = w.root.join(folder).display().to_string();
+        painted(w).contains(&into)
+    };
+    set_folder(&w, "cup exports");
+    clean_old_export(&w, "co Spring");
+    read_with_a_save(&mut w);
+    let processed = PipelineEvent::ExportProcessed { export_id: INPUT };
+    let ends = vec![at_export(0, processed), at_export(0, written())];
+    let (release, _cancel) = scripted_run(&mut w, &["co Spring"], Vec::new(), ends);
+
+    set_folder(&w, "other exports");
+    draw_empty(&mut w);
+    assert!(shows(&w, "cup exports"), "the `into` path during the run");
+    assert!(!shows(&w, "other exports"), "and no other");
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the run's end sends a notice")
+    };
+    let action = notice.action.expect("the notice carries its action");
+    assert_eq!(
+        action.effect,
+        ActionEffect::OpenFolder(w.root.join("cup exports"))
+    );
+    draw_empty(&mut w);
+    assert!(
+        shows(&w, "other exports"),
+        "the setting's, once it has ended"
     );
 }

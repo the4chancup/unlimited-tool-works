@@ -48,6 +48,7 @@ pub mod test_exports;
 #[cfg(test)]
 mod test_support;
 mod texture_pairs;
+mod undrawn_gloves;
 mod upgrade;
 mod view;
 
@@ -186,7 +187,8 @@ pub struct Tool {
     /// Whether the last run wrote an export: Switch to the Compiler takes the
     /// accent until the next run starts.
     written: bool,
-    /// The row keys the run's events name, in `exports_in` order.
+    /// The row keys the run's events name, in `exports_in` order: an event's run ID is
+    /// `upgrade::FIRST_RUN`'s plus its export's place here.
     run_keys: Vec<String>,
     /// Whether each `run_keys` export's run sent `migration_clean`.
     run_written: Vec<bool>,
@@ -194,8 +196,8 @@ pub struct Tool {
     /// marks are final.
     passed: usize,
     /// `reads.rows()` with the passed exports' outcomes applied, while a
-    /// run's outcomes show. A row that said its upgraded folder exists shows as
-    /// its read gave it once that folder has gone.
+    /// run's outcomes show, its rows that are messages kept up to date by
+    /// `look_at_outputs`.
     outcome_rows: Option<Vec<export_grid::Row>>,
     /// The ended run's strip line, `Upgrade finished in …`, `Cancelled after
     /// …` or `Stopped after …`, until the next run starts or a read ends.
@@ -203,6 +205,9 @@ pub struct Tool {
     /// When the run in flight started: the strip's live line and the status
     /// bar's elapsed read it.
     run_started: Instant,
+    /// The exports folder the latest run writes into, kept from its start,
+    /// since the setting may change while it goes.
+    run_output: PathBuf,
     /// The log panel at the window's bottom.
     log_panel: LogPanel,
     /// Whether the log's start is settled: once every export has been read it is
@@ -252,6 +257,7 @@ impl Tool {
             outcome_rows: None,
             run_line: None,
             run_started: Instant::now(),
+            run_output: PathBuf::new(),
             log_panel: LogPanel::new(TOOL_ID),
             log_start_decided: false,
         }

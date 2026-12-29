@@ -762,16 +762,25 @@ pub(super) fn keep_made_size(
 }
 
 /// Whether `converted`, the DDS the converter made of `source`, holds the source's blocks
-/// as they are: the same mip data after the header, only the header rebuilt. The data alone
+/// as they are: the same mip data after the header, only the header rebuilt. The data
 /// decides it: the blocks encode the codec, the size and the chain, so a converter that
-/// re-encoded, resized or re-chained the texture wrote other bytes. Read from the
-/// converter's output rather than decided again here, so the rule of which codecs a
-/// version keeps stays the converter's alone. `source` is the plain DDS a WESYS-wrapped
-/// source unwraps to; nothing is unwrapped here.
+/// re-encoded, resized or re-chained the texture wrote other bytes. The one chain the data
+/// can't tell is that of a source which ends right after a whole level and states more of
+/// them: its header is wrong, so it is not kept. Read from the converter's output rather than
+/// decided again here, so the rule of which codecs a version keeps stays the converter's
+/// alone. `source` is the plain DDS a WESYS-wrapped source unwraps to; nothing is unwrapped
+/// here.
 fn keeps_blocks(source: &[u8], converted: &[u8]) -> bool {
     let from = read_layout(source).expect("the converter has read this DDS's header");
     let to = read_layout(converted).expect("the converter writes a DDS it can read");
-    source.get(from.data_offset..) == converted.get(to.data_offset..)
+    stated_mipmaps(source) <= from.mipmaps
+        && source.get(from.data_offset..) == converted.get(to.data_offset..)
+}
+
+/// The mip count that the header of `dds`, a plain DDS whose layout was read, states: more
+/// than `read_layout` gives when the file ends inside its smallest levels.
+fn stated_mipmaps(dds: &[u8]) -> u32 {
+    u32::from_le_bytes([dds[28], dds[29], dds[30], dds[31]])
 }
 
 /// The charge to `budget` of decoding `bytes`, a texture in `format`: the RGBA size of every
@@ -800,17 +809,17 @@ pub(super) fn decode_charge(
 }
 
 /// The portrait file `name`, in `format`, holding `bytes`, as the DDS every engine reads: a
-/// DDS source under the legacy 128-byte header as it is, unwrapped when it is WESYS-wrapped;
-/// one under a DX10 extension header with the header `ftex::dds::header_bytes` writes for its
-/// format and its pixel data unchanged, noted in `findings` as `portrait_header_rewritten` when
-/// that is another header than its own, or,
-/// for an uncompressed layout that has no `PixelFormat` or whose rows are padded, encoded like
-/// a raster source; on PES 15-18, which read BC1-BC3 only, a BC4, BC5 or BC7 portrait under
-/// either header encoded like a raster source too; any other accepted format encoded to BC3
-/// at its own size with the full mip chain, an FTEX's own levels dropped. Its signature and
-/// size are the deep pass's checks; a portrait that reaches this point passed them or is
-/// kept by `pass_through`, so it is packed whatever its size. The decode is charged to
-/// `budget` while it lives.
+/// DDS source under the legacy 128-byte header as it is, unwrapped when it is WESYS-wrapped,
+/// its header's level count lowered to the levels it holds whole (`read_layout`); one under a
+/// DX10 extension header with the header `ftex::dds::header_bytes` writes for its format and
+/// its pixel data unchanged, noted in `findings` as `portrait_header_rewritten` when that is
+/// another header than its own, or, for an uncompressed layout that has no `PixelFormat` or
+/// whose rows are padded, encoded like a raster source; on PES 15-18, which read BC1-BC3 only,
+/// a BC4, BC5 or BC7 portrait under either header encoded like a raster source too; any other
+/// accepted format encoded to BC3 at its own size with the full mip chain, an FTEX's own
+/// levels dropped. Its signature and size are the deep pass's checks; a portrait that reaches
+/// this point passed them or is kept by `pass_through`, so it is packed whatever its size. The
+/// decode is charged to `budget` while it lives.
 pub(super) fn portrait(
     budget: &Arc<MemoryBudget>,
     version: PesVersion,
@@ -855,10 +864,14 @@ pub(super) fn portrait(
             if layout.data_offset == 128 && !encode {
                 // Unwrapped: nothing a PES 18-21 target reads is WESYS-wrapped, and a PES
                 // 15-17 run wraps every DDS entry afresh when it compresses them.
-                return Ok(match plain {
+                let mut packed = match plain {
                     Cow::Owned(unwrapped) => unwrapped,
                     Cow::Borrowed(_) => bytes,
-                });
+                };
+                if stated_mipmaps(&packed) > layout.mipmaps {
+                    packed[28..32].copy_from_slice(&layout.mipmaps.to_le_bytes());
+                }
+                return Ok(packed);
             }
             match layout.pixel {
                 DdsPixel::Format(pixel_format) if !encode && layout.row_pitch.is_none() => {
@@ -1041,6 +1054,29 @@ mod tests {
             keep_uncompressed: true,
         };
         assert!(normal == dds_convert::convert(&decoded, pre_fox_normal).unwrap());
+    }
+
+    #[test]
+    fn a_wrapped_dds_that_ends_after_a_whole_level_goes_out_with_the_levels_it_holds() {
+        // 16x16 in BC3: the levels of 256, 64 and 16 bytes, down to 4x4, and nothing of the two
+        // smaller ones that the header may state too.
+        let data: Vec<u8> = (0..336).map(|i| (i / 16 + i % 16) as u8).collect();
+        for (stated, kept) in [(3, true), (5, false)] {
+            let header = ftex::dds::header_bytes(ftex::PixelFormat::Bc3, 16, 16, stated);
+            let wrapped = wezlib::compress(&[header, data.clone()].concat());
+            let written = convert(
+                &context(PesVersion::Pes17),
+                SourceFormat::Dds,
+                "kit.dds",
+                &wrapped,
+                true,
+            )
+            .unwrap();
+            assert_eq!(written == wrapped, kept, "{stated} levels stated");
+            let plain = wezlib::decompress_if_wrapped(&written).unwrap();
+            assert_eq!(stated_mipmaps(&plain), 3, "{stated} levels stated");
+            assert!(plain[128..] == data, "{stated} levels stated");
+        }
     }
 
     /// The bytes of `tests/fixtures/textures/<name>`.
@@ -1703,6 +1739,7 @@ mod tests {
             common_models: Vec::new(),
             common_texture_stems: std::collections::BTreeSet::new(),
             common_files: Vec::new(),
+            xml_materials: BTreeMap::new(),
             hand_split: std::collections::BTreeSet::new(),
             environment_map: false,
             refkit_body: false,

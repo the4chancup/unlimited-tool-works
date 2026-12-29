@@ -37,11 +37,11 @@ says what to do for each reason.
 
 **An export that "already exists"**
 
-You upgraded it before. It is not upgraded again, because that would undo what you changed in the
-upgraded export since.
+`exports` already holds a folder with the name of the upgraded export. The old export is not
+upgraded, because that would undo what you changed in that folder.
 
 - To take it off the list, move the old export out of `old_exports`.
-- To upgrade it again, first delete the upgraded export, or move it out of `exports`.
+- To upgrade it anyway, first delete that folder, or move it out of `exports`.
 
 **An export that is "Skipped"**
 

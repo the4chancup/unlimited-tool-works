@@ -211,15 +211,16 @@ pub(crate) enum Code {
     /// the game's own.
     SharedFolderNoModel,
     /// A folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a
-    /// model set its face's `face.xml` lists, has no variant for a kit number the export
-    /// defines and no `kitF` fallback, nor on PES 2018 to 2021 a texture of the reference's own
-    /// name (`pants_kitN`): the lowest variant serves it.
+    /// model set of its own that its face's `face.xml` lists, has no variant for a kit number the
+    /// export defines and no `kitF` fallback, nor on PES 2018 to 2021 a texture of the reference's
+    /// own name (`pants_kitN`): the lowest variant serves it.
     KitVariantMissing,
-    /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where no `face.xml` names
-    /// the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
+    /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where the game reads no
+    /// `face.xml` naming the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
     /// 2017 in a shared boots or gloves folder and beside `ingame_face.toml` or a `.copy`
     /// link. The set's `kitF` is used, or its lowest variant when it has none; the others
-    /// ignored.
+    /// ignored. On a Fox target a set of `Common/` is reported on each folder whose link or
+    /// `face.xml` names it.
     KitVariantModelLeftOut,
     /// PES 2015 to 2017: a per-kit model variant whose `.mtl` (the one its search finds, as a
     /// `face.xml` entry would name it, directory included) is not the one its set's entry
@@ -232,17 +233,18 @@ pub(crate) enum Code {
     /// PES 2015: a `face.xml` entry of type `uniform`, generated or in a member's own xml,
     /// written `uniform_sub` instead (`face_xml::version_type`).
     XmlUniformPes15,
-    /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, a `<dif>` of a
+    /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, on PES 2015 to
+    /// 2017 a `<dif>` of a
     /// member's own `face.xml` that holds no valid base64 text, or a face diff (decoded, or a
     /// `face_diff.bin`) without the magic `FACE` or shorter than its header gives; the folder
     /// holding it is left out.
     FaceDiffInvalid,
     /// A folder gives its face diff twice: it holds both `face_diff.bin` and `face_diff.xml`,
-    /// or its own `face.xml` holds a `<dif>` beside a `face_diff.xml` (a `<dif>` beside a
-    /// `face_diff.bin` is no conflict, since each game reads its own); the folder is left
+    /// or on PES 2015 to 2017 its own `face.xml` holds a `<dif>` beside a `face_diff.xml` (a
+    /// `<dif>` beside a `face_diff.bin` is no conflict, since each game reads its own); the folder is left
     /// out.
     XmlDifConflict,
-    /// PES 2015 to 2017: a player folder's own `face.xml` that is not UTF-8 text or not
+    /// A player folder's or a shared face folder's own `face.xml` that is not UTF-8 text or not
     /// well-formed XML (the error names the line and column); the folder is left out.
     XmlBroken,
     /// PES 2015 to 2017: a texture a `.mtl` names for a material one of its models' meshes
@@ -270,6 +272,8 @@ pub(crate) enum Code {
     /// A `path` or `material` of a member's own `face.xml` naming, by `./` or by the
     /// uniform Common folder, a file the export does not hold; the folder is left out.
     XmlModelNotFound,
+    /// A `.model` that no `.mtl` is found for; the folder is left out.
+    ModelMtlNotFound,
     /// A `path` or `material` of a member's own `face.xml` below the uniform Common folder
     /// (`team_common_folder/` its team's Common written short) naming a folder there
     /// other than `team_folder`,
@@ -282,30 +286,35 @@ pub(crate) enum Code {
     /// `face_high_`, `hair_high_`, `oral_`, which that game needs to load it; the folder is
     /// left out.
     XmlOralPrefixMissing,
-    /// A child of a member's own `face.xml`'s `<config>` other than `<model>` and `<dif>`: the
+    /// PES 2015 to 2017: a child of a member's own `face.xml`'s `<config>` other than `<model>`
+    /// and `<dif>`: the
     /// compiler cannot vouch for it, and keeps it as written.
     XmlElementUnknown,
-    /// A `<model>` attribute of a member's own `face.xml` other than `level`, `type`, `path`,
-    /// `material` and `ratio`: kept as written.
+    /// PES 2015 to 2017: a `<model>` attribute of a member's own `face.xml` other than `level`,
+    /// `type`, `path`, `material` and `ratio`: kept as written.
     XmlAttributeUnknown,
-    /// A `type` of a member's own `face.xml` that the compiler never generates, so not
-    /// verified in the game: kept as written.
+    /// PES 2015 to 2017: a `type` of a member's own `face.xml` that the compiler never generates:
+    /// kept as written.
     XmlTypeUnknown,
-    /// A `level` other than 0 in a member's own `face.xml`: the model's level of detail,
-    /// uncommon but known to work; kept as written.
+    /// A `level` other than 0 in a member's own `face.xml`: the model's level of detail, uncommon
+    /// but known to work. PES 2015 to 2017: kept as written. PES 2018 to 2021: on a `.model` of
+    /// the folder that only such entries name, which is not compiled (`deep::follow_xmls`).
     XmlLevelLod,
-    /// A `ratio` of a member's own `face.xml` that is not a number: kept as written.
+    /// PES 2015 to 2017: a `ratio` of a member's own `face.xml` that is not a number: kept as
+    /// written.
     XmlRatioInvalid,
-    /// A `path` or `material` of a member's own `face.xml` in a form the compiler cannot
-    /// resolve (a face Common path, any other game path): not checked to exist.
+    /// PES 2015 to 2017: a `path` or `material` of a member's own `face.xml` in a form the
+    /// compiler cannot resolve (a face Common path, any other game path): not checked to exist.
     XmlPathUnchecked,
-    /// A member's own `face.xml` with more than one `face_neck` entry: kept as written.
+    /// PES 2015 to 2017: a member's own `face.xml` with more than one `face_neck` entry: kept as
+    /// written.
     XmlFaceNeckMultiple,
     /// A `.model` in a folder with its own `face.xml` that no entry lists: it is not in the
     /// game.
     XmlModelUnlisted,
-    /// PES 2018 to 2021: a player folder's own `face.xml`, which Fox has no use for: it is
-    /// ignored, and the folder's models compile as without it.
+    /// PES 2018 to 2021: a folder's own `face.xml` that chooses nothing (`deep::follow_xmls`): its
+    /// folder has no `.model` to compile, is a shared boots or gloves one, or is a player's who
+    /// gets no face folder. It is ignored, and the folder's models compile as without it.
     XmlIgnoredFox,
     /// PES 2015 to 2017: a shared boots or gloves folder's own `face.xml`, whose output (one
     /// model, a `glove.xml`) no face xml drives: it is ignored and not checked, and the
@@ -647,7 +656,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 169] = [
+    const ALL: [Code; 170] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -718,6 +727,7 @@ impl Code {
         Code::XmlModelTypeMissing,
         Code::XmlModelPathMissing,
         Code::XmlModelNotFound,
+        Code::ModelMtlNotFound,
         Code::XmlCommonPathInvalid,
         Code::XmlOralPrefixMissing,
         Code::XmlElementUnknown,
@@ -892,6 +902,7 @@ impl Code {
             Code::XmlModelTypeMissing => "xml_model_type_missing",
             Code::XmlModelPathMissing => "xml_model_path_missing",
             Code::XmlModelNotFound => "xml_model_not_found",
+            Code::ModelMtlNotFound => "model_mtl_not_found",
             Code::XmlCommonPathInvalid => "xml_common_path_invalid",
             Code::XmlOralPrefixMissing => "xml_oral_prefix_missing",
             Code::XmlElementUnknown => "xml_element_unknown",

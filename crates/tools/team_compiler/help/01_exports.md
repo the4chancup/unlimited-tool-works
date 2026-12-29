@@ -48,10 +48,12 @@ A model's name says which part of the player it is:
 
 - boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);
 - gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;
-- the face: any other name.
+- the face: any other name, or the boots when the folder holds an `ingame_face.toml` or a `.copy`
+  link.
 
-On PES 2018 to 2021 several models for one part are merged into one, so the materials they have in
-common must be the same in all of them, and so must their bones.
+On PES 2018 to 2021 several models for one part are merged into one, so the bones they have in common
+must be the same in all of them. So must materials of the same name in `.fmdl` files. In `.model` files
+those can differ, because the Compiler renames them.
 
 A player folder can sort its files into subfolders of any name. `settings.toml`,
 `ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml`,
@@ -60,9 +62,9 @@ the player's folder.
 
 **A player with no face model**
 
-He shows no head in the game, because his body model is expected to bring one. For the head the
-game builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an
-empty one gives the game's default face.
+Unless he has another player's face (below), he shows no head in the game, because his body model is
+expected to bring one. For the head the game builds itself, add an `ingame_face.toml` to his folder.
+It sets his face, hair and iris, and an empty one gives the game's default face.
 
 **A player with another player's face**
 
@@ -133,7 +135,8 @@ have the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF
 
 A `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for
 `body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes
-before one in the player's folder.
+before one in the player's folder. A material of the model that the `.mtl` does not define gives a
+warning, and shows as plain white or as the player's kit.
 
 **Models made for the other games**
 
@@ -154,6 +157,14 @@ player folder can hold its own instead, and only the models and `.mtl` files it 
 used. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are
 packed whether or not the xml lists them, because the game loads them by name. The xml names a
 file of the folder as `./body.model`.
+
+PES 2018 to 2021 have no `face.xml`, but the Compiler follows yours for them too: it converts only the
+`.model` files that the xml names, in the folder or in `Common`, each with the `.mtl` that its entry
+names. `hair_high_win32.model` and `hair.mtl` are used here too when the xml doesn't list them. The
+`.fmdl` files of the folder are compiled as they would be without the xml. `hair_d_win32.model` is left
+out, because it is the hair of a player seen from far away, and those versions have no such model.
+Models that the xml lists only at a `level` other than 0 are left out too, because PES 2017 doesn't
+show them up close.
 
 **Kits**
 
@@ -202,12 +213,13 @@ An empty file `fpc_on` in a player's folder hides his body, so that his own mode
 Every kit config of the team then gets the values this needs. The Compiler never takes them out
 again: when the team stops using FPC, change them in the kit configs yourself.
 
-A player with `fpc_on` shows the team's kit only if one of his models uses a texture that changes
-with it (`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the
-pre-match screen, where members look at a kit while picking one, is more likely to show a
-teammate who wears it. A player with a `.copy` link keeps his rating. For any other player to keep
-his, put a minus before it in his `settings.toml` (`star_rating = -7`), but only on special
-occasions. The star rating exists from PES 2019 on.
+Players with `fpc_on` show the team's kit only if one of their models does, most often through a
+texture that changes with the kit (`kitN` or `team_kit`). Clothes made as a `.model` for PES 2015 to
+2017 can also show it without naming such a texture. When none of a player's models shows the kit, the
+Compiler writes his star rating as 0, so that the pre-match screen, where members look at a kit
+while picking one, is more likely to show a teammate who wears it. Players with a `.copy` link
+keep their rating. For any other player to keep his, put a minus before it in his `settings.toml`
+(`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.
 
 **Referees**
 

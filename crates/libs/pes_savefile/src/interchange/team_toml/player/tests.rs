@@ -478,42 +478,46 @@ fn a_hair_key_of_the_other_layout_is_dropped_with_a_note() {
     );
 }
 
-/// A document of the target's own version naming a key of the other
-/// layout is an error, as `dribbling` is where the version lacks it: on
-/// PES 15, `style` (PES 16 to 21's hair) is `NotInThisVersion`, which
-/// names the player and the table too. The
-/// document sets nothing else, so no later key's write could hide a
-/// write of `style` into PES 15's bytes.
+/// A document of the target's own version naming a key which that version
+/// lacks is an error that names the player and the table too: PES 15 has
+/// no hair `style` (PES 16 to 21's), and PES 19 no `dribbling` motion
+/// (PES 20 and 21's).
 #[test]
 fn a_same_version_key_of_the_other_layout_is_an_error() {
-    let (file, _) = open(PesVersion::Pes15);
-    let team = file
-        .teams()
-        .iter()
-        .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
-        .expect("a team with players");
-    let slot = team
-        .roster
-        .iter()
-        .position(|slot| slot.player_id != 0)
-        .expect("a rostered slot");
-    let doc = TeamToml::parse(&format!(
-        "pes_version = 15\n\n[players.{:02}.appearance.hair]\nstyle = 4\n",
-        slot + 1
-    ))
-    .expect("parses");
-    let mut target_team = team.clone();
-    let mut players = file.players().to_vec();
-    let err = doc
-        .apply(PesVersion::Pes15, &mut target_team, &mut players)
-        .expect_err("a same-version key the version lacks");
-    let TeamTomlError::NotInThisVersion { path } = &err else {
-        panic!("{err:?}");
-    };
-    assert_eq!(
-        *path,
-        format!("players.{:02}.appearance.hair.style", slot + 1)
-    );
+    for (version, number, table, key) in [
+        (PesVersion::Pes15, 15, "hair", "style"),
+        (PesVersion::Pes19, 19, "motion", "dribbling"),
+    ] {
+        let (file, _) = open(version);
+        let team = file
+            .teams()
+            .iter()
+            .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
+            .expect("a team with players");
+        let slot = team
+            .roster
+            .iter()
+            .position(|slot| slot.player_id != 0)
+            .expect("a rostered slot");
+        let section = format!("players.{:02}.appearance.{table}", slot + 1);
+        let doc = TeamToml::parse(&format!(
+            "pes_version = {number}\n\n[{section}]\n{key} = 1\n"
+        ))
+        .expect("parses");
+        let mut target_team = team.clone();
+        let mut players = file.players().to_vec();
+        let err = doc
+            .apply(version, &mut target_team, &mut players)
+            .expect_err("a same-version key the version lacks");
+        let TeamTomlError::NotInThisVersion { path } = &err else {
+            panic!("{err:?}");
+        };
+        assert_eq!(*path, format!("{section}.{key}"));
+        assert_eq!(
+            err.to_string(),
+            format!("{section}.{key}: not in this version")
+        );
+    }
 }
 
 /// An import writes the keys it holds and nothing else: the run's
@@ -600,7 +604,7 @@ fn empty_and_missing_slots() {
     assert!(matches!(err, TeamTomlError::NoSuchSlot { slot: 40 }));
 }
 
-/// The `players` pool contract: an empty slice is a tactics-only dump; a
+/// The `players` pool contract: an empty slice is a team and tactics dump; a
 /// non-empty pool missing a rostered id is `PlayerMissing`, never a
 /// silent drop.
 #[test]
@@ -611,9 +615,9 @@ fn the_player_pool_is_all_or_nothing() {
         .iter()
         .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
         .expect("a rostered team");
-    let tactics_only = TeamToml::from_team(PesVersion::Pes19, team, &[])
-        .expect("an empty pool is a tactics-only dump");
-    assert!(tactics_only.players.is_empty());
+    let no_players = TeamToml::from_team(PesVersion::Pes19, team, &[])
+        .expect("an empty pool is a team and tactics dump");
+    assert!(no_players.players.is_empty());
 
     let missing_id = team
         .roster
@@ -823,6 +827,21 @@ fn one_section(from: PesVersion, slot: usize, section: PlayerSection) -> TeamTom
     }
 }
 
+/// The premises of a document that names `team`'s player at `slot` "FIRST"
+/// and is refused at the slot after his: the name changes him, and the next
+/// slot has a player too.
+fn assert_two_players(file: &EditFile, team: &TeamEntry, slot: usize) {
+    let first = file
+        .player(team.roster[slot].player_id)
+        .expect("the player");
+    assert_ne!(first.name, "FIRST", "premise: the name applies");
+    assert_ne!(
+        team.roster[slot + 1].player_id,
+        0,
+        "premise: a second player"
+    );
+}
+
 /// A `players` map key of 0 (only a built document carries one) is
 /// `NoSuchSlot`, not an underflowing index — `slot - 1` on `u8` would
 /// panic in a debug build.
@@ -914,9 +933,15 @@ fn a_same_version_skill_the_version_lacks_is_an_error() {
     assert_eq!(labels::SKILLS[28], "double_touch");
     let (file, _) = open(PesVersion::Pes17);
     let (team, slot) = first_slot(&file);
+    assert_ne!(team.roster[slot].number, 99, "premise: the number applies");
+    // The number changes the team, and the name the player before the
+    // refused one.
+    assert_two_players(&file, team, slot);
+    let refused = slot + 2;
     for header in ["pes_version = 17\n\n", ""] {
         let doc = TeamToml::parse(&format!(
-            "{header}[players.{:02}.skills]\nskills = [\"double_touch\"]\n",
+            "{header}[players.{:02}]\nname = \"FIRST\"\nshirt_number = 99\n\n\
+             [players.{refused:02}.skills]\nskills = [\"double_touch\"]\n",
             slot + 1
         ))
         .expect("parses");
@@ -929,7 +954,7 @@ fn a_same_version_skill_the_version_lacks_is_an_error() {
             matches!(
                 err,
                 TeamTomlError::NotInThisVersion { ref path }
-                    if *path == format!("players.{:02}.skills.skills.double_touch", slot + 1)
+                    if *path == format!("players.{refused:02}.skills.skills.double_touch")
             ),
             "{header:?}: {err:?}"
         );
@@ -1911,39 +1936,50 @@ fn a_named_keys_screen_words_and_another_case_are_no_name() {
 
 /// A shirt number wider than the target's roster field is written as the
 /// field's last value, with a note, from a document of the target's own
-/// version too. PES 18's field is 8 bits; PES 19's is 16.
+/// version too. PES 18's field is 8 bits; PES 19's is 16. Two players'
+/// numbers that end alike are two notes, each naming its own slot.
 #[test]
 fn a_number_past_the_target_fields_width_is_capped() {
-    for (to, from, number, stored) in [
-        (PesVersion::Pes18, 19, 999, 255),
-        (PesVersion::Pes18, 18, 999, 255),
-        (PesVersion::Pes18, 19, 255, 255),
-        (PesVersion::Pes19, 19, 999, 999),
-    ] {
-        let doc = TeamToml::parse(&format!(
-            "pes_version = {from}\n\n[players.01]\nshirt_number = {number}\n"
-        ))
-        .expect("parses");
+    /// The numbers written and stored, from slot 01 on.
+    type Numbers = &'static [(u16, u16)];
+    let cases: [(PesVersion, u8, Numbers); 5] = [
+        (PesVersion::Pes18, 19, &[(999, 255)]),
+        (PesVersion::Pes18, 18, &[(999, 255)]),
+        (PesVersion::Pes18, 19, &[(255, 255)]),
+        (PesVersion::Pes19, 19, &[(999, 999)]),
+        (PesVersion::Pes18, 19, &[(256, 255), (450, 255)]),
+    ];
+    for (to, from, numbers) in cases {
+        let case = format!("{numbers:?} from PES {from} into {to:?}");
         let (file, _) = open(to);
-        let mut team = file
-            .teams()
-            .iter()
-            .find(|team| team.roster.first().is_some_and(|s| s.player_id != 0))
-            .expect("a team with slot 01 rostered")
-            .clone();
-        assert_ne!(team.roster[0].number, stored, "premise: the number changes");
+        let (team, first) = first_slot(&file);
+        assert_eq!(first, 0, "premise: slot 01 is rostered");
+        let mut text = format!("pes_version = {from}\n");
+        let mut expected = Vec::new();
+        for (slot, &(number, stored)) in numbers.iter().enumerate() {
+            let held = &team.roster[slot];
+            assert_ne!(held.player_id, 0, "{case}, premise: a filled slot");
+            assert_ne!(held.number, stored, "{case}, premise: the number changes");
+            let key = format!("players.{:02}", slot + 1);
+            text.push_str(&format!("\n[{key}]\nshirt_number = {number}\n"));
+            if number != stored {
+                expected.push(ImportNote::Capped {
+                    path: format!("{key}.shirt_number"),
+                    from: number.to_string(),
+                    to: stored.to_string(),
+                });
+            }
+        }
+        let doc = TeamToml::parse(&text).expect("parses");
+        let mut team = team.clone();
         let mut players = file.players().to_vec();
         let notes = doc
             .apply(to, &mut team, &mut players)
             .expect("a number too high is no refusal");
-        let expected = (number != stored).then(|| ImportNote::Capped {
-            path: "players.01.shirt_number".to_owned(),
-            from: number.to_string(),
-            to: stored.to_string(),
-        });
-        let case = format!("{number} from PES {from} into {to:?}");
-        assert_eq!(notes, Vec::from_iter(expected), "{case}");
-        assert_eq!(team.roster[0].number, stored, "{case}");
+        assert_eq!(notes, expected, "{case}");
+        for (slot, &(_, stored)) in team.roster.iter().zip(numbers) {
+            assert_eq!(slot.number, stored, "{case}");
+        }
     }
 }
 
@@ -2124,8 +2160,16 @@ fn unencodable_text_is_refused_at_apply() {
     let (team, slot) = first_slot(&file);
     let key = u8::try_from(slot + 1).expect("a slot");
 
+    assert_eq!(
+        team.tactics.switch_presets,
+        Some(true),
+        "premise: the switch applies"
+    );
+    assert_two_players(&file, team, slot);
     let doc = TeamToml::parse(&format!(
-        "pes_version = 19\n\n[players.{key:02}]\nshirt_name = \"Ā\"\n"
+        "pes_version = 19\n\n[tactics]\nswitch_preset_tactics = false\n\n\
+         [players.{key:02}]\nname = \"FIRST\"\n\n[players.{:02}]\nshirt_name = \"Ā\"\n",
+        key + 1
     ))
     .expect("parses");
     let mut players = file.players().to_vec();
@@ -2140,12 +2184,13 @@ fn unencodable_text_is_refused_at_apply() {
     assert_eq!(&target, team);
     assert_eq!(players, file.players());
 
-    let section = PlayerSection {
-        name: Some("A\0B".to_string()),
+    let named = |name: &str| PlayerSection {
+        name: Some(name.to_string()),
         ..PlayerSection::default()
     };
     let mut doc = TeamToml::default();
-    doc.players.insert(key, section);
+    doc.players.insert(key, named("FIRST"));
+    doc.players.insert(key + 1, named("A\0B"));
     let mut players = file.players().to_vec();
     let mut target = team.clone();
     let err = doc

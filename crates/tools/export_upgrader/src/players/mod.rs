@@ -23,7 +23,7 @@ use pes_version::Engine;
 use studio_core::{Disposition, Message, Scope};
 use vtree::ScopePath;
 
-use crate::kit_magic::{Spelling, respell};
+use crate::kit_magic::respell_output;
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
 use crate::roster::{Roster, RosteredPlayer};
 
@@ -88,6 +88,9 @@ pub(crate) struct WornFolder {
     pub(crate) folder: String,
     /// Its wearers' slots, ascending; without a save, the one its ID points at.
     pub(crate) wearers: Vec<u8>,
+    /// Whether the save has nobody wear the folder's own ID, and the pairing
+    /// gave it to all its wearers, who wear another one there.
+    pub(crate) paired: bool,
     /// Whether it merges into its one wearer's player folder (a Fox export, no
     /// clash); a shared folder is linked from each wearer's folder instead, and
     /// a folder holding no model is written nowhere.
@@ -145,11 +148,11 @@ pub(crate) fn clean_folder_name(name: &str) -> Option<String> {
 }
 
 /// A player-folder-relative path as the output writes it, folded: the kit
-/// magic's `Name` respelling, then `vtree::fold_name` — what the merge's
+/// magic's [`respell_output`], then `vtree::fold_name` — what the merge's
 /// clash check and dedupe compare, so two spellings of one kit texture
 /// meet as the one file they become.
 pub(crate) fn written_folded(relative: &str) -> String {
-    vtree::fold_name(&respell(relative, Spelling::Name))
+    vtree::fold_name(&respell_output(relative))
 }
 
 /// One slot's player folder as `player_folders` builds it: the face folder's files
@@ -179,8 +182,7 @@ struct PlayerFolder {
     /// has no old `ingame_face` marker, which asked for the in-game face
     /// whatever else the folder held.
     own_face: bool,
-    /// The `ingame_face.toml` marker file to write, unless he gets a `.copy`
-    /// link.
+    /// His kept face folder holds the old `ingame_face` marker.
     marker: bool,
     /// The `fpc_on` marker to write: a worn boots or gloves folder holding
     /// no model hides the player's boots or hands (step 3).
@@ -481,7 +483,8 @@ pub(crate) fn player_folders(
         let link = roster
             .and_then(|roster| roster.get(*nn))
             .and_then(|rostered| copy_link(*nn, rostered, player.own_face, &mut plan));
-        let ingame_face = player.marker && link.is_none();
+        // A player whom only his boots or gloves folder made has no face to show either.
+        let ingame_face = (player.marker || !player.has_face) && link.is_none();
         if let Some(link) = link {
             plan.markers.push(format!("{folder}/{link}"));
         }
@@ -1232,6 +1235,7 @@ fn item_folders(
             id,
             folder: folder.clone(),
             wearers: wearers.clone(),
+            paired: pairing.is_some(),
             merged: false,
         });
         // A folder holding no model (nothing, or a `boots.skl` alone) is
@@ -1245,9 +1249,6 @@ fn item_folders(
         if modelless {
             for &nn in &wearers {
                 let player = players.entry(nn).or_insert_with(PlayerFolder::new);
-                // As for a worn folder's wearer: no kept face folder still
-                // means `ingame_face.toml`.
-                player.marker = player.marker || !player.has_face;
                 player.fpc_on = true;
                 match kind {
                     ItemKind::Boots => player.boots_folder = true,
@@ -1260,9 +1261,6 @@ fn item_folders(
         }
         for &nn in &wearers {
             let player = players.entry(nn).or_insert_with(PlayerFolder::new);
-            // A wearer with no kept face folder still gets the
-            // `ingame_face.toml` marker file.
-            player.marker = player.marker || !player.has_face;
             match kind {
                 ItemKind::Boots => {
                     player.boots_name_part = name_part.clone();

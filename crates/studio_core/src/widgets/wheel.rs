@@ -790,10 +790,12 @@ mod tests {
     fn a_touchpads_drift_sideways_leaves_the_control_its_turn() {
         let mut window = Window::new();
         window.frame(vec![egui::Event::PointerMoved(window.drag_rect.center())]);
+        // To the left: the pane starts at its left edge, where a drift to the
+        // right could not move it.
         for delta in [
-            egui::vec2(2.0, 25.0),
-            egui::vec2(2.0, 0.0),
-            egui::vec2(2.0, 25.0),
+            egui::vec2(-2.0, 25.0),
+            egui::vec2(-2.0, 0.0),
+            egui::vec2(-2.0, 25.0),
         ] {
             window.frame(vec![touchpad(delta)]);
         }

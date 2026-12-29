@@ -11,14 +11,15 @@ use flate2::Compression;
 use flate2::write::ZlibEncoder;
 
 use crate::FtexError;
-use crate::dds::{DdsHeader, DdsPixel, Dx10Header};
+use crate::dds::{DdsHeader, DdsPixel, Dx10Header, held_mipmaps};
 use crate::format::{ColorSpace, FtexHeader, MipRecord, PixelFormat, mip_size};
 
 const CHUNK_SIZE: usize = 1 << 14;
 
 /// Converts a DDS buffer to FTEX. `color_space` selects the texture-type
 /// field (Linear 0x1, Srgb 0x3, Normal 0x9); the cube-map bit is added from
-/// the DDS capabilities.
+/// the DDS capabilities. The smallest levels of a 2D block-compressed texture
+/// that the file ends inside are left out.
 pub fn dds_to_ftex(dds: &[u8], color_space: ColorSpace) -> Result<Vec<u8>, FtexError> {
     let mut cursor = Cursor::new(dds);
     let dds_header = DdsHeader::read(&mut cursor).map_err(|_| FtexError::Truncated)?;
@@ -28,8 +29,6 @@ pub fn dds_to_ftex(dds: &[u8], color_space: ColorSpace) -> Result<Vec<u8>, FtexE
     if dds_header.header_size != 124 {
         return Err(FtexError::UnsupportedDds("header size != 124"));
     }
-
-    let mipmap_count = mip_count(&dds_header);
 
     // Cube-ness is read by the predicate the compiler routes a DDS here by: a DX10 cube flag
     // read only there would let a cube map through as one 2D face, a wrong file and no error.
@@ -53,6 +52,17 @@ pub fn dds_to_ftex(dds: &[u8], color_space: ColorSpace) -> Result<Vec<u8>, FtexE
     }
 
     let format = detect_format(dds_header.format_flags, &dds_header, &mut cursor)?;
+
+    // A cube map or a volume needs no exception: one whose first image ends
+    // inside its smallest levels lacks the next face, or the first level's
+    // other slices, and is still found truncated below.
+    let mipmap_count = held_mipmaps(
+        format,
+        dds_header.width,
+        dds_header.height,
+        mip_count(&dds_header),
+        &dds[cursor.position() as usize..],
+    );
 
     // FTEX has no pitch field: a declared row pitch wider than the tight
     // row would land its padding in the pixels.

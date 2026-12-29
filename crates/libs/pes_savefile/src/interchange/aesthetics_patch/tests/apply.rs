@@ -375,6 +375,7 @@ fn a_base_copy_id_links_him_while_a_look_clears_the_copy() {
     let (linked, cleared) = (70105u32, 70106u32);
     for id in [linked, cleared] {
         let player = save.player_mut(id).expect("present");
+        player.appearance_id = Some(STRIPPED_APPEARANCE_ID);
         player.appearance.base_copy_id = 7511;
         player.edit_flags.base_copy = Some(true);
     }
@@ -416,6 +417,11 @@ fn a_base_copy_id_links_him_while_a_look_clears_the_copy() {
         Some(true),
         "the flag left as the save held it"
     );
+    assert_eq!(
+        linked_after.appearance_id,
+        Some(linked),
+        "his look makes the record his own, copy or not"
+    );
     let cleared_after = save.player(cleared).expect("the player");
     assert_eq!(
         cleared_after.appearance.base_copy_id, cleared,
@@ -429,7 +435,7 @@ fn a_base_copy_id_links_him_while_a_look_clears_the_copy() {
 }
 
 /// An entry of a link and no look, as a player whose `settings.toml` was refused has: the copy
-/// is written, and a clear flag stays clear with the rest of his record.
+/// is written, and a clear flag and a stripped appearance ID stay with the rest of his record.
 #[test]
 fn a_base_copy_id_without_a_look_writes_the_copy_alone() {
     for version in [PesVersion::Pes16, PesVersion::Pes18] {
@@ -437,6 +443,7 @@ fn a_base_copy_id_without_a_look_writes_the_copy_alone() {
         let player = save.player_mut(70105).expect("present");
         player.appearance.boots_id = 12;
         player.edit_flags.base_copy = Some(false);
+        player.appearance_id = player.appearance_id.map(|_| STRIPPED_APPEARANCE_ID);
         let mut expected = player.clone();
         assert_ne!(expected.appearance.base_copy_id, 101334, "premise");
         expected.appearance.base_copy_id = 101334;

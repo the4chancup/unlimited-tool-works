@@ -71,6 +71,21 @@ pub struct Mesh {
     pub editor_data: Vec<EditorItem>,
 }
 
+/// The smallest span of a mesh that can be seen (`Mesh::can_be_seen`): a millimetre, in metres
+/// as the positions are.
+const SMALLEST_SEEN_SPAN: f32 = 0.001;
+
+impl Mesh {
+    /// Whether anybody could see the mesh: it has a face, on any level of detail, and its
+    /// vertices span a millimetre or more on some axis, wherever they stand.
+    fn can_be_seen(&self) -> bool {
+        let has_face = !self.faces.is_empty() || self.lower_lods.iter().any(|lod| !lod.is_empty());
+        // Not `self.bounds`, which is the file's own box and may not be the vertices'.
+        let around = BoundingBox::of(&self.vertices.positions);
+        has_face && (0..3).any(|axis| around.max[axis] - around.min[axis] >= SMALLEST_SEEN_SPAN)
+    }
+}
+
 /// `text`'s index in `strings`, appending it when new.
 fn intern(strings: &mut Vec<String>, text: &str) -> usize {
     match strings.iter().position(|entry| entry == text) {
@@ -208,6 +223,21 @@ impl Model {
         };
         model.validate()?;
         Ok(model)
+    }
+
+    /// For each entry of `materials`, in order, whether a mesh that can be seen uses its name:
+    /// one with a face, on any level of detail, whose vertices span a millimetre or more on some
+    /// axis. Members hide the head by putting meshes nobody can see in its place, often on
+    /// materials no `.mtl` defines.
+    pub fn seen_materials(&self) -> Vec<bool> {
+        self.materials
+            .iter()
+            .map(|name| {
+                self.meshes.iter().any(|mesh| {
+                    self.materials.get(mesh.material) == Some(name) && mesh.can_be_seen()
+                })
+            })
+            .collect()
     }
 
     /// Writes the model out as a fresh `PreFoxModel` in the export layout.

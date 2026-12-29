@@ -469,8 +469,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "export_extract_failed",
         Severity::Error,
-        r#"The archive (`.zip` or `.7z`) cannot be opened, or a path inside it is unusable: it leads outside the archive, or two names differ only in letter case or Unicode form."#,
-        r#"Nothing is written. Repack the archive, or unpack it into a folder first."#,
+        r#"The archive (`.zip` or `.7z`) cannot be opened, or a name inside it cannot be used. The upgrader first takes out what Windows does not allow in a name (a `?`, a space at the end). It then refuses a name with nothing left, two files with the same name, and a path that leads outside the archive."#,
+        r#"Nothing is written. If the message names a file inside the archive, rename that file there. Otherwise pack the archive again, or unpack it into a folder and upgrade the folder."#,
     ),
     (
         "save_team_name_repeated",
@@ -499,7 +499,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that the export's referee list leaves out, a team color past the fourth in the Team Note)."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a model in a gloves folder whose `glove.xml` types it as neither a glove nor a hand, a referee's folder that the export's referee list leaves out, a team color past the fourth in the Team Note)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (
@@ -643,7 +643,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "base_copy_beside_face",
         Severity::Warning,
-        r#"In the save, a player who has a face of his own in the export copies another player's face, which the game showed over it."#,
+        r#"In the save, a player who has a face of his own in the export also copies another player's face, and the game may have shown that one."#,
         r#"His own face is kept and the copy is not written. To give him the copied face instead, take the face's files out of his folder in the upgraded export and add there an empty file named after the copied player's ID plus `.copy` (`7511.copy`)."#,
     ),
     (

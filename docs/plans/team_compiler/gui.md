@@ -266,6 +266,8 @@ whether the legend is folded or not:
   - a DDS takes its payload;
   - an FTEX takes its levels' unpacked size, which its level records hold: its levels are
     zlib-packed on disk, and the game unpacks them into the block-compressed texture;
+  - a DDS or an FTEX with a `_mips_alpha` list or `_mip` files counts as any other, although the
+    texture that the compile writes can take more, in another format or with more levels;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
     DDS the compile makes of it, with its mips: always DXT5 for a normal map, a portrait or a
@@ -647,8 +649,8 @@ The outcomes stay until the next compile starts. A check, the one the compile's 
 among them, draws them as they are rather than in the Checking colours. A check still going when a run starts is
 let go, since the one at the run's end reads the same exports again, and no row is drawn as being checked
 during the run but one just given its ID. A finding that the run and the check after it both give is the
-check's from then on, and leaves the cell once its file is mended; one that only the run gives stays with the
-outcomes. While the compile
+check's from then on, and leaves the cell once its file is mended, even while that check still reads the other
+exports; one that only the run gives stays with the outcomes. While the compile
 runs, its tasks are placed by the rows of the last check. The check after it places them again
 by its own, so an export copied in since, or a player folder added or given another slot, has its
 outcomes in its own cells once that check has read it. A run that puts
@@ -826,10 +828,10 @@ A single primary action:
   would be confused with the shell's status bar.)
 
   A compile also ends with a notice, for the member who went to another tool or window meanwhile:
-  `Compiled 48 exports`, whose **Open output** opens the output folder. The count leaves out the
-  exports skipped whole. With none left, the notice is `No export compiled: check the log`, and for a
-  compile that stopped before its end, `The compile failed: check the log`, both in the error
-  colour with no action. The two differ because a compile that stopped at the save leaves its
+  `Compiled 48 exports`, whose **Open output** opens the folder that the compile wrote into. The count
+  leaves out the exports skipped whole. With none left, the notice is `No export compiled: check the
+  log`, and for a compile that stopped before its end, `The compile failed: check the log`, both in the
+  error colour with no action. The two differ because a compile that stopped at the save leaves its
   CPKs in the output folder. A compile that went through but could not install (the PES folder not
   found, its `DpFileList.bin` missing, `download/` not writable, or the old CPK in use, by the running
   game most likely) says `Compiled 48 exports, but not into the game: check the log`. It is in the error

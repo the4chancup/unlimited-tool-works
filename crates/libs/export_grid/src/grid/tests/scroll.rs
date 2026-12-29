@@ -118,12 +118,20 @@ fn a_row_scrolled_half_above_the_view_is_still_drawn() {
     grid(wheel(pos2(600.0, 300.0), vec2(0.0, -300.0)));
     let drawn = grid(Vec::new());
     let labels = drawn.all("/a/");
-    let above = labels.iter().filter(|rect| rect.top() < 0.0).count();
-    assert_eq!(above, 1, "the partly visible top row");
+    let above: Vec<_> = labels.iter().filter(|rect| rect.top() < 0.0).collect();
+    assert_eq!(above.len(), 1, "the partly visible top row");
     assert!(
         labels.iter().all(|rect| rect.top() < 600.0),
         "no row drawn below the view"
     );
+    // Its name is cut by the view, or it would show over what stands above the grid.
+    let clips = drawn.shapes.iter().zip(&drawn.clips);
+    let mut names = clips.filter_map(|(shape, clip)| match shape {
+        egui::Shape::Text(text) if text.galley.text() == "/a/" => Some((text.pos.y, clip)),
+        _ => None,
+    });
+    let (_, clip) = names.find(|(top, _)| *top < above[0].bottom()).unwrap();
+    assert!(clip.top() > above[0].top(), "{clip:?}");
 }
 
 // A click on the tool's log line scrolls its cell into view under the title row, which
