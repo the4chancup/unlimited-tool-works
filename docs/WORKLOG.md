@@ -12438,7 +12438,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. 2,546 tests and
         clippy pass, eight wrong versions are red (`.tmp/lead/n2cwfix_checks.log`, `n2cwfix_perturb2.log`). Window alone, so no free round. Merged
         with `into003`
-      - [ ] **N3cw5** [after N2sq2] Neon's round over those fixes, small. Its brief is ready (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move
+      - [ ] **N3cw5** Neon's round over those fixes, small. Its brief is ready (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move
         that worktree)
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
@@ -12462,9 +12462,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
-    - [/] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** the next round over the fixes of `N1sq1` and `N1sq2`, in one brief, which is written
-        (`4cc-studio-temp/sk_n1forms/.tmp/N2sq2.md`; don't move that worktree). It starts once the paid reviewer's rounds are due again
+    - [x] **squadtable** 2026-12-29 the Squad table: `sq1` and `sq2`, twelve accepted, then `N2sq2` over their fixes. No round is owed
+      - [x] **N2sq2** 2026-12-29, the next round over the fixes of `N1sq1` and `N1sq2`: three of seven accepted, so its loop ends
+        (`.tmp/lead/rulings_n2sq2.md`)
+        - [x] **n2sqfix** 2026-12-29 (`1ce0a32ca`), by the lead: on Squad the wheel steps the Team selector and the Ruleset dropdown again,
+          and a help link or `Copy/swap stats…` picked again while its window is open gives that window the keys. Each wrong version
+          is red (`.tmp/lead/n2sqfix_checks.log`)
     - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
       and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
