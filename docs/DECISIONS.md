@@ -23861,3 +23861,10 @@ record holds what the save took…", left to step 8.23c.
 Why: the fingerprint was there to tell that a save hadn't changed without opening it. Opening two PES 2021 saves and comparing them took about 0.34 seconds, the program's start included, so it would save time that
 nobody notices, and it would be one more value to keep right after each write.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".
+
+## 2026-12-29 — team_compiler — Bringing edits into the exports leaves the compile record alone
+Decision (lead): when values changed in PES are brought into the exports, only the exports' files are written. The compile record gets them at the next compile. This drops the plan's update of the record,
+and the table's row for a value past even its key's widest range.
+Why: once an export holds the value of the save, the next compile changes nothing there, so the value is neither listed nor warned about, whatever the record says. An update would be a second writer of the record,
+to keep right for nothing. The row could never show: the record's format takes no such value, so a player who holds one isn't compared at all.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".

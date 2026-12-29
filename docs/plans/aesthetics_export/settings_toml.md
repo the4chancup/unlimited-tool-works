@@ -109,7 +109,8 @@ default, over the edit.
   hold them, so folders and exports renamed since the compile are still found. Players whom no
   export holds any more, or whose export the next compile skips, aren't listed, since that compile
   doesn't write over them. Neither are edits that the export holds too, since the compile would write
-  the same value.
+  the same value. Players for whom the save holds a value past even its key's widest range aren't
+  compared, because the record's format takes none.
 
   When a key's value in the save differs from the record's, it was edited since. This holds for
   the motions, the appearance block's keys (the face sliders, skin, physique, strip) and the
@@ -130,7 +131,6 @@ default, over the edit.
   keys into `ingame_face.toml`.
 
   Some changes can't be brought. They have no box, and the table says why:
-  - a value that the conversion refuses, past even its key's widest range;
   - a custom boots or gloves ID, which only a folder's own models can give;
   - a setting that the compile decides whatever the file says, because the next compile would write
     its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
@@ -147,8 +147,9 @@ default, over the edit.
     changes them all. When two of them have different values of one setting, ticking one unticks
     the other.
 
-  The record is updated to the brought values, so they aren't found again. The others stay in
-  the table until a compile writes over them.
+  Brought values aren't found again, because the export then holds what the save does. The record
+  isn't touched: the next compile writes them there. The others stay in the table until a compile
+  writes over them.
 - **A compile asks first.** Compile opens the same table when it would write over an edit, with
   **Bring in and compile**, **Compile without them** and Cancel, and lists only the players that
   this compile writes. It doesn't ask when nothing in the table could be kept: neither a box nor an
