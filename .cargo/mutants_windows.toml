@@ -211,6 +211,14 @@ why = """\
 """
 
 [[test]]
+file = "crates/studio_core/src/shell/sidebar/tests.rs"
+name = "the_switch_notice_tells_the_folders_apart_and_not_their_spellings"
+why = """\
+    its `cfg!(windows)` adds a case, the folder in another letter case, which Windows alone takes \
+    for the same one; on Linux a path through `..` reaches the same comparison\
+"""
+
+[[test]]
 file = "crates/studio_core/src/shell/window_size/tests.rs"
 name = "both_openings_carry_the_platform_icon"
 why = """\

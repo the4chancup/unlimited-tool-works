@@ -125,9 +125,13 @@ fn inverted_key() -> egui::Id {
 /// The wheel's state across frames, one per window.
 #[derive(Clone, Copy)]
 struct Gesture {
-    /// The pass whose wheel input `input_at` and `taker` describe.
+    /// The pass whose wheel input `turn` holds.
     input_pass: u64,
-    /// When that input came.
+    /// That pass's turn up or down (`wheel_turn`), 0 without one. Read once a
+    /// pass: the controls drawn after the first would read a slanted scroll
+    /// another way, since `taker` is cleared by then.
+    turn: f32,
+    /// When the wheel last turned up or down.
     input_at: f64,
     /// The control that took that input; `None` while it scrolls a pane.
     taker: Option<egui::Id>,
@@ -155,6 +159,7 @@ impl Default for Gesture {
     fn default() -> Gesture {
         Gesture {
             input_pass: u64::MAX,
+            turn: 0.0,
             input_at: f64::NEG_INFINITY,
             taker: None,
             pane_at: f64::NEG_INFINITY,
@@ -172,29 +177,36 @@ impl Gesture {
     fn steps(&mut self, ui: &egui::Ui, response: &egui::Response) -> i32 {
         let ctx = ui.ctx();
         let pass = ctx.cumulative_pass_nr();
-        let sideways_key = ctx.options(|options| options.input_options.horizontal_scroll_modifier);
-        let ((turn, sideways), now) =
-            ui.input(|input| (wheel_turn(input, sideways_key), input.time));
-        if (turn != 0.0 || sideways) && self.input_pass != pass {
-            // The first control drawn in a frame with wheel input files the
-            // last input: one no control took scrolled a pane. Every control
-            // drawn calls this, so a frame of pane scrolling is filed as long
-            // as some control is on screen.
-            if self.taker.is_none() {
-                self.pane_at = self.input_at;
-                self.pending = 0.0;
-            }
+        let now = ui.input(|input| input.time);
+        if self.input_pass != pass {
             self.input_pass = pass;
-            self.input_at = now;
-            self.taker = None;
+            let sideways_key =
+                ctx.options(|options| options.input_options.horizontal_scroll_modifier);
+            let taking = self.taker.is_some() && now - self.input_at < REST;
+            let (turn, sideways) = ui.input(|input| wheel_turn(input, sideways_key, taking));
+            self.turn = turn;
             if turn != 0.0 {
+                // The first control drawn in a frame with wheel input files the
+                // last input: one no control took scrolled a pane. Every control
+                // drawn calls this, so a frame of pane scrolling is filed as long
+                // as some control is on screen.
+                if self.taker.is_none() {
+                    self.pane_at = self.input_at;
+                    self.pending = 0.0;
+                }
+                self.input_at = now;
+                self.taker = None;
                 self.taken = false;
+            } else if sideways {
+                // Not filed as the pane's: a touchpad's turn up or down often
+                // starts with a step sideways, and is the control's all the same.
+                self.taker = None;
             }
         }
         // egui never reports a disabled widget hovered, so a disabled
         // control leaves the wheel to the pane as well.
         let takes = response.hovered() && !egui::ComboBox::is_open(ctx, response.id);
-        if takes && turn != 0.0 && self.taker.is_none() && now - self.pane_at >= REST {
+        if takes && self.turn != 0.0 && self.taker.is_none() && now - self.pane_at >= REST {
             if self.pending_for != Some(response.id) {
                 self.pending = 0.0;
                 self.pending_for = Some(response.id);
@@ -216,9 +228,7 @@ impl Gesture {
         if self.taker != Some(response.id) {
             return 0;
         }
-        if self.input_pass == pass {
-            self.pending += turn;
-        }
+        self.pending += self.turn;
         // The taker keeps a touchpad's drift sideways too, so no scroll area
         // moves under the pointer.
         ctx.input_mut(|input| input.smooth_scroll_delta = egui::Vec2::ZERO);
@@ -248,11 +258,17 @@ impl Gesture {
 }
 
 /// This frame's wheel turn, in points, up positive, and whether the wheel
-/// also turned with `sideways_key` held: egui scrolls sideways with such a
-/// turn, so it is left out of the points. A mouse wheel's line or page counts
-/// as one notch: egui's line is 40 points on the desktop, so in points a
-/// notch would not step until the second.
-fn wheel_turn(input: &egui::InputState, sideways_key: egui::Modifiers) -> (f32, bool) {
+/// also turned sideways, which is left out of the points: with `sideways_key`
+/// held, as egui scrolls sideways then, or in a touchpad's scroll that goes
+/// more sideways than up or down. While a control is `taking` the wheel, such
+/// a scroll is only the drift of its own turn. A mouse wheel's line or page
+/// counts as one notch: egui's line is 40 points on the desktop, so in points
+/// a notch would not step until the second.
+fn wheel_turn(
+    input: &egui::InputState,
+    sideways_key: egui::Modifiers,
+    taking: bool,
+) -> (f32, bool) {
     let mut turn = 0.0;
     let mut sideways = false;
     for event in &input.raw.events {
@@ -266,7 +282,8 @@ fn wheel_turn(input: &egui::InputState, sideways_key: egui::Modifiers) -> (f32, 
         else {
             continue;
         };
-        if modifiers.matches_any(sideways_key) {
+        let swiped = !taking && delta.x.abs() > delta.y.abs();
+        if swiped || modifiers.matches_any(sideways_key) {
             sideways = true;
             continue;
         }
@@ -821,6 +838,51 @@ mod tests {
         ]);
         window.settle();
         assert_eq!(window.sideways, 5.0);
+    }
+
+    /// Over the control that took the last turn too, once the wheel has rested.
+    // ST-WHEEL-01
+    #[test]
+    fn a_touchpads_sideways_swipe_over_a_control_scrolls_the_pane() {
+        let mut window = Window::new();
+        window.notch(window.drag_rect.center(), false);
+        assert_eq!(window.value, 179, "premise: the notch stepped");
+        window.rest(REST);
+        for turns in [1.0, 2.0] {
+            window.frame(vec![
+                egui::Event::PointerMoved(window.drag_rect.center()),
+                touchpad(egui::vec2(-5.0, 0.0)),
+            ]);
+            window.settle();
+            assert_eq!(window.sideways, turns * 5.0, "{turns} swipes");
+        }
+        assert_eq!(window.value, 179, "and steps nothing");
+    }
+
+    /// And it keeps nothing of the turn up that follows at once. The swipe goes to
+    /// the right, where the pane has no room, so the controls stay under the
+    /// pointer.
+    // ST-WHEEL-01
+    #[test]
+    fn a_swipe_more_sideways_than_up_steps_nothing() {
+        let mut window = Window::new();
+        for (at, before, after) in [
+            (window.drag_rect.center(), (180, 1), (181, 1)),
+            (window.combo_rect.center(), (181, 1), (181, 0)),
+        ] {
+            window.rest(REST);
+            window.frame(vec![egui::Event::PointerMoved(at)]);
+            for _ in 0..12 {
+                window.frame(vec![touchpad(egui::vec2(6.0, 5.0))]);
+            }
+            window.settle();
+            assert_eq!((window.value, window.selected), before, "the swipe at {at}");
+            for _ in 0..2 {
+                window.frame(vec![touchpad(egui::vec2(0.0, 25.0))]);
+            }
+            window.settle();
+            assert_eq!((window.value, window.selected), after, "50 points at {at}");
+        }
     }
 
     // ST-WHEEL-02

@@ -296,12 +296,10 @@ fn crash_text(message: &str, log: Option<&Path>) -> String {
     );
     let ask = match log {
         Some(path) => format!(
-            "Please post this file on the /aesco/ server or the divegrass thread:\n{}\nIt holds what the program was doing, and it shows your home folder as ~, which keeps your user name out of it.",
+            "Post this file on the /aesco/ server or the divegrass thread:\n{}\nIt holds what the program was doing, and it shows your home folder as ~, which keeps your user name out of it.",
             path.display()
         ),
-        None => {
-            "Please post this message on the /aesco/ server or the divegrass thread.".to_string()
-        }
+        None => "Post this message on the /aesco/ server or the divegrass thread.".to_string(),
     };
     format!("{what}\n\n{ask}\n\nDetails for the developers: {message}")
 }
@@ -334,14 +332,14 @@ pub(crate) fn unclean_text(old_log: &Path, dump: Option<&Path>) -> String {
                 None => dump.display().to_string(),
             };
             format!(
-                "The last session did not close normally. If it crashed, please post these two files on the /aesco/ server or the divegrass thread:\n{}\n{}\nThe log shows your home folder as ~, which keeps your user name out of it, but {} may still show your user name.",
+                "The last session did not close normally. If it crashed, post these two files on the /aesco/ server or the divegrass thread:\n{}\n{}\nThe log shows your home folder as ~, which keeps your user name out of it, but {} may still show your user name.",
                 old_log.display(),
                 dump.display(),
                 dump_name
             )
         }
         None => format!(
-            "The last session did not close normally. If it crashed, please post this file on the /aesco/ server or the divegrass thread:\n{}\nIt shows your home folder as ~, which keeps your user name out of it.",
+            "The last session did not close normally. If it crashed, post this file on the /aesco/ server or the divegrass thread:\n{}\nIt shows your home folder as ~, which keeps your user name out of it.",
             old_log.display()
         ),
     }
@@ -728,7 +726,7 @@ mod tests {
             text,
             format!(
                 "{} stopped because of an error in its own code.\n\n\
-                 Please post this file on the /aesco/ server or the divegrass thread:\n\
+                 Post this file on the /aesco/ server or the divegrass thread:\n\
                  D:\\UTW\\data\\utw.log\n\
                  It holds what the program was doing, and it shows your home folder as ~, \
                  which keeps your user name out of it.\n\n\
@@ -743,7 +741,7 @@ mod tests {
         let text = crash_text("the window froze", None);
         assert!(
             text.ends_with(
-                "Please post this message on the /aesco/ server or the divegrass thread.\n\n\
+                "Post this message on the /aesco/ server or the divegrass thread.\n\n\
                  Details for the developers: the window froze"
             ),
             "{text}"
@@ -868,7 +866,7 @@ mod tests {
     fn unclean_text_names_the_old_log() {
         assert_eq!(
             unclean_text(Path::new("C:\\data\\utw.old.log"), None),
-            "The last session did not close normally. If it crashed, please post this file on \
+            "The last session did not close normally. If it crashed, post this file on \
              the /aesco/ server or the divegrass thread:\n\
              C:\\data\\utw.old.log\n\
              It shows your home folder as ~, which keeps your user name out of it."
@@ -883,7 +881,7 @@ mod tests {
                 Path::new("C:/data/utw.old.log"),
                 Some(Path::new("C:/data/utw.dmp")),
             ),
-            "The last session did not close normally. If it crashed, please post these two files \
+            "The last session did not close normally. If it crashed, post these two files \
              on the /aesco/ server or the divegrass thread:\n\
              C:/data/utw.old.log\n\
              C:/data/utw.dmp\n\

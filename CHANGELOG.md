@@ -293,8 +293,8 @@
 - **All tools**: Escape in a setting's text box now puts the old text back as it closes the settings,
   where it kept the half-typed one.
 - **All tools**: after a fast turn of the mouse wheel over a box, moving the pointer away and back no
-  longer changes its value again. Turning the wheel with Shift held, which scrolls sideways, no longer
-  changes the value either.
+  longer changes its value again. Turning the wheel with Shift held and swiping sideways on a touchpad
+  no longer change the value either: they only scroll sideways.
 - **All tools**: long texts in **Report a problem** now scroll inside their box, where they pushed
   **Save…** out of the window.
 - **Help**: searches now start at the top of their results, where they could open halfway down them.
