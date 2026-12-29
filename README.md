@@ -31,8 +31,7 @@ picker, the AATF card pickers, and the save editor's views, the ones 0.0.1 ships
 music format (Rigdio's) and the first parts of the Ruleset editor are built ahead of their
 phases.
 
-5,862 tests, all gates green. Every finished tool also runs from the command line
-(`UTW <tool> <command>`).
+Every finished tool also runs from the command line (`UTW <tool> <command>`).
 
 What the suite does now is specified in `docs/spec/` (start at `docs/spec/README.md`), what
 comes next is planned in `docs/plans/` (start at `docs/plans/README.md`). `AGENTS.md` is the

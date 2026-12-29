@@ -6214,6 +6214,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `f1e`
   - [x] 8.46 one Up or Down press in an edited number field steps it one (egui 0.37's
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
+  - [ ] **readme003** [after cut003] the root `README.md` still says that two previews are out: it gets 0.0.3 and what it adds, and its phases and the state of the window are read against
+    what is built. No count that every week makes wrong goes in, such as the number of tests (the maintainer, 2026-12-29)
   - [ ] **oldnames** [after cut003] what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, whose cases then use keys that never
     were, and the Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`), once it is seen whether exports in Red's format have that name too. The one exception is the maintainer's
     (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing

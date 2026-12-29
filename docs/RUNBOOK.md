@@ -404,8 +404,8 @@ carried the error two more days, every review checking the draft against the sce
 3. **Collapse** the worklog's step list to the phase row, keeping its `manual: checked` lines,
    which are the manual scenarios' proofs (`CONTRIBUTING.md` "Testing").
 4. **The root `README.md`** says what the suite does now, the phases done and the one next,
-   and the test count from the gates' last run, in words for someone who has never opened
-   `docs/`: it is the first page a visitor reads.
+   in words for someone who has never opened `docs/`: it is the first page a visitor reads.
+   It gives no number that goes stale between two closes, such as how many tests there are.
 
 **Cutting a release.** A release whose phases are still open gets the converge and its
 design-health pass over what it ships, before the cut. One part of that pass never holds a
