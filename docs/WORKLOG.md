@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1cupxml2` and `S1hairhead`.
-- What the round over a kit's models in `Common/` asks for (`kitlinksfix`), and the paid one over the Save editor's marks (`se4fix2`).
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead` and `S1untriaged`.
+- What the round over a kit's models in `Common/` asks for (`kitlinksfix`).
 
 **Started, paused**
 
@@ -4404,8 +4404,8 @@ and no phase closes with one outstanding.
           `common_only.py`). The three exports compiled for PES 2019: 24 players of two of them hold more in their faces, 11 get their hands as gloves,
           and no Error is new (`.tmp/lead/cupxml2_trial.log`). Two more of `/u/`'s are left out over a material, as before, and all 18 of `/an/`'s over a texture.
           Five wrong versions are red (`.tmp/lead/cupxml2_checks.log`). Merged with `into003`
-        - [~] **S1cupxml2** the free round over it (Tier 1: the models in a CPK), going since 2026-12-29 02:57 (`4cc-studio-temp/sk_stockpair18/.tmp/S1cupxml2.md`; don't move
-          that worktree)
+        - [x] **S1cupxml2** 2026-12-29, the free round over it (Tier 1: the models in a CPK): one accepted (`.tmp/lead/lowswe_rulings/S1cupxml2_duck_rulings.md`), a test for an entry that names one
+          kit's model (`pants_kit2.model`), which no export of the cup has. The free loop ends here, and the test goes in with `kitlinksfix`
         - [x] **cuplevel** 2026-12-28 (`bc93b251d` on `sk/cuplevel`, from `cupmats2`), by the lead: four of `/fit/`'s players hide their own face model by listing it in `face.xml` at
           `level="4"`, the only entries of the two cups' 359 files that aren't at level 0 (`.tmp/lead/level_census.py`). PES 2017 doesn't draw it, near or as far as Edit mode's camera goes
           (`cupxmllook`'s pictures, players 20 and 21). On PES 18 to 21 the Compiler now leaves such a model out, with an Info. `/fit/`'s export compiled for PES 2019 before and after: those four faces
@@ -12465,8 +12465,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `se2` to `se10` and `tw1` to `tw3`
       - [x] **N2se4** 2026-12-29, the next round over the fixes of `N1se4` and `N1tw1`, before `N3cw5` and `N2sh` since 0.0.3 ships the Save editor and hides the Compiler: four of
         seven accepted, so its loop ends (`.tmp/lead/rulings_n2se4.md`)
-        - [~] **se4fix2** what it asks for, on `sk/se4fix2`, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
-          below zero names the B positions too; a test of free cards on two panels, and two sentences in the documents
+        - [x] **se4fix2** 2026-12-29 (`e1188bf3b`, merge `98663750f`), what it asks for, for 0.0.3: Enter on the `×` of an imported ruleset closes the list behind its question; under `/vt/ League 11` the sentence on a card limit
+          below zero names the B positions too; a test of free cards on two panels, and two sentences in the documents. The tests and clippy of both crates pass, and four wrong versions are red (`.tmp/lead/se4fix2_checks.log`)
       - [x] **N2se6** 2026-12-28, the next round over the fixes of `N1se6`: none of three accepted, so its loop ends
         (`.tmp/lead/rulings_n2se6.md`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
@@ -12792,7 +12792,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - 2026-12-29: every fix that comes up before the maintainer starts working on the changelog goes in, and they say when that is (DECISIONS of that day; it also answers the card `import-lines-003`).
       `into003` and `n2sqfix` are merged, and the gates passed on them on Windows and on the VPS (`dadf570a`, `.tmp/process/pipeline_20261229_0218.log`). The mutation run goes on. After it, the version and the tag wait for the maintainer's answers on two cards, `changelog-003` and `push-003`
     - The mutation run started on 2026-12-29 at 01:29 begins too early, at `524359b4`: the runs above had covered everything up to `35ad7cc4c`. `tend checkpoint status` still names that commit, because only a
-      checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it
+      checkpoint moves its mark, and never a run started by hand. The run goes on, and ends at `e9e033f0`. Once its survivors are answered, the mark is moved there (`git update-ref refs/checkpoints/mutated`), and the next run starts from it, with `tend checkpoint --mutants-only`, which moves the mark by itself
   - [x] **into003** 2026-12-29, merged `bbe49274b`: the twelve finished branches that waited for 0.0.3's cut, merged together on `sk/into003` first and tested there (`.tmp/lead/into003_gates.log`), with their
     changelog lines. The merges left one function that nothing called, since two branches had each taken away one of its two uses, and it is gone. The review rounds that these branches still owe go on,
     and what they find goes in while there is time
@@ -13548,6 +13548,8 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [/] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle, with this line's commit: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Left: both lanes
+  of the mutation driver restarted on it, once the mutation run of `cut003` has ended. Until then they run on 0.9.12's scripts, which are the same
 - [x] **BONSAI0910** 2026-12-28, the move to version 0.9.10 of the cycle, with this line's commit: both lanes of the mutation driver restarted on it, and
   the review rules of `RUNBOOK.md` cut down to a pointer to the cycle's
   - [x] **specnine** 2026-12-28 (`10f8be377` on `sk/untriaged15`), nine sentences of the specification and the plans that the cycle's lead found
@@ -13961,10 +13963,10 @@ points there.
     made after the run began. The sixth, a search for saves that finds none, is caught only on a machine with PES saves, and the VPS has none, so it is
     excluded. The last two fail their tests on this PC (`.tmp/lead/perturb_savefile1227.log`). The run is recorded
     - [ ] **S1untriaged13** the review of that exclusion, with the next round over `pes_savefile`
-  - [ ] **S1untriaged** the SWE-2 loop over these answers. Parts a and b are ruled, two accepted in each, none on what the program does, and
+  - [~] **S1untriaged** the SWE-2 loop over these answers. Parts a and b are ruled, two accepted in each, none on what the program does, and
     made. The others are tests and small changes to windows, not run (`FEWREV`), but for the few lines of parts d, e and h that take
     part in what a CPK holds: a converted material, a packed menu file, a level file's name and a cached texture. Those have one brief,
-    queued since 2026-12-28 (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_cpk.md`; don't move that worktree)
+    going since 2026-12-29 03:53 (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_cpk.md`; don't move that worktree)
 - [x] **GUIJUNCTION** 2026-12-14, the script that captured the built window did not find a copy named through a junction, since Windows gives
   the exe's path with junctions followed (`ae97b30fa`). The script is gone since `f09f7d687`: `tend look` took its place
   - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)
