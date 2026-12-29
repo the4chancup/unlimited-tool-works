@@ -829,4 +829,7 @@ exclude_re = [
     # team_compiler: `plan`'s `to < from` -> `<=` differ on a move onto the same name alone, and
     # the filter just above leaves those out. The function's only `<`.
     "team_compiler/src/upgrade\\.rs:\\d+:\\d+: replace < with <= in plan",
+    # team_compiler: `portrait`'s `>` -> `>=` differ when the header states as many mipmaps as the
+    # file holds, and the count then written is the one already there. The function's only `>`.
+    "team_compiler/src/processing/texture\\.rs:\\d+:\\d+: replace > with >= in portrait",
 ]

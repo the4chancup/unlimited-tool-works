@@ -89,6 +89,35 @@ fn a_step_and_the_end_of_a_check_each_settle_the_rows_entered_before() {
     }
 }
 
+#[test]
+fn of_the_rows_entered_a_step_keeps_those_that_still_lack_their_id() {
+    let temp = sandbox("live_check_entered_rows");
+    let ctx = tool_context(temp.path(), "");
+    let row = |key: &str, id: IdCell| Row {
+        key: key.to_owned(),
+        id: Some(id),
+        ..stale_row()
+    };
+    let (listed, lacking) = ("egg Midcup Tracer", "co Midcup Map");
+    let rows = vec![
+        row(listed, IdCell::Known("792".to_owned())),
+        row(lacking, IdCell::Missing { tooltip: None }),
+    ];
+    let (release, until) = unbounded();
+    let mut check = LiveCheck::in_flight(until, rows);
+    for key in [listed, lacking] {
+        check.mark_entered(key);
+    }
+    release.send(()).unwrap();
+    poll_until_done(|| !check.has_ended());
+    assert_eq!(check.poll(&ctx), Polled::Step(Vec::new()));
+    check.let_go();
+    let Checking::Rows(marked) = check.checking(true) else {
+        panic!("a run marks rows by their keys")
+    };
+    assert_eq!(marked.iter().collect::<Vec<_>>(), [lacking]);
+}
+
 // The watches of the check before would find again the change that the crashed one was started
 // for, and start another at every tick.
 #[test]

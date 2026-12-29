@@ -3492,52 +3492,78 @@ fn a_folder_s_own_texture_link_supplies_an_mtl_path_into_a_common_subfolder() {
 // TC-CMN-22
 #[test]
 fn a_linked_shared_folder_s_texture_link_supplies_an_mtl_path_into_a_common_subfolder() {
-    let sandbox = Sandbox::new("cmn_below_link_shared");
     let export = "co Midcup Round";
     let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
-    sandbox.write(&format!("{player}/x.model.common"), b"");
-    sandbox.write(&format!("{player}/Round.face"), b"");
-    sandbox.write(
-        &format!("exports/{export}/Faces/Round/fcl_hair.fmdl"),
-        &tracer_player_file("fcl_hair.fmdl"),
-    );
-    sandbox.write(
-        &format!("exports/{export}/Faces/Round/jessie/skin.dds.common"),
-        b"",
-    );
-    // The `Common/` model's `.mtl` names a texture in `jessie/` that the linked shared
-    // folder's texture link stands for; the texture itself is dropped, so only the link
-    // supplies the path.
-    sandbox.write(&format!("exports/{export}/Common/x.model"), &card_model());
-    sandbox.write(
-        &format!("exports/{export}/Common/x.mtl"),
-        &materials_with_texture("team_common_folder/jessie/skin.dds"),
-    );
-    sandbox.write(
-        &format!("exports/{export}/Common/jessie/skin.dds"),
-        b"not a dds",
-    );
-    sandbox.complete(&format!("exports/{export}"));
+    // He links two shared folders: the one holding the texture link, with his link to it, and
+    // the other, which nobody links once he is dropped.
+    for (name, folder, link, other) in [
+        (
+            "cmn_below_link_shared",
+            "Faces/Round",
+            "Round.face",
+            "Gloves/Grip",
+        ),
+        (
+            "cmn_below_link_gloves",
+            "Gloves/Grip",
+            "Grip.gloves",
+            "Faces/Round",
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        for model in ["face_high.fmdl", "glove_l.fmdl"] {
+            sandbox.write(&format!("{player}/{model}"), &clean_model());
+        }
+        for link in ["x.model.common", "Round.face", "Grip.gloves"] {
+            sandbox.write(&format!("{player}/{link}"), b"");
+        }
+        for model in ["Faces/Round/fcl_hair.fmdl", "Gloves/Grip/glove_r.fmdl"] {
+            sandbox.write(&format!("exports/{export}/{model}"), &clean_model());
+        }
+        sandbox.write(
+            &format!("exports/{export}/{folder}/jessie/skin.dds.common"),
+            b"",
+        );
+        // The `Common/` model's `.mtl` names a texture in `jessie/` that the linked shared
+        // folder's texture link stands for; the texture itself is dropped, so only the link
+        // supplies the path.
+        sandbox.write(&format!("exports/{export}/Common/x.model"), &card_model());
+        sandbox.write(
+            &format!("exports/{export}/Common/x.mtl"),
+            &materials_with_texture("team_common_folder/jessie/skin.dds"),
+        );
+        sandbox.write(
+            &format!("exports/{export}/Common/jessie/skin.dds"),
+            b"not a dds",
+        );
+        sandbox.complete(&format!("exports/{export}"));
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+        let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, export),
-        [
-            "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=fcl_hair.fmdl, count=1662)",
-            "Error texture_unreadable [DropFile] at Common/jessie/skin.dds (file=skin.dds)",
-            "Error link_target_dropped [DropFolder] at Faces/Round \
-             (link=skin.dds.common, target=Common/jessie/skin.dds, finding=texture_unreadable)",
+        let lines = run.messages();
+        let folder_dropped = format!(
+            "Error link_target_dropped [DropFolder] at {folder} \
+             (link=skin.dds.common, target=Common/jessie/skin.dds, finding=texture_unreadable)"
+        );
+        let player_dropped = format!(
             "Error link_target_dropped [DropFolder] at Players/05 - A \
-             (link=Round.face, target=Faces/Round, finding=link_target_dropped)",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+             (link={link}, target={folder}, finding=link_target_dropped)"
+        );
+        let orphaned = format!("Warning shared_folder_orphaned [DropFolder] at {other} ()");
+        assert_eq!(
+            findings_of(&lines, export),
+            [
+                "Error texture_unreadable [DropFile] at Common/jessie/skin.dds (file=skin.dds)",
+                &folder_dropped,
+                &player_dropped,
+                &orphaned,
+                "Info export_identified [Keep] (team=/co/, id=714)",
+                "Info team_colors_missing [Keep] ()",
+            ],
+            "{lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    }
 }
 
 // TC-TEX-11

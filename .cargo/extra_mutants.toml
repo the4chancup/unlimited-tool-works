@@ -100,6 +100,30 @@ description = "in material_read: mesh_used: false becomes true | removed: false"
 why = "mesh_used is read only for .model entries; a .mtl's MaterialRead is never filtered by it"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/deep/model.rs"
+kind = "bool"
+description = "in material_read: seen: false becomes true | removed: false"
+why = "it is a material set's, and seen is read on a model's materials alone (undefined_names)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/followed_xml.rs"
+kind = "bool"
+description = "in follow_xmls: FolderModels::of_part_source arg 4: false becomes true | removed: false"
+why = "the models are asked passed_over alone, on Fox alone, where a kit set's other files are left out whatever the ingame_face flag (leaves_out_kit_variants)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/mod.rs"
+kind = "first"
+description = "in given_levels: the for loop ends after its first item | removed: self.vram.values_mut()"
+why = "the pass is that of one texture, which holds one size"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/plan/mod.rs"
+kind = "first"
+description = "in linked_variant_sets: the for loop ends after its first item | removed: model_variant_sets(&[members], engine)"
+why = "members are the one file a link names, or the files of one kit set (common_link_files), so they hold one set or none"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/events.rs"
 kind = "literal"
 description = "in task_outcome: the matches! pattern loses an alternative | removed: Disposition::DropSlot |"
@@ -138,7 +162,7 @@ why = "a shared boots/gloves folder holds no face-named model or link, so the fl
 [[exclude]]
 path = "crates/tools/team_compiler/src/plan/mod.rs"
 kind = "bool"
-description = "in plan_run: common_models arg 4: false becomes true | removed: false"
+description = "in plan_run: common_models arg 3: false becomes true | removed: false"
 why = "the FolderModels it builds are read only as CommonModel or link roles, which never differ on the flag"
 
 [[exclude]]

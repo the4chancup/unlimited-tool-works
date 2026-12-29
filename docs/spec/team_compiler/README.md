@@ -2086,13 +2086,13 @@ TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a
            THEN the first two stand on the head and are bound to its bone sk_head, their vertices read
                 in that bone's frame; the two others without bones stand where their vertices are,
                 bound to no head; and the one with bones stands where they hold it
-TC-XML-37  GIVEN players each holding cap.model with a .mtl of one material, which a face.xml types:
-           some on a kit's shader and a type of clothes, namely Shirt_NB typed shirt, collar and
-           uniform_sub, Pants_NB typed pants_nocloth and pants_sub, Uniform typed uniform, and Sleeve
-           typed uniform and sleeve_sub, each once with no DiffuseMap and once with ./skin.dds as its
-           DiffuseMap; two on Shirt_NB typed parts, one on Basic_C typed shirt and two on Skin_New
-           typed parts, the first of each two with no DiffuseMap, the second with ./skin.dds, and the
-           Basic_C one with none
+TC-XML-37  GIVEN players each holding cap.model with a .mtl of two materials, alike but for their
+           names, which a face.xml types: some on a kit's shader and a type of clothes, namely
+           Shirt_NB typed shirt, collar and uniform_sub, Pants_NB typed pants_nocloth and pants_sub,
+           Uniform typed uniform, and Sleeve typed uniform and sleeve_sub, each once with no
+           DiffuseMap and once with ./skin.dds as its DiffuseMap; two on Shirt_NB
+           typed parts, one on Basic_C typed shirt and two on Skin_New typed parts, the first of each
+           two with no DiffuseMap, the second with ./skin.dds, and the Basic_C one with none
            WHEN the export is compiled for PES 21
            THEN the colour picture of all on a kit's shader and a type of clothes is the kit stand-in
                 dummy_kit in the team's Common folder; a Shirt_NB one typed parts has none, or his own
@@ -2101,18 +2101,20 @@ TC-XML-37  GIVEN players each holding cap.model with a .mtl of one material, whi
            GIVEN instead one player whose face.xml pairs two models with one .mtl, whose one material is
                 on Shirt_NB with ./skin.dds, the first typed shirt and the second parts, THEN the first
                 shows dummy_kit and the second his own skin.dds
-TC-XML-38  GIVEN players each holding cap.model with a .mtl of one material on Basic_CNSR: slot 05's names
-                pictures of the game's own, model/character/face/common/face_eyelash.dds as its
-                DiffuseMap, model/character/body/skin_nrm.dds as its NormalMap and
-                common_folder/specular.dds as its SpecularMap; slot 06's names his own skin.dds as all
-                three; slot 07's names the game's model/character/body/skin_bsm_1.dds as its
+TC-XML-38  GIVEN players each holding cap.model with a .mtl of two materials on Basic_CNSR, alike but
+                for their names: slot 05's name pictures of the game's own,
+                model/character/face/common/face_eyelash.dds as its DiffuseMap,
+                model/character/body/skin_nrm.dds as its NormalMap and
+                common_folder/specular.dds as its SpecularMap; slot 06's name his own skin.dds as all
+                three; slot 07's name the game's model/character/body/skin_bsm_1.dds as its
                 DiffuseMap and cloth.dds of the export's Common/ as the two others, in either spelling;
-                and slot 08's names his own skin.dds as its DiffuseMap, and a skin.dds of the game's as
-                the two others
+                slot 08's name his own skin.dds as its DiffuseMap, and a skin.dds of the game's as
+                the two others; and slot 09's name what slot 05's do, the first spelled
+                Face_Eyelash.dds
            WHEN the export is compiled for PES 21
-           THEN slot 05's material names the game's face_eyelash_alp, dummy_nrm and dummy_srm; slot 06's
-                his own skin.dds three times; slot 07's the skin as written and the team's cloth.dds
-                twice; and slot 08's his own skin.dds three times
+           THEN slot 05's materials and slot 09's name the game's face_eyelash_alp, dummy_nrm and
+                dummy_srm; slot 06's his own skin.dds three times; slot 07's the skin as written and
+                the team's cloth.dds twice; and slot 08's his own skin.dds three times
 ```
 
 **Kits**
@@ -2453,9 +2455,9 @@ TC-CMN-22  GIVEN Common/jessie/hair.dds, and slot 05 holding face_high.fmdl, jes
                 model/character/uniform/common/<team>/jessie/skin.dds: the subfolder's link
                 comes before the slot's own texture, as a texture in jessie/ itself would;
                 GIVEN instead a texture link whose Common target the run drops, slot 05's
-                own jessie/skin.dds.common on PES 17 or a linked shared face folder's on
-                PES 21, and a .mtl naming the texture's path, WHEN the export is compiled,
-                THEN the target's finding and link_target_dropped are reported and no
+                own jessie/skin.dds.common on PES 17, or on PES 21 that of a shared face or
+                gloves folder he links, and a .mtl naming the texture's path, WHEN the export
+                is compiled, THEN the target's finding and link_target_dropped are reported and no
                 mtl_texture finding names the path
 TC-CMN-23  GIVEN Common/jessie/hair_high.model with Common/jessie/hair_high.mtl naming
            ./sub/hair.dds, Common/jessie/sub/hair.dds and Common/jessie/hair.dds of other
@@ -3324,14 +3326,14 @@ TC-SAV-21  GIVEN a savefile whose 71405 to 71408 records each hold an appearance
                 boots, now 625, the others' boots still 7 (restates TC-BIN-33, TC-STR-18,
                 TC-STR-19)
 TC-SAV-22  GIVEN an output folder holding a previous <cpk_name>.cpk and aesthetics_patch.toml,
-                 and a /co/ export whose only player folder, 05, holds boots whose task fails
-                 (skl_merge_conflict), a settings.toml with a key of the wrong type and an
-                 ingame_face.toml, so his patch entry would hold the failed task's boots ID
-                 alone
+                 and a /co/ export whose only player folder, mapped to slots 05 and 07, holds
+                 boots whose task fails (skl_merge_conflict), a settings.toml with a key of the
+                 wrong type and an ingame_face.toml, so the patch entry of each slot would hold
+                 the failed task's boots ID alone
            WHEN it is compiled for PES 21
            THEN no patch is written, no .bak is made, the previous CPK and patch are
                 byte-identical to before, and the exit code is 1; GIVEN a settings.toml that is
-                read instead, so that his entry would hold a look too, THEN the same
+                read instead, so that each entry would hold a look too, THEN the same
 TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak path taken by
                  a folder), and a previous CPK at each path the run writes in download/ and in
                  the output folder, except that one of the output folder's is a folder

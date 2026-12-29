@@ -58,8 +58,9 @@ fn a_run_holding_no_patch_moves_an_earlier_one_aside_to_bak() {
     );
 }
 
-/// Compiles a `Midcup` export whose only player has the `settings.toml` `settings` and a
-/// boots task that fails, and returns the run's lines: a run that emits no entry writes nothing
+/// Compiles a `Midcup` export whose only player folder, mapped to two slots, has the
+/// `settings.toml` `settings` and a boots task that fails, and returns the run's lines: a run
+/// that emits no entry writes nothing
 /// (`spec/team_compiler/pipeline.md` "Output"), and a patch that settles to nothing emits none
 /// either, so the previous CPK and the previous patch stay, no `.bak` turning over.
 fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<String> {
@@ -68,7 +69,8 @@ fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<St
     let previous_patch = b"the previous patch";
     sandbox.write("output/4cc_99_test.cpk", previous_cpk);
     sandbox.write("output/aesthetics_patch.toml", previous_patch);
-    let folder = "exports/co Midcup Settle/Players/05 - A";
+    let folder = "exports/co Midcup Settle/Players/A";
+    sandbox.write("exports/co Midcup Settle/players.txt", b"05 A\n07 A\n");
     // His `ingame_face.toml` keeps the blank face out, so the failed task is the
     // folder's whole work — two boots parts, one paired with a skeleton posing a
     // bone differently and one without, are `skl_merge_conflict`.
@@ -84,7 +86,7 @@ fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<St
     let lines = run.messages();
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
     let failed = "co Midcup Settle: Error skl_merge_conflict [DropPart] at \
-            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl, part=boots)";
+            Players/A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl, part=boots)";
     assert!(
         lines.iter().any(|line| line == failed),
         "{failed}: {lines:#?}"
@@ -122,14 +124,14 @@ fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<St
     lines
 }
 
-// All the patch has for him is his boots task's ID: a wrong-type key refuses his
-// `settings.toml`, holding his whole look back.
+// All the patch has for either slot is the boots task's ID: a wrong-type key refuses the
+// `settings.toml`, holding the whole look back.
 // TC-SAV-22, ST-CLI-03
 #[test]
 fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     let lines = compile_a_player_whose_only_task_fails("patch_settles_nothing", b"name = 5\n");
     let expected = "co Midcup Settle: Error settings_toml_invalid [DropFile] at \
-        Players/05 - A/settings.toml (file=settings.toml, error=name: expected true or a string)";
+        Players/A/settings.toml (file=settings.toml, error=name: expected true or a string)";
     assert!(
         lines.iter().any(|line| line == expected),
         "{expected}: {lines:#?}"

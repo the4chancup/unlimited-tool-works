@@ -2818,12 +2818,14 @@ mod tests {
     }
 
     #[test]
-    fn per_kit_models_plan_the_lowest_variant_alone_and_report_the_set_once() {
+    fn per_kit_models_plan_the_lowest_variant_alone_and_report_each_set_once() {
         let export = resolved(
             "co Midcup Variants",
             &[
                 ("Players/05 - A/pants_kit2.fmdl", 16),
                 ("Players/05 - A/pants_kit1.fmdl", 8),
+                ("Players/05 - A/tank_kit4.fmdl", 32),
+                ("Players/05 - A/tank_kit3.fmdl", 64),
                 ("Players/05 - A/face_diff.bin", 1),
             ],
             &[],
@@ -2836,33 +2838,37 @@ mod tests {
             fpc::HideIds::CONVENTION,
         );
 
-        let [message] = report.messages.as_slice() else {
-            panic!("{:?}", report.messages);
-        };
-        assert_eq!(message.code.code, "kit_variant_model_left_out");
-        assert_eq!(
-            (message.severity, message.disposition),
-            (Severity::Warning, Disposition::Keep)
-        );
-        assert_eq!(
-            message.scope,
-            Scope::Folder {
-                export_id: ExportId(0),
-                path: scope_path("Players/05 - A"),
-            }
-        );
-        assert_eq!(
-            message.context,
-            [
-                ("model".to_owned(), "pants_kitN.fmdl".to_owned()),
-                ("used".to_owned(), "pants_kit1.fmdl".to_owned())
-            ]
-        );
-        // `pants_kit2.fmdl` is read by no task, so no charge counts it.
+        let sets = [
+            ("pants_kitN.fmdl", "pants_kit1.fmdl"),
+            ("tank_kitN.fmdl", "tank_kit3.fmdl"),
+        ];
+        assert_eq!(report.messages.len(), sets.len(), "{:?}", report.messages);
+        for (message, (model, used)) in report.messages.iter().zip(sets) {
+            assert_eq!(message.code.code, "kit_variant_model_left_out");
+            assert_eq!(
+                (message.severity, message.disposition),
+                (Severity::Warning, Disposition::Keep)
+            );
+            assert_eq!(
+                message.scope,
+                Scope::Folder {
+                    export_id: ExportId(0),
+                    path: scope_path("Players/05 - A"),
+                }
+            );
+            assert_eq!(
+                message.context,
+                [
+                    ("model".to_owned(), model.to_owned()),
+                    ("used".to_owned(), used.to_owned())
+                ]
+            );
+        }
+        // No task reads the variants left out, so no charge counts them.
         assert_eq!(
             summary(&report),
             [
-                "0 714 Face Players/05 - A [71405] charge 9",
+                "0 714 Face Players/05 - A [71405] charge 73",
                 "0 714 portrait 71405 Players/05 - A/portrait.dds charge 8",
             ]
         );
@@ -2872,7 +2878,10 @@ mod tests {
             .iter()
             .map(|file| file.path.name())
             .collect();
-        assert_eq!(files, ["face_diff.bin", "pants_kit1.fmdl"]);
+        assert_eq!(
+            files,
+            ["face_diff.bin", "pants_kit1.fmdl", "tank_kit3.fmdl"]
+        );
 
         // A variant alone is an ordinary model, reported by nothing.
         let alone = resolved(
