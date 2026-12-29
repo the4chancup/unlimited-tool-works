@@ -290,7 +290,7 @@ pub(crate) fn run(
 }
 
 /// The save `setting` resolves to for `version`, looked for under Documents\KONAMI at `auto`.
-fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
+pub(crate) fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
     savefile::locate(setting, || {
         pes_savefile::discovery::discover_savefiles(version)
     })

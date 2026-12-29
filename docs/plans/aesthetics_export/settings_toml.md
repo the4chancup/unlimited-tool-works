@@ -97,10 +97,11 @@ into the export's files, so that the member needn't copy them by hand.
 
   Every key of the look is compared, and the boots and gloves IDs as generation
   writes them: a stock ID (0 to 100) that differs comes back as the key, and a custom one is folder
-  content, which the table lists but can't bring. A player's names are compared only when the
-  export carries `write_names`.
+  content, which the table lists but can't bring. Players of `Midcup` exports whose folders give no
+  ID keep the one in the save, so a change of theirs isn't listed. A player's names are compared
+  only when the export carries `write_names`.
 - **Into the export from one table.** When the comparison finds edits, a notice says "3 players
-  changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits**
+  changed in PES since the last compile". It isn't given again while the edits stay the same. Its **Show**, and the blue **Bring in PES edits**
   button that stands beside Compile while there are any, open a table: under each player, a row
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
   `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That

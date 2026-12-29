@@ -202,6 +202,12 @@ fn tools(ctx: &egui::Context) -> Vec<Box<dyn StudioTool>> {
 That is the full registry; the tools registered today are listed in `spec/core/architecture.md`
 "Tool plugin interface".
 
+**Notices that open something in their tool.** A notice's `ActionEffect::ShowInTool(id)` makes the
+tool the active view, then calls its `StudioTool::notice_followed` (default: no-op), where the tool
+opens what the notice was about: the Compiler its table of the players changed in PES. It isn't
+`SwitchTool` with a call added, because the shell drops a notice of that kind once its tool is
+shown, and this one still has something to open then.
+
 **The PES folder's check and setting.** `ctx.pes_exe_check_for(version)` says whether the
 folder the settings resolve for `version` (`CommonSettings::pes_folder_for`) holds that
 version's game (`ExeCheck`: `Found`, `OtherVersion(version)`, `NoExe`, `NoFolder`, `NotFolder`; `gui.md`

@@ -118,9 +118,7 @@ use crate::user_face_xml::{
     hair_file, loaded_by_name, names_file, reference, resolve,
 };
 use collar::collar_findings;
-use documents::{
-    colors_findings, face_diff_findings, kit_config_findings, player_ingame_face, player_settings,
-};
+use documents::{colors_findings, face_diff_findings, kit_config_findings};
 use materials::{HeldTextures, held_common, names_export_file, texture_findings};
 pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
 use model::{MESH_LIMIT_CODES, MaterialRead, ModelKind, fired};
@@ -129,7 +127,7 @@ use portrait::{folder_portrait, portrait_conflict, portrait_findings};
 use shown_kit::shows_kit;
 use texture::{SizeRule, signature_extension, texture_finding};
 
-pub(crate) use documents::version_clamped;
+pub(crate) use documents::{JoinedSettings, joined_settings, version_clamped};
 pub(crate) use followed_xml::{FollowedXmls, follow_xmls};
 pub(crate) use model::{FAR_VERTEX_CODES, Fired, summed};
 
@@ -626,47 +624,16 @@ pub(crate) fn content_findings(
                 findings.extend(found.findings);
                 pass.vram.extend(found.vram);
             }
-            // The player's settings are his `settings.toml`'s joined with his
-            // `ingame_face.toml`'s keys: one file refused leaves the other's keys in
-            // `settings` for his name and findings, and holds back from the patch
-            // his whole look and every ID those keys would resolve.
-            let mut settings_refused = false;
-            let mut settings = match player_settings(content, player) {
-                Ok(settings) => settings.unwrap_or_default(),
-                Err(finding) => {
-                    settings_refused = true;
-                    findings.push(finding);
-                    PlayerSettings::default()
-                }
-            };
-            match player_ingame_face(content, player) {
-                Ok(face) => settings.set_ingame_face(face.unwrap_or_default()),
-                Err(finding) => {
-                    settings_refused = true;
-                    findings.push(finding);
-                }
-            }
-            if player.settings.is_some() || player.ingame_face.is_some() {
-                // The parser bounds a value to the key's widest range; the compile
-                // target's own is narrower. Each value past it resets to the key's
-                // default here, one finding apiece, so `check` and `compile` report
-                // alike and planning sees the row's values.
-                for reset in settings.narrow_to(version) {
-                    findings.push(ContentFinding {
-                        code: Code::SettingsValueOutOfRange.as_str(),
-                        scope: IssueScope::Folder(player.path.clone()),
-                        context: vec![
-                            ("key", reset.key),
-                            ("value", reset.value),
-                            ("range", reset.range),
-                        ],
-                        disposition: Disposition::Keep,
-                        pass_through_eligible: false,
-                    });
-                }
+            let JoinedSettings {
+                settings,
+                refused,
+                findings: on_settings,
+            } = joined_settings(content, player, version);
+            findings.extend(on_settings);
+            if let Some(settings) = settings {
                 pass.settings.insert(player.path.clone(), settings);
             }
-            if settings_refused {
+            if refused {
                 pass.settings_refused.insert(player.path.clone());
             }
             pass

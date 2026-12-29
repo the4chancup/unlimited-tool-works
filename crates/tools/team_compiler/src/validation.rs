@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use aesthetics_export::{
     CanonicalListing, ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective,
-    ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
+    ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerFolder, PlayerIndex, PlayerSlot,
     ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, TEAM_COLORS,
     ValidatedAestheticsExport, ValidatedRoster, ValidationContext, ValidationIssue,
     ValidationReport, common_link_name, common_link_target, is_small_metadata, is_txt_note,
@@ -234,7 +234,7 @@ pub(crate) fn check_routed(
 /// of them compiled. Only an export whose identity resolved to a team counts: one a finding
 /// dropped before has no team to conflict over, and a referee export has
 /// `multiple_ref_exports`.
-fn refuse_duplicate_teams(sources: &mut [CheckedSource]) {
+pub(crate) fn refuse_duplicate_teams(sources: &mut [CheckedSource]) {
     let mut by_team: BTreeMap<TeamId, Vec<usize>> = BTreeMap::new();
     for (index, checked) in sources.iter().enumerate() {
         if let Some(ResolvedAestheticsExport {
@@ -747,16 +747,63 @@ pub(crate) fn shallow_check(
     if parsed.raw_roster.is_some() {
         return None;
     }
+    Some(structure_check(
+        inputs,
+        installed,
+        routed.source.clone(),
+        parsed,
+    ))
+}
+
+/// The structure pass and the identity of `source`, listed as `parsed`.
+fn structure_check(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    source: ExportSource,
+    parsed: ParsedAestheticsExport,
+) -> CheckedSource {
     let report = structure_pass(inputs, installed, parsed).report;
-    let export_id = routed.source.export_id;
     let (messages, resolved) =
-        issues_and_identity(inputs, &report.issues, report.validated, export_id);
-    Some(CheckedSource {
+        issues_and_identity(inputs, &report.issues, report.validated, source.export_id);
+    CheckedSource {
         messages,
         resolved,
         parsed: Some(report.parsed),
-        ..unfilled(routed.source.clone())
-    })
+        ..unfilled(source)
+    }
+}
+
+/// The check of `routed` as far as its players' settings: the structure pass and the identity, then
+/// the `settings` and `settings_refused` that a compile plans with, read as the deep pass reads
+/// them and with the markers' presets applied. Of the export's files it reads the small metadata
+/// and those settings, a `.7z` decompressed for them under `budget`. `None` for an export not
+/// headed for validation, and for a listing that does not parse.
+pub(crate) fn settings_check(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    routed: Routed,
+    budget: &Arc<MemoryBudget>,
+) -> Option<CheckedSource> {
+    let Route::Validate { listing, .. } = routed.route else {
+        return None;
+    };
+    let content = ContentSource::new(&routed.source, budget);
+    let metadata = content.read_metadata(&listing);
+    let parsed = parse_listing(listing, metadata).ok()?;
+    let mut checked = structure_check(inputs, installed, routed.source, parsed);
+    if let Some(resolved) = &checked.resolved {
+        for player in mapped_players(&resolved.export) {
+            let joined = deep::joined_settings(&content, player, inputs.common.pes_version);
+            if joined.refused {
+                checked.settings_refused.insert(player.path.clone());
+            }
+            if let Some(settings) = joined.settings {
+                checked.settings.insert(player.path.clone(), settings);
+            }
+            apply_marker(player, &mut checked.settings, inputs.hide_ids);
+        }
+    }
+    Some(checked)
 }
 
 /// `source` skipped whole, with `code` and its `context` as its one finding: the catalog
@@ -1168,14 +1215,37 @@ fn settings_id_messages(
         .collect()
 }
 
+/// Applies the preset of `player`'s marker, when he has one, to his entry of `settings` (`fpc_on`
+/// the hide, `fpc_off` the unhide). A folder with a marker and no settings file gains an entry,
+/// which is what his patch entry's `[appearance]` is built from. Returns the keys that his files
+/// had set to another value.
+fn apply_marker(
+    player: &PlayerFolder,
+    settings: &mut BTreeMap<ScopePath, PlayerSettings>,
+    hide_ids: fpc::HideIds,
+) -> Vec<String> {
+    let Some(directive) = player.fpc else {
+        return Vec::new();
+    };
+    let preset = fpc::preset(
+        match directive {
+            FpcDirective::On => fpc::Preset::Hide,
+            FpcDirective::Off => fpc::Preset::Unhide,
+        },
+        hide_ids,
+    );
+    settings
+        .entry(player.path.clone())
+        .or_default()
+        .apply_fpc_preset(&preset)
+}
+
 /// The `fpc_on`/`fpc_off` markers' findings on each mapped player folder of `resolved`
 /// holding a `settings.toml`, an `ingame_face.toml` or a marker, for team and referee exports
 /// on either engine. It runs here so that `check` reports them as `compile` does.
 ///
-/// The marker's preset (`fpc_on` the hide, `fpc_off` the unhide) is applied to the `settings`
-/// planning receives. A folder with a marker and no `settings.toml` gains an entry, which is
-/// what his patch entry's `[appearance]` is built from. One `fpc_strip_conflict` is reported
-/// per key the file had set to another value.
+/// The marker's preset is applied to the `settings` planning receives (`apply_marker`), and one
+/// `fpc_strip_conflict` is reported per key the file had set to another value.
 ///
 /// Then `fpc::check` runs over the strip style the settings give
 /// (`PlayerSettings::strip_style`), `is_fpc_player` being the `fpc_on` marker, with the gloves
@@ -1196,34 +1266,24 @@ fn fpc_settings_messages(
     let engine = version.engine();
     let mut messages = Vec::new();
     for player in mapped_players(&resolved.export) {
-        if player.fpc.is_none() && !settings.contains_key(&player.path) {
-            continue;
-        }
-        let folder_settings = settings.entry(player.path.clone()).or_default();
-        if let Some(directive) = player.fpc {
-            let preset = fpc::preset(
-                match directive {
-                    FpcDirective::On => fpc::Preset::Hide,
-                    FpcDirective::Off => fpc::Preset::Unhide,
+        for key in apply_marker(player, settings, hide_ids) {
+            messages.push(tool_message(
+                Code::FpcStripConflict,
+                Scope::Folder {
+                    export_id,
+                    path: player.path.clone(),
                 },
-                hide_ids,
-            );
-            for key in folder_settings.apply_fpc_preset(&preset) {
-                messages.push(tool_message(
-                    Code::FpcStripConflict,
-                    Scope::Folder {
-                        export_id,
-                        path: player.path.clone(),
-                    },
-                    Disposition::Keep,
-                    vec![("key", key)],
-                ));
-            }
+                Disposition::Keep,
+                vec![("key", key)],
+            ));
         }
+        let Some(folder_settings) = settings.get(&player.path) else {
+            continue;
+        };
         let gloves_id = check_gloves_id(
             &resolved.export,
             player,
-            Some(&*folder_settings),
+            Some(folder_settings),
             engine,
             hand_weighted,
             hide_ids,

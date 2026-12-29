@@ -129,6 +129,15 @@ pub(crate) fn install_pes(root: &Path) {
     }
 }
 
+/// Installs `4cc_08_bins.cpk` into the game `install_pes` made under `root`, holding the file
+/// `bytes` at the game path `path` and nothing else.
+pub(crate) fn install_file(root: &Path, path: &str, bytes: &[u8]) {
+    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
+    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
+    cpk.add(path, bytes, None).unwrap();
+    cpk.finish().unwrap();
+}
+
 /// A context whose executable folder is `root` (data directory `root/data`), over PES 21
 /// settings with the PES folder at `root/PES` plus `extra` settings lines, the tool's defaults
 /// merged in. Its shell channels have no consumer. `savefile_path` names a file under `root`

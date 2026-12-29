@@ -4,6 +4,7 @@
 //! itself. It shows the export grid under its legend, or that the exports folder is empty, the
 //! toolbar under it, and the log panel.
 
+mod pes_edits;
 pub(crate) mod picks;
 mod pictures;
 mod save_question;
@@ -38,6 +39,7 @@ use crate::row_actions::export_path;
 use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
+use pes_edits::PesEdits;
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label, skipped};
 pub(crate) use upgrade_dpfl::DpflDialog;
@@ -167,8 +169,8 @@ const LEGEND: [&[LegendEntry]; 6] = [
 /// findings from, built once rather than on every frame, the pictures of its top box, and
 /// the Compile button's output mode, a pick for the session alone (the next launch starts
 /// on Normal unless a `--gui` launch names another mode; it is no setting). It also keeps
-/// whether `show` has already decided if the log starts collapsed, and the Upgrade
-/// DpFileList dialog while it is open.
+/// whether `show` has already decided if the log starts collapsed, the Upgrade
+/// DpFileList dialog while it is open, and the players changed in PES with their table.
 pub(crate) struct GridDetail {
     state: Detail,
     catalog: Vec<CatalogRow>,
@@ -181,6 +183,8 @@ pub(crate) struct GridDetail {
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
+    /// The players changed in PES since the last compile, none while a run goes, and their table.
+    pub(crate) pes_edits: PesEdits,
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
@@ -226,6 +230,7 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
+            pes_edits: PesEdits::default(),
             run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
@@ -404,6 +409,7 @@ pub(crate) fn show(
             }
         }
     }
+    detail.pes_edits.show(ui);
     // The question waits for an open close prompt: egui draws the newer dialog on top, so it would
     // hide the prompt.
     if detail.run_close != RunClose::Asking

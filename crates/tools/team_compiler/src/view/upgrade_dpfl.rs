@@ -156,7 +156,7 @@ impl DpflDialog {
 }
 
 /// The draft's `.list` box: a frame on the extreme background holding `contents`.
-fn list_box(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
+pub(super) fn list_box(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::new()
         .fill(ui.visuals().extreme_bg_color)
         .corner_radius(ui.visuals().widgets.noninteractive.corner_radius)

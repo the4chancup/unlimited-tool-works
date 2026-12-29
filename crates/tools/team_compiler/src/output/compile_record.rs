@@ -95,6 +95,17 @@ pub(crate) fn update(
     lost
 }
 
+/// What the record of `output_folder` holds of the save at `save_path`, a save of `version`: its
+/// teams, none when there is no record or it holds nothing of that save.
+pub(crate) fn teams_of(
+    output_folder: &Path,
+    save_path: &Path,
+    version: PesVersion,
+) -> anyhow::Result<Vec<PatchTeam>> {
+    let record = read(&output_folder.join(FILE_NAME))?;
+    recorded_teams(&record, &save_path.display().to_string(), version)
+}
+
 /// What `save` holds of the player `id`, one of those the patch wrote there.
 fn held(save: &EditFile, id: u32) -> Result<PatchPlayer, SettingsError> {
     PatchPlayer::from_player(save.player(id).expect("the patch wrote him in this save"))

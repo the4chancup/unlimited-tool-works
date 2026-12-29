@@ -6,6 +6,7 @@ use std::borrow::Cow;
 
 use pes_version::PesVersion;
 
+use super::document::{file_number, toml_form};
 use super::keys::{KeyTable, Kind, SettingKey};
 
 /// What the outfielder gloves say for a stored 0, and for any other value.
@@ -108,6 +109,19 @@ impl SettingKey {
                 .map_or_else(|| number.to_string(), |(_, words)| (*words).to_owned()),
             // No control is drawn for a key of the last two kinds.
             Kind::Number { .. } | Kind::PlusOne { .. } | Kind::Mapped(_) => number.to_string(),
+        }
+    }
+
+    /// `stored` as `settings.toml` or `ingame_face.toml` writes it: a number
+    /// on the file's scale, `true` or `false`, or an option's text without
+    /// its quotes. A value past what the file takes, which a save can hold,
+    /// is a number too.
+    pub fn file_words(self, stored: u8) -> String {
+        match toml_form(self, stored, false) {
+            Ok(value) => value
+                .as_str()
+                .map_or_else(|| value.to_string(), str::to_owned),
+            Err(_) => file_number(self.spec().kind, stored).to_string(),
         }
     }
 }

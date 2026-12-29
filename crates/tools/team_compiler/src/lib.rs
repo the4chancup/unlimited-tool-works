@@ -27,6 +27,7 @@ mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;
+mod pes_edits;
 mod picture;
 mod plan;
 mod processing;
@@ -57,6 +58,7 @@ use std::time::{Duration, Instant};
 
 use elevation::ElevationError;
 use export_grid::{EnteredId, FixClick, Row, RowButton, Unit};
+use pes_savefile::interchange::aesthetics_patch::PatchKey;
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
@@ -70,6 +72,7 @@ use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::{Code, TOOL_ID};
+use crate::pes_edits::{EditSearch, PlayerEdits, WatchFile};
 use crate::row_actions::RowAction;
 use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
@@ -116,6 +119,15 @@ pub struct Tool {
     /// table: the rows, the toolbar's buttons and an open dialog all describe what a
     /// check found under them, so a change to either checks the grid again.
     checked_settings: Option<(CommonSettings, toml::Table)>,
+    /// The search for the players changed in PES since the last compile. What it finds goes to
+    /// `detail.pes_edits`.
+    edit_search: EditSearch,
+    /// The settings that search last started with, kept as `checked_settings` are. It is there
+    /// without them until the view is first shown, which starts the first check.
+    searched_settings: Option<(CommonSettings, toml::Table)>,
+    /// The edits that the last search found, which a notice was given for: each player's ID, the
+    /// key and the save's value.
+    noticed_edits: Vec<(u32, PatchKey, String)>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
     /// What a `UTW --gui compiler` launch asked this window to start with.
@@ -164,6 +176,9 @@ impl Tool {
             shown_rows: ShownRows::default(),
             log_panel: LogPanel::new(TOOL_ID),
             checked_settings: None,
+            edit_search: EditSearch::new(edits_watch()),
+            searched_settings: None,
+            noticed_edits: Vec::new(),
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
             asked: None,
@@ -244,7 +259,7 @@ impl Tool {
                 // A quick compile starts at the first check's end, under a dialog opened meanwhile,
                 // whose Upgrade would start a second run beside it.
                 self.detail.dpfl_dialog = None;
-                self.live_check.let_go();
+                self.make_way();
                 let made_sizes = self.live_check.made_sizes();
                 self.run_log
                     .start_compile(ctx, mode, &exports, self.running, made_sizes);
@@ -289,8 +304,16 @@ impl Tool {
     /// Starts the DpFileList upgrade in `download`, `delete` the dropped CPKs it deletes
     /// ([`RunLog::start_upgrade`]).
     fn start_upgrade(&mut self, ctx: &ToolContext, download: PathBuf, delete: BTreeSet<String>) {
-        self.live_check.let_go();
+        self.make_way();
         self.run_log.start_upgrade(download, delete, ctx);
+    }
+
+    /// Lets the grid's check go as a run starts, and the players found changed in PES, whose edits
+    /// the run may write over. The check and the search at its end bring both again, and that
+    /// search takes the place of one still in flight.
+    fn make_way(&mut self) {
+        self.live_check.let_go();
+        self.detail.pes_edits = Default::default();
     }
 
     /// Says why a click could not do what it is for: `error` in a line of the log, and in a
@@ -305,10 +328,63 @@ impl Tool {
     }
 
     /// Starts the grid's check, of `reach`, and keeps the settings it started with
-    /// (`checked_settings`).
+    /// (`checked_settings`). What asks for a check may have changed what the search for players
+    /// changed in PES reads too, so that starts with it.
     fn start_check(&mut self, ctx: &ToolContext, reach: Reach) {
         self.checked_settings = Some(check_settings(ctx));
         self.live_check.start(ctx, reach);
+        self.start_edit_search(ctx);
+    }
+
+    /// Starts the search for players changed in PES, and keeps the settings it started with
+    /// (`searched_settings`).
+    fn start_edit_search(&mut self, ctx: &ToolContext) {
+        self.searched_settings = Some(check_settings(ctx));
+        self.edit_search.start(ctx);
+    }
+
+    /// Takes what a search for players changed in PES found, once it has ended, and starts another
+    /// once the save or the compile record has changed and both have then been quiet for a second.
+    /// Not called while a run goes.
+    fn follow_edits(&mut self, ctx: &ToolContext, now: Instant) {
+        if let Some(players) = self.edit_search.poll(ctx) {
+            self.edits_found(ctx, players);
+        }
+        match self.edit_search.change(now) {
+            FolderChange::None => {}
+            FolderChange::Settling(left) => ctx.request_repaint_after(left),
+            FolderChange::Settled => self.start_edit_search(ctx),
+        }
+    }
+
+    /// Hands `players`, those a search found, to the window, and says in the status bar how many
+    /// they are, unless the last such notice was about the same edits. Its Show opens their table
+    /// (`notice_followed`).
+    fn edits_found(&mut self, ctx: &ToolContext, players: Vec<PlayerEdits>) {
+        let edits: Vec<(u32, PatchKey, String)> = players
+            .iter()
+            .flat_map(|player| {
+                let edits = player.edits.iter();
+                edits.map(|edit| (player.id, edit.key, edit.save.clone()))
+            })
+            .collect();
+        self.detail.pes_edits.replace(players);
+        if edits == self.noticed_edits {
+            return;
+        }
+        // Emptied with the list, so that an edit made again after a compile wrote over it is told.
+        self.noticed_edits = edits;
+        let Some(text) = self.detail.pes_edits.summary() else {
+            return;
+        };
+        ctx.notify(Notice {
+            text,
+            kind: NoticeKind::Info,
+            action: Some(NoticeAction {
+                label: "Show".to_owned(),
+                effect: ActionEffect::ShowInTool(TOOL_ID.to_owned()),
+            }),
+        });
     }
 
     /// Starts the check of what the member just changed from the row keyed `row`, which is
@@ -320,6 +396,8 @@ impl Tool {
 
     /// What a change to the settings the grid's check started with asks of the window:
     /// an open dialog's preview is stale, so it closes, and every export is checked again.
+    /// The players changed in PES are looked for again too, those found with the old settings gone;
+    /// before the first check that search alone starts, the first call's included.
     /// Called in `tick` and again at the start of `view`, since the shell may change
     /// the settings between the two (the sidebar's switch to a game that started
     /// running): the dialog and buttons drawn would describe the old install.
@@ -327,12 +405,17 @@ impl Tool {
         // `common` and `tool_settings` are small in-memory copies under the settings lock
         // (no file read), so comparing them each frame is cheap.
         let settings = check_settings(ctx);
-        if let Some(checked) = &self.checked_settings
-            && *checked != settings
-        {
+        // Each check starts a search too, so the search's settings are as new as the check's.
+        if self.searched_settings.as_ref() == Some(&settings) {
+            return;
+        }
+        self.detail.pes_edits = Default::default();
+        if self.checked_settings.is_some() {
             self.detail.dpfl_dialog = None;
             self.id_notes.close_questions();
             self.start_check(ctx, Reach::Every);
+        } else {
+            self.start_edit_search(ctx);
         }
     }
 
@@ -777,6 +860,18 @@ fn inputs_watch() -> MakeWatch {
     |_, _| None
 }
 
+/// What makes the watches over the save and the compile record: the system's.
+#[cfg(not(test))]
+fn edits_watch() -> WatchFile {
+    pes_edits::watch_file
+}
+
+/// `edits_watch` under `cargo test`: no watch, as `inputs_watch` there.
+#[cfg(test)]
+fn edits_watch() -> WatchFile {
+    |_, _| None
+}
+
 /// Windows' error 740, "The requested operation requires elevation": what starting a
 /// program answers when it asks for administrator rights (its manifest or compatibility
 /// flags) and the caller has none. No other platform's error numbers collide with it.
@@ -947,6 +1042,12 @@ impl StudioTool for Tool {
         }
     }
 
+    /// The notice about players changed in PES: their table opens, when there are still any. None
+    /// are kept while a run goes (`make_way`).
+    fn notice_followed(&mut self) {
+        self.detail.pes_edits.open();
+    }
+
     /// The run's events into the log; every export checked again once a run ends.
     ///
     /// A check's rows reach the grid step by step ([`LiveCheck::poll`]), and only while no run
@@ -983,6 +1084,9 @@ impl StudioTool for Tool {
     ///
     /// A compile's question about the save, asked while another tool is shown, is told by a notice
     /// (`notice_save_question`).
+    ///
+    /// The players changed in PES since the last compile are looked for from the first tick on,
+    /// whatever tool is shown, but never while a run goes (`follow_edits`).
     ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
@@ -1050,6 +1154,7 @@ impl StudioTool for Tool {
             self.start_check(ctx, Reach::Every);
         }
         self.recheck_settings(ctx);
+        self.follow_edits(ctx, now);
         match self.live_check.poll(ctx) {
             Polled::Nothing => {}
             Polled::Step(read) => {

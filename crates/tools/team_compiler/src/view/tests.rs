@@ -22,10 +22,12 @@ use studio_core::{
 use super::*;
 use crate::Tool;
 use crate::check::live::{LiveCheck, Reach};
+use crate::pes_edits::EditSearch;
 use crate::settings::default_table;
 use crate::test_files::complete;
 use crate::testing::{
-    ScratchFolder, copy_tree, install_pes, names_in, poll_until_done, sandbox, tool_context,
+    ScratchFolder, copy_tree, install_file, install_pes, names_in, poll_until_done, sandbox,
+    tool_context,
 };
 
 /// A headless window: one egui context with AccessKit on and animations off (so a
@@ -282,15 +284,6 @@ fn kit_icon(number: u8, colors: [[u8; 3]; 2]) -> KitIcon {
 /// The menu icon and colours an `add_kit` kit lists.
 fn tracer_icon() -> KitIcon {
     kit_icon(11, [[0xc1, 0x12, 0x00], [0x41, 0x41, 0x41]])
-}
-
-/// Installs `4cc_08_bins.cpk` into the game `install_pes` made under `root`, holding the bin
-/// `bytes` at the game path `path` and nothing else.
-fn install_bin(root: &Path, path: &str, bytes: &[u8]) {
-    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
-    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
-    cpk.add(path, bytes, None).unwrap();
-    cpk.finish().unwrap();
 }
 
 /// Writes `bytes` to `path` under `root`'s exports, its folders created.
@@ -679,6 +672,14 @@ fn tooltip_where(
     panic!("no tooltip {what:?} showed over the widget");
 }
 
+/// A tool whose search for players changed in PES never ends, for tests that count or wait for the
+/// frames asked for: a search asks for one at its end, whenever that comes.
+fn tool_without_edit_search() -> Tool {
+    let mut tool = Tool::new();
+    tool.edit_search = EditSearch::never_ending();
+    tool
+}
+
 /// The view's first frames: the check the window opens with ended, and the frame after's
 /// nodes, the state the check left (the log's lines, the toolbar's buttons).
 fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec<accesskit::Node> {
@@ -887,6 +888,7 @@ mod id_cell;
 mod launch_pes;
 mod live_check;
 mod log_panel;
+mod pes_edits;
 mod pick;
 mod pictures;
 mod refusals;

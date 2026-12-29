@@ -110,7 +110,7 @@ pub(crate) struct SavefileFailure {
 
 /// The save at `path`, or `savefile_invalid`: it cannot be read, or its version is not
 /// `version`.
-fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
+pub(crate) fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
     let invalid = |(key, value)| SavefileFailure {
         code: Code::SavefileInvalid,
         context: vec![("path", path.display().to_string()), (key, value)],

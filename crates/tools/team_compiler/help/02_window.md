@@ -33,6 +33,13 @@ one in the game: the teams you left out are not in it.
 keeps how the players look and which boots and gloves they wear. The save you had is kept beside it,
 with `.bak` added to its name.
 
+**Changes made in PES**
+
+When you change players in PES's Edit mode, the next compile writes the values of their exports over
+your changes. **Bring in PES edits** stands beside Compile while there are any: click it to compare
+each changed setting in the export and in PES. To keep a change, write it in the player's
+`settings.toml` before you compile, or in his `ingame_face.toml` for the in-game face and hair.
+
 **`quick_compile.bat`**
 
 Double-click it, beside `UTW.exe`, to open this window and compile every export at once. With

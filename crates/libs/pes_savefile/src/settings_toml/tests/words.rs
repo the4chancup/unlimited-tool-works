@@ -219,6 +219,29 @@ fn stored_values_read_as_their_control_shows_them() {
     }
 }
 
+/// Stored values as the files write them, each kind of face and hair key,
+/// and values past what the file takes, which a save can hold.
+#[test]
+fn stored_values_read_as_the_file_writes_them() {
+    for (key, stored, words) in [
+        // On the file's scale: around 0, from -1, as stored.
+        (SettingKey::JawHeight, 3, "-4"),
+        (SettingKey::JawHeight, 7, "0"),
+        (SettingKey::HairWaveLevel, 0, "-1"),
+        (SettingKey::FacialHairType, 12, "12"),
+        // The file's own order of the presets.
+        (SettingKey::HairColorPreset, 5, "1"),
+        // An option's text has no quotes.
+        (SettingKey::EyebrowStyle, 1, "thick"),
+        (SettingKey::Untucked, 1, "true"),
+        // Past the file's -7 to 7 and past the last option.
+        (SettingKey::JawHeight, 15, "8"),
+        (SettingKey::EyebrowStyle, 3, "3"),
+    ] {
+        assert_eq!(key.file_words(stored), words, "{key:?} {stored}");
+    }
+}
+
 /// The draft's examples, and the words the rule spells its own way:
 /// Id, Color and a leading Pes15.
 #[test]

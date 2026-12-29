@@ -1,6 +1,7 @@
 //! The toolbar under the grid, the draft's `.tc-bar`: the strip, which follows a compile
 //! while it runs and then sums up the grid after the compile's line, and the Compile button
-//! at its right, the Launch PES and Upgrade DpFileList buttons beside it when they apply.
+//! at its right, the Launch PES, Bring in PES edits and Upgrade DpFileList buttons beside it when
+//! they apply.
 
 use std::time::Instant;
 
@@ -330,10 +331,22 @@ fn mode_menu(
     intent
 }
 
+/// A button for something to see to before a compile, its tooltip `tip`. It is filled in the
+/// selection blue with its edge, as a held control is, so it does not read as one more button.
+fn before_compile_button(ui: &mut egui::Ui, label: &str, tip: &str) -> egui::Response {
+    let button = ui
+        .add(egui::Button::new(label).selected(true))
+        .on_hover_text(tip);
+    let fill = ui.visuals().selection.bg_fill;
+    let edge = studio_core::theme::edge_color(ui.visuals(), fill);
+    resting_edge(ui, &button, edge);
+    button
+}
+
 /// Draws the toolbar as a bottom panel of `ui`: the strip ([`strip_parts`]), the Compile
-/// split button, and the Launch PES and Upgrade DpFileList buttons beside it when they
-/// apply. The split button's main part runs a compile of `detail.mode` over the exports the
-/// compile column picks ([`picked_exports`]). It reads Cancel while a compile runs, and is
+/// split button, and the Launch PES, Bring in PES edits and Upgrade DpFileList buttons beside
+/// it when they apply. The split button's main part runs a compile of `detail.mode` over the
+/// exports the compile column picks ([`picked_exports`]). It reads Cancel while a compile runs, and is
 /// disabled as [`compile_state`] says: while the DpFileList upgrade runs, in the installing
 /// mode alone while `log`'s findings say the game's list is the cup's outdated one, in the
 /// sideload mode while the selected PES version has no runtime to serve it, and while the
@@ -406,29 +419,20 @@ pub(crate) fn show(
                 {
                     intent = Some(asked);
                 }
-                // Left of Compile in the right-to-left row, beside the button it
-                // unblocks; gone while a run is in flight. Filled in the selection blue
-                // with its edge, as a held control is, so it reads as the run's remedy
-                // and not as one more button.
+                // Left of Compile in the right-to-left row, and gone while a run is in flight,
+                // whose start empties the list.
+                if let Some(tip) = detail.pes_edits.summary()
+                    && before_compile_button(ui, "Bring in PES edits", &tip).clicked()
+                {
+                    detail.pes_edits.open();
+                }
                 if !running && log.dpfl_found() {
-                    let upgrade = ui
-                        .add(egui::Button::new("Upgrade DpFileList").selected(true))
-                        .on_hover_text(
-                            "Replace the game's DpFileList.bin with the cup's official list",
-                        );
-                    resting_edge(
-                        ui,
-                        &upgrade,
-                        studio_core::theme::edge_color(
-                            ui.visuals(),
-                            ui.visuals().selection.bg_fill,
-                        ),
-                    );
-                    if upgrade.clicked() {
+                    let tip = "Replace the game's DpFileList.bin with the cup's official list";
+                    if before_compile_button(ui, "Upgrade DpFileList", tip).clicked() {
                         intent = Some(Intent::UpgradeDpfl);
                     }
                 }
-                // Left of the upgrade button and right of the strip: the sideload
+                // Left of those two and right of the strip: the sideload
                 // mode's way into the game it writes for, shown in every run state
                 // and on every version, disabled while the selected one runs.
                 if *mode == Mode::Sideload {
