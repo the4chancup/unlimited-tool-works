@@ -354,8 +354,9 @@ fn the_errors_left_after_a_fix_open_at_the_first() {
 
 /// A file with forty errors, in the pane of the shortest window the app
 /// allows (600 points, the status bar's 24 taken off): the list scrolls
-/// between the sentence and OK, which stays on the screen, and the wheel
-/// brings the last error into view.
+/// between the sentence and OK, which stays on the screen, its bar beside
+/// the errors and not over them, and the wheel brings the last error into
+/// view.
 // SE-GUI-124
 #[test]
 fn forty_errors_scroll_and_ok_stays_on_the_screen() {
@@ -382,6 +383,18 @@ fn forty_errors_scroll_and_ok_stays_on_the_screen() {
     assert!(
         errors_dialog_bounds(&pairs, &finding(39)).y1 > ok.y0,
         "premise: the last error is past the list's end"
+    );
+    let bar = super::super::prompt::dialog_nodes(&pairs, title)
+        .into_iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .find_map(accesskit::Node::bounds)
+        .expect("premise: the list has a scroll bar");
+    let end = (0..40)
+        .map(|n| errors_dialog_bounds(&pairs, &finding(n)).x1)
+        .fold(0.0, f64::max);
+    assert!(
+        end < bar.x0,
+        "the longest error ends at {end}, before the bar: {bar:?}"
     );
 
     let at = egui::pos2(first.x0 as f32 + 4.0, first.y0 as f32 + 4.0);

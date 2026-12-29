@@ -319,6 +319,8 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             }
         });
         ui.weak(generate.file.file_name());
+        // The default bar floats over the end of the longest line.
+        ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
         // Its place belongs to the file shown: another player's, the other
         // of his two or another folder's opens at its first line.
         egui::ScrollArea::both()
