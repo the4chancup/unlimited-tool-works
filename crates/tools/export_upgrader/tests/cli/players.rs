@@ -249,11 +249,11 @@ fn a_gloves_folder_s_model_typed_as_no_hand_is_left_out() {
         <model level="0" type="handL" material="./materials.mtl" path="./hand_l.model"/>
         <model level="0" type="handR" material="./materials.mtl" path="./hand_r.model"/>
         <model level="0" type="uniform" material="./materials.mtl" path="./socks.model"/>
-        <model level="0" type="parts" material="./materials.mtl" path="./skates.model"/>
+        <model level="0" type="parts" material="./materials.mtl" path="./skates_gloveL.model"/>
         </config>"#;
     sandbox.write(&format!("{folder}/glove.xml"), glove_xml);
     sandbox.write(&format!("{folder}/materials.mtl"), &mtl(&[]));
-    for name in ["hand_l", "hand_r", "socks", "skates"] {
+    for name in ["hand_l", "hand_r", "socks", "skates_gloveL"] {
         sandbox.write(&format!("{folder}/{name}.model"), name.as_bytes());
     }
     sandbox.save_edited("EDIT16", pes_version::PesVersion::Pes16, |file| {
@@ -271,16 +271,24 @@ fn a_gloves_folder_s_model_typed_as_no_hand_is_left_out() {
             "{name}"
         );
     }
-    for name in ["socks", "skates"] {
+    let listing = sandbox.listing("co Full Spring");
+    for name in ["socks", "skates_gloveL"] {
         assert!(
             stdout.contains(&format!(
                 "- co Spring: Warning leftover_dropped at Gloves/g0432 - Inline/{name}.model: file left out\n"
             )),
             "{name}: {stdout}"
         );
-        for entry in sandbox.listing("co Full Spring") {
+        for entry in &listing {
             assert!(!entry.contains(name), "{entry}");
         }
+    }
+    for kept in ["glove.xml", "materials.mtl"] {
+        let kept = format!("Gloves/Inline/{kept}");
+        assert!(
+            listing.iter().any(|entry| entry.ends_with(&kept)),
+            "{kept}: {listing:#?}"
+        );
     }
 }
 
