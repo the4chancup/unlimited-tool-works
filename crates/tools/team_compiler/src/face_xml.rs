@@ -83,9 +83,9 @@ pub(crate) fn xml_type(stem: &str) -> String {
 }
 
 /// Whether `xml_type` is a `face.xml` type this module generates: a native type name, a
-/// glove's or a hand's side, or `uniform_sub`, PES 2015's `uniform` (`version_type`). The
-/// vocabulary verified in the game; a member's own `face.xml` naming another type is reported
-/// (`xml_type_unknown`).
+/// glove's or a hand's side, or `uniform_sub`, PES 2015's `uniform` (`version_type`). A
+/// member's own `face.xml` naming another type is reported (`xml_type_unknown`): the game knows
+/// more types than these, such as `collar`, but it may be a misspelt one.
 pub(crate) fn is_generated_type(xml_type: &str) -> bool {
     NATIVE_TYPES.contains(&xml_type)
         || ["gloveL", "gloveR", "handL", "handR", "uniform_sub"].contains(&xml_type)

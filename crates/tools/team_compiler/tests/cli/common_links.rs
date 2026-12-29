@@ -3645,7 +3645,7 @@ fn a_model_in_a_lowercase_common_folder_reports_only_the_kit_paths_its_rule_admi
 
 // TC-XML-07
 #[test]
-fn a_dropped_common_model_draws_no_undefined_material_finding() {
+fn a_dropped_common_model_draws_no_missing_mtl_finding() {
     let sandbox = Sandbox::new("cmn_dropped_model_materials");
     let export = "co Midcup Nested";
     let player = format!("exports/{export}/Players/05 - A");

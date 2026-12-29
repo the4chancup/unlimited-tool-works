@@ -8,9 +8,10 @@ pre-Fox `face.xml` type (`gloveL`, `handL`, `uniform`, `eye`, …, or `model_typ
 table doesn't know).
 
 The compiler maps it to a Fox destination and a pre-Fox type through one table ("Model names: a
-free part plus a suffix" in the [Aesthetics export spec](aesthetics_export/README.md)); the type
-is used only when targeting pre-Fox. Nothing about the part type lives inside the glTF or the
-material toml, so the same `.glb` compiles typed on pre-Fox and merged into its Fox slot.
+free part plus a suffix" in the [Aesthetics export spec](aesthetics_export/README.md)). On Fox the
+type is read for the conversion of `.model` files alone, for what that section says. Nothing about
+the part type lives inside the glTF or the material toml, so the same `.glb` compiles typed on
+pre-Fox and merged into its Fox slot.
 
 ### Dependencies and images
 

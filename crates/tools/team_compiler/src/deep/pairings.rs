@@ -43,7 +43,7 @@ pub(super) struct Pairing<'a> {
     /// `fox_mtl_for`); `None` when the search finds none, or the `Common/` one that an entry
     /// names is not among the kept files.
     pub(super) mtl: Option<&'a FileDescriptor>,
-    /// Whether `model_material_undefined` compares the two. The hair the game loads by name
+    /// Whether `material_finding` compares the two. The hair the game loads by name
     /// is not compared: the game's own names a material its `hair.mtl` does not define.
     pub(super) compared: bool,
 }
@@ -292,9 +292,9 @@ pub(super) fn material_finding(
 
 /// The material names that a mesh one can see of `pairing`'s model uses (`MaterialRead::seen`; a
 /// link's: the linked `Common/` model's) and its `.mtl` does not define, in the model's order.
-/// Empty when it has no `.mtl`, or when either file did not parse (its own `model_broken` or
-/// `mtl_broken` drops it). `folder_materials` and `common`'s are the materials of the parsed
-/// pre-Fox files (`ContentPass::materials`).
+/// Empty when it has no `.mtl` or its model was dropped (`Pairing::model`), or when either file
+/// did not parse (its own `model_broken` or `mtl_broken` drops it). `folder_materials` and
+/// `common`'s are the materials of the parsed pre-Fox files (`ContentPass::materials`).
 pub(super) fn undefined_names<'a>(
     pairing: &Pairing,
     common: &'a KeptCommon,

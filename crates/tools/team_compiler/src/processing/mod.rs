@@ -3471,10 +3471,9 @@ mod tests {
     fn a_common_models_task_finds_the_packed_model_s_mtl_by_its_inner_stem() {
         // The VG export's `Common/`: `oral_fbm_u_win32.model` beside `apc.mtl` and
         // `fbm.mtl`. The cap model needs conversion on PES 15 (its `dsk_*` bones
-        // are absent there), so the `.mtl` the search picks reaches the
-        // conversion's material check: `apc.mtl`, the first "any", defines none
-        // of its materials and would fail the task; `fbm.mtl` is the inner
-        // stem's name match.
+        // are absent there), so the conversion reads the `.mtl` the search
+        // picks: `apc.mtl`, the first "any", defines none of its materials,
+        // and `fbm.mtl` is the inner stem's name match.
         let common = vec![
             file("Common/oral_fbm_u_win32.model"),
             file("Common/apc.mtl"),

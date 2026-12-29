@@ -180,12 +180,7 @@ fn follow_entries(
         .partition(|entry| entry.other_level().is_none());
     for model in models {
         let below = relative(&model.path, files.folder);
-        let names_it = |entry: &&&ModelElement| {
-            entry
-                .attribute("path")
-                .is_some_and(|path| names_file(path, &below))
-        };
-        let (material, xml_type) = match entries.iter().find(names_it) {
+        let (material, xml_type) = match naming(&entries, &below) {
             Some(entry) => (
                 entry
                     .attribute("material")
@@ -197,10 +192,7 @@ fn follow_entries(
                 DEFAULT_TYPE.to_owned(),
             ),
             None => {
-                let level = at_other_levels
-                    .iter()
-                    .find(names_it)
-                    .and_then(|entry| entry.other_level());
+                let level = naming(&at_other_levels, &below).and_then(ModelElement::other_level);
                 let code = match level {
                     Some(_) => Code::XmlLevelLod,
                     None => Code::XmlModelUnlisted,
@@ -227,6 +219,15 @@ fn follow_entries(
         found.materials.insert(model.path.clone(), said);
     }
     follow_common(&entries, files, found);
+}
+
+/// The first of `entries` that names the file at `below`, its path below the folder.
+fn naming<'a>(entries: &[&'a ModelElement], below: &str) -> Option<&'a ModelElement> {
+    entries.iter().copied().find(|entry| {
+        entry
+            .attribute("path")
+            .is_some_and(|path| names_file(path, below))
+    })
 }
 
 /// Adds to `found` a link to `mtl`, which an entry of the xml of the folder whose files are `files`
@@ -534,6 +535,13 @@ mod tests {
                 "xml_model_unlisted [DropFile] Players/05 - A/sub/hair_high_win32.model",
             ]
         );
+        assert!(
+            found
+                .findings
+                .iter()
+                .all(|finding| !finding.pass_through_eligible),
+            "`pass_through` would bring back a model left out"
+        );
         assert_eq!(
             pairs(&found),
             [
@@ -568,6 +576,7 @@ mod tests {
             // Named at both levels: the entry at 0 has the say, wherever it stands.
             ("1", "./hat.model", "./far.mtl"),
             ("0", "./hat.model", "./near.mtl"),
+            ("1", "./hat.model", "./far.mtl"),
             // The game loads the hair by its name all the same.
             ("4", "./hair_high_*.model", "./far.mtl"),
             ("4", "team_common_folder/legs.model", "./near.mtl"),
@@ -594,6 +603,10 @@ mod tests {
                 ("file", "face_high_win32.model".to_owned()),
                 ("level", "4".to_owned())
             ]
+        );
+        assert!(
+            !found.findings[0].pass_through_eligible,
+            "`pass_through` would show the model at every distance"
         );
         assert_eq!(found.links, []);
         assert_eq!(

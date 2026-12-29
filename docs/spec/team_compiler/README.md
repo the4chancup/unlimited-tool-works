@@ -929,7 +929,7 @@ TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.
            none (which counts as the target version's body skeleton), or each with a different
            .skl beside it in its own directory (boots.fmdl and jessie/boots.fmdl); and another
            folder holding
-           a texture and two parts that define material "skin" differently
+           a texture and two .fmdl parts that define material "skin" differently
            WHEN each export is compiled
            THEN the first reports skl_merge_conflict and the second merge_material_conflict, and
                 each folder's boots are left out of the CPK, its blank face and its textures
@@ -1565,7 +1565,9 @@ TC-MOD-114 GIVEN slot 05 holding body.model with body.mtl and hat.model with hat
            THEN one fcl_hair.fmdl holds both meshes, body.model's drawn with "card" and its
                 texture, hat.model's with "card_2" and its own, and no merge_material_conflict is
                 reported; GIVEN instead both .mtl files naming one texture THEN both meshes are
-                drawn with "card"; GIVEN instead of body.model a body.fmdl that defines "card" its
+                drawn with "card"; GIVEN instead hat.model and hat.mtl in jessie/, each folder with a
+                body.dds that its own .mtl names THEN hat.model's is "card_2" with jessie's;
+                GIVEN instead of body.model a body.fmdl that defines "card" its
                 own way THEN hat.model's is "card_2" all the same; GIVEN instead two bodies with
                 their hands, each a .model with a .mtl defining one name its own way THEN his
                 glove_l.fmdl and glove_r.fmdl hold the two materials too
@@ -2044,9 +2046,9 @@ TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_ki
                 mesh with parts.mtl's material, not parts_kit3.model's, and
                 kit_variant_model_left_out is reported on his folder, naming parts_kitN.model
                 and parts_kit2.model; GIVEN a parts.mtl without that model's material THEN
-                model_material_undefined names Common/parts_kit2.model and he is kept; GIVEN no
-                variant that can be read THEN he is left out by link_target_dropped, naming
-                Common/parts_kit2.model
+                model_material_undefined names Common/parts_kit2.model and he is kept, that model in
+                his fcl_hair.fmdl with the game's white dummy_bsm; GIVEN no variant that can be read
+                THEN he is left out by link_target_dropped, naming Common/parts_kit2.model
 TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face_high.model,
            face_high.mtl, parts.mtl and a face.xml naming ./face_high.model with ./face_high.mtl and
            team_common_folder/legs.model with ./parts.mtl
@@ -2054,15 +2056,17 @@ TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face
            THEN his fcl_hair.fmdl holds legs.model's mesh with parts.mtl's material; GIVEN also the
                 empty link legs.model.common in his folder THEN it holds that mesh once
 TC-XML-34  GIVEN players holding a .model on a material its .mtl does not define: hat.model that a
-           face.xml types shirt, collar, uniform or head, or that no xml names, and body_uniform.model
-           that a face.xml types parts, or that no xml names; and Common/legs.model with such a
-           Common/legs.mtl, which the face.xml of two players types shirt, one of the two with no
+           face.xml types shirt, collar, uniform, uniform_sub, head or face_neck, or in a folder with
+           no xml, and body_uniform.model that a face.xml types parts, or in a folder with no xml; and
+           Common/legs.model with such a Common/legs.mtl, which the face.xml of two players types
+           shirt, one of the two with no
            material attribute, and which another player links with legs.model.common
            WHEN the export is compiled for PES 21
            THEN model_material_undefined is reported on each folder, naming Common/legs.model where
-                a face.xml names that model, and that material names the kit
-                stand-in dummy_kit in the team's Common folder for the types shirt, collar and uniform and
-                for the body_uniform.model that no xml names, and the game's dummy_bsm for the others
+                a face.xml names that model, and that material names as its colour picture the kit
+                stand-in dummy_kit in the team's Common folder for the types shirt, collar, uniform and
+                uniform_sub and for the body_uniform.model with no xml, and the game's dummy_bsm for the
+                others
 TC-XML-35  GIVEN slots 05 and 06 each holding face_high.model, face_high.mtl, hair_high_win32.model and
            hair.mtl, slot 05's face.xml naming ./face_high.model at level="4" alone, and slot 06's
            naming it at level="4" and at level="0", and team_common_folder/legs.model, a file of

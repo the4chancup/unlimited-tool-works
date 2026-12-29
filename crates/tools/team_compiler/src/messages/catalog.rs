@@ -301,7 +301,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "merge_material_conflict",
         CatalogSeverity::Error,
-        r#"Models merged into one define a material of the same name differently. In PES 2018 to 2021 only `.fmdl` files are refused for it, since a `.model`'s material is renamed instead."#,
+        r#"Models merged into one define a material of the same name differently. In PES 2018 to 2021 this happens between `.fmdl` files only, since the materials of `.model` files are renamed instead."#,
         r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree."#,
     ),
     (
@@ -427,8 +427,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_mtl_not_found",
         CatalogSeverity::Error,
-        r#"No `.mtl` was found for a `.model`."#,
-        r#"The folder is left out. Put the `.mtl` that defines the model's materials beside it, with the same name."#,
+        r#"No `.mtl` was found for a `.model`, or the one it uses was left out for an Error of its own."#,
+        r#"The folder is left out. Put the `.mtl` that defines the model's materials beside it, with the same name, or fix the one that was left out."#,
     ),
     (
         "xml_common_path_invalid",
@@ -457,14 +457,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_type_unknown",
         CatalogSeverity::Warning,
-        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates, so it has not been tested in the game."#,
-        r#"Kept as written."#,
+        r#"In PES 2015 to 2017, a `type` of a member's `face.xml` is one the compiler never generates."#,
+        r#"Kept as written, but the compiler cannot vouch for it."#,
     ),
     (
         "xml_level_lod",
         CatalogSeverity::Info,
         r#"A member's `face.xml` gives a model a `level` (its level of detail) other than 0. This is uncommon but known to work: PES 2017 doesn't show such a model up close."#,
-        r#"In PES 2015 to 2017, the entry is kept as written. In PES 2018 to 2021, which would show the model at every distance, it is left out unless another entry names it with `level="0"`. `hair_high_win32.model` is kept either way."#,
+        r#"In PES 2015 to 2017, the entry is kept as written. In PES 2018 to 2021, which would show it at every distance, the model is left out unless another entry names it at level 0. `hair_high_win32.model` is kept either way."#,
     ),
     (
         "xml_ratio_invalid",
@@ -1212,7 +1212,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "model_material_undefined",
         CatalogSeverity::Warning,
         r#"The `.mtl` of a `.model` does not define a material that the model uses. A material used only by meshes with no face, or too small to see (under a millimetre), is not reported."#,
-        r#"The model is compiled. The game shows that material as the player's kit when `face.xml` gives the model the type `shirt`, `collar` or `uniform`, and as plain white otherwise. For another look, define the material in the `.mtl`."#,
+        r#"The model is compiled. The game shows that material as the player's kit when the model's type is `shirt`, `collar`, `uniform` or `uniform_sub`, and usually as plain white otherwise. The type is the one that `face.xml` gives the model or, without a `face.xml`, the one its name ends with. For another look, define the material in the `.mtl`."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.
     (

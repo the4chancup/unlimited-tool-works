@@ -250,7 +250,7 @@ savefile messages are new.
 | `model_merged` | I | pre-Fox: several boots models merged into one `boots.model` and its `.mtl` (a shared boots folder holding several, or the boots parts of a player with `ingame_face.toml` or a `.copy` link, a combined boots link's model included), in the order `fmdl_merged`'s merge takes; the pre-Fox twin of `fmdl_merged` | none |
 | `model_merge_flags_conflict` | E | pre-Fox: merged parts' `.model` headers carry different `flags`, a field of unknown meaning (0 in every file but two Konami face-montage models), so the merge has no rule to combine them (context: `parts`, the two models) | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `model_hand_split` | I | a face model's vertices carry hand-skeleton (`skh_`) weights, so its hands were cut off at the wrist: on Fox into the player's gloves, on pre-Fox into `face.xml` entries of their own, `<stem>_glove_l` and `<stem>_glove_r`. On Fox this is also done to a `.model` named as gloves that has weights on finger bones and on a bone of the body that the hand skeletons lack (an elbow, a leg): its hands stay the player's gloves, and the rest joins his face (`pipeline.md` step 6 of "Per-export serial steps", `spec/model_conversion/hand_split.md` "Pipeline integration"; context: `model`, the model file, and `gloves`, the parts made: `glove_l`, `glove_r` or both). Reported by `compile`, where the model is compiled | none |
-| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models, or the one that defines it twice). In the first merge only FMDLs can: a part converted from a `.model` has its material renamed ("Common model links and model merging" in `spec/aesthetics_export/player_folders.md`) | that package (face, boots or gloves) left out (`DropPart`); a shared folder's textures go in only with its models, which are one task, so the folder is left out (`DropFolder`); a player folder's other packages are still packed, and its textures with them, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
+| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models, or the one that defines it twice). `fmdl_merged`'s merge meets it between FMDLs alone, since a part converted from a `.model` has its material renamed ("Common model links and model merging" in `spec/aesthetics_export/player_folders.md`) | that package (face, boots or gloves) left out (`DropPart`); a shared folder's textures go in only with its models, which are one task, so the folder is left out (`DropFolder`); a player folder's other packages are still packed, and its textures with them, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
 | `skl_merge_conflict` | E | merged parts have incompatible skeletons: a bone two of them share is not the same in both. In a Fox FMDL the bone's `world_position` differs by `3e-3` or more on a component, its parents have different names (a root beside a parent is no conflict), or, under one parent, its `local_position` differs by as much. In the parts' `.skl` files a translation or rotation component differs by as much, or the parents do in the same way; a part with no `.skl` counts as bringing the target version's body skeleton. The pre-Fox merge compares `.model` bone matrices within `1e-4` per component ("`pes_model::ops::merge`" in the Library crates spec). Also raised for a single part: a `.model` converted for PES 18-21 whose member `.skl` of the same stem is not, byte for byte, the skeleton the conversion writes for it (TC-MOD-89). Context: `bone`, or `skeleton` when the skeleton files differ; `parts`, the two models that disagree, or the one that repeats a bone's name or whose own `.skl` differs from the skeleton its conversion wrote | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `skl_no_slot` | W | Fox: a member's `.skl` paired with a model resolving to `face_high`/`hair_high`/`oral` (no skeleton slot exists for those; context: `file`, the `.skl`, or the `.common` link whose Common model it pairs with). The skeleton a conversion generates for a model of those roles or for a glove part is dropped with no finding (`pipeline.md` step 3 "Format conversion"): the member authored no file, and every converted face gets one | SKL ignored (no-op file) |
 | `face_file_not_used` | I | a face file (`face_diff.bin`, `face_diff.xml`, and on PES 18-21 `fcl_hair_sim.fclo`, which on PES 15-17 is the other engine's companion and reported by nothing; on PES 15-17 also a member's `face.xml` under `ingame_face.toml`) in a player folder with no face model (a link to a `Faces/` folder holding none gives none; on PES 15-17 a `face.xml` of its own gives it one), under `ingame_face.toml` or not, in a shared `Faces/` folder in the same case, or in a shared `Boots/` or `Gloves/` folder, which gives no face; a blank face folder always takes the bundled face diff (context: the file) | file not read |
@@ -427,19 +427,20 @@ pass-through-eligible, and the logo goes as one unit.
 | `mtl_state_missing` | I | state names absent, defaults used | none |
 | `mtl_state_nonrecommended` | I | `alphablend`/`zwrite` combination not recommended | none |
 | `mtl_state_unknown` | I | a state name outside the seven the schema knows (`shadowcaster` in 18 of Konami's files) | kept verbatim |
-| `model_mtl_not_found` | E | a `.model` for which no `.mtl` is found, or whose `face.xml` entry names one that the checks dropped (context: the model) | folder discarded, never passed through: the `face.xml` must name a `.mtl` |
+| `model_mtl_not_found` | E | a `.model` for which no `.mtl` is found, or whose `face.xml` entry names one that the checks dropped (context: the model) | folder discarded, never passed through: there is no `.mtl` for the model to use |
 | `model_material_undefined` | W | a material name that a mesh one can see uses has no entry in the `.mtl` the `.model` is paired with (context: the model, the `.mtl`, the undefined names in the model's order) | none: "A material that the `.mtl` does not define" below |
 
-**A material that the `.mtl` does not define.** PES 2017 draws its meshes all the same: with the picture of the player's
-kit when `face.xml` types the model `shirt`, `collar` or `uniform`, and in plain white otherwise. Members of the Autumn 26
-cup played with such models, so we compile them, and do not leave the player out.
+**A material that the `.mtl` does not define.** PES 2017 draws the meshes that use it anyway: with the picture of the
+player's kit when `face.xml` types the model `shirt`, `collar` or `uniform`, and in plain white on the few other models that
+we tried. A look in the game could not settle the types `face_neck` and `parts`. Members of the Autumn 26 cup played with
+such models, so we compile them, and do not leave the player out.
 
-- On PES 15 to 17 the model is packed as it is.
+- On PES 15 to 17 the materials are packed as they are.
 - On PES 18 to 21 the conversion needs a definition for every name. It gives each missing one the lit shader (`Basic_C`)
   and a texture that looks as in PES 2017: the kit stand-in `dummy_kit` (`spec/model_format.md` "Kit-dependent assets")
   for the three types and for `uniform_sub`, PES 2015's name for `uniform`, and `dummy_bsm`, a plain white texture that
-  PES 2018 to 2021 all hold, for any other type. A model that no `face.xml` entry names has the type that its name gives it
-  on PES 15 to 17. The stand-in is the outfield player's, on a goalkeeper too.
+  PES 2018 to 2021 all hold, for any other type, `face_neck` and `parts` included. Models compiled without a `face.xml`
+  entry have the type that their name gives them on PES 15 to 17. The stand-in is the outfield player's, on a goalkeeper too.
 
 The Warning leaves out the names that only meshes nobody can see use. Members hide the head by putting in its place a
 model with one tiny triangle for each of the head's materials, often far below the pitch, beside a `.mtl` that is empty or
@@ -467,8 +468,9 @@ checks it carefully, and the severity line is drawn by evidence, not by taste:
   checks (`xml_check.py`), each added after real breakage, plus the two structural
   impossibilities Red happened not to test (a missing `path`, a doubled diff).
 - **Warning**: everything outside the vocabulary the compiler's own generator emits, because
-  that vocabulary is the in-game-verified set and nothing outside it is: an unknown element or
-  attribute, a `type` not in the type table, a non-numeric `ratio`, a path in a form the
+  that vocabulary is all it can vouch for: an unknown element or attribute, a `type` not in the
+  type table (the game draws some of those, such as `collar`, but a misspelt one looks the same to
+  the compiler), a non-numeric `ratio`, a path in a form the
   compiler cannot resolve (`model/character/face/common/…` and any other game path). For such a
   path the compiler says it did not check, while Red let only `model/character/face/common/…`
   through silently and reported any other form it could not resolve as an Error for a model or

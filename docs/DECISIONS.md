@@ -23651,7 +23651,7 @@ Plan: moved to `spec/team_compiler/messages.md` "XML/MTL content checks", "A mat
 ## 2026-12-28 — team_compiler — on PES 18 to 21, a model that a `face.xml` names only at a level other than 0 is left out
 Decision: where the Compiler follows a member's `face.xml` for PES 18 to 21, an entry whose `level` is not 0 brings nothing in. A `.model` that
 only such entries name is left out, with the Info `xml_level_lod`. `hair_high_win32.model` stays, since PES 2017 loads it by name. An entry's
-type decides nothing there, though the entry of 2026-12-27 said that it would.
+type moves no model to the gloves, the boots or the face there, though the decision of 2026-12-27 said that it would.
 Why: four of `/fit/`'s players in the Autumn 26 cup hide their own face model by listing it at level 4. In PES 2017's Edit mode it isn't drawn, near
 or as far as the camera goes, while at level 0 its neck shows in the collar. A converted model shows at every distance, so the neck would show in PES
 19 and 21. As for the types, nearly all the entries whose type disagrees with the model's name are hands, which the Compiler already moves to the gloves whatever

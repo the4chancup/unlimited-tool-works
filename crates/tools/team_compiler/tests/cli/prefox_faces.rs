@@ -776,16 +776,13 @@ fn a_model_with_no_mtl_drops_its_folder_and_a_face_without_face_neck_gets_the_du
         &small_dds(),
     );
     sandbox.complete_for(export, PesVersion::Pes17, &[]);
-    let undefined = "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=hat.model)";
+    let no_mtl = "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=hat.model)";
 
     let check = sandbox.run(&pes17(&sandbox), &["check"]);
     let lines = check.messages();
     assert_eq!(
         findings_of(&lines, "co Midcup Hats"),
-        [
-            undefined,
-            "Info export_identified [Keep] (team=/co/, id=714)"
-        ],
+        [no_mtl, "Info export_identified [Keep] (team=/co/, id=714)"],
         "{lines:#?}"
     );
     assert_eq!(check.exit_code(), 1);
@@ -794,7 +791,7 @@ fn a_model_with_no_mtl_drops_its_folder_and_a_face_without_face_neck_gets_the_du
     assert_eq!(
         findings_of(&lines, "co Midcup Hats"),
         [
-            undefined,
+            no_mtl,
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
             "Info xml_face_neck_added [Keep] at Players/06 - B ()",
@@ -1989,7 +1986,7 @@ fn a_model_link_whose_only_mtl_is_a_broken_common_one_drops_its_folder() {
         .to_string();
     let broken =
         format!("Error mtl_broken [DropFile] at Common/legs.mtl (file=legs.mtl, error={error})");
-    let undefined =
+    let no_mtl =
         "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=legs.model.common)";
     complete_pes17(&sandbox, export);
 
@@ -1998,7 +1995,7 @@ fn a_model_link_whose_only_mtl_is_a_broken_common_one_drops_its_folder() {
     assert_eq!(
         findings_of(&lines, export),
         [
-            undefined,
+            no_mtl,
             broken.as_str(),
             "Info export_identified [Keep] (team=/co/, id=714)"
         ],
@@ -2011,7 +2008,7 @@ fn a_model_link_whose_only_mtl_is_a_broken_common_one_drops_its_folder() {
     assert_eq!(
         findings_of(&lines, export),
         [
-            undefined,
+            no_mtl,
             broken.as_str(),
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
@@ -2042,7 +2039,7 @@ fn a_common_mtl_naming_an_invalid_common_path_drops_the_linking_player_s_folder(
     sandbox.write(&format!("{common}/legs.mtl"), &mtl);
     let invalid = "Error mtl_common_path_invalid [DropFile] at Common/legs.mtl \
                    (file=legs.mtl, attribute=path, value=model/character/uniform/common/o/env.dds)";
-    let undefined =
+    let no_mtl =
         "Error model_mtl_not_found [DropFolder] at Players/05 - A (file=legs.model.common)";
     complete_pes17(&sandbox, export);
 
@@ -2051,7 +2048,7 @@ fn a_common_mtl_naming_an_invalid_common_path_drops_the_linking_player_s_folder(
     assert_eq!(
         findings_of(&lines, export),
         [
-            undefined,
+            no_mtl,
             invalid,
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
