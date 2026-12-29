@@ -39,7 +39,9 @@ pub const RUN_PAUSE: f64 = 1.0;
 /// only once no widget holds the keyboard, so a step while a field kept it
 /// would join that field's undo entry, and a field that commits on losing
 /// the keyboard learns of the loss only on the next frame, where a step
-/// would join its commit.
+/// would join its commit. A view that takes the keyboard back at once, as a
+/// table that reads the keys of its active cell does, keeps it, and the step
+/// comes all the same.
 /// The caller applies the steps through the control's own change path
 /// (`step_choice`, `cycle_choice`). The `Invert number scrolling` switch
 /// never reaches them: members of either scrolling habit expect wheel
@@ -142,8 +144,8 @@ struct Gesture {
     /// control taking the wheel while `pending` is another's starts from
     /// zero, and the rest never steps a control it was not turned over.
     pending_for: Option<egui::Id>,
-    /// The first pass a step may come on: two after the last pass on which
-    /// a due step took the keyboard.
+    /// The pass a step comes on whoever holds the keyboard: two after the
+    /// last pass on which a due step took it.
     step_from: u64,
     /// The last pass a step came on, and the control it stepped.
     stepped: Option<(u64, egui::Id)>,
@@ -223,7 +225,9 @@ impl Gesture {
         if self.pending.abs() < NOTCH {
             return 0;
         }
-        if let Some(focused) = ctx.memory(|memory| memory.focused()) {
+        if pass > self.step_from
+            && let Some(focused) = ctx.memory(|memory| memory.focused())
+        {
             ctx.memory_mut(|memory| memory.surrender_focus(focused));
             self.step_from = pass + 2;
         }
@@ -910,6 +914,50 @@ mod tests {
         window.settle();
         assert_eq!(window.value, 181, "one notch, one step");
         assert_eq!(window.offset, 0.0);
+    }
+
+    // The Squad table does this: it holds the keyboard whenever no widget does.
+    // ST-WHEEL-08
+    #[test]
+    fn a_notch_steps_beside_a_view_that_takes_the_keyboard_back_at_once() {
+        let mut window = Window::new();
+        let at = window.drag_rect.center();
+        let two_notches = vec![
+            egui::Event::PointerMoved(at),
+            wheel(egui::MouseWheelUnit::Line, 2.0),
+        ];
+        let frame = |window: &mut Window, events| {
+            window.frame(events);
+            let taken = window.ctx.memory(|memory| memory.focused()).is_none();
+            window
+                .ctx
+                .memory_mut(|memory| memory.request_focus(window.field_id));
+            (window.value, taken)
+        };
+        frame(&mut window, Vec::new());
+        assert_eq!(
+            frame(&mut window, Vec::new()),
+            (180, false),
+            "premise: the keyboard is held as a frame begins"
+        );
+        let values: Vec<(u8, bool)> = std::iter::once(two_notches)
+            .chain(std::iter::repeat_n(Vec::new(), 7))
+            .map(|events| frame(&mut window, events))
+            .collect();
+        assert_eq!(
+            values,
+            [
+                (180, true),
+                (180, false),
+                (181, false),
+                (181, true),
+                (181, false),
+                (182, false),
+                (182, false),
+                (182, false),
+            ],
+            "the value, and whether the notch took the keyboard, a frame each"
+        );
     }
 
     // The stepped control itself in typing mode leaves it, and

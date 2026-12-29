@@ -1317,7 +1317,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   to his row, which scrolls into view.
 - **The keys and the floating windows.** Help, Copy/swap stats, the Comparator and the popped-out
   Live AATF stand over the table without holding it still, so a press decides who has the keys.
-  A window takes them when it opens and when it is pressed; a press on the table, or anywhere
+  A window takes them when it opens, when it is pressed, and when a link to the help or the Copy/swap
+  stats entry is picked again while its window is open; a press on the table, or anywhere
   else outside the windows, gives them back, and so does closing the last window. So with Help
   in front Space flips no card behind it, and Ctrl+V writes in no cell. The rule is not "no window
   open", because Live AATF and the Comparator are kept open beside the table while it is edited. A

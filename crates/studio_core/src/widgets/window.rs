@@ -65,12 +65,22 @@ pub fn window_has_keys(ctx: &egui::Context) -> bool {
 /// Gives the keys a floating window has back to the view under it, for a
 /// click in the window that sends the user there.
 pub fn release_window_keys(ctx: &egui::Context) {
+    set_window_keys(ctx, false);
+}
+
+/// Gives the floating windows the keys, for an action that opens a window
+/// again while it is open: a link that shows another page of the help.
+pub fn take_window_keys(ctx: &egui::Context) {
+    set_window_keys(ctx, true);
+}
+
+fn set_window_keys(ctx: &egui::Context, has_keys: bool) {
     ctx.data_mut(|data| {
-        // Before the first window there is nothing to give back, and a record
+        // Before the first window there is nothing to set, and a record
         // made here would keep `record_drawn` from adding `front_the_drawn`.
         if let Some(mut drawn) = data.get_temp::<Drawn>(drawn_id()) {
-            drawn.has_keys = false;
-            drawn.released = true;
+            drawn.has_keys = has_keys;
+            drawn.set = Some(has_keys);
             data.insert_temp(drawn_id(), drawn);
         }
     });
@@ -86,10 +96,10 @@ struct Drawn {
     this: Vec<egui::LayerId>,
     /// A window has the keys (`window_has_keys`).
     has_keys: bool,
-    /// `release_window_keys` was called in this pass. A touchpad's tap can
-    /// press and release in one pass, and the press alone would give the
-    /// window the keys again as that pass ends.
-    released: bool,
+    /// What `set_window_keys` was called with in this pass. A touchpad's tap
+    /// can press and release in one pass, and the press alone would settle
+    /// the keys the other way as that pass ends.
+    set: Option<bool>,
 }
 
 fn drawn_id() -> egui::Id {
@@ -129,9 +139,9 @@ fn front_the_drawn(ctx: &egui::Context) {
         .data(|data| data.get_temp::<Drawn>(drawn_id()))
         .unwrap_or_default();
     let appeared = drawn.this.iter().any(|layer| !drawn.last.contains(layer));
-    let released = std::mem::take(&mut drawn.released);
+    let set = drawn.set.take();
     drawn.has_keys =
-        !released && !drawn.this.is_empty() && (appeared || keys_after_press(ctx, &drawn));
+        !drawn.this.is_empty() && set.unwrap_or_else(|| appeared || keys_after_press(ctx, &drawn));
     if let Some(top) = ctx.top_layer_id()
         && !drawn.this.is_empty()
         && drawn.last.contains(&top)
@@ -624,6 +634,29 @@ mod tests {
         assert!(!given_back, "the tap's press does not take them again");
         assert!(!keys_after(&ctx, Vec::new(), &[A], |_| {}), "nor does rest");
         assert!(keys_after(&ctx, press, &[A], |_| {}), "the next press does");
+    }
+
+    #[test]
+    fn a_window_opened_again_while_open_takes_the_keys() {
+        let ctx = context(egui::Theme::Dark);
+        take_window_keys(&ctx);
+        assert!(!window_has_keys(&ctx), "no window to have them");
+        assert!(keys_after(&ctx, Vec::new(), &[A], |_| {}), "A opens");
+
+        // A link beside the window, pressed and released in one frame.
+        let [press, release] = click_at(BESIDE);
+        let tap: Vec<_> = press.iter().cloned().chain(release).collect();
+        assert!(!keys_after(&ctx, tap.clone(), &[A], |_| {}), "premise");
+        assert!(keys_after(&ctx, tap, &[A], take_window_keys), "taken");
+        assert!(keys_after(&ctx, Vec::new(), &[A], |_| {}), "and kept");
+        assert!(
+            !keys_after(&ctx, press, &[A], |_| {}),
+            "the next press beside it gives them back"
+        );
+        assert!(
+            !keys_after(&ctx, Vec::new(), &[], take_window_keys),
+            "with no window left there is none to take them"
+        );
     }
 
     #[test]

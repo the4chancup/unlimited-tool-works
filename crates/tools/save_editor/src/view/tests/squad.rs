@@ -546,8 +546,9 @@ fn the_closed_saves_cells_do_not_reach_the_next_save() {
 // The Squad selector's wheel steps through its teams alone: a notch up
 // on the save's first cup team stays there, where the list's selector
 // steps up to All teams.
+// ST-WHEEL-08
 #[test]
-fn the_squad_selectors_wheel_never_reaches_all_teams() {
+fn the_squad_selectors_wheel_steps_its_teams_and_never_reaches_all_teams() {
     let path = fixture(PesVersion::Pes21, "squad_wheel");
     let mut view = SaveView::new();
     view.open(&path);
@@ -564,22 +565,17 @@ fn the_squad_selectors_wheel_never_reaches_all_teams() {
     press_squad(&mut window, &mut view);
     assert_eq!(view.team, TeamChoice::Team(701), "premise: Squad on /3/");
     let nodes = draw(&mut window, &mut view);
-    // One notch up over the closed combo.
-    window.frame(
-        vec![
-            egui::Event::PointerMoved(centre(selector_combo(&nodes))),
-            egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Line,
-                delta: egui::vec2(0.0, 1.0),
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Wheel,
-                modifiers: egui::Modifiers::NONE,
-            },
-        ],
-        |ui| show(ui, &mut view, &|| Vec::new()),
-    );
+    let at = centre(selector_combo(&nodes));
+    for (up, team, what) in [
+        (false, 702, "a notch down takes the next team"),
+        (true, 701, "a notch up takes the one before"),
+        (true, 701, "the wheel stays on /3/"),
+    ] {
+        notch(&mut window, &mut view, at, up);
+        idle_frames(&mut window, &mut view, 3);
+        assert_eq!(view.team, TeamChoice::Team(team), "{what}");
+    }
     let nodes = draw(&mut window, &mut view);
-    assert_eq!(view.team, TeamChoice::Team(701), "the wheel stays on /3/");
     assert_eq!(
         selector_combo(nodes.iter()).value(),
         Some("/3/"),

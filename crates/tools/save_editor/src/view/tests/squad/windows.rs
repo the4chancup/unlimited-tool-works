@@ -1,6 +1,8 @@
 //! Who has the keys while a floating window stands over the Squad table.
 
 use super::super::clipboard::ctrl_c;
+use super::super::comparator;
+use super::super::copy_stats;
 use super::super::live_marks::{live_result_held, violation};
 use super::boxes::{gd_cards, heading_box, holders};
 use super::marks::held_result;
@@ -38,6 +40,30 @@ fn a_press_decides_whether_help_or_the_table_has_the_keys() {
     draw(&mut window, &mut view);
     press(&mut window, &mut view, egui::Key::Space);
     assert_eq!(holders(&view), [72203], "Space once Help is closed");
+}
+
+// A press on the menu gives the keys to the table, and the window, open already, does not
+// appear anew.
+// SE-GUI-121
+#[test]
+fn copy_swap_stats_picked_again_while_open_takes_the_keys() {
+    let (mut view, mut window) = gd_cards("squad_windows_copy", &[72203]);
+    let beside_box = heading_box(&mut window, &mut view, "P72203") - egui::vec2(8.0, 0.0);
+    click_at(&mut window, beside_box, &mut view);
+    copy_stats::open_window(&mut window, &mut view);
+    click_at(&mut window, beside_box, &mut view);
+    press(&mut window, &mut view, egui::Key::Space);
+    assert!(
+        holders(&view).is_empty(),
+        "premise: the table has the keys once its cell is clicked"
+    );
+
+    copy_stats::open_window(&mut window, &mut view);
+    press(&mut window, &mut view, egui::Key::Space);
+    assert!(
+        holders(&view).is_empty(),
+        "Space with the entry picked again"
+    );
 }
 
 // Ctrl+V waits for the keys as Space does. The Edit menu's Paste needs no
@@ -116,6 +142,44 @@ pub(in crate::view::tests) fn popped_out_row(
         })
         .collect();
     centre(only(row, "the row of 72215's age"))
+}
+
+// SE-GUI-121
+#[test]
+fn a_click_on_a_comparator_row_gives_the_table_the_keys() {
+    let (mut view, _) = open_734_with("squad_windows_comparator", &[73401], 183);
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let heading = stat_name(PesVersion::Pes17, "speed");
+    click_squad_label(
+        &mut window,
+        &mut view,
+        &nodes,
+        "Muh Spooks",
+        &heading,
+        false,
+    );
+    let picked = comparator::picked_save(&comparator::scratch_of(&view), "picked", |_| {});
+    view.panel = Some(Panel::Comparator);
+    draw(&mut window, &mut view);
+    comparator::pick(&mut window, &mut view, picked);
+    comparator::compared(&mut window, &mut view);
+    let pairs = comparator::scroll_to(&mut window, &mut view, "Height 185 \u{2192} 183");
+    let (_, row) = comparator::comparator_button(&pairs, "Height 185 \u{2192} 183");
+    type_text(&mut window, &mut view, "8");
+    assert!(
+        view.squad_typing.is_none(),
+        "premise: the window has the keys"
+    );
+
+    click(&mut window, row, &mut view);
+    draw(&mut window, &mut view);
+    type_text(&mut window, &mut view, "8");
+    assert!(
+        view.squad_typing.is_some(),
+        "the digit is typed in the cell"
+    );
 }
 
 // SE-GUI-121
