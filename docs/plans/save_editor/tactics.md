@@ -658,7 +658,8 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   there when opened or last saved, if the instruction it held then had no target either. The game
   doesn't read that byte, and another preset's would leave a change that no row can show. An
   import does this before it is compared with the team, so the panel never announces a change that
-  Apply doesn't make.
+  Apply doesn't make. An instruction put back alone in the list of unsaved changes takes that byte
+  too, or its target's row would stay, reading "No target" on both sides.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in
   his slot, as the game's drag does in Team Sheet/Edit Position (a save written after one

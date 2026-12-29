@@ -255,10 +255,11 @@
 - **Save editor**: on the Gameplan screen, a role you had clicked, such as Captain, stayed selected after you
   went to another team, so clicking one of its players there made him its captain. It is now
   dropped when you leave the team's pitch.
-- **Save editor**: dropping a player right beside a teammate on the Gameplan pitch now swaps the two.
-  They no longer end up almost on top of each other, an illegal formation.
-- **Save editor**: after a preset was copied, swapped, pasted or imported, the unsaved changes could list a
-  change from **No target** to **No target**. They no longer do.
+- **Save editor**: dropping a player right beside a teammate on the Gameplan pitch now swaps the two,
+  so they no longer end up almost on top of each other. Under rulesets that allow illegal formations
+  he still lands where you drop him.
+- **Save editor**: the list of unsaved changes could show a change from **No target** to **No target**, after a preset
+  was copied, swapped, pasted or imported, or after you put back a change of an advanced instruction. It no longer does.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as

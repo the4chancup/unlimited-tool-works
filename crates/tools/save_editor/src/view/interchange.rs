@@ -310,7 +310,7 @@ struct StageKey {
     /// `Session::revision`, which never repeats, across opens included.
     revision: u64,
     /// Whether the save holds unsaved changes: a Save keeps the revision and
-    /// changes what the file holds, which the import reads (`stage`).
+    /// changes the team as last saved, which the import reads (`stage`).
     unsaved: bool,
     /// The target team's id.
     team: u32,
@@ -476,7 +476,7 @@ impl Interchange {
         };
         let opened = session
             .baseline_team(team.id)
-            .expect("the session kept every team as opened");
+            .expect("the session kept a baseline of every team");
         let staged = Staged {
             version: document.pes_version,
             held: held(&document),

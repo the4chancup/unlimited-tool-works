@@ -647,7 +647,8 @@ impl Session {
     /// Puts back what one row of the unsaved changes names, and nothing
     /// else, as one sealed undo entry recorded as any edit: a field gets the
     /// value of the record its player came from (or the team's file value),
-    /// the player's or team's other changes kept; a group of moved players
+    /// the player's or team's other changes kept, but for the target byte of
+    /// an instruction that has none (`edit_presets`); a group of moved players
     /// goes back on its places in the file through the trade a drag makes,
     /// the whole trade the group sits in (on every roster it spans), each
     /// player keeping what was edited on him. An error names the row's
@@ -675,7 +676,7 @@ impl Session {
                     apply_team(&mut team, &diff.reversed())
                         .with_context(|| format!("team {id}"))?;
                 }
-                self.edit_entries(Vec::new(), vec![team]);
+                self.edit_presets(team);
             }
             // The whole trade the group's first place sits in, read from
             // `origins`, not the group's places: a trade no single roster
