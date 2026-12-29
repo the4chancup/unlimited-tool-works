@@ -27,7 +27,7 @@ use crate::textures::write_split_hands_conflict;
 use crate::{clean_model, patch_written};
 
 /// The salt the tests' own writes use; a save's bytes depend on it, its payload does not.
-const TEST_SALT: [u8; 320] = [7; 320];
+pub(crate) const TEST_SALT: [u8; 320] = [7; 320];
 
 /// `version`'s fixture save written at `path`, its folder made: the bytes
 /// `install_save` and `install_game_save` both lay down.
@@ -47,7 +47,7 @@ pub(crate) fn install_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
 
 /// `version`'s fixture save at the path discovery finds the game's own save at under the
 /// sandbox root — the only savefile path the running-game check asks about.
-fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
+pub(crate) fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
     let layout = pes_savefile::discovery::save_layout(version);
     let mut relative = format!("KONAMI/{}", layout.game_folder);
     if layout.account_folders {
@@ -60,7 +60,7 @@ fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
 }
 
 /// PES 2021 running, the running-PES probe the savefile tests set.
-fn pes21_running() -> Vec<RunningPes> {
+pub(crate) fn pes21_running() -> Vec<RunningPes> {
     vec![RunningPes {
         version: PesVersion::Pes21,
         exe: None,

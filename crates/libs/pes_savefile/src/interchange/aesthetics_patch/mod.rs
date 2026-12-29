@@ -20,8 +20,8 @@ use crate::settings_toml::document::{
     AppearanceDocument, emit_appearance, leaf_path, padded, parse_appearance, range_text, toml_form,
 };
 use crate::settings_toml::{
-    AppearanceSettings, KeyTable, Kind, PlayerSettings, SettingKey, SettingsError, check_text,
-    get_appearance, held_on,
+    AppearanceSettings, KeyTable, Kind, PlayerSettings, SettingKey, SettingsError, appearance_from,
+    check_text, get_appearance, held_on,
 };
 #[cfg(test)]
 mod tests;
@@ -87,6 +87,74 @@ pub struct PatchPlayer {
     pub base_copy_id: Option<u32>,
     /// His whole look, every key the version holds; `None` = the save keeps his look.
     pub appearance: Option<AppearanceSettings>,
+}
+
+/// One of the values that [`PatchPlayer::differing_keys`] compares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatchKey {
+    /// `name`
+    Name,
+    /// `shirt_name`
+    ShirtName,
+    /// `boots_id`
+    BootsId,
+    /// `gloves_id`
+    GlovesId,
+    /// A key of the `[appearance]`.
+    Appearance(SettingKey),
+}
+
+impl PatchPlayer {
+    /// The entry that holds what a save has of `player`: his names, his boots and gloves IDs
+    /// and his whole look, each value as stored, even one that a patch could not write. It
+    /// leaves out his base copy. `Err` is a value too wide for its key.
+    pub fn from_player(player: &PlayerEntry) -> Result<Self, SettingsError> {
+        let stored_id = |key: &str, id: u32| {
+            u16::try_from(id).map_err(|_| SettingsError::OutOfRange {
+                key: key.to_string(),
+                value: i64::from(id),
+                range: format!("0 to {MODEL_ID_MAX}"),
+            })
+        };
+        Ok(PatchPlayer {
+            name: Some(player.name.clone()),
+            shirt_name: Some(player.shirt_name.clone()),
+            boots_id: Some(stored_id("boots_id", player.appearance.boots_id)?),
+            gloves_id: Some(stored_id("gloves_id", player.appearance.gloves_id)?),
+            base_copy_id: None,
+            appearance: Some(appearance_from(player)?),
+        })
+    }
+
+    /// The keys whose values differ between two entries of one player of `version`, a key that
+    /// one of them lacks included. The base copy is not compared, nor `pes15_jaw_depth` on
+    /// PES 2016 to 2021: only PES 2015 draws it, and PES 2021 changes it by itself when the
+    /// jawline is edited.
+    pub fn differing_keys(&self, other: &PatchPlayer, version: PesVersion) -> Vec<PatchKey> {
+        let stored = |player: &PatchPlayer, key: SettingKey| {
+            player
+                .appearance
+                .as_ref()
+                .and_then(|appearance| get_appearance(appearance, key))
+        };
+        let look = SettingKey::ALL
+            .into_iter()
+            .filter(|key| *key != SettingKey::Pes15JawDepth || version == PesVersion::Pes15)
+            .map(|key| {
+                let differs = stored(self, key) != stored(other, key);
+                (PatchKey::Appearance(key), differs)
+            });
+        [
+            (PatchKey::Name, self.name != other.name),
+            (PatchKey::ShirtName, self.shirt_name != other.shirt_name),
+            (PatchKey::BootsId, self.boots_id != other.boots_id),
+            (PatchKey::GlovesId, self.gloves_id != other.gloves_id),
+        ]
+        .into_iter()
+        .chain(look)
+        .filter_map(|(key, differs)| differs.then_some(key))
+        .collect()
+    }
 }
 
 /// What parsing, writing or applying an `aesthetics_patch.toml` fails with.

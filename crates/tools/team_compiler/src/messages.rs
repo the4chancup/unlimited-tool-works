@@ -573,6 +573,10 @@ pub(crate) enum Code {
     /// The patch was applied to the local savefile and the savefile replaced, the previous
     /// file kept as `.bak` (context: `path`, the team ids applied).
     SavefileWritten,
+    /// The patch wrote other values over some that were changed in the savefile since an earlier
+    /// compile wrote it (context: `players` who lost one, the first ten named and the rest
+    /// counted, and `backup`, the `.bak` that still holds their changes).
+    SavefileEditsOverwritten,
     /// A team of the patch is not in the savefile (context: `team`); its entries are not
     /// applied, the rest is.
     SavefileTeamMissing,
@@ -657,7 +661,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 170] = [
+    const ALL: [Code; 171] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -803,6 +807,7 @@ impl Code {
         Code::SavefileWriteFailed,
         Code::SavefileInvalid,
         Code::SavefileWritten,
+        Code::SavefileEditsOverwritten,
         Code::SavefileTeamMissing,
         Code::SavefilePlayerMissing,
         Code::DeploySkippedByFlag,
@@ -978,6 +983,7 @@ impl Code {
             Code::SavefileWriteFailed => "savefile_write_failed",
             Code::SavefileInvalid => "savefile_invalid",
             Code::SavefileWritten => "savefile_written",
+            Code::SavefileEditsOverwritten => "savefile_edits_overwritten",
             Code::SavefileTeamMissing => "savefile_team_missing",
             Code::SavefilePlayerMissing => "savefile_player_missing",
             Code::DeploySkippedByFlag => "deploy_skipped_by_flag",

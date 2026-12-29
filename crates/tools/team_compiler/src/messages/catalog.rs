@@ -875,6 +875,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"Nothing to do."#,
     ),
     (
+        "savefile_edits_overwritten",
+        CatalogSeverity::Warning,
+        r#"The save held looks, names, boots or gloves that someone changed after an earlier compile, in PES's Edit mode for example, and the exports have other values for them."#,
+        r#"The exports' values were written over the changes. The save as it was before this compile is kept beside it, with `.bak` added to its name, until the save is written again. To keep the changes, open that file in the Save editor before you compile again, and generate the files of each player named: `settings.toml`, and `ingame_face.toml` for his in-game face. Put them in his folder. Boots and gloves can be kept this way only when they are the game's own (IDs 1 to 100) and his folder has none."#,
+    ),
+    (
         "savefile_team_missing",
         CatalogSeverity::Error,
         r#"A team the patch covers is not in the save."#,
