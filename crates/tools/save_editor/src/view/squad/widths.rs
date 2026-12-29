@@ -32,7 +32,8 @@ type KeptWidths = (
 /// The columns' widths and the column headings' row's height: each
 /// column as wide as its widest text — an upward heading counting its
 /// line height, the headings that read across (the positions' codes)
-/// their width, a row's value its width — plus `CELL_PAD` each side,
+/// their width, a row's value and the texts it always has room for
+/// (`Column::room_for`) their width — plus `CELL_PAD` each side,
 /// a group's last column wider where the group would else be narrower
 /// than its name, and the row as tall as the longest upward heading's
 /// text plus `HEADING_UP_PAD` (the draft's `.sqheads th`). The row's height
@@ -105,6 +106,9 @@ pub(super) fn widths(
             } else {
                 heading.size().x
             };
+            for text in column.room_for() {
+                widest = widest.max(galley(&text).size().x);
+            }
             for row in rows {
                 match column.cell(row) {
                     Cell::Text(text) => widest = widest.max(galley(&text).size().x),
@@ -175,9 +179,11 @@ mod tests {
 
     use pes_savefile::interchange::team_toml::labels::{SKILLS, card_name};
     use pes_version::PesVersion;
+    use team_widgets::cards::playing_styles;
 
     use super::*;
-    use crate::view::ActiveRules;
+    use crate::nations::nations;
+    use crate::view::{ActiveRules, abilities};
 
     /// The PES 2021 fixture opened from a folder of `test`'s own.
     fn opened(test: &str) -> Session {
@@ -307,6 +313,72 @@ mod tests {
             mark,
             "another screen scale"
         );
+    }
+
+    // Picking another team moves no column: a team of light players with the
+    // shortest playing style, a one-digit nation and one-digit shirt numbers
+    // gets the same widths as one with the longest and three digits each. The
+    // playing style's column has room for the longest name of any version.
+    #[test]
+    fn every_team_gets_the_same_column_widths() {
+        let ctx = context();
+        let groups = crate::settings::default_squad_groups();
+        let shown = columns::Shown {
+            rules: None,
+            groups: &groups,
+            cards: columns::CardsShown::All,
+        };
+        let width = |(_, name): &(u8, String)| text_width(&ctx, name);
+        let longest = PesVersion::ALL
+            .iter()
+            .flat_map(|&version| playing_styles(version))
+            .map(|style| width(&style))
+            .fold(0.0_f32, f32::max);
+        let mut styles = playing_styles(PesVersion::Pes21);
+        styles.sort_by(|a, b| width(a).total_cmp(&width(b)));
+        let (short, long) = (styles[0].0, styles[styles.len() - 1].0);
+        let nations: Vec<u16> = nations(PesVersion::Pes21)
+            .iter()
+            .map(|(id, _)| *id)
+            .collect();
+        let nation = |digits: usize| {
+            let id = nations.iter().find(|id| id.to_string().len() == digits);
+            *id.expect("a nation of so many digits")
+        };
+        let mut session = opened("squad_widths_teams");
+        let teams = [
+            (722, short, 60, nation(1), 7),
+            (717, long, 105, nation(3), 100),
+        ];
+        for (team_id, style, weight, nation, number) in teams {
+            let mut team = session.file().team(team_id).unwrap().clone();
+            for slot in &mut team.roster {
+                slot.number = number;
+            }
+            let ids = team.roster.iter().map(|slot| slot.player_id);
+            let entries = ids.filter(|&id| id != 0).map(|id| {
+                let mut entry = session.file().player(id).unwrap().clone();
+                entry.positions.playing_style = style;
+                entry.basic.weight = weight;
+                entry.basic.nationality = nation;
+                entry
+            });
+            let entries = entries.collect();
+            session.edit_entries(entries, vec![team]);
+        }
+        let (light, heavy) = (
+            measure(&ctx, &session, &shown, 722),
+            measure(&ctx, &session, &shown, 717),
+        );
+        assert_eq!(light, heavy);
+
+        let file = session.file();
+        let rows = columns::team_rows(file, file.team(722).unwrap());
+        let at = columns::columns(file.version(), &shown, &rows)
+            .iter()
+            .position(|column| column.heading == abilities::PLAYING_STYLE_LABEL)
+            .expect("the playing style's column");
+        assert_eq!(light.0[at], longest + 8.0);
     }
 
     // A column of held cards leaves its widest chip's text 7 points each

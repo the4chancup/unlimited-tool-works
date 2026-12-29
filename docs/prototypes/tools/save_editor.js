@@ -304,9 +304,9 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 #squad-table thead .fz { z-index: 3; }
 /* The frozen columns' widths are set, so each one's sticky offset is the widths before it. */
 #squad-table .fz0 { left: 0; width: 30px; min-width: 30px; max-width: 30px; box-sizing: border-box; }
-#squad-table .fz1 { left: 30px; width: 158px; min-width: 158px; max-width: 158px; box-sizing: border-box;
+#squad-table .fz1 { left: 30px; width: 180px; min-width: 180px; max-width: 180px; box-sizing: border-box;
   text-align: left; overflow: hidden; text-overflow: ellipsis; }
-#squad-table .fz2 { left: 188px; width: 44px; min-width: 44px; max-width: 44px; box-sizing: border-box;
+#squad-table .fz2 { left: 210px; width: 44px; min-width: 44px; max-width: 44px; box-sizing: border-box;
   box-shadow: inset -1px 0 var(--stroke); }
 #squad-table .gstart { border-left: 1px solid var(--stroke); }
 #squad-table td.sq-num { min-width: 22px; }
@@ -330,7 +330,7 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
   border: 1.5px solid var(--medal); border-radius: 2px; pointer-events: none; }
 #squad-table td.typing { color: var(--strong); text-align: left; }
 #squad-table td.sq-held, #squad-table th.sq-held { text-align: left; }
-#squad-table .gname { position: sticky; left: 236px; }
+#squad-table .gname { position: sticky; left: 258px; }
 #squad-table .sqbox { display: inline-flex; width: 12px; height: 12px; box-sizing: border-box;
   border: 1px solid #5a5a5a; border-radius: 2px; align-items: center; justify-content: center;
   font-size: 10px; line-height: 1; background: var(--widget); cursor: pointer; vertical-align: middle; }
@@ -5855,6 +5855,11 @@ function squadColumns(team, every) {
   cols.push({ key: "style", group: "main", label: "Playing style", kind: "pick",
     field: "playing_style", choices: pickStyles().map(x => [x, cardName(x)]), get: p => p.positions.playing_style,
     put: (p, x) => { p.positions.playing_style = x; } });
+  // What a column has room for whichever team is shown, so that picking another moves none.
+  for (const col of cols) {
+    if (["number", "nation", "height", "weight"].includes(col.key)) col.room = ["000"];
+    if (col.key === "style") col.room = PLAY_STYLES.map(cardName);
+  }
   for (const pos of POSITIONS)
     cols.push({ key: "pos:" + pos, group: "positions", label: POS_FULL[pos], short: pos, kind: "rating",
       field: "positions", markOn: p => p.positions.playable[pos] !== "C",
@@ -6214,8 +6219,10 @@ function squadTable(team) {
     const dir = SQ.sort && SQ.sort.key === col.key ? SQ.sort.dir : null;
     // Upright under a rotated heading, so it points down for greatest first.
     const mark = dir ? h("span", { class: "sortmark" }, dir === "desc" ? "\u25BC" : "\u25B2") : null;
+    // The widest of the texts and the cell's padding, which `min-width` counts.
+    const room = col.room && 8 + Math.max(...col.room.map(text => measure.measureText(text).width));
     const th = h("th", { class: [cls, col.kind === "held" ? "sq-held" : "", sortedCol(col) ? "sorted" : ""]
-      .filter(Boolean).join(" "),
+      .filter(Boolean).join(" "), style: room ? "min-width:" + Math.ceil(room) + "px" : null,
       colspan: span || null, onclick: () => sortBy(col) },
       col.short || col.kind === "held"
         ? h("span", { class: col.kind === "held" ? "gname" : "" }, col.kind === "held" ? col.label : col.short)
@@ -6348,7 +6355,14 @@ function squadTable(team) {
       squadSyncSel(team, rows, cols);
       render();
     },
-    onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; } }, table);
+    onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; },
+    // With every row in view, the wheel scrolls the columns.
+    onwheel: e => {
+      const s = e.currentTarget;
+      if (e.ctrlKey || !e.deltaY || s.scrollHeight > s.clientHeight) return;
+      e.preventDefault();
+      s.scrollLeft += e.deltaX + e.deltaY;
+    } }, table);
   // Restored once the redraw has put the table in place, before a frame is drawn: drawn
   // once at the left edge, the table puts another cell under a held press, which takes it as
   // a drag and redraws again.

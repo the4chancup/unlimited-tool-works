@@ -50,7 +50,13 @@ fn heading(
     // `show_tooltip_text` would open a bare popup, not a tooltip.
     let hovered = sorts.filter(|_| response.hovered());
     if let Some(tooltip) = hovered {
-        egui::containers::Tooltip::for_widget(&response).show(|ui| {
+        let mut tip = egui::containers::Tooltip::for_widget(&response);
+        // The `Cards held` heading alone reads across from the left of a wide
+        // cell. Under a narrow one the tooltip covers no other heading.
+        if !up && !centred {
+            tip = tip.at_pointer().gap(12.0);
+        }
+        tip.show(|ui| {
             ui.set_max_width(ui.spacing().tooltip_width);
             ui.label(tooltip);
         });
