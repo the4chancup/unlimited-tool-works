@@ -2128,9 +2128,12 @@ not a serial scheduling requirement.
   - the ID of the player whose face he wears, from his `.copy` link;
   - from a `write_names` export, his name and shirt name.
 
-  A player is left out whole when his folder holds models and none of them was written, or when he
-  has `fpc_on` and his face, boots or gloves failed: his look may hide his body for a model that is
-  not there, and the game would then show him without one. The save keeps what it held of him.
+  A player is left out whole in two cases: when his folder gives the compile a face, boots or gloves
+  to make and none of them was written, and when he has `fpc_on` and one of the three failed. His
+  look may hide his body for a model that is not there, and the game would then show him without one.
+  The save keeps what it held of him. The blank face made for a folder with no face model counts as
+  a face here, so without `fpc_on` a player with no face model whose boots fail stays in the patch,
+  without the boots' ID.
 
   It is written with the CPKs as one more file of the run's publication, test and sideload
   trees included (none when the run publishes nothing, the previous patch staying as it was; a

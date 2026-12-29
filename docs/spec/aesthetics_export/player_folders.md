@@ -803,7 +803,7 @@ accepted image format).
 - One under a DX10 extension header goes out re-headered, its pixel data untouched:
   - the legacy FourCC header for BC1, BC2 and BC3 (an sRGB DXGI id as its UNORM twin);
   - the masks header for BGRA8;
-  - a DX10 header with the UNORM id for any other block format.
+  - a DX10 header with the UNORM id for BC4, BC5, BC7 and R8.
 - An uncompressed DX10 layout the legacy header cannot express (RGBA8) is encoded like a raster
   source.
 - On PES 15-18, which read BC1-BC3 only (`spec/libs/dds_convert.md` "Passthrough"), a BC4, BC5 or

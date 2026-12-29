@@ -1570,7 +1570,6 @@ mod tests {
 
     #[test]
     fn a_stem_ending_in_nrm_in_any_case_is_a_normal_map() {
-        // A per-kit normal map carries its kit token after the role suffix.
         for normal in [
             "skin_nrm",
             "SKIN_NRM",

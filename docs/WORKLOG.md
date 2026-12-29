@@ -44,9 +44,9 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`): the last two of their list are going, and no fix waits for them.
+- The free review rounds (`LOWSWE`): the last of their list is going, and no fix waits for it.
 - What Astra's review of the later changes to the Export upgrader's window asked for (`upfixes9`), and what Neon's review of the Save editor's Gameplan and Team screens did (`n2tw3fix`).
-- Neon's next review, of the fixes to the Save editor's lists (`N2se7`).
+- What Neon's review of the Save editor's lists asked for (`n2listsfix`), and its next review, of the Compiler's window (`N3cw5`).
 
 **Started, paused**
 
@@ -12456,8 +12456,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         going back to `???`; a finding mended while the check after a compile still runs leaves its cell; a comment; three tests. 2,546 tests and
         clippy pass, eight wrong versions are red (`.tmp/lead/n2cwfix_checks.log`, `n2cwfix_perturb2.log`). Window alone, so no free round. Merged
         with `into003`
-      - [ ] **N3cw5** [after N2tw3] Neon's round over those fixes, small. Its brief is ready (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move
-        that worktree)
+      - [~] **N3cw5** Neon's round over those fixes, small, going since 2026-12-29 08:50 (`4cc-studio-temp/sk_n1rules/.tmp/N3cw5.md`; don't move that worktree)
     - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
       none owes another
       - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
@@ -12533,7 +12532,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         leaves the aesthetics patch, the scenario of a player whose face failed, what a comment said of a `.mtl` in `Common/`, a refused rename that blamed
         another program for a file that is gone, and a test of a relative exports folder that is not the default one. Its crates' tests and clippy pass
         (`.tmp/lead/packfixes2_checks.log`; the last commit's, the command line's tests alone), three wrong versions red
-        - [ ] **S3n1pack** the third free round, over it, queued: brief `.tmp/S3n1pack.md` in `4cc-studio-temp/sk_n1models`, which is not to be moved
+        - [x] **S3n1pack** 2026-12-29, the third free round, over it: three accepted, all on what a text says, so its loop ends (`.tmp/lead/lowswe_rulings/S3n1pack_duck_rulings.md`). Two sentences of the
+          specification are corrected and a comment is taken out, with this line's commit
     - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
       its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
       drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
@@ -12673,7 +12673,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S1n1lists_a_duck_rulings.md`). The windows' three parts are not run (`FEWREV`)
         - [x] **n1listsfix** 2026-12-29 (`3e9a32b67`, merge `e8bd41dda`), what it asked for: the scenario of Select all similar players says that the filter is cleared, and two tables of players that the
           direct lookup made needless are gone. Tests and clippy pass (`.tmp/lead/n1listsfix_checks.log`)
-      - [~] **N2se7** the next round over the fixes of `N1se7` and `N1se8`, in one brief, going since 2026-12-29 08:34 (`4cc-studio-temp/sk_n1lists/.tmp/N2se7.md`; don't move that worktree)
+      - [x] **N2se7** 2026-12-29, the next round over the fixes of `N1se7` and `N1se8`, in one brief: seven of ten accepted, so another round is owed (`.tmp/lead/rulings_n2se7.md`)
+        - [~] **n2listsfix** the fixes it asks for, on `sk/n2listsfix` (`4cc-studio-temp/sk_n1lists`; don't move that worktree), beside a clause of the plan and tests. The faults: when a compile writes the save picked in the
+          Comparator, the comparison keeps its old contents; the Comparator's `Browse…` takes the open save itself; long lines of Live AATF run under the buttons when it is docked or its window is narrow; the errors of a rules file
+          open where the last ones were scrolled to
+          - [ ] **look** the open save refused under the dropdown, Live AATF's line docked and in a narrow window, and the errors' dialog opened twice, in the built window, before the merge
+        - [ ] **N3se7** [after n2listsfix] Neon's round over those fixes alone, small
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
