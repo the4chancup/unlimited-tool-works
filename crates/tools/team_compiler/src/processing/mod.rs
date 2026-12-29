@@ -419,8 +419,8 @@ pub(crate) fn process_task(
 /// The message reporting that `task` failed, whichever step failed (its sources' read or its
 /// processing): `failure`, on the task's scope (`task_scope`), with what is left out of the CPK
 /// (`dropped_unit`). When that is a part of a player's folder, the context ends with the part's
-/// name (`part=gloves`), because a model holding both a face and hands is read by two tasks,
-/// whose failures say the same otherwise.
+/// name (`part=gloves`), because on PES 18 to 21 a model holding both a face and hands is read
+/// by two tasks, whose failures say the same otherwise.
 pub(crate) fn failure_message(task: &BuildTask, failure: TaskFailure) -> Message {
     let mut context = failure.context;
     if let Some(part) = dropped_part(&task.kind) {
@@ -460,8 +460,8 @@ fn dropped_unit(kind: &TaskKind) -> Disposition {
     }
 }
 
-/// The part of a player's folder that a failed `kind` leaves out, as a finding names it:
-/// `face`, `boots` or `gloves`. `None` for any task but a player's models task.
+/// The part of a player's folder that a failed task of `kind` leaves out, as a finding names
+/// it: `face`, `boots` or `gloves`. `None` for any kind but a player's models task.
 fn dropped_part(kind: &TaskKind) -> Option<&'static str> {
     if let TaskKind::Models {
         folder, package, ..

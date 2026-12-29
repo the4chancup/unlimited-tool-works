@@ -1162,6 +1162,27 @@ fn referees_without_a_refs_cpk_bring_the_tree_into_the_sink_when_one_of_theirs_c
     let bin = UniformParameter::read(&entry(&committed, paths::UNIFORM_PARAMETER)).unwrap();
     assert_config_entries(&bin, &written);
 
+    // With the marker among them the tree's configs wear its collar there too.
+    let mut output = in_sink("marked.cpk");
+    output
+        .submit(TaskBatch {
+            entries: marker_entries(),
+            ..batch(0, &[], None)
+        })
+        .unwrap();
+    finish_pes21(output);
+    let marked = folder.join("marked.cpk");
+    let written: Vec<(&str, Vec<u8>)> = Templates::embedded()
+        .referee_tree(Engine::Fox)
+        .filter(|(path, _)| path.starts_with(paths::REFEREE_KIT_CONFIGS))
+        .map(|(path, _)| (path, entry(&marked, path)))
+        .collect();
+    for (path, bytes) in &written {
+        assert_eq!(bytes[0x14..0x16], [255, 255], "{path}");
+    }
+    let bin = UniformParameter::read(&entry(&marked, paths::UNIFORM_PARAMETER)).unwrap();
+    assert_config_entries(&bin, &written);
+
     // The refs export's task failed: no tree, though a team's entry went in.
     let mut output = in_sink("failed.cpk");
     output.submit(batch(0, &[], None)).unwrap();

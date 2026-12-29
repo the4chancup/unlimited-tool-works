@@ -46,7 +46,7 @@ pub(super) fn referee_marker(
             ));
             entries
         }
-        Engine::PreFox => vec![(paths::REFEREE_PROP_TEXTURE.to_owned(), texture)],
+        Engine::PreFox => vec![(paths::referee_marker(Engine::PreFox), texture)],
     };
     Ok(entries)
 }

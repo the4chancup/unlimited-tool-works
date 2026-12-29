@@ -471,6 +471,7 @@ mod tests {
         for (parts, named) in [
             ([&cap, &lacking, &moved], [0, 2]),
             ([&lacking, &cap, &moved], [1, 2]),
+            ([&cap, &moved, &lacking], [0, 1]),
         ] {
             assert_eq!(
                 merge(&parts.map(|part| (part, &cap_mtl))),
@@ -485,9 +486,13 @@ mod tests {
         lacking_set.materials[0].name = "other".to_owned();
         let mut changed_set = cap_mtl.clone();
         changed_set.materials[0].shader = "Other".to_owned();
+        let mut both = cap_mtl.clone();
+        both.materials.push(changed_set.materials[0].clone());
         for (sets, named) in [
             ([&cap_mtl, &lacking_set, &changed_set], [0, 2]),
             ([&lacking_set, &cap_mtl, &changed_set], [1, 2]),
+            ([&cap_mtl, &changed_set, &lacking_set], [0, 1]),
+            ([&lacking_set, &both, &lacking_set], [1, 1]),
         ] {
             assert_eq!(
                 merge(&sets.map(|set| (&cap, set))),

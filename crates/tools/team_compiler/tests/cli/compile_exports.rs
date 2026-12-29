@@ -2058,7 +2058,19 @@ fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_o
         "{lines:#?}"
     );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(entries.contains_key(&config_path("1st")));
+    let names = kit_config::texture_names(
+        714,
+        KitSlot::P1,
+        kit_config::TexturePresence {
+            kit: true,
+            ..kit_config::TexturePresence::default()
+        },
+    );
+    assert_eq!(
+        emitted_config_bytes(&entries, "1st"),
+        KitConfig::template().encode_with_names(PesVersion::Pes21, &names),
+        "p1's config is the template's, not the member's"
+    );
     assert!(
         entries.get(&kit_texture("u0714p1")) == Some(&placeholder_kit_texture()),
         "p1 wears the placeholder, not the member's shirt: {:#?}",
