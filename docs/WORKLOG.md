@@ -44,8 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Release 0.0.3 (`REL003`), the next one: every fix that is ready before the maintainer starts on its changelog goes in (`cut003`).
-- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, then `S2n1gameplan`.
-- What the round over a kit's models in `Common/` asks for (`kitlinksfix`).
+- The free review rounds (`LOWSWE`), Tier 1's first: `S1hairhead`, `S2n1gameplan` and `S1li3fix`.
 
 **Started, paused**
 
@@ -4530,11 +4529,12 @@ and no phase closes with one outstanding.
         entry that the Compiler would write for a link on PES 15 to 17 stays put off, as the specification says, until the cup next plays one of those
         games. On the real exports no such Error is left. The 18 of `/an/` are still left out on PES 2019, over `Common/tankbackground.dds`: it is 600 by
         1200, a size that those games refuse, and the export has to mend it. Merged with `into003`
-      - [/] **S1cupkitlinks** the free round over it (Tier 1: exports and the models in a CPK), in five parts
-        (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1cupkitlinks_a.md` to `_e.md`; don't move that worktree). Parts a, b, c and e are ruled (five accepted, none of them in a). In d one run of three is still open
-        - [~] **kitlinksfix** what the five parts ask for, on `sk/kitlinksfix`, for 0.0.3. So far, none of it changes what is compiled from the cup's exports: the links that the Compiler makes up for a
-          `face.xml` no longer show among the player's files in the size details; on PES 15 to 17 a file of the player's own named `kitN` is an error again, and no longer written as one of `Common/`; and the
-          specification's example for those games gets the `oral_` that PES 2016 asks for. It is committed once the last of the parts has ended
+      - [x] **S1cupkitlinks** 2026-12-29, the free round over it (Tier 1: exports and the models in a CPK), in five parts
+        (`.tmp/lead/lowswe_rulings/S1cupkitlinks_a_duck_rulings.md` to `_e`): nine accepted. The one that changes a real outcome is about a list of the Compiler's window (Tier 2), and none about what is compiled, so the
+        free loop ends here. The paid round is owed, with the whole chain's (`.tmp/lead/astra_queue.md`, point 20)
+        - [x] **kitlinksfix** 2026-12-29 (`928ceeb15`, merge `95a9092b5`), what the five parts and `S1cupxml2` ask for, for 0.0.3. None of it changes what is compiled from the cup's exports: the links that the Compiler makes up for a
+          `face.xml` no longer show among the player's files in the size details; on PES 15 to 17 a file of the player's own named `kitN` is an error again, and no longer written as one of `Common/`; and
+          texts on kit sets are corrected, in the specification and in the help. 2,387 tests and clippy pass, and eleven wrong versions are red (`.tmp/lead/kitlinksfix3_checks.log` and `kitlinksfix5_checks.log`)
       - [ ] **kitgaps** waits for the maintainer's answer on the card `model-for-some-kits`: a model that a player has for some kits only. On PES 15 to 17 the
         Compiler copies the lowest one for the others, by the decision of 2026-10-09. The cup's exports hold two such gaps that look meant, both under a
         `face.xml` the member wrote: `/an/`'s `tank` (kit 5 alone, 18 players) and the `uniform` of `/vr/`'s slot 11 (kits 1 and 3)
@@ -12384,7 +12384,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li3fix** 2026-12-27 (`37df080d1`, merge `0a41339f4`), what it asks for, by the lead: Generate settings.toml sets a key on the line that lists
           it with a `#`, where it wrote the key a second time; a test, two functions for sixteen repeated rows, and four texts. 1,612 tests
           and clippy pass, eight wrong versions are red (`.tmp/lead/li3fix_checks.log`)
-          - [ ] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: queued since 2026-12-27
+          - [~] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: going since 2026-12-29 04:37
             (`4cc-studio-temp/sk_seextras2b/.tmp/S1li3fix.md`; don't move that worktree)
           - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
       - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
