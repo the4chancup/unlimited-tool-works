@@ -421,6 +421,28 @@ The maintainer approves the release's `CHANGELOG.md` section before every cut, o
 side line. The lead drafts it from the `[Unreleased]` lines, and the cut, its version bump
 included, starts only after the approval.
 
+**Preparing a cup's ruleset.** A cup's rules page is usually a copy of another cup's with some words
+changed, and the changed words are easy to read past. Tag Team Cup 7's page gives its shortest players
+one more skill card and one more COM style in its table, and only "one additional card" in its list,
+which are the 4cc's words. Its ruleset followed the list, no test or review noticed, and 0.0.3 reported
+legal players. So every built-in ruleset is prepared in these steps:
+
+1. **Compare the page with the one it was copied from**, by script: save the text of both, then run
+   `scripts/rulesets/page_diff.py` on their rules sections. Each line it prints gets a ruling of its
+   own, and so do the rules that the cup left out. Only lines that are the same word for word may be
+   read as they are in the other cup's ruleset.
+2. **Quote the page in the plan.** Each row of the ruleset's coverage table quotes the sentence it
+   covers. Where the page states a rule twice in different words, as in a list and a table, ask the
+   organizer which one holds, even when one of them looks like a slip.
+3. **Test it with players made from the page alone.** Someone who has seen neither the ruleset nor the
+   coverage table writes a legal team, then changes it one rule at a time, to just inside and just
+   outside what the page allows. Each team goes into a save with `save-editor import-toml` and is
+   judged with `save-editor check-aatf`. Whatever is judged otherwise than the page says is a mistake
+   in the ruleset or a question for the organizer. Run the same teams again on the program in the
+   release's draft, before it is published.
+4. **Have the organizer confirm examples before the release**: for each tier and height bracket, one
+   player with everything the rules allow, the cards, positions and stats written out.
+
 **Releasing a side line.** A side line is a branch released on its own from the same
 repository, such as the PES 2014 builds on `pes14`. Its releases need a tag prefix of their
 own, so that the update check never offers a side line's build to a member on main, nor

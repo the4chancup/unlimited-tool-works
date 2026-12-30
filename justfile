@@ -68,6 +68,7 @@ script-tests:
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/code/move_tests_out_test.py
+    {{script_test}} scripts/rulesets/page_diff_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
