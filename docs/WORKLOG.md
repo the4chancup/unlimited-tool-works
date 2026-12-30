@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- No item. The checkpoint over the merges of 2026-12-30 runs, and what its mutation run leaves comes next.
+- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): a search over the first three groups of test modules (`trial`).
 
 **Started, paused**
 
@@ -4371,7 +4371,7 @@ and no phase closes with one outstanding.
         (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). In three looks on PES 2019, whose findings are in `.tmp/lead/ingame_collar19{,b,c}/run/`, the finished program's collar showed the kit's colours. PES 2018 and 2020 were not looked at.
         A member's own `.fmdl` collar goes out as it is, and PES 2021's own shows red and black on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
-        - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23)
+        - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
@@ -9033,13 +9033,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`pure_move_check.py`, its own commit) before its helpers are extracted
   - every other test module past a thousand lines split the same way, in due time (117
     files at `69687460`); meanwhile a diff that grows one splits it first
-  - for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
+  - [~] **realinputs** for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
     be mindful of overengineering"): every test module read for tests of inputs no member
     makes, and the production branches that exist only for them (two inputs in one frame, a
     key in the frame between a state change and its dialog, bytes no game or tool writes,
     crafted files); each removal ruled by the lead with the reach it lacks, in the same
     brief as the module's split -> verify: per module the tests and branches removed with
     their rulings, the suite green after each
+    - [~] **trial** 2026-12-30, a free model's search over three groups of test modules, to see how much there is and how well it tells real inputs from made-up ones:
+      the pitch and the tactics widgets of `team_widgets`, and the shell of `studio_core` (`4cc-studio-temp/sk_n1lists/.tmp/realinputs_{pitch,tactics,shell}.md`). The lead rules on each find before anything goes
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
   (`plans/save_editor/tactics.md`, the "one grid" paragraph's "arrangement"). Waits on the
   maintainer, who provides 4ccEditor's layout; then the draft, then one slice.
@@ -14013,6 +14015,9 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [/] **untriaged20** what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`), not committed yet: three by
+    two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's and the Compiler's are still to come
+  - [x] **untriaged21** 2026-12-30, by the lead: studio, whose run of `3471aa03` ended that day at 19:57. No test was missing. Its two timeouts are the loop in `give` (`session_link.rs`) that never ends under a wrong version, as before. The run is recorded
   - [x] **untriaged19** 2026-12-30, by the lead: pes_model and pipeline, run again since. No test was missing. What they left was answered before: loops and waits that a wrong version makes endless, and `available_memory`'s arms for other systems. Both are recorded
   - [x] **untriaged18** 2026-12-30 (`139344f5b`), the Save editor, whose run of `5870169e` ended that day at 15:37 with 24 survivors. Five were answered already. Seventeen have their tests, thirteen of them on menus that must close after a pick with the
     keyboard: egui closes a menu by itself only on the mouse's click. The last two were in a limit on where a row of the Squad table takes the pointer, which did nothing and is removed. Its run is recorded
