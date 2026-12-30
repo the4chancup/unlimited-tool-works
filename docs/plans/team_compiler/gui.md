@@ -778,7 +778,8 @@ A single primary action:
   superseded by the unified pipeline and are not exposed.
 
   GUI autorun (`quick_compile.bat`, see `spec/team_compiler/settings.md` "CLI") presses this
-  button programmatically once the initial check completes. A run started that way is
+  button programmatically once the initial check completes, and the table of players changed in PES,
+  if the member opened it meanwhile, is closed. A run started that way is
   indistinguishable in the grid and log from a manual click, except that
   `quick_compile_close_on_success` may close the window when it ends.
 
