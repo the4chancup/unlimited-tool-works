@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): a search over the first three groups of test modules (`trial`).
+- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): the Save editor's (`saveeditor`) and the other tools' (`tools`).
 
 **Started, paused**
 
@@ -9040,8 +9040,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     crafted files); each removal ruled by the lead with the reach it lacks, in the same
     brief as the module's split -> verify: per module the tests and branches removed with
     their rulings, the suite green after each
-    - [~] **trial** 2026-12-30, a free model's search over three groups of test modules, to see how much there is and how well it tells real inputs from made-up ones:
-      the pitch and the tactics widgets of `team_widgets`, and the shell of `studio_core` (`4cc-studio-temp/sk_n1lists/.tmp/realinputs_{pitch,tactics,shell}.md`). The lead rules on each find before anything goes
+    - [x] **trial** 2026-12-30, a free model's search over three groups of test modules, the pitch and the tactics widgets of `team_widgets` and the shell of `studio_core`: three finds in 377 tests, none of which goes. Rulings on this and the
+      parts below: `.tmp/lead/rulings_realinputs.md`; the searches' briefs and findings: `4cc-studio-temp/sk_n1lists/.tmp/realinputs_*.md`
+    - [~] **saveeditor** the Save editor's, searched and ruled 2026-12-30: two tests go, with the lines kept for them alone (a page key in the frame of a button's release, a group of players whose selection moved without it). On `sk/untriaged20`, its checks running
+    - [~] **tools** the Compiler's, the Export upgrader's, the Ruleset editor's, `pes_savefile`'s and `export_grid`'s: the search runs, and the lead rules on its finds
+    - [ ] **rest** [after tools] the modules left: the rest of `studio_core` and `team_widgets`, `aesthetics_export`, `model_convert`, `fmdl`, `aatf`, `color_tools`, `pes_model`, `studio`, and the test modules that stand inside a source file
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
   (`plans/save_editor/tactics.md`, the "one grid" paragraph's "arrangement"). Waits on the
   maintainer, who provides 4ccEditor's layout; then the draft, then one slice.
