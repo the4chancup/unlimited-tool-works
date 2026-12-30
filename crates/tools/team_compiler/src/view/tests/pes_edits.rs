@@ -65,11 +65,15 @@ fn notice(text: &str) -> Notice {
 }
 
 /// The table's sentence when a change in it has a box, and when none has.
-const TICK: &str = "Tick the changes to bring into the exports:";
-const NONE: &str = "None of these changes can be brought into the exports:";
+const TICK: &str =
+    "The next compile will write over these changes. Tick the ones to bring into the exports:";
+const NONE: &str =
+    "The next compile will write over these changes. None can be brought into the exports:";
 /// The two sentences of a compile's question, in the same order.
 const KEEP: &str = "This compile would write over these changes. Tick the ones to keep:";
 const LOSE: &str = "This compile would write over these changes:";
+/// What either dialog says over its sentence once a click found another list.
+const CHANGED: &str = "The list has just changed, so nothing was done. Check it again.";
 /// The button that writes the ticked changes, in the table and in a compile's question.
 const BRING_INTO: &str = "Bring into the exports";
 const BRING_AND: &str = "Bring in and compile";

@@ -57,6 +57,9 @@ pub(crate) struct EditsTable {
     /// Whether the table opened since it was last drawn: its list then starts at the top, not where
     /// it was scrolled to before.
     from_top: bool,
+    /// Whether it took the place of the list that the member's last click was about. The click then
+    /// did nothing, and the dialog says so, since the new list can look the same at its top.
+    pub(crate) list_changed: bool,
 }
 
 /// Where each column starts and ends, from the left of the list.
@@ -114,6 +117,7 @@ impl PesEdits {
     pub(crate) fn open(&mut self) {
         self.open = !self.table.players.is_empty();
         self.table.from_top = true;
+        self.table.list_changed = false;
     }
 
     /// Closes the table. Its ticks stay for when it opens again on the same list.
@@ -151,9 +155,9 @@ impl PesEdits {
         }
         let any_box = self.table.any_box();
         let sentence = if any_box {
-            "Tick the changes to bring into the exports:"
+            "The next compile will write over these changes. Tick the ones to bring into the exports:"
         } else {
-            "None of these changes can be brought into the exports:"
+            "The next compile will write over these changes. None can be brought into the exports:"
         };
         let id = egui::Id::unique("compiler_pes_edits");
         let response = self.table.show(ui, id, sentence, |ui, any_ticked| {
@@ -189,6 +193,7 @@ impl EditsTable {
             ticked: places.collect(),
             columns: None,
             from_top: true,
+            list_changed: false,
             players,
         }
     }
@@ -239,6 +244,11 @@ impl EditsTable {
     ) -> egui::ModalResponse<R> {
         modal(ui.ctx(), id, "Players changed in PES", |ui| {
             ui.set_width(WIDTH);
+            if self.list_changed {
+                let text = "The list has just changed, so nothing was done. Check it again.";
+                ui.colored_label(ui.visuals().warn_fg_color, text);
+                modal_sentence_gap(ui);
+            }
             ui.label(sentence);
             modal_sentence_gap(ui);
             list_box(ui, |ui| self.list(ui));

@@ -848,8 +848,10 @@ TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder has no
                 GIVEN instead an ingame_face.toml in the first player's folder THEN his row starts
                 ticked, and Bring into the exports writes the jawline there with its comments kept;
                 GIVEN a free kick listed and ticked, and that player's settings.toml changed since,
-                WHEN Bring into the exports is clicked THEN nothing is written, and his row says
-                "changed in both" and is no longer ticked
+                WHEN Bring into the exports is clicked THEN nothing is written, his row says
+                "changed in both" and is no longer ticked, and the table says that its list has just
+                changed; GIVEN instead no change left by then, THEN the table closes and a notice
+                says that no PES edits are left to bring
 TC-GUI-54  GIVEN an edit found for a player of one of two exports
            WHEN Compile is clicked
            THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the
@@ -884,11 +886,20 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
 TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the savefile, or just
                  changed in his export, which held the savefile's value until then
            WHEN Compile is clicked before the window has looked at either again
-           THEN no run starts until it has, and the table then opens with that change
+           THEN no run starts until it has, and the table then opens with that change; WHEN his
+                settings.toml changes again and an answer that compiles is clicked THEN no run
+                starts, and the table shows the new values and says that its list has just changed
 TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs administrator rights
            WHEN Compile is clicked
            THEN the table opens and nothing asks for the rights; WHEN Compile without them is clicked
                 THEN the restart as administrator is asked for
+TC-GUI-60  GIVEN a window that quick_compile.bat opened, and the table of players changed in PES open in it
+           WHEN the first check ends
+           THEN no run starts and the table stays; WHEN Bring into the exports is clicked THEN the export
+                holds the savefile's value and the compile starts after that, reporting nothing
+                overwritten; GIVEN instead Cancel THEN the compile starts and reports
+                savefile_edits_overwritten; GIVEN instead the player's settings.toml broken by then,
+                WHEN Bring into the exports is clicked THEN an error names the file and no run starts
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

@@ -108,6 +108,8 @@ into the export's files, so that the member needn't copy them by hand.
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
   `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That
   screen doesn't draw the face and the hair, so their values read as `ingame_face.toml` writes them.
+  The sentence over the table says that the next compile will write over the changes, as the one of
+  Compile's question does.
   A new notice comes only when there is a change that the last one didn't cover, so bringing some of
   the changes gives none for the rest.
 
@@ -117,7 +119,9 @@ into the export's files, so that the member needn't copy them by hand.
   keys into `ingame_face.toml`.
 
   The click first searches again, as a click on Compile does (below). When that finds other changes than
-  those listed, nothing is written, and the table shows the new ones, or closes when there are none. The
+  those listed, nothing is written, and the table shows the new ones. It says that its list has just
+  changed, because the new one can look the same at its top. When there are none, it closes, and a
+  notice says that none are left. The
   window learns of a changed export only once its check of the exports has ended, which can take
   minutes, so what is listed can be out of date for as long.
 
@@ -166,14 +170,17 @@ into the export's files, so that the member needn't copy them by hand.
     When only archives hold changes that could be kept, there is nothing to tick, so **Bring in and
     compile** isn't there.
   - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
-    and the Warning `savefile_edits_overwritten` names the players.
+    and the Warning `savefile_edits_overwritten` names the players. One that `quick_compile.bat`
+    asked for doesn't start while the table is open, though: it waits until the member has brought
+    the changes or closed the table, or it would write over the changes that they are reading about.
+    When a file can't be written then, it doesn't start at all, for the same reason as below.
   - Each click waits for a search of its own, which takes well under a second. The last one found what
     the save and the exports held then, and a member may have changed either since. A click also takes
     the place of the compile that `quick_compile.bat` asked for, while that one still waits for the
     first check: it would start over the open question.
   - The question's two buttons that compile search again too. When they find other changes than those
-    listed, the question is asked again over the new ones, or the compile starts at once when none of
-    them could be kept.
+    listed, the question is asked again over the new ones and says that the list has just changed, or
+    the compile starts at once when none of them could be kept.
   - When a ticked change can't be written into its file, no compile starts, because it would write
     over the very change that the member chose to keep. The error names the file, as it does for
     **Bring into the exports**.

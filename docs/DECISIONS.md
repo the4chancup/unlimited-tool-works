@@ -23972,3 +23972,11 @@ Why: the window reads a changed export again only once its check of the exports 
 the member had just changed in the export, or into the folder that a changed `players.txt` gives to another player.
 Not chosen: comparing each file's value with the listed one as it is written. That covers the first case alone.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53.
+
+## 2026-12-30 — team_compiler — A quick compile waits for the open table of players changed in PES, and a changed list says so
+Decision (lead): a compile that `quick_compile.bat` asked for doesn't start while the table is open. It starts once the member has closed the table, or once what they brought has been checked. When a file that they brought a change to can't be written, it doesn't start.
+Why: it started at the end of the window's first check, whatever was open. So it closed the table that the member was reading, forgot a click on Bring into the exports, and wrote over the very changes listed.
+Not chosen: a click on Bring drops the queued compile, as a click on Compile does. Compile asks for the same thing as the queued one, while after Bring the member still expects it.
+Decision (lead): when a click finds another list than the one shown, the table and Compile's question say so, and a notice tells when there is nothing left to bring. The sentence over the table says that the next compile will write over the changes.
+Why: the new list can look the same at its top, so in the built window the click seemed to do nothing. An agent that saw the table for the first time didn't know what happens to the changes without a tick.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53, 58 and 60.

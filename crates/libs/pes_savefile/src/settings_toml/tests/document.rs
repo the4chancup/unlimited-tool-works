@@ -576,6 +576,25 @@ fn update_toml_takes_only_the_key_s_own_commented_line() {
 }
 
 #[test]
+fn update_toml_creates_a_table_after_the_comments_that_end_the_file() {
+    for (text, updated) in [
+        (
+            "[appearance.physique]\nneck_length = 2\n# arm_length = 0  # a\n",
+            "[appearance.physique]\nneck_length = 2\n# arm_length = 0  # a\n\n\
+             [appearance.strip]\nsleeves = \"long\"\n",
+        ),
+        // The file lacks the table that holds it too.
+        (
+            "name = \"folder\"\n# shirt_name = \"A\"\n",
+            "name = \"folder\"\n# shirt_name = \"A\"\n\n\
+             [appearance]\n\n[appearance.strip]\nsleeves = \"long\"\n",
+        ),
+    ] {
+        assert_eq!(with_long_sleeves(text), updated);
+    }
+}
+
+#[test]
 fn update_toml_keeps_an_inline_table_inline() {
     let mut document: DocumentMut = "appearance = { skin_color = \"light\" }\n"
         .parse()

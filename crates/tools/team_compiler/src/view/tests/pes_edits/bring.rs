@@ -320,6 +320,7 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
     assert_eq!(bench.table(), sleeves);
 }
 
+// TC-GUI-55
 #[test]
 fn an_archive_is_the_reason_only_where_unpacking_it_gives_a_box() {
     let scene = Scene::compiled(
@@ -365,6 +366,7 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
     scene.write(&settings, &free_kick(4));
     bench.click_unanswered(BRING_INTO);
     assert!(bench.shows(TITLE), "the table stays while the click waits");
+    assert!(!bench.shows(CHANGED), "not known yet");
     assert_eq!(scene.read(&settings), free_kick(4));
     answer_click(&mut bench.tool, &scene.ctx);
     let both = [
@@ -375,6 +377,7 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
         "changed in both",
     ];
     assert_eq!(bench.table(), both, "in the export");
+    assert!(bench.shows(CHANGED));
     assert_eq!(scene.read(&settings), free_kick(4));
     assert_eq!(bench.search(), Vec::<String>::new(), "no notice");
 
@@ -389,6 +392,7 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
     };
     taken_back(&mut bench, "the same");
     assert_eq!(bench.open()[1], "[x] Free kick motion", "premise");
+    assert!(!bench.shows(CHANGED), "opened from the button");
     scene.edit(71405, kicks(6));
     taken_back(&mut bench, "others");
 
@@ -396,9 +400,39 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
     bench.click("Free kick motion");
     scene.edit(71405, kicks(2));
     scene.write(&settings, &free_kick(2));
+    bench.search();
     bench.click(BRING_INTO);
     assert!(!bench.shows(TITLE), "nobody is changed any more");
+    let none_left = "No PES edits are left to bring into the exports";
+    assert_eq!(bench.search(), [none_left]);
     assert_eq!(scene.read(&settings), free_kick(2));
+}
+
+// The value listed is still the file's, so nothing but the folder's players tells the difference.
+// TC-GUI-53
+#[test]
+fn a_folder_given_to_another_player_before_the_click_is_not_written() {
+    let shared = "co Midcup Spring/Players/Saiyan/settings.toml";
+    let players = "co Midcup Spring/players.txt";
+    let scene = Scene::compiled(
+        "view_bring_shared_since",
+        &[(players, "06 Saiyan\n"), (shared, &free_kick(1))],
+    );
+    scene.edit(71406, kicks(3));
+    let mut bench = Bench::started(&scene);
+    let alone = ["/co/ 06 - Saiyan", "[x] Free kick motion", "1", "3"];
+    assert_eq!(bench.open(), alone);
+    scene.write(players, "06 Saiyan\n08 Saiyan\n");
+    bench.click(BRING_INTO);
+    let both = [
+        "/co/ 06 - Saiyan  Shares his folder with 08, who gets this too",
+        "[ ] Free kick motion",
+        "1",
+        "3",
+    ];
+    assert_eq!(bench.table(), both);
+    assert!(bench.shows(CHANGED));
+    assert_eq!(scene.read(shared), free_kick(1));
 }
 
 /// Writes the files of `folder` into the archive `zip`, at their paths in it.
