@@ -43,9 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`).
+- For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`), built and in review (`S1tedcmd`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
-  exports, and asks before a compile writes over them (`8.23c4`, with the fixes of 8.23c3's paid review, `bringfix`).
+  exports, and asks before a compile writes over them (`8.23c4`, with the fixes of 8.23c3's paid review, `bringfix`, and their
+  round, `S1bringfix`).
 
 **Started, paused**
 
@@ -5753,15 +5754,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/lowswe_rulings/S1bringedits_duck_rulings.md`). Fixed in `59d6951e5`, merged into 8.23c4's branch (`6f45e138c`); two wrong versions red
         - [/] **A1bringedits** its paid round, run on 2026-12-30 over `59d6951e5`: 31 concerns, 19 accepted in 16 defects, four of reach (a), so a second round is owed (`.tmp/lead/rulings_a1bringedits.md`). The main one: Bring wrote what an earlier
           search had found, and the window doesn't read a changed export again while its check runs, which takes minutes
-          - [~] **bringfix** the fixes, on 8.23c4's branch: Bring and the question's buttons search first, as Compile does, and what an archive, a name's colours, a file's last comments and a refused file say. Nine of them are tests alone
-          - [ ] **A2bringedits** [after bringfix] the second round, over those fixes, read in one with `A1compileasks` and `A2compilerecord`
+          - [~] **bringfix** the fixes, on 8.23c4's branch (`e87f08d3d`), 25 wrong versions red: Bring and the question's buttons search first, as Compile does, and what an archive, a name's colours, a file's last comments and a refused file say.
+            Nine of them are tests alone. They change what is written into exports, so they owe a free round before the paid one:
+            - [~] **S1bringfix** that round
+          - [ ] **A2bringedits** [after S1bringfix] the second round, over those fixes, read in one with `A1compileasks` and `A2compilerecord`
       - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
         It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
         - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
         - [x] **asksfix** 2026-12-30 (`94dbaee79`), the fixes, five wrong versions red (`.tmp/process/verify_asksfix.log`): each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
           another save picked by `auto`; and a click drops the compile that `quick_compile.bat` queued, which could otherwise start over the open question. The plan's "A compile asks first", TC-GUI-58 and the
           tests follow
-        - [ ] **A1compileasks** [after bringfix] its paid round, over the fixes too (tier 1)
+        - [ ] **A1compileasks** [after S1bringfix] its paid round, over the fixes too (tier 1)
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme; the light one is owed with the cold run by another agent
     - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
@@ -8951,7 +8954,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
   - [x] **tedplan** 2026-12-30, the plan's section (`plans/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
   - [x] **S1tedplan** 2026-12-30 (`c8232b1b4`), the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
-  - [~] **tedcmd** the command, its messages and its help, written by a sidekick on the branch `sk/tedcmd` → verify: SE-TED-01 to 10
+  - [~] **tedcmd** the command, its messages and its help, written by a sidekick on the branch `sk/tedcmd` (`cc7720c58`) and read by the lead, its 28 wrong versions red → verify: SE-TED-01 to 10. Tier 1, since it writes saves:
+    - [~] **S1tedcmd** its free round, in two parts: `S1tedcmd_a` over the code, `S1tedcmd_b` over the tests. The merge waits for it
+    - [ ] **A1tedcmd** [after S1tedcmd] its paid round
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
