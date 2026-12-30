@@ -7214,9 +7214,8 @@ const MARKER = { badgeW: 50, badgeH: 14, portrait: 50, gap: 0, nameDy: 13, textI
 const MEDAL_MARK = { gold: "#cc9900", silver: "#c0c0c0", bronze: "#8c4a20" };
 // The medal outline's width.
 const MEDAL_OUTLINE = 1.5;
-// ---- A player's overall at a position (PES 2016's own computation) ----
-// Read from PES 2016's executable; PES 2017 shows the number it gives for
-// every player checked (150 overalls, nine positions), PES 2021 one within 2.
+// ---- A player's overall at a position (PES 2016 to 2019's own computation) ----
+// The build has a second one for PES 2020 and 2021, which the drafts leave out.
 // Twenty abilities weighted per position, the position's bonus added, and at
 // his registered position (a keeper's aside) a blend with the mean of the
 // first nineteen. An array is its abilities' mean, rounded down; null is a
@@ -7230,14 +7229,14 @@ const OVR_WEIGHTS = [
   ["lofted_pass", [0, 0, 14, 14, 19, 21, 12, 12, 14, 9, 9, 9, 0]],
   ["finishing", [0, 0, 0, 0, 0, 0, 0, 0, 17, 11, 11, 14, 36]],
   ["place_kicking", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-  ["kicking_power", [0, 0, 0, 0, 12, 0, 4, 4, 0, 0, 0, 0, 0]],
+  ["swerve", [0, 0, 0, 0, 12, 0, 4, 4, 0, 0, 0, 0, 0]],
   ["heading", [0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3]],
   ["defensive_prowess", [0, 26, 14, 14, 8, 3, 0, 0, 0, 0, 0, 0, 0]],
   ["ball_winning", [0, 26, 13, 13, 4, 0, 0, 0, 0, 0, 0, 0, 0]],
-  ["swerve", [0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 6, 3]],
+  ["kicking_power", [0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 6, 3]],
   ["speed", [0, 10, 16, 16, 3, 4, 24, 24, 5, 15, 15, 9, 5]],
   ["explosive_power", [0, 0, 14, 14, 3, 6, 22, 22, 7, 15, 15, 22, 5]],
-  ["body_control", [11, 20, 12, 12, 13, 5, 0, 0, 5, 6, 6, 7, 9]],
+  [["body_control", "physical_contact"], [11, 20, 12, 12, 13, 5, 0, 0, 5, 6, 6, 7, 9]],
   ["jump", [11, 20, 12, 12, 5, 0, 0, 0, 0, 0, 0, 0, 3]],
   [["goalkeeping", "coverage"], [49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   [["catching", "clearing", "reflexes"], [49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
