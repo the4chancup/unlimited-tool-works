@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What the paid review of Compile's question asked for (`asksfix2`), and the free round over it (`S1asksfix2`).
+- Nothing at this moment. Next are the paid reviews owed before 0.1.0, one at a time, the second one over Compile's question first.
 
 **Started, paused**
 
@@ -5775,13 +5775,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **look** 2026-12-30 both windows in the built program, in both themes: after a listed setting was changed by hand, a click wrote nothing and the window said why. A quick compile over 22 exports waited while the table was open, and started once the changes were
             brought in, whose values were in the files with their comments kept
         - [x] **A1compileasks** 2026-12-30 its paid round, Astra's, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`: 28 concerns, 18 accepted, seven of them of reach (a), so a second round is owed (`.tmp/lead/rulings_a1compileasks.md`)
-        - [~] **asksfix2** those fixes, by the lead: when the list has changed, Bring in and compile never compiles unasked; the table of changes and the question stay open when a search in the background finds others; the table says that a quick compile waits behind it; buttons are
+        - [x] **asksfix2** 2026-12-30 those fixes, by the lead: when the list has changed, Bring in and compile never compiles unasked; the table of changes and the question stay open when a search in the background finds others; the table says that a quick compile waits behind it; buttons are
           greyed while a click waits, which takes seconds with `.7z` exports; the question about the save says how to keep what was just changed in Edit mode; and a restart for a game that needs administrator rights no longer closes the window while its Warning is showing.
           Committed as `2429bfbd0` on `sk/compileasks`: 21 wrong versions planted, each failed a test
           - [x] **look** 2026-12-30 in the built program: every changed text and greyed button shows as drafted, in both themes between them. A quick compile over 22 exports waited behind the table, said so, and started once the changes were brought in. A change that Edit mode
             wrote while the question about the save was open was offered at the next Compile, after Skip. A save's first compile can't offer it, since nothing is recorded of that save yet
-          - [~] **S1asksfix2** a free round over them, since they change when a compile writes over a member's save
-        - [ ] **A2compileasks** [after asksfix2/S1asksfix2] the second paid round, over the fixes alone
+          - [x] **S1asksfix2** 2026-12-30 a free round over them, since they change when a compile writes over a member's save: 20 concerns, two taken back by their own run, nine causes accepted, three of them of reach (a)
+            (`.tmp/lead/lowswe_rulings/S1asksfix2_duck_rulings.md`). No second one, since what it asked for leaves saves, exports and CPKs alone (`FEWREV`)
+        - [x] **asksfix3** 2026-12-30 what that round asked for, by the lead: the question about the save also covers players changed in Edit mode before the click on Compile, since the game writes them only when Edit mode is left; the table no longer promises a waiting compile that the Compile button
+          would refuse; and Launch PES no longer restarts the app over an unread Warning about overwritten changes. Committed as `287adaf59` on `sk/compileasks`: nine wrong versions planted, each failed a test. On the first compile into a save the question's advice still
+          fails, since nothing is recorded of the save yet: left so, and written in the plan
+          - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
+        - [ ] **A2compileasks** the second paid round, ready to start, over the fixes of `asksfix2` and `asksfix3` alone
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
