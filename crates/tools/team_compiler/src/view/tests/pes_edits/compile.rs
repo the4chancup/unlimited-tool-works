@@ -858,6 +858,24 @@ fn a_held_click_gives_way_to_a_changed_setting_and_a_run() {
 }
 
 #[test]
+fn the_question_opens_at_the_top_of_its_list_each_time() {
+    let scene = one_change("view_asks_top");
+    let mut bench = Bench::started(&scene);
+    for time in ["first", "second"] {
+        bench.hold(COMPILE)(vec![player(71405, 40)]);
+        answer_click(&mut bench.tool, &scene.ctx);
+        assert_eq!(bench.table()[0], "/co/ 05 - Snuffy", "{time}");
+        let nodes = bench.frame();
+        let at = node_rect(button(&nodes, CANCEL)).unwrap().center() - egui::vec2(0.0, 100.0);
+        for _ in 0..10 {
+            bench.input(wheel_notches(at, -3.0));
+        }
+        assert_ne!(bench.table()[0], "/co/ 05 - Snuffy", "premise: scrolled");
+        bench.click(CANCEL);
+    }
+}
+
+#[test]
 fn a_search_leaves_the_question_as_the_member_reads_it() {
     let scene = one_change("view_asks_closes");
     let mut bench = Bench::started(&scene);

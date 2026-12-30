@@ -1399,9 +1399,11 @@ fn toolbar(
     // they are not held off while a widget has the keyboard: team row to
     // team row while the list holds two or more, else seven rows at a
     // time. A held pointer button holds them off: the drag or press in
-    // flight would finish on the next player. On Squad the table takes
-    // the two keys itself.
-    let gesture = ui.input(|input| input.pointer.any_down());
+    // flight would finish on the next player. So does the frame it is
+    // released on, where the click or the drop completes: a key held
+    // down repeats, and a repeat there would scroll the list under the
+    // pointer first. On Squad the table takes the two keys itself.
+    let gesture = ui.input(|input| input.pointer.any_down() || input.pointer.any_released());
     let page_step = if modal_up || gesture || view.squad {
         None
     } else {

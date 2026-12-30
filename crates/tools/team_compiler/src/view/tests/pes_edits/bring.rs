@@ -8,7 +8,7 @@ use super::super::compile_menu::ARROW;
 use super::super::pick::{HIDE, SHOW, tick_box};
 use super::*;
 use crate::pes_edits::NoBox;
-use crate::view::pes_edits::column_widths;
+use crate::view::pes_edits::{COLUMN_GAP, END_X, column_widths};
 
 /// The titles over the table's columns, which every table starts with.
 const TITLES: [&str; 3] = ["Setting", "Export", "PES"];
@@ -846,8 +846,16 @@ fn the_columns_are_as_wide_as_their_texts_need() {
     let longest = "Arm movement (dribbling) motion";
     let mut both = one_edit(71405, "Shirt name", name);
     both.edits[0].changed_in_both = true;
-    let (cut, _) = drawn(vec![both]);
+    let (cut, texts) = drawn(vec![both]);
     assert_eq!(cut, Vec::<String>::new(), "names beside a note");
+    // Room to spare: each column has the same share over what its own text needs.
+    let place = |text: &str| texts.iter().find(|(shown, _)| shown == text).unwrap().1;
+    let [setting, export, pes] = TITLES.map(|title| place(title).min);
+    let note = place("changed in both");
+    let share = |start: f32, end: f32, text: egui::Rangef| (end - start) / text.span();
+    let in_export = share(export, pes - COLUMN_GAP, place(name));
+    let in_note = share(note.min, setting + END_X, note);
+    assert!((in_export - in_note).abs() < 0.02, "{in_export}, {in_note}");
 
     let (cut, _) = drawn(vec![
         one_edit(71405, "Name", name),

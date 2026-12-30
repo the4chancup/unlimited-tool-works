@@ -249,6 +249,12 @@ kind = "bool"
 description = "in joined_settings: pass_through_eligible: false becomes true | removed: false"
 why = "as content_findings' above: settings_value_out_of_range is Keep"
 
+[[exclude]]
+path = "crates/tools/team_compiler/src/pes_edits/bring.rs"
+kind = "call"
+description = "in bring: the push() statement is deleted | removed: brought.refused.push(format!(\"{}: {error}\", player.label));"
+why = "a value that the settings refuse has no box (NoBox::OutOfRange), so no edit with one reaches bring; the line stays, since a mistake there would otherwise leave an edit out in silence"
+
 # Also drops the second face.xml arm's (the unused-face-file one, a line below), which shares
 # this description: the caught mutant the site naming cannot tell apart (accepted loss).
 [[exclude]]

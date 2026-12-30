@@ -5,8 +5,8 @@
 //! a name absent from the working teams replaces a working placeholder that
 //! holds the incoming id (the placeholder's other cells survive) or is
 //! appended at the end. An incoming placeholder is appended too when no
-//! working row claims its numeric id and no working placeholder shows the
-//! same raw `Name` cell.
+//! working row claims its numeric id and no placeholder, working or already
+//! appended, shows the same raw `Name` cell.
 //! Uniqueness is then validated on the merged mapping: while any id is
 //! claimed by more than one row — team or placeholder — the accepted
 //! changes behind the collision are moved to `unresolved` and the rows

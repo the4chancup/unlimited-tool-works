@@ -40,7 +40,7 @@ updater depend on the whole export object model for one file format.
     placeholder row in place; an existing name keeps its own row and the placeholder row is
     removed);
   - an incoming placeholder carried over verbatim when no working row claims its numeric id and
-    no working placeholder shows the same raw `Name` cell.
+    no placeholder, working or already carried over, shows the same raw `Name` cell.
 
   Then uniqueness of IDs is validated on the *final* mapping over every row's claimed id,
   placeholders included, so two teams swapping IDs merge cleanly, and the merged file always

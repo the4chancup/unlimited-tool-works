@@ -17,9 +17,9 @@ const WIDTH: f32 = 460.0;
 /// `max-height:280px`).
 const LIST_HEIGHT: f32 = 280.0;
 /// Where the last column ends, short of the scroll bar.
-const END_X: f32 = 436.0;
+pub(super) const END_X: f32 = 436.0;
 /// The room between two columns.
-const COLUMN_GAP: f32 = 8.0;
+pub(super) const COLUMN_GAP: f32 = 8.0;
 /// The room over a player's line that the other lines don't have (the draft's `.who`).
 const PLAYER_GAP: f32 = 5.0;
 /// The width that a value keeps beside a long note, about eight characters: the note is cut

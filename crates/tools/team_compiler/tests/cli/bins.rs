@@ -1928,8 +1928,9 @@ fn an_invalid_settings_toml_is_reported_and_gives_no_patch_entry() {
 fn an_fpc_on_player_gets_the_hide_preset_with_the_interference_reported() {
     let sandbox = Sandbox::new("bins_fpc_strip");
     let export = "exports/co Full Fpc";
-    // Slot 05: `fpc_on`; his `sleeves` is the one key the preset sets that he set otherwise.
-    let toml = "[appearance.strip]\nsleeves = \"short\"\ninners = \"normal\"\n\
+    // Slot 05: `fpc_on`; his `sleeves` and `socks` are the keys the preset sets that he set
+    // otherwise.
+    let toml = "[appearance.strip]\nsleeves = \"short\"\nsocks = \"long\"\ninners = \"normal\"\n\
         undershorts = \"short\"\nankle_taping = true\n";
     sandbox.write(&format!("{export}/Players/05 - A/fpc_on"), b"");
     sandbox.write(
@@ -1972,6 +1973,8 @@ fn an_fpc_on_player_gets_the_hide_preset_with_the_interference_reported() {
             [
                 "co Full Fpc: Warning fpc_strip_conflict [Keep] at Players/05 - A \
                  (key=appearance.strip.sleeves)",
+                "co Full Fpc: Warning fpc_strip_conflict [Keep] at Players/05 - A \
+                 (key=appearance.strip.socks)",
                 "co Full Fpc: Warning fpc_inners_break_hiding [Keep] at Players/05 - A ()",
                 "co Full Fpc: Warning fpc_undershorts_break_hiding [Keep] at Players/05 - A ()",
                 "co Full Fpc: Info fpc_taping_shows_pieces [Keep] at Players/05 - A ()",

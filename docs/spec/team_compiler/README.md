@@ -3422,18 +3422,19 @@ TC-BIN-54  GIVEN a /co/ export whose slot 05 carries fpc_on and its settings.tom
            THEN the patch gives boots_id 12, 55 and 627 and gloves_id 11, 11 and 0 to 71405,
                 71406 and 71407, and settings_model_id_conflict names slot 07's boots
                 (restates TC-BIN-29)
-TC-BIN-55  GIVEN a Full /co/ export whose slot 05 carries fpc_on, and whose settings.toml sets a
-                 key the hide preset sets, to another value, the inners on, undershorts and
+TC-BIN-55  GIVEN a Full /co/ export whose slot 05 carries fpc_on, and whose settings.toml sets two
+                 keys the hide preset sets, to other values, the inners on, undershorts and
                  taping; and whose slot 06, with no marker, sets the gloves checkbox on and no
                  gloves; and two more /co/ exports whose slot 05, with no marker, sets the
                  gloves checkbox on and holds no gloves: a Full one linking Round.face, the
                  export's Faces/Round/ holding a face model, and a Midcup one holding a face
                  model
            WHEN each is checked and compiled for PES 21
-           THEN both runs of the first report fpc_strip_conflict, fpc_inners_break_hiding,
-                fpc_undershorts_break_hiding and fpc_taping_shows_pieces for slot 05 and
-                fpc_gloves_checkbox_winter_gloves for slot 06; 71405's [appearance] in its
-                patch carries the preset's value for the key and the inners, undershorts and
+           THEN both runs of the first report fpc_strip_conflict for each of the two keys,
+                fpc_inners_break_hiding, fpc_undershorts_break_hiding and
+                fpc_taping_shows_pieces for slot 05, and fpc_gloves_checkbox_winter_gloves
+                for slot 06; 71405's [appearance] in its patch carries the preset's values
+                for the two keys and the inners, undershorts and
                 taping as authored; the Full one reports fpc_gloves_checkbox_winter_gloves for
                 slot 05 (a face link is no gloves ID), and the Midcup one reports no gloves
                 finding (restates TC-BIN-30)
