@@ -832,6 +832,11 @@ fn a_pes_19_model_collar_gets_the_materials_of_that_game_s_own_collars() {
             ("uni_collar", "pes3DDF_Collar", samplers.to_vec()),
         ]
     );
+    // PES 19 draws a collar without vertex colours black.
+    for mesh in &model.meshes {
+        let colors = mesh.vertices.colors.as_ref().expect("vertex colours");
+        assert!(colors.iter().all(|color| color[..3] == [255; 3]));
+    }
     let p1 = emitted_config(&entries, "1st", PesVersion::Pes19);
     assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (12, 12));
 }

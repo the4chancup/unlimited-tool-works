@@ -1238,7 +1238,7 @@ not a serial scheduling requirement.
   |---|---|---|
   | Technique of `uni_collar` | `pes3DDF_Collar` | `pes3DDF_Collar_NC` |
   | Technique of `uni_shirts` | `pes3DDF_Shirt_NB` | `pes3DDF_Shirt_NB_NC` |
-  | Textures of both | `Base_Tex_SRGB` and `DetailMaterial_Tex_LIN`: `dummy.tga`; `NormalMap_Tex_NRM`: `shirts_nrm.tga`; `SpecularMap_Tex_LIN`: `dummy_srm.tga`; `DetailNormal_Tex_NRM`: `dummy_nrm.tga` | `Pattern_Tex_LIN`: `uni_pattern.dds` |
+  | Textures of both | `Base_Tex_SRGB` and `DetailMaterial_Tex_LIN`: `dummy.tga`; `SpecularMap_Tex_LIN`: `dummy_srm.tga`; `NormalMap_Tex_NRM` and `DetailNormal_Tex_NRM`: `dummy_nrm.tga` | `Pattern_Tex_LIN`: `uni_pattern.dds` |
   | Alpha flags of the meshes | 0 | 32 |
 
   The textures are the game's, in `/Assets/pes16/model/character/common/sourceimages/`. Both sets
@@ -1246,6 +1246,19 @@ not a serial scheduling requirement.
   `PatchAnisoRoughnessParam` 0.4, three more at 0), to which PES 20 and 21 add
   `PatternIndexParam` 1, and shadow flags 0. Many of PES 19's collars name another specular map,
   `accessory_srm.tga`; the set takes the one that most of them and all of PES 18's have.
+
+  Two more things were settled in PES 19 itself (2026-12-30), with several collars on one kit:
+
+  - **Vertex colours.** For PES 19 every vertex becomes white, with alpha 255 on `uni_collar` and 0
+    on `uni_shirts`. PES 19 draws a collar that has no vertex colours plain black, one of its own
+    included, and a `.model` collar has none. Its own collars also use them to darken the folds, but
+    nothing in a `.model` says where its folds are. PES 18's own have no vertex colours, and PES 21
+    draws a converted collar in the kit's colours without them, so the other games get none.
+  - **The normal map**, the one texture that isn't the games' own. Theirs is `shirts_nrm.tga`, a
+    picture of the creases that a collar's second UV map points into, and PES 18 and 19 lay it out
+    otherwise than PES 17. With it, a converted collar showed the creases of another part. How far
+    the map would have to move differs from collar to collar, so the flat `dummy_nrm.tga` takes the
+    picture's place, for PES 18 too.
 
   We don't give every game PES 21's set, because PES 19 then shows the collar in colours that are
   not the kit's (in game, 2026-12-30). Nor do we keep the converter's materials (`fox3ddf_blin`

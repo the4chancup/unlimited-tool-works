@@ -2577,7 +2577,8 @@ TC-CMN-38  GIVEN Collars/collar_12.model
            WHEN the export is compiled for PES 19
            THEN the CPK holds collar_012.fmdl with the materials of PES 19's own collars, not
                 PES 21's (uni_collar pes3DDF_Collar, uni_shirts pes3DDF_Shirt_NB, each with
-                five textures), and the kits' configs wear collar 12
+                five textures), white vertex colours on every mesh, and the kits' configs wear
+                collar 12
 ```
 
 **Bins**
