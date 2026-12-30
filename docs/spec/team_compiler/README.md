@@ -2397,7 +2397,7 @@ TC-CMN-10  GIVEN Collars/collar_12.fmdl and Collars/collar_12.dds
 TC-CMN-11  GIVEN Collars/collar_12.model beside a compiling player
            WHEN the export is compiled for PES 21
            THEN the CPK holds collar_012.fmdl under the Fox nocloth path, read with the
-                templates' uniform.mtl and its materials the stock collars' Fox set by name
+                templates' uniform.mtl and its materials those of PES 21's own collars by name
                 (uni_collar pes_3ddf_collar, uni_shirts pes_3ddf_shirt_nb, each binding
                 Pattern_Tex_LIN to the game's uni_pattern.dds), the kits' configs wear
                 collar 12 and the player compiles
@@ -2573,6 +2573,11 @@ TC-CMN-34  GIVEN a Common/boots.mtl that does not parse, linked by slot 05's
 TC-CMN-35  GIVEN Common/spare.fmdl and Common/spare.skl, which no link names
            WHEN the export is compiled for PES 21
            THEN nothing is built from them and no finding reports them unused
+TC-CMN-38  GIVEN Collars/collar_12.model
+           WHEN the export is compiled for PES 19
+           THEN the CPK holds collar_012.fmdl with the materials of PES 19's own collars, not
+                PES 21's (uni_collar pes3DDF_Collar, uni_shirts pes3DDF_Shirt_NB, each with
+                five textures), and the kits' configs wear collar 12
 ```
 
 **Bins**

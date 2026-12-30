@@ -1228,19 +1228,31 @@ not a serial scheduling requirement.
   materials it defines are what the conversion reads, and the newest is the one a collar made
   for any pre-Fox version was most likely made against.
 
-  The FMDL's materials are then the stock collars' Fox set, by name, not the converter's:
-  - `uni_collar`: shader `pes_3ddf_collar` (technique `pes3DDF_Collar_NC`);
-  - `uni_shirts`: `pes_3ddf_shirt_nb` (`pes3DDF_Shirt_NB_NC`).
+  The FMDL's materials are then the target game's own, by name, not the converter's:
+  `uni_collar` gets the shader `pes_3ddf_collar`, and `uni_shirts` `pes_3ddf_shirt_nb`. The rest
+  depends on the game, as a reading of every collar in the four games' `dt35` CPKs showed. A few
+  special ones aside (PES 18's 15, the 914 to 916 of PES 18 and 19, PES 21's 131), the games go in
+  pairs:
 
-  Each binds the one sampler `Pattern_Tex_LIN` to the game's
-  `/Assets/pes16/model/character/common/sourceimages/uni_pattern.dds` and carries the stock
-  collars' parameters (`MatParamIndex_0` 40, `BlendNormalYParam` 0.666, `RepetitionParam` 80,
-  `PatchAnisoRoughnessParam` 0.4, `PatternIndexParam` 1, the rest 0), the meshes alpha 32 and
-  shadow 0, as the game's own `collar_107.fmdl` has them. A material of any other name fails
-  the conversion. The converter's materials (`fox3ddf_blin` from `uniform.mtl`'s `Shirt_NB`,
-  with or without its samplers) draw nothing on PES 21: two stock PES 17 collars converted that
-  way showed the plain neckline of a collar ID with no model, where a copy of the stock FMDL
-  under the same ID drew its collar (4.y-ingame2, 2026-10-10).
+  | | PES 18 and 19 | PES 20 and 21 |
+  |---|---|---|
+  | Technique of `uni_collar` | `pes3DDF_Collar` | `pes3DDF_Collar_NC` |
+  | Technique of `uni_shirts` | `pes3DDF_Shirt_NB` | `pes3DDF_Shirt_NB_NC` |
+  | Textures of both | `Base_Tex_SRGB` and `DetailMaterial_Tex_LIN`: `dummy.tga`; `NormalMap_Tex_NRM`: `shirts_nrm.tga`; `SpecularMap_Tex_LIN`: `dummy_srm.tga`; `DetailNormal_Tex_NRM`: `dummy_nrm.tga` | `Pattern_Tex_LIN`: `uni_pattern.dds` |
+  | Alpha flags of the meshes | 0 | 32 |
+
+  The textures are the game's, in `/Assets/pes16/model/character/common/sourceimages/`. Both sets
+  have the same parameters (`MatParamIndex_0` 40, `BlendNormalYParam` 0.666, `RepetitionParam` 80,
+  `PatchAnisoRoughnessParam` 0.4, three more at 0), to which PES 20 and 21 add
+  `PatternIndexParam` 1, and shadow flags 0. Many of PES 19's collars name another specular map,
+  `accessory_srm.tga`; the set takes the one that most of them and all of PES 18's have.
+
+  We don't give every game PES 21's set, because PES 19 then shows the collar in colours that are
+  not the kit's (in game, 2026-12-30). Nor do we keep the converter's materials (`fox3ddf_blin`
+  from `uniform.mtl`'s `Shirt_NB`, with or without its samplers), which draw nothing on PES 21: two
+  stock PES 17 collars converted that way showed the plain neckline of a collar ID with no model,
+  where a copy of the stock FMDL under the same ID drew its collar (4.y-ingame2, 2026-10-10). A
+  material of any other name fails the conversion.
 
   A glTF collar is dropped in validation with `model_gltf_unsupported`, so `check` reports it too,
   the file alone, since a collar is its own unit (its export compiles without it, as it does

@@ -335,7 +335,7 @@ pub(crate) fn process_task(
         // player's FMDL with no `.skl` is, none being read beside a collar, its materials named
         // as the stock collars' for the shared `uniform.mtl`, which dresses it: its own material
         // set is not written. A `.model` for PES 18-21 is converted with the templates'
-        // `uniform.mtl` as its `.mtl`, its materials the stock collars' Fox set by name; the
+        // `uniform.mtl` as its `.mtl`, its materials by name those of that game's own collars; the
         // skeleton the conversion may write is dropped with no finding, a collar having no
         // skeleton slot.
         TaskKind::Collar { file, id } => {
