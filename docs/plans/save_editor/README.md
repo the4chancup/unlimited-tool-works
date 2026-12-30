@@ -380,6 +380,7 @@ import them one by one, in the Save editor's window or in the game.
   - the save has no such team, however many files name it;
   - two or more files name the same team of the save. None of them is imported, because only the organizer knows which one counts;
   - the file is damaged;
+  - the file, or a subfolder, cannot be opened. Whatever its name, nobody can tell what it holds;
   - the save cannot take one of its values: a manager that another team has or that the save lacks, for example. Files are
     imported in the order of their team IDs, each checked against the save as the ones before it left it. With `--gameplan` the
     manager is not read, so such a file goes in;
@@ -399,7 +400,7 @@ previous backup.
 | `texport_imported` | Info | the file was imported onto its team (`team`, `file`) |
 | `texport_team_not_in_save` | Error | the save has no team with the file's ID (`team`, `file`) |
 | `texport_team_twice` | Error | several files name one team, and none of them is imported (`team`, `files`) |
-| `texport_not_imported` | Error | the file is named as a Texport and cannot be read as one, or cannot be written into this save (`file`, `error`) |
+| `texport_not_imported` | Error | the file cannot be opened, is named as a Texport and cannot be read as one, or cannot be written into this save (`file`, `error`) |
 | `texport_other_file` | Warning | a file that is no Texport, passed over (`file`) |
 
 The import's notes (`import_value_capped` and the others) keep their codes and gain `file`.

@@ -43,12 +43,13 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
 **Started, paused**
 
-- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`), and the steps that keep such a mistake out of the next ruleset (`rulesetprep`).
+- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the tests for three mutants, and the converge, both carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
@@ -8944,8 +8945,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   names, with a choice of the tactics alone. Until now Texports are imported in the window only, one at a time (`spec/save_editor/README.md` "CLI", its last paragraph, which changes with it).
   It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
   - [x] **tedplan** 2026-12-30, the plan's section (`plans/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
-  - [x] **S1tedplan** 2026-12-30, the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
-  - [ ] **tedcmd** the command, its messages and its help. Its brief names a check of one team's manager that `pes_savefile` has to make public
+  - [x] **S1tedplan** 2026-12-30 (`c8232b1b4`), the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
+  - [~] **tedcmd** the command, its messages and its help, written by a sidekick on the branch `sk/tedcmd` → verify: SE-TED-01 to 10
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
@@ -12909,10 +12910,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. The draft
     that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
     bundle was not run. Left: the maintainer publishes it
-  - [/] **rulesetprep** [after cut004] how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
-    one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Written on the branch `sk/rulesetprep` (`590faab09`), its test passed on Windows and Linux, nine wrong versions red. It merges after the cut
-    - [/] **changeloggap** [after cut004] on the maintainer's word of 2026-12-30: `just changelog` fails when other than two blank lines stand between two versions, as 0.0.4's section first did. Committed on the same branch, its tests passed on Windows and Linux, six wrong versions red (`d695369cd`)
-    - [ ] **S1rulesetprep** [after rulesetprep] the free round of all that the branch holds, `failname` too (tier 3)
+  - [x] **rulesetprep** 2026-12-30 (merge `eb05c9375`), how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
+    one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Its tests pass on Windows and Linux, twelve wrong versions red. Tried on Tag Team Cup 7's page,
+    saved again on 2026-12-30: it shows the one line that the organizer has corrected since
+    - [x] **changeloggap** 2026-12-30 (`d695369cd`), on the maintainer's word: `just changelog` fails when other than two blank lines stand between two versions, as 0.0.4's section first did
+    - [x] **S1rulesetprep** 2026-12-30 (`4b2ff7bc5`), the free round of all that the branch held: ten accepted. The main one: the step that judges test teams named no ruleset, so the one picked in the Save editor would have judged them
   - [x] **devversion** 2026-12-30, after the tag: main's version is `0.1.0-dev`, or every build from it would call itself 0.0.3, and what only development builds show would be hidden in it
   - [x] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
@@ -14146,7 +14148,7 @@ points there.
   - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)
 - [ ] **SEFLAKE** one of `save_editor`'s 1632 unit tests failed once in five full runs (2026-12-30 02:10, in `ttc7com`'s checks), and which one is unknown: `scripts/review/verify_slice.py`
   prints the counts and a step's last lines, never the failed test's name. The same build passed the other four (`.tmp/process/se_repeat.log`). The cup's fix touches nothing that the Save editor's tests judge but the ruleset's content
-  - [/] **failname** [after cut004] `just verify-slice` prints the name and the message of each failed test. Committed on `sk/rulesetprep` (`79c044757`), its test red on the old script and passed on Windows and Linux
+  - [x] **failname** 2026-12-30 (`79c044757`, merge `eb05c9375`), `just verify-slice` prints the name and the message of each failed test
 - [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
   failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
   another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise
