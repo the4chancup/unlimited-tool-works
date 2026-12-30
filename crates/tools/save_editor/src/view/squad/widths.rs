@@ -381,6 +381,38 @@ mod tests {
         assert_eq!(light.0[at], longest + 8.0);
     }
 
+    // Room is kept for the longest text a cell can hold in these columns
+    // alone. The boxes and the letters of the others need no more than their
+    // heading, and three digits' room would widen each of them.
+    #[test]
+    fn only_the_columns_whose_texts_vary_keep_room() {
+        let session = opened("squad_widths_room");
+        let groups = crate::settings::default_squad_groups();
+        let shown = columns::Shown {
+            rules: None,
+            groups: &groups,
+            cards: columns::CardsShown::All,
+        };
+        let file = session.file();
+        let rows = columns::team_rows(file, file.team(722).unwrap());
+        let cols = columns::columns(file.version(), &shown, &rows);
+        let roomy: Vec<&str> = cols
+            .iter()
+            .filter(|column| !column.room_for().is_empty())
+            .map(|column| column.name.as_str())
+            .collect();
+        assert_eq!(
+            roomy,
+            [
+                "Shirt number",
+                "Nation",
+                "Height",
+                "Weight",
+                "Playing style"
+            ]
+        );
+    }
+
     // A column of held cards leaves its widest chip's text 7 points each
     // side: 2 to the chip's edge and 5 inside it. The run is never narrower
     // than its one heading, `Cards held`, with 4 points each side.

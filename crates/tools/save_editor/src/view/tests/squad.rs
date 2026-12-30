@@ -2859,6 +2859,8 @@ fn the_wheel_scrolls_sideways_once_every_row_is_in_view() {
     for (height, moved) in [
         (tall, (40.0, 0.0)),
         (tall - spare + 2.0, (40.0, 0.0)),
+        // The rows end just where their room does.
+        (tall - spare, (40.0, 0.0)),
         // Two points short, which the wheel scrolls and no more.
         (tall - spare - 2.0, (0.0, 2.0)),
         (tall - spare - 100.0, (0.0, 40.0)),
