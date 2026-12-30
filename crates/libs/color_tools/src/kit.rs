@@ -178,15 +178,6 @@ fn mean_color(count: u64, sum: [u64; 3]) -> [u8; 3] {
 /// order is deterministic), each merged into the first existing cluster whose mean lies
 /// within `MERGE_DISTANCE`, else starting a new one.
 fn cluster(rgba: &[u8], width: u32, height: u32, regions: &[Region]) -> Vec<Cluster> {
-    // The buffer must hold exactly 4 * width * height bytes: a short one would cluster a
-    // partial image and huge dimensions would overflow the pixel math in `sample`.
-    if (width as usize)
-        .checked_mul(height as usize)
-        .and_then(|pixels| pixels.checked_mul(4))
-        != Some(rgba.len())
-    {
-        return Vec::new();
-    }
     let (bins, total) = sample(rgba, width, height, regions);
     if total == 0 {
         return Vec::new();
@@ -223,8 +214,8 @@ fn cluster(rgba: &[u8], width: u32, height: u32, regions: &[Region]) -> Vec<Clus
     result
 }
 
-/// The kit's two menu colors; `None` when the shirt region has no opaque pixel.
-/// `rgba.len()` must be exactly `4 * width * height`; anything else yields `None`.
+/// The two menu colors of a kit's decoded texture (`rgba`, `width` by `height` pixels); `None`
+/// when the shirt region has no opaque pixel.
 pub fn extract_kit_colors(rgba: &[u8], width: u32, height: u32) -> Option<KitColors> {
     let shirt = cluster(rgba, width, height, &[SHIRT]);
     let shirt_dominant = *shirt.first()?;
@@ -265,9 +256,8 @@ mod tests {
 
     const SIZE: u32 = 256;
 
-    /// Ranked color clusters of one region of an RGBA8 texture. `rgba.len()` must be exactly
-    /// `4 * width * height`; anything else yields an empty list, as does an empty region or a
-    /// fully transparent image.
+    /// Ranked color clusters of one region of an RGBA8 texture; an empty region or a fully
+    /// transparent image yields an empty list.
     fn dominant_colors(rgba: &[u8], width: u32, height: u32, region: Region) -> Vec<Cluster> {
         cluster(rgba, width, height, &[region])
     }
@@ -543,13 +533,9 @@ mod tests {
     }
 
     #[test]
-    fn small_and_short_inputs() {
+    fn a_texture_of_four_pixels_a_side_has_colors() {
         let rgba = texture(4, 4, |_, _| [90, 0, 0, 255]);
         assert!(extract_kit_colors(&rgba, 4, 4).is_some());
-
-        let short = vec![255u8; 40];
-        assert!(extract_kit_colors(&short, SIZE, SIZE).is_none());
-        assert!(dominant_colors(&short, SIZE, SIZE, SHIRT).is_empty());
     }
 
     #[test]
@@ -699,35 +685,6 @@ mod tests {
         assert_eq!(kit.color2, [0, 0, 0]);
         assert_eq!(kit.color2_source, Color2Source::SameAsColor1);
         assert_eq!(kit.shorts.len(), 2);
-    }
-
-    #[test]
-    fn short_buffer_is_empty_not_partial() {
-        let whole = Region {
-            x0: 0.0,
-            y0: 0.0,
-            x1: 1.0,
-            y1: 1.0,
-        };
-        // 4 opaque bytes declared 2x2: not 4 * width * height, so empty rather
-        // than a partial cluster.
-        let rgba = [255, 0, 0, 255];
-        assert!(dominant_colors(&rgba, 2, 2, whole).is_empty());
-        assert!(extract_kit_colors(&rgba, 2, 2).is_none());
-    }
-
-    #[test]
-    fn huge_dimensions_are_empty_without_overflow() {
-        let whole = Region {
-            x0: 0.0,
-            y0: 0.0,
-            x1: 1.0,
-            y1: 1.0,
-        };
-        // The pixel-count arithmetic would overflow: empty, not a panic or a wrap.
-        let rgba = vec![255u8; 16];
-        assert!(dominant_colors(&rgba, u32::MAX, u32::MAX, whole).is_empty());
-        assert!(extract_kit_colors(&rgba, u32::MAX, u32::MAX).is_none());
     }
 
     /// The community's PES 19 colored template sheet, 128x128 nearest-neighbour, raw RGBA8

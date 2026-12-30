@@ -479,21 +479,9 @@ fn write_cell(
             row.extend_from_slice(&(offset as u32).to_be_bytes());
             row.extend_from_slice(&(b.len() as u32).to_be_bytes());
         }
-        // A null or type-mismatched cell in a variable column: emit the
-        // zero-equivalent so the row keeps its declared length. A written
-        // table never carries one.
-        (UtfKind::U8, _) => row.push(0),
-        (UtfKind::U16, _) => row.extend_from_slice(&0u16.to_be_bytes()),
-        (UtfKind::U32, _) => row.extend_from_slice(&0u32.to_be_bytes()),
-        (UtfKind::U64, _) => row.extend_from_slice(&0u64.to_be_bytes()),
-        (UtfKind::F32, _) => row.extend_from_slice(&0f32.to_be_bytes()),
-        (UtfKind::String, _) => {
-            row.extend_from_slice(&(strings.add("") as u32).to_be_bytes());
-        }
-        (UtfKind::Bytes, _) => {
-            row.extend_from_slice(&(data.len() as u32).to_be_bytes());
-            row.extend_from_slice(&0u32.to_be_bytes());
-        }
+        (kind, value) => unreachable!(
+            "a {kind:?} column holds {value:?}: the CPK writer makes each cell of its column's kind"
+        ),
     }
 }
 
@@ -582,40 +570,6 @@ mod tests {
         let offset1 = u32::from_be_bytes(row1[4..8].try_into().unwrap());
         assert_eq!((offset0, offset1), (0, 8));
         assert_eq!(body_length - data_offset, 16);
-    }
-
-    #[test]
-    fn a_null_cell_in_a_variable_column_writes_the_zero_equivalent() {
-        // A `Null` cell in a Variable column stores the kind's zero: ""
-        // for String, nothing for Bytes.
-        let table = UtfTable {
-            name: "Sparse".to_owned(),
-            columns: vec![
-                UtfColumn {
-                    name: "Label".to_owned(),
-                    kind: UtfKind::String,
-                    storage: UtfStorage::Variable,
-                },
-                UtfColumn {
-                    name: "Data".to_owned(),
-                    kind: UtfKind::Bytes,
-                    storage: UtfStorage::Variable,
-                },
-            ],
-            rows: vec![
-                vec![
-                    UtfValue::String("one".to_owned()),
-                    UtfValue::Bytes(vec![1, 2, 3]),
-                ],
-                vec![UtfValue::Null, UtfValue::Null],
-            ],
-        };
-        let bytes = table.write(b"TEST");
-        let back = UtfTable::read(&bytes, b"TEST").unwrap();
-        assert_eq!(back.get(0, "Label"), Some(&UtfValue::String("one".into())));
-        assert_eq!(back.get(0, "Data"), Some(&UtfValue::Bytes(vec![1, 2, 3])));
-        assert_eq!(back.get(1, "Label"), Some(&UtfValue::String(String::new())));
-        assert_eq!(back.get(1, "Data"), Some(&UtfValue::Bytes(Vec::new())));
     }
 
     #[test]
