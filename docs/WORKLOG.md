@@ -44,13 +44,12 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`).
-- What people and agents read, reworded in the plural (`plurals`, `ruleplurals`), and tests that still named our own retired keys (`oldnames`).
+- What people and agents read, reworded in the plural (`plurals`, `ruleplurals`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
 **Started, paused**
 
-- The move to version 0.9.14 of the development cycle (`BONSAI0914`).
 - Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
@@ -6235,7 +6234,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
   - [x] **readme003** 2026-12-30, the root `README.md` written anew on the maintainer's word ("Feel free to rewrite the readme entirely"): how to get the program, what works now, what comes next and how
     to build it, in place of the list of phases. It holds no count that every week makes wrong, such as the number of tests. 0.1.0 changes what it says of the Compiler and of the Export upgrader
-  - [~] **oldnames** what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, on the branch `sk/oldnames`. The one exception is the
+  - [x] **oldnames** 2026-12-30 (`e4240deca`, merge `3d46415a0`), what still handled our own old formats is out, since nothing is kept before 1.0: tests of Team TOML and `settings.toml` that named retired keys. The one exception is the
     maintainer's (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing. The Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`) stays, because the name is not ours: Red's exports have
     had it since Red introduced it (`Engines/python/lib/portraits_move.py`), and members used to them may still write it
   - [~] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
@@ -13722,7 +13721,8 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
-- [/] **BONSAI0914** the move to version 0.9.14 of the cycle: holds typed during a pipeline's gates are no longer lost, and each hold and release says who asked for it. Both lanes of the mutation driver are held for the restart it takes
+- [x] **BONSAI0914** 2026-12-30, the move to version 0.9.14 of the cycle: holds typed during a pipeline's gates are no longer lost, and each hold and release says who asked for it. Both lanes of the mutation driver
+  were restarted on it the same day
 - [x] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Both lanes of the mutation driver
   were restarted on it the same day
 - [x] **BONSAI0910** 2026-12-28, the move to version 0.9.10 of the cycle, with this line's commit: both lanes of the mutation driver restarted on it, and
