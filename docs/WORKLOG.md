@@ -44,17 +44,13 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - A collar converted for PES 2019, which shows colours that aren't the kit's (`collar19`), and the review of its fix (`S1collar19`).
-- What three paid reviews asked of Compile's question about changes made in PES (`asksfix5`).
 
 **Started, paused**
 
-- What people read, reworded in the plural (`plurals`): the Compiler's part waits for its open branch.
+- What people read, reworded in the plural (`plurals`): the Compiler's part is next.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
-- For 0.1.0, on branches: what each compile records of the save (`8.23b`), the names of the look's settings that the Save editor
-  and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), their changes brought into the exports (`8.23c3`),
-  and the question before a compile writes over them (`8.23c4`).
 - For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged, its paid review owed.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
@@ -5746,82 +5742,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     DECISIONS of 2026-10-25; the maintainer's "even if Studio was not running" first):
     - [x] **8.23a** the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
       mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
-    - [/] **8.23b** the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
-      (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 30. On the branch `sk/compilerecord` (`14f7bbf32`, `c019a2391`), which merges after 0.0.3's cut,
-      with its changelog line. Tier 1, since it says what a compile did to a member's save:
-      - [x] **S1compilerecord** 2026-12-29 the free loop's one round over `97149e1fa..c019a2391`: four concerns accepted, one of reach (a), so no second
-        (`.tmp/lead/lowswe_rulings/S1compilerecord_duck_rulings.md`). Fixed in `2e8329be7`, merged into the branch (`22fb80fe4`)
-      - [/] **A1compilerecord** its paid round, run on 2026-12-29 over `5aff2d41b`: 28 concerns, two of the accepted ones of reach (a). Both are in the text of the Warning,
-        whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
-        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). Fixed in `1dd508c47`, ten wrong versions red, and merged into 8.23c4's branch (`83f86073a`).
-        A quick compile that raises the Warning now keeps its window open
-      - [x] **A2compilerecord** 2026-12-30 its second paid round, over those fixes alone: one accepted, a test, so the loop ends (`.tmp/lead/rulings_a2bringrecord.md`). No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
-        It is read together with `A2bringedits`: both read the fixes of a paid round over the same changes, and together they are about 550 new lines. `A1compileasks` alone is over twice that, so it has a round of its own
-    - [ ] **8.23c** the comparison and the notice (at start, on the
-      views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
-      renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 59, over a fixture save edited as
-      PES would (a motion on one player, a face on another), with Studio "not running"
-      between the compile and the edit (a fresh shell over the record). In four slices, each on a branch from the one before:
-      - [/] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
-        the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
-        review of its own, since only words moved
-      - [/] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
-        corrected by the lead (`72f7e8cee`), its wrong versions red. Tier 2:
-        - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
-          draft leaves more room above each player, and its columns stand closer together
-        - [x] **S1findedits** 2026-12-29 its free round: two defects accepted, so its loop ends (`.tmp/lead/lowswe_rulings/S1findedits_duck_rulings.md`). Both are fixed in 8.23c3's commit
-      - [/] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. Written by a sidekick on the branch `sk/bringedits`, read and finished by the lead (`a3dcfccfa`),
-        its wrong versions red. Tier 1, since it writes exports:
-        - [x] **look** 2026-12-29 the notice, the table, two players of one folder, Bring, and exports unticked in the compile column, in the built window, over two real exports. Only the ticked
-          values changed in the files, and every comment stayed. Two faults found and mended: the table opened where it had been scrolled to before, and a long name cut the archive's note
-        - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
-        - [x] **S1bringedits** its free loop, which one round ended on 2026-12-29: five concerns accepted, none of reach (a), all of them in texts and tests
-          (`.tmp/lead/lowswe_rulings/S1bringedits_duck_rulings.md`). Fixed in `59d6951e5`, merged into 8.23c4's branch (`6f45e138c`); two wrong versions red
-        - [/] **A1bringedits** its paid round, run on 2026-12-30 over `59d6951e5`: 31 concerns, 19 accepted in 16 defects, four of reach (a), so a second round is owed (`.tmp/lead/rulings_a1bringedits.md`). The main one: Bring wrote what an earlier
-          search had found, and the window doesn't read a changed export again while its check runs, which takes minutes
-          - [x] **bringfix** 2026-12-30 the fixes, on 8.23c4's branch (`e87f08d3d`), 25 wrong versions red: Bring and the question's buttons search first, as Compile does, and what an archive, a name's colours, a file's last comments and a refused file say.
-            Nine of them are tests alone. They change what is written into exports, so they owe a free round before the paid one:
-            - [x] **S1bringfix** 2026-12-30 that round: three concerns accepted, one of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1bringfix_duck_rulings.md`). A quick compile still queued started over the
-              open table, and wrote over the changes listed. Fixed in 8.23c4's `listchanged`
-          - [x] **A2bringedits** 2026-12-30 the second round, over those fixes, read in one with `A2compilerecord`: two accepted, one of them of reach (a), so the loop ends
-      - [/] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58, 59 and 60. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
-        It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
-        - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
-        - [x] **asksfix** 2026-12-30 (`94dbaee79`), the fixes, five wrong versions red (`.tmp/process/verify_asksfix.log`): each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
-          another save picked by `auto`; and a click drops the compile that `quick_compile.bat` queued, which could otherwise start over the open question. The plan's "A compile asks first", TC-GUI-58 and the
-          tests follow
-        - [x] **listchanged** 2026-12-30 (`d710861be`, merged into the branch as `e59c01482`) what `S1bringfix`, the second look and the cold run asked for, 13 wrong versions red: a quick compile waits while the table is open; the table and the question say that their
-          list has just changed, when a click did nothing for that reason; and the table says that the next compile will write over the changes. It owes no round of its own: `A1compileasks` reads it
-          - [x] **look** 2026-12-30 both windows in the built program, in both themes: after a listed setting was changed by hand, a click wrote nothing and the window said why. A quick compile over 22 exports waited while the table was open, and started once the changes were
-            brought in, whose values were in the files with their comments kept
-        - [x] **A1compileasks** 2026-12-30 its paid round, Astra's, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`: 28 concerns, 18 accepted, seven of them of reach (a), so a second round is owed (`.tmp/lead/rulings_a1compileasks.md`)
-        - [x] **asksfix2** 2026-12-30 those fixes, by the lead: when the list has changed, Bring in and compile never compiles unasked; the table of changes and the question stay open when a search in the background finds others; the table says that a quick compile waits behind it; buttons are
-          greyed while a click waits, which takes seconds with `.7z` exports; the question about the save says how to keep what was just changed in Edit mode; and a restart for a game that needs administrator rights no longer closes the window while its Warning is showing.
-          Committed as `2429bfbd0` on `sk/compileasks`: 21 wrong versions planted, each failed a test
-          - [x] **look** 2026-12-30 in the built program: every changed text and greyed button shows as drafted, in both themes between them. A quick compile over 22 exports waited behind the table, said so, and started once the changes were brought in. A change that Edit mode
-            wrote while the question about the save was open was offered at the next Compile, after Skip. A save's first compile can't offer it, since nothing is recorded of that save yet
-          - [x] **S1asksfix2** 2026-12-30 a free round over them, since they change when a compile writes over a member's save: 20 concerns, two taken back by their own run, nine causes accepted, three of them of reach (a)
-            (`.tmp/lead/lowswe_rulings/S1asksfix2_duck_rulings.md`). No second one, since what it asked for leaves saves, exports and CPKs alone (`FEWREV`)
-        - [x] **asksfix3** 2026-12-30 what that round asked for, by the lead: the question about the save also covers players changed in Edit mode before the click on Compile, since the game writes them only when Edit mode is left; the table no longer promises a waiting compile that the Compile button
-          would refuse; and Launch PES no longer restarts the app over an unread Warning about overwritten changes. Committed as `287adaf59` on `sk/compileasks`: nine wrong versions planted, each failed a test. On the first compile into a save the question's advice still
-          fails, since nothing is recorded of the save yet: left so, and written in the plan
-          - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
-        - [x] **A2compileasks** 2026-12-30 the second paid round, over the fixes of `asksfix2` and `asksfix3` alone: 30 concerns, 18 accepted, one of them of reach (a) (`.tmp/lead/rulings_a2compileasks.md`)
-        - [x] **asksfix4** 2026-12-30 what that round asked for, by the lead: the question about the save says to compile again in the same window, where it named a button that compiles every ticked export; two rows of buttons keep a press from landing on another action when the list changes under it;
-          the plan and the help say what they left out, among it that the advice fails on the first compile of each player into a save, and not only on the save's first; and eight gaps in the tests.
-          Committed as `fe1bf4d63` on `sk/compileasks`: 1,679 unit and 811 command-line tests pass, and fourteen wrong versions planted each failed a test. One had passed at first, because the run it starts ended within the test's own wait; the test now reads the log
-          - [x] **look** 2026-12-30 in the built program, dark theme: after Compile only this export, the question shows the new sentence. A free kick changed in the save while the question was open was offered, after Skip, by that row's Compile only this export
-        - [x] **A3compileasks** 2026-12-30 the third paid round, over the fixes of `asksfix4`, read in one with `A2bringedits` and `A2compilerecord`. Of the 26 concerns of the three, 16 are accepted, and 13 of those are on the texts, the windows and their tests, which get no further round
-        - [~] **asksfix5** what the three rounds asked for. The Warning about overwritten changes no longer explains how to copy a setting by hand, which failed for one more kind of player at each round: it says to make the change again and bring it into the export from the window. A gloves ID that an earlier
-          cup left in the save no longer counts as made by the player's models. Four sentences of the plan and the help name their conditions, and five tests are mended. The texts are the lead's, the code and tests a sidekick's (`G:/scratch/4cc-studio-temp/sk_n1lists/.tmp/brief_asksfix5.md`)
-          - [ ] **look** [with asksfix5] the Warning's steps followed once in the built program: a change written over, read in the `.bak`, made again, and brought in from the notice's Show
-        - [ ] **merge** [after asksfix5] merge `sk/compileasks` into main. It gets no changelog line, since 0.1.0's notes are the first to present the Compiler
-        - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
-          run's Warning named only the players with a change that couldn't be kept. In the dark theme
-        - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
-          `listchanged`
-        - [x] **cold** 2026-12-30 the cold run, by an agent that saw the captures alone (`.tmp/lead/cold_compileasks_answers.md`). It didn't know what happens to the rows without a tick (`listchanged`), and after a quick compile it looked for the players' names and a way back to the old
-          save (card `P106`)
+    - [x] **8.23b** 2026-12-30, the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has (`savefile_edits_overwritten`). In main with 8.23c.
+      Its free round (`S1compilerecord`) and its two paid ones (`A1compilerecord`, `A2compilerecord`) are ruled (`.tmp/lead/rulings_a1compilerecord.md`, `rulings_a2bringrecord.md`)
+    - [x] **8.23c** 2026-12-30 (merge `f88d93337`), the players changed in PES are found, listed, and brought into the exports, and Compile asks before it writes over a change that can be kept. It has no changelog line, since 0.1.0's notes are the first to present the Compiler. In four slices:
+      - [x] **8.23c1** the names of the look's settings and of their values moved to `pes_savefile` (`97377b499`)
+      - [x] **8.23c2** the search, the notice and the table (`72f7e8cee`), its free round ruled (`S1findedits`)
+      - [x] **8.23c3** the boxes, and Bring into the exports (`a3dcfccfa`). Two free rounds (`S1bringedits`, `S1bringfix`) and two paid ones (`A1bringedits`, `A2bringedits`) are ruled
+      - [x] **8.23c4** Compile's question (`d45bc3772`), with the fixes that two free rounds (`S1compileasks`, `S1asksfix2`) and three paid ones (`A1compileasks` to `A3compileasks`) asked for (`asksfix` to `asksfix5`, the last one `27ce89505`)
+        - [x] **asksfix5/look** 2026-12-30 in the built program, dark theme: a free kick that a compile had written over was read in the `.bak`, made again in the Save editor and brought in from the notice's Show, as the Warning says. The next compile raised no Warning
+      - Known and left, on PES 2018 to 2021: players with a face model whose save holds a gloves ID of an earlier cup are listed as changed when their gloves are changed in PES, though the compile leaves them alone. Whether a face model gives gloves shows only once its file is read, which the search doesn't do
     - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
       "Update PES 2021's save?" came after this was planned and covers most of it, so the maintainer says whether it is still built → verify:
       the running-PES probe faked; nothing written while it reports PES running
@@ -6303,7 +6232,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
     - [x] the help topics 2026-12-30 (`29c962953`, merge `10a96f271`): all but three, which open branches change
     - [x] 2026-12-30, with this line's commit: the Save editor's `01_command_line.md` and its messages. All but one of the messages were right as they are, since each speaks of the one file or player that its line is about
-    - [ ] [after 8.23c4] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
+    - [ ] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
   - [x] **ruleplurals** 2026-12-30, the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
