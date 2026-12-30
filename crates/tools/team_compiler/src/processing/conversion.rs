@@ -500,7 +500,7 @@ struct StockFoxCollars {
     alpha_flags: u8,
 }
 
-/// The own collars of the Fox `version`. PES 19 draws a collar that has PES 21's materials in
+/// What the Fox `version`'s own collars have. PES 19 draws a collar that has PES 21's materials in
 /// colours that are not the kit's.
 fn stock_fox_collars(version: PesVersion) -> StockFoxCollars {
     match version {
@@ -540,8 +540,9 @@ fn stock_fox_collars(version: PesVersion) -> StockFoxCollars {
 /// naming it: a collar uses those two names alone.
 fn stock_collar_fox_materials(model: &mut fmdl::Model, version: PesVersion) -> anyhow::Result<()> {
     let stock = stock_fox_collars(version);
-    // The converter takes a mesh's draw flags from its `.mtl` material, and `uniform.mtl`'s
-    // `uni_collar` is one-sided (`twosided` 0), where PES 20 and 21 draw their own two-sided.
+    // The converter takes a mesh's draw flags from its `.mtl` material, and `uniform.mtl` has a
+    // one-sided `uni_collar` (`twosided` 0) beside a two-sided `uni_shirts`. The games draw both
+    // parts of their own collars alike, one-sided on PES 18 and 19 and two-sided on 20 and 21.
     for mesh in &mut model.meshes {
         mesh.alpha_flags = stock.alpha_flags;
         mesh.shadow_flags = 0;
@@ -577,11 +578,11 @@ fn stock_collar_fox_materials(model: &mut fmdl::Model, version: PesVersion) -> a
             .map(|(name, value)| ((*name).to_owned(), *value))
             .collect();
     }
-    // A `.model` collar has no vertex colours, without which PES 19 draws it black. PES 18's own
-    // have none either, and PES 21 draws a collar without them in the kit's colours.
+    // The older games' collars have no vertex colours, without which PES 19 draws a collar black.
+    // PES 18's own have none either, and PES 21 draws a collar without them in the kit's colours.
     if version == PesVersion::Pes19 {
         for mesh in &mut model.meshes {
-            // The alpha that the game's own collars have on each material.
+            // The game's own have 0 on `uni_shirts`, and either 255 or 0 on `uni_collar`.
             let alpha = match model.materials[mesh.material].name.as_str() {
                 "uni_collar" => 255,
                 _ => 0,

@@ -2575,10 +2575,10 @@ TC-CMN-35  GIVEN Common/spare.fmdl and Common/spare.skl, which no link names
            THEN nothing is built from them and no finding reports them unused
 TC-CMN-38  GIVEN Collars/collar_12.model
            WHEN the export is compiled for PES 19
-           THEN the CPK holds collar_012.fmdl with the materials of PES 19's own collars, not
-                PES 21's (uni_collar pes3DDF_Collar, uni_shirts pes3DDF_Shirt_NB, each with
-                five textures), white vertex colours on every mesh, and the kits' configs wear
-                collar 12
+           THEN the CPK holds collar_012.fmdl with the materials of PES 19's own collars but for a
+                flat normal map, not PES 21's (uni_collar pes3DDF_Collar, uni_shirts
+                pes3DDF_Shirt_NB, each with five textures), white vertex colours on every mesh, and
+                the kits' configs wear collar 12
 ```
 
 **Bins**

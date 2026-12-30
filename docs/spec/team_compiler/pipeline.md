@@ -1250,10 +1250,11 @@ not a serial scheduling requirement.
   Two more things were settled in PES 19 itself (2026-12-30), with several collars on one kit:
 
   - **Vertex colours.** For PES 19 every vertex becomes white, with alpha 255 on `uni_collar` and 0
-    on `uni_shirts`. PES 19 draws a collar that has no vertex colours plain black, one of its own
-    included, and a `.model` collar has none. Its own collars also use them to darken the folds, but
-    nothing in a `.model` says where its folds are. PES 18's own have no vertex colours, and PES 21
-    draws a converted collar in the kit's colours without them, so the other games get none.
+    on `uni_shirts`. PES 19 draws a collar that has no vertex colours plain black, even one of its
+    own once they are taken out, and PES 17's collars have none. Its own collars also use them to
+    darken the folds, but nothing in PES 17's says where the folds are. PES 18's own have no vertex
+    colours, and PES 21 draws a converted collar in the kit's colours without them, so the other
+    games get none.
   - **The normal map**, the one texture that isn't the games' own. Theirs is `shirts_nrm.tga`, a
     picture of the creases that a collar's second UV map points into, and PES 18 and 19 lay it out
     otherwise than PES 17. With it, a converted collar showed the creases of another part. How far
