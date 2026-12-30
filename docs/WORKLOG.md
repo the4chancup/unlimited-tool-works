@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 **Started, paused**
 
 - What people read, reworded in the plural (`plurals`): the Compiler's part waits for its open branch.
-- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
@@ -11524,8 +11523,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
-    - [ ] **orgbuild** whether the organizer gets a newer private build, and when: waits on the maintainer
-      (`questions.html`, `vtl12f-organizer-build`)
+    - [x] **orgbuild** 2026-12-30, no newer private build: 0.0.4 is published and holds the ruleset. 0.1.0-test.3 never offers it as an update, its own number being higher, so the maintainer tells the
+      organizer to download it (`tasks.html`, `organizers-take-004`)
     - [x] **parity** 2026-12-23, by the lead, with nothing to fix: the data block against VTLEditor's own save reader and checker at
       `387bd8b`, built without their window, on six PES 2021 saves (30,360 players). Both refuse the same players and the same teams, and find
       the same stats wrong. The plan's "Coverage of the VTL12 Friendlies rules" lists what one reports and the other leaves out on a player
@@ -12947,10 +12946,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **vtl12fcheck** 2026-12-30, the VTL12 Friendlies' ruleset checked again on the maintainer's word: both live pages read sentence by sentence, then 448 players made from the page alone, 120 of them legal, run through the
     published 0.0.3 (`.tmp/lead/vtl12f_page_cases.py`). Each is judged as the page says. The name colours are compared as VTLEditor compares them, so a code in capitals is refused by both. The league page's
     export rules on support settings and on man marking (its Section 4) stay unchecked, since the Friendlies' page takes its "stat rules only" (the maintainer: keep the ruleset as it is)
-  - [/] **cut004** release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. The maintainer edited its changelog section and approved it. Cut in `74468101c`, which
+  - [x] **cut004** release 0.0.4, published by the maintainer on 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. The maintainer edited its changelog section and approved it. Cut in `74468101c`, which
     passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. The draft
     that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
-    bundle was not run. Left: the maintainer publishes it
+    bundle was not run. The published files are the ones that were checked, by their sums. The organizers of Tag Team Cup 7 and of the VTL12 Friendlies hear of it from the maintainer (`tasks.html`, `organizers-take-004`)
   - [x] **rulesetprep** 2026-12-30 (merge `eb05c9375`), how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Its tests pass on Windows and Linux, twelve wrong versions red. Tried on Tag Team Cup 7's page,
     saved again on 2026-12-30: it shows the one line that the organizer has corrected since
