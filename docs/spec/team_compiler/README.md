@@ -212,6 +212,7 @@ crates/tools/team_compiler/
 │   │   │                 #   the .cpk.old transaction (commit once the savefile step ends)
 │   │   ├── patch.rs      #   aesthetics_patch.toml written to output/ once outputs are in place
 │   │   ├── savefile.rs   #   locates the local save, applies the patch to it (via pes_savefile)
+│   │   ├── compile_record.rs # compile_record.toml: what compiles left in each save, to find edits
 │   │   └── teamnotes.rs  #   output/teamnotes.txt
 │   ├── view/             # egui — renders state, owns no pipeline logic
 │   │   └── mod.rs        #   tool view (settings read-only, Compile button, run log)
@@ -3352,6 +3353,44 @@ TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak 
            THEN savefile_write_failed then output_commit_failed are reported, the exit code is 3,
                 no file is counted as written, and every previous CPK is byte-identical to
                 before
+TC-SAV-25  GIVEN a /co/ export whose slots 05 to 08 each set free_kick = 2, compiled for PES 21 into a
+                savefile, and the savefile's 71405, 71406 and 71407 then given free kick 5, as Edit mode
+                would, while slot 06's settings.toml is changed to free_kick = 5 too, with corner_kick =
+                4 beside it, and slot 08's to free_kick = 7
+           WHEN it is compiled again
+           THEN savefile_edits_overwritten is reported once, naming 71405 and 71407 with their names in
+                the savefile and the savefile's .bak, and not 71406 or 71408; the savefile holds
+                free kick 2 for 71405 and the .bak 5; GIVEN no edit since, THEN a third compile does
+                not report it
+TC-SAV-26  GIVEN TC-SAV-25's export compiled into the game's own savefile, then compiled with
+                free_kick = 7 while PES 2021 runs, without --edit-mode-closed
+           WHEN PES is closed and it is compiled again
+           THEN savefile_edits_overwritten is not reported; GIVEN 71405's free kick set to 5 after the
+                skipped compile, THEN it is, naming him alone
+TC-SAV-27  GIVEN a /co/ export compiled into a savefile, then an /egg/ export compiled alone into the
+                same one, and 71405's free kick then changed there
+           WHEN the /co/ export is compiled again
+           THEN savefile_edits_overwritten names 71405; GIVEN the free kicks of 71405 and 79205 then
+                both changed there, WHEN the two exports are compiled together THEN it is reported
+                once, naming both
+TC-SAV-28  GIVEN a /co/ export of 12 players, each with free_kick = 2, compiled into a PES 21 savefile,
+                then changed to free_kick = 3, and another savefile, holding other looks, then named by
+                savefile_path
+           WHEN it is compiled again
+           THEN savefile_edits_overwritten is not reported; GIVEN then that other savefile, as this
+                compile left it, put in the first one's place, and the export set back to free_kick = 2,
+                THEN it is reported once, naming ten players and counting two more; GIVEN 71401's free
+                kick then changed in the other savefile, WHEN savefile_path names that one again THEN
+                it is reported naming him alone
+TC-SAV-29  GIVEN a compile_record.toml that cannot be read as one
+           WHEN an export is compiled into a savefile
+           THEN the savefile is written, the exit code is that of a run without the file, and the
+                next edit made in the savefile is reported by the compile after it
+TC-SAV-30  GIVEN a /co/ export without write_names whose slot 05 sets a name, compiled into a savefile,
+                71405's name then changed there, and the export compiled again
+           WHEN write_names is added and it is compiled once more
+           THEN savefile_edits_overwritten names 71405, by the name he was given in the savefile; the
+                compile before it does not report it and leaves that name in the savefile
 TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export whose slot 05
                  holds a boots.fmdl whose task fails and a settings.toml setting an appearance
                  key and a motion key, and whose slot 06 holds a face model that compiles

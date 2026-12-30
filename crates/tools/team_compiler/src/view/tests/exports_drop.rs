@@ -335,6 +335,7 @@ fn an_export_is_copied_during_a_run_whose_own_line_keeps_the_strip() {
 #[test]
 fn the_end_of_a_copy_asks_for_a_frame() {
     let (mut scene, _) = DropScene::new("view_drop_wakes", false);
+    scene.scene.tool.edit_search = EditSearch::never_ending();
     let asked = Arc::new(Mutex::new(Vec::new()));
     let wakes = Arc::clone(&asked);
     scene

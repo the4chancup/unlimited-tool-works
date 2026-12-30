@@ -393,7 +393,7 @@ fn a_compile_started_before_an_archive_s_turn_leaves_the_archive_to_the_check_af
         here.map(|path| path.file_name().unwrap().to_owned())
             .collect::<Vec<_>>()
     };
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     tool.start_check(&ctx, Reach::Every);
     waiting.recv_timeout(Duration::from_secs(120)).unwrap();
     assert!(read().is_empty(), "premise: no archive's turn yet");

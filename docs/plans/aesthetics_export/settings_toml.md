@@ -72,28 +72,12 @@ player who can be the game's own or another export's, so the compiler cannot tel
 the kit. The minus is read in a `settings.toml` alone, and Generate settings.toml keeps it when
 the save holds the same number.
 
-**Edits made in PES come back to the export.** PES is the previewer for what only the game
-shows well (the motions, played in context; the in-game face, built with its sliders), so
-members keep tuning those in Edit mode, and Studio brings the result into the export's files
-instead of the member copying it by hand. Without it an Edit-mode edit is lost: the next
-compile's patch writes his motions and his look from his files, an absent key as its
-default, over the edit.
+**Edits made in PES come back to the export.** A compile already warns when it writes over an edit
+made in Edit mode, which it finds by the compile record it keeps in the output folder (the same title
+in `spec/aesthetics_export/settings_toml.md`). What is still to come is Studio bringing such edits
+into the export's files, so that the member needn't copy them by hand.
 
-- **Found from state, not from watching.** PES writes the save only when the member leaves
-  Edit mode, and Studio may not have been running then, so nothing depends on seeing the write
-  happen. Each compile that writes a save leaves a **compile record** beside its aesthetics
-  patch in the output folder (`compile_record.toml`). For each save, it holds the look, the names
-  and the boots and gloves IDs of every player that a compile wrote there, as the save has them
-  after the write.
-
-  - They are read back from the save, not copied from the patch, because the two can differ: on
-    PES 2015 to 2017 a player given a base copy gets boots 61 in place of 0.
-  - Compiles that write no save leave the record as it is. The save still holds what the last
-    write gave it, so a newer record would show edits that nobody made.
-  - Players whom a compile doesn't write keep what the record has of them, because teams can be
-    compiled one at a time.
-
-  Studio compares the save against the record:
+- **Found without a compile.** Studio compares the save against the record:
   - at start, whatever tool is shown;
   - each time the Compiler checks its grid: when its view first opens, when the settings or the
     exports change, and when a run ends;
@@ -103,7 +87,8 @@ default, over the edit.
   It never does so while one of its own compiles runs, because a compile writes the save first and
   the record after it, and between the two every player would look edited. Each time it opens the save itself, on a
   background thread. That takes well under a second, so the record keeps no fingerprint to tell
-  whether the save changed.
+  whether the save changed. It then reads the exports of the teams with a changed player. That takes about as
+  little for folders and `.zip` files, but one to three seconds for each `.7z`, which has to be unpacked whole.
 
   The players' folders are looked up by player ID in the exports as they are now. The record doesn't
   hold them, so folders and exports renamed since the compile are still found. Players whom no
@@ -113,32 +98,51 @@ default, over the edit.
   compile would write the same value. Players for whom the save holds a value past even its key's widest range aren't
   compared, because the record's format takes none.
 
-  When a key's value in the save differs from the record's, it was edited since. This holds for
-  the motions, the appearance block's keys (the face sliders, skin, physique, strip) and the
-  presentation keys on every compiled player: the save holds them all. The boots and gloves IDs are compared as generation
+  Every key of the look is compared, and the boots and gloves IDs as generation
   writes them: a stock ID (0 to 100) that differs comes back as the key, and a custom one is folder
-  content, which the table lists but can't bring. A player's names are compared only when the
-  export carries `write_names`.
+  content, which the table lists but can't bring. Players of `Midcup` exports whose folders give no
+  ID keep the one in the save, so a change of theirs isn't listed. A player's names are compared
+  only when the export carries `write_names`.
 - **Into the export from one table.** When the comparison finds edits, a notice says "3 players
-  changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits**
-  button that stands beside Compile while there are any, open a table: under each player, a row
+  changed in PES since the last compile". Its **Show**, and the blue **Bring in PES edits** button
+  beside Compile, open a table: under each player, a row
   for each changed setting, with a box, the export's value and the one in PES (the drafts'
   `bringEdits`). Settings and values read as the Save editor's Appearance screen shows them. That
   screen doesn't draw the face and the hair, so their values read as `ingame_face.toml` writes them.
+  The sentence over the table says that the next compile will write over the changes, as the one of
+  Compile's question does.
   A new notice comes only when there is a change that the last one didn't cover, so bringing some of
   the changes gives none for the rest.
 
-  **Bring into the exports** writes the ticked values through
-  `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
-  comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
-  keys into `ingame_face.toml`.
+  **Bring into the exports** writes the ticked values with the writer that the Save editor's
+  Generate uses (`PlayerSettings::update_toml`), keeping the files' comments: the motions and the
+  appearance keys into `settings.toml`, the face, hair and iris keys into `ingame_face.toml`. Only
+  ticked values are given to it, so a boots or gloves ID of 0, which generation leaves out, is
+  written as 0.
+
+  The click first searches again, as a click on Compile does (below). When that finds other changes than
+  those listed, nothing is written, and the table shows the new ones. It says that its list has just
+  changed, because the new one can look the same at its top. When there are none, it closes, and a
+  notice says that the list has just changed, so nothing was done. The
+  window learns of a changed export only once its check of the exports has ended, which can take
+  minutes, so what is listed can be out of date for as long.
+
+  An open table whose list changes with no click stays open too, on the new list, and says that it has just
+  changed. We don't close it, because a quick compile may be waiting for that (below). Only when nothing is
+  left to list does it close, and that compile then starts, as when the member closes it.
+
+  Names are shown without their colour codes. When only those differ, the value in PES reads "Snuffy
+  (other colors)".
 
   Some changes can't be brought. They have no box, and the table says why:
   - the boots or gloves ID of a player whose models give him one, and any ID that isn't one of the
     game's stock models (0 to 100), since `settings.toml` takes no other;
   - a setting that the compile decides whatever the file says, because the next compile would write
     its own value again: the sleeves, the socks, the shirt tail and a custom skin of a player with an
-    `fpc_on` or `fpc_off` marker, and a star rating that it writes as 0;
+    `fpc_on` or `fpc_off` marker, and the star rating of an `fpc_on` player whom the last compile
+    gave a 0, unless he has a `.copy` link or the file keeps the rating with a minus. That 0 may
+    have come from the file and not from his models, but only the next compile reads the models, so
+    the table offers no box;
   - the face, hair and iris of a player whose folder has no `ingame_face.toml`. The game draws the
     in-game face only with that file, and adding it would change the head he wears, or make the
     next compile refuse his folder when it holds a face model;
@@ -146,8 +150,8 @@ default, over the edit.
     next compile would write the setting's default instead;
   - every change of a player whose `settings.toml` or `ingame_face.toml` has an error, until it is
     corrected;
-  - every change of an export that is an archive, since Studio writes into none. The table says to
-    unpack it.
+  - every other change of an export that is an archive, since Studio writes into none. The table says to
+    unpack it, but only for a player with a change that would then have a box.
 
   When no change in the table can be brought, its sentence says so, and Close is its only button. The
   blue button stands only while one of the changes could still be kept, with its box or by unpacking an
@@ -172,39 +176,42 @@ default, over the edit.
     When only archives hold changes that could be kept, there is nothing to tick, so **Bring in and
     compile** isn't there.
   - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
-    and the Warning below names the players.
-  - When the save or the record changed a moment before the click, or a search still runs, the click
-    waits for a new search, which takes under a second. What the last search found would miss the
-    changes that a member made just before.
+    and the Warning `savefile_edits_overwritten` names the players. One that `quick_compile.bat`
+    asked for, or that a window restarted as administrator goes on with, doesn't start while the
+    table is open, though: it waits until the member has brought the changes or closed the table, or
+    it would write over the changes that they are reading about. The table says that it waits, since
+    closing it starts that compile. One that the Compile button would refuse doesn't wait, and is
+    dropped. When Bring into the exports can't write a file, or the changes to bring are gone from the
+    list, the waiting compile is dropped too, for the same reasons as below.
+  - Each click waits for a search of its own. The last one found what
+    the save and the exports held then, and a member may have changed either since. While it waits,
+    Compile is greyed, its tooltip saying what it waits for, and so are the buttons of the table and of the question that
+    bring changes in or compile. A second click would start the search again. A click also takes
+    the place of the compile that `quick_compile.bat` asked for, while that one still waits for the
+    first check: it would start over the open question.
+  - The question's two buttons that compile search again too. When they find other changes than those
+    listed, the question is asked again over the new ones and says that the list has just changed.
+    When none of the new ones could be kept, **Compile without them** compiles at once, while after **Bring in and
+    compile** the question closes, nothing is compiled, and a notice says that the list has just changed. A list is
+    also empty when the save or a player's file couldn't be read, so an empty one doesn't show that the
+    changes to bring are safe.
+  - What a search finds with no click leaves the open question as it is, since each answer searches again.
   - When a ticked change can't be written into its file, no compile starts, because it would write
     over the very change that the member chose to keep. The error names the file, as it does for
     **Bring into the exports**.
   - The question comes before Windows' own one about administrator rights, because the app that
     restarts with them compiles by itself, and nobody is asked then.
-- **A compile never overwrites an edit silently.** When it writes another value over one that was
-  edited since the last write, it reports the Warning `savefile_edits_overwritten`: one for the
-  run, naming the players and the save's `.bak`, which still holds their edits until the next
-  write. Edits that the export holds too are not lost, so they aren't reported. The Warning
-  names at most ten players and counts the rest, because putting another save in the same place
-  makes every player look edited.
+  - The game may write the save again during the compile, when the member leaves Edit mode to have the save
+    updated. The question about the save says how to keep what they changed there
+    (`plans/team_compiler/gui.md` "A save the compile did not update is one click away").
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
   while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").
   A compile's
   pending patch (`savefile_skipped_pes_running`) waits until the running-PES probe sees the
   game closed; the shell then offers **Apply to the save** (at once, when Studio starts with
-  PES not running).
-
-What Edit mode writes was measured on PES 2021 (2026-12-24), on a save with a patch applied, by
-comparing the save before and after:
-
-- **Each change is in the save**: two motions, a neck length, the sleeves, the jawline and the hair
-  colour. Only one other key moved: `pes15_jaw_depth`, which PES 2021 moves with the jawline and
-  only PES 2015 draws. On the other versions the comparison leaves it out.
-- **The record's `Edited*` flags say nothing about an edit.** The game set some on a player who
-  was only opened, and on one whose values were changed and put back, so they are never compared.
-- **Face and Hairstyle are greyed out** for a player who has a face model, so his in-game face
-  can't be edited there.
+  PES not running). A patch applied this way updates the compile record as a compile does.
+  Otherwise its values would look like edits made in PES.
 
 The record-to-keys conversion is `pes_savefile`'s `PlayerSettings::from_player_skipping`, a lib both
 tools already reach, never a copy in a tool crate: the Compiler finds and brings the

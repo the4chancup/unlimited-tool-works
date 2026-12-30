@@ -56,4 +56,5 @@ fn team(id: u32, players: BTreeMap<u8, PatchPlayer>) -> PatchTeam {
 }
 
 mod apply;
+mod entry;
 mod format;

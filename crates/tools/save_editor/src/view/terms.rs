@@ -1,13 +1,14 @@
 //! The views' terms for a `diff` row: a field a view draws reads under the
 //! view's own label, its old and new values as that view shows them, since
 //! a member reads a row against the view it jumps to. So a label or scale
-//! changed in a view changes the row with it. A field no view draws is
-//! named in words from the report's name, its stored values kept
-//! (`field_words` over `messages::diff_fields`), but an edit flag's
-//! (`Edited…`), which reads on or off. The same terms word the
-//! unsaved-changes table's team rows (`team_row_terms`); the `diff`
-//! report takes a player row's label from them and keeps its stored
-//! values.
+//! changed in a view changes the row with it. The settings of a player's
+//! look are worded by their settings keys, as the Appearance screen words
+//! them (`look_term`). A field no view draws is named in words from the
+//! report's name, its stored values kept (`field_words` over
+//! `messages::diff_fields`), but an edit flag's (`Edited…`), which reads
+//! on or off. The same terms word the unsaved-changes table's team rows
+//! (`team_row_terms`); the `diff` report takes a player row's label from
+//! them and keeps its stored values.
 
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, PLAYABLE_POSITIONS, POSITIONS, SKILLS, card_name, stat_name,
@@ -20,16 +21,14 @@ use pes_savefile::schema::fields::{
     ABILITY_FIELDS, InstructionPart, PlayerField, PlayerText, RosterField, TacticsField, TeamField,
     TeamText,
 };
-use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::schema::instruction;
-use pes_savefile::settings_toml::{Kind, SettingKey, leaf_path};
+use pes_savefile::settings_toml::{SettingKey, field_words, leaf_path, on_off};
 use pes_version::PesVersion;
 use team_widgets::cards;
 use team_widgets::tactics::RosterRow;
 
 use crate::messages::{diff_fields, team_diff_fields};
-use crate::view::appearance::{self, fields};
-use crate::view::{abilities, info_strip, team};
+use crate::view::{abilities, appearance, info_strip, team};
 
 /// A `diff` row's terms: the field's label and its two values as the view
 /// that owns the field shows them.
@@ -74,33 +73,6 @@ pub(crate) fn row_term(version: PesVersion, diff: &PlayerDiff) -> Term {
             term(FACE_RUN_LABEL, old, new)
         }
     }
-}
-
-/// The changes table's label for the field that the look key at `path`
-/// writes: `Hair length` for `appearance.hair.length`. `None` when `path`
-/// is no look key's.
-pub(super) fn look_label(version: PesVersion, path: &str) -> Option<String> {
-    let key = SettingKey::ALL
-        .into_iter()
-        .find(|key| leaf_path("appearance", &key.spec()) == path)?;
-    // The label is the field's, whatever values the row shows.
-    let row = if let Some(field) = key.player_field() {
-        PlayerDiff::Field {
-            field,
-            old: 0,
-            new: 0,
-        }
-    } else if let Some(field) = key.face_field() {
-        PlayerDiff::Face {
-            field,
-            old: 0,
-            new: 0,
-        }
-    } else {
-        // PES 2015's nose angle, which no field of its own holds.
-        return Some(field_words(&format!("{key:?}")));
-    };
-    Some(row_term(version, &row).label)
 }
 
 /// The fingerprint row's label: the face's bits no field names.
@@ -378,18 +350,19 @@ fn team_report_term(diff: &TeamDiff) -> Term {
     term(field_words(&name), old, new)
 }
 
-/// A `Field` row's term: the views' own tables first (`SMALL_STATS`,
-/// `PRESENTATION_STATS`, `MOTIONS`, `PHYSIQUE`, `STRIP_ENUMS`, the ability
-/// stats), then the fields the views draw one-off, then a field no view
-/// draws named in words — the `_` arm IS the rule for those, not an
-/// oversight.
+/// A `Field` row's term: the look's settings first (`look_term`), then the
+/// Stats screen's tables (`SMALL_STATS`, the ability stats), then the
+/// fields the views draw one-off, then a field no view draws named in
+/// words — the `_` arm IS the rule for those, not an oversight.
 fn player_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
     let PlayerDiff::Field { field, old, new } = *diff else {
         unreachable!("player_field_term gets a Field row")
     };
+    if let Some(key) = key_writing(|key| key.player_field() == Some(field)) {
+        return look_term(version, key, old, new);
+    }
     if let Some(small) = abilities::SMALL_STATS
         .iter()
-        .chain(fields::PRESENTATION_STATS.iter())
         .find(|stat| stat.field == field)
     {
         let shift = u32::from(small.shift);
@@ -397,35 +370,6 @@ fn player_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
     }
     if let Some(index) = ABILITY_FIELDS.iter().position(|ability| *ability == field) {
         return numbers(stat_name(version, ABILITY_STATS[index]), old, new);
-    }
-    if let Some(motion) = fields::MOTIONS.iter().find(|row| row.field == field) {
-        let shift = u32::from(motion.one_based);
-        return numbers(motion.label, old + shift, new + shift);
-    }
-    if let Some((label, key, ..)) = fields::PHYSIQUE
-        .iter()
-        .find(|(_, key, ..)| key.player_field() == Some(field))
-    {
-        let Kind::Signed { limit } = key.spec().kind else {
-            unreachable!("the physique keys are Signed");
-        };
-        let limit = i64::from(limit);
-        return Term {
-            label: (*label).to_owned(),
-            old: (i64::from(old) - limit).to_string(),
-            new: (i64::from(new) - limit).to_string(),
-            swatches: None,
-        };
-    }
-    if let Some((label, key, ..)) = fields::STRIP_ENUMS
-        .iter()
-        .find(|(_, key, ..)| key.player_field() == Some(field))
-    {
-        return term(
-            *label,
-            fields::option_name(*key, stored_u8(old)),
-            fields::option_name(*key, stored_u8(new)),
-        );
     }
     match field {
         PlayerField::Height => numbers(info_strip::HEIGHT_LABEL, old, new),
@@ -481,83 +425,38 @@ fn player_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
             on_off(old),
             on_off(new),
         ),
-        // Shown from 1, as its box on the Appearance screen.
-        PlayerField::DribblingMotion => {
-            numbers(appearance::DRIBBLING_MOTION_LABEL, old + 1, new + 1)
-        }
-        PlayerField::BootsId => numbers(appearance::BOOTS_ID_LABEL, old, new),
-        PlayerField::GlovesId => numbers(appearance::GLOVES_ID_LABEL, old, new),
         PlayerField::BaseCopyId => numbers(appearance::COPY_FROM_ID_LABEL, old, new),
-        PlayerField::WristTaping => keyed(field, appearance::WRIST_TAPING_LABEL, old, new),
-        PlayerField::SpectaclesStyle => keyed(field, appearance::SPECTACLES_LABEL, old, new),
-        PlayerField::Untucked => flag(appearance::SHIRTTAIL_OUT_LABEL, old, new),
-        PlayerField::AnkleTaping => flag(appearance::ANKLE_TAPING_LABEL, old, new),
         PlayerField::EditedFace => flag(appearance::FACE_LABEL, old, new),
         PlayerField::EditedHair => flag(appearance::HAIR_LABEL, old, new),
         PlayerField::EditedPhysique => flag(appearance::PHYSIQUE_LABEL, old, new),
         PlayerField::EditedStrip => flag(appearance::STRIP_LABEL, old, new),
         PlayerField::EditedMotion => flag(appearance::MOTION_LABEL, old, new),
         PlayerField::BaseCopy => flag(appearance::BASE_COPY_LABEL, old, new),
-        PlayerField::WristTapeColorLeft => {
-            keyed(field, appearance::WRIST_TAPE_LEFT_LABEL, old, new)
-        }
-        PlayerField::WristTapeColorRight => {
-            keyed(field, appearance::WRIST_TAPE_RIGHT_LABEL, old, new)
-        }
-        PlayerField::SpectaclesColor => keyed(field, appearance::SPECTACLES_COLOR_LABEL, old, new),
         // The rest is drawn by no view (the ids and gameplay edit flags
         // among them): named in words.
         _ => report_term(diff),
     }
 }
 
-/// A `Face` row's term: the outfielder gloves and the three colours read
-/// as their controls show them, the run's other fields in words
-/// (`report_term`).
+/// A `Face` row's term: its settings key's (`look_term`), or in words for a
+/// field that no key writes (`report_term`).
 fn face_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
     let PlayerDiff::Face { field, old, new } = *diff else {
         unreachable!("face_field_term gets a Face row")
     };
-    match field {
-        IngameFaceField::PlayerGloves => Term {
-            label: appearance::OUTFIELDER_GLOVES_LABEL.to_owned(),
-            old: gloves_reading(old).to_owned(),
-            new: gloves_reading(new).to_owned(),
-            swatches: None,
-        },
-        IngameFaceField::SkinColor | IngameFaceField::IrisColor => {
-            let key = key_writing(|key| key.face_field() == Some(field))
-                .expect("the colour fields have settings keys");
-            let palette = fields::palette(version, key);
-            Term {
-                label: palette.label.to_owned(),
-                old: palette.shown(old),
-                new: palette.shown(new),
-                swatches: None,
-            }
-        }
-        IngameFaceField::PlayerGlovesColor => {
-            let key = key_writing(|key| key.face_field() == Some(field))
-                .expect("the strip colours have settings keys");
-            term(
-                appearance::GLOVES_COLOR_LABEL,
-                fields::option_name(key, old),
-                fields::option_name(key, new),
-            )
-        }
-        _ => report_term(diff),
+    match key_writing(|key| key.face_field() == Some(field)) {
+        Some(key) => look_term(version, key, u32::from(old), u32::from(new)),
+        None => report_term(diff),
     }
 }
 
-/// A `SettingKey`-keyed field's term: the combo's selected text at the
-/// stored index (`fields::option_name`).
-fn keyed(field: PlayerField, label: &'static str, old: u32, new: u32) -> Term {
-    let key = key_writing(|key| key.player_field() == Some(field))
-        .expect("the keyed fields have settings keys");
+/// The term of a setting of a player's look: its key's label, and its
+/// values as the key's control shows them.
+fn look_term(version: PesVersion, key: SettingKey, old: u32, new: u32) -> Term {
     term(
-        label,
-        fields::option_name(key, stored_u8(old)),
-        fields::option_name(key, stored_u8(new)),
+        key.label(),
+        key.value_words(version, old),
+        key.value_words(version, new),
     )
 }
 
@@ -582,7 +481,7 @@ fn flag(label: &'static str, old: u32, new: u32) -> Term {
 }
 
 /// `stored` narrowed to the byte a byte-sized control stores (the
-/// combos, the palettes, and the position, style, foot and hand pickers).
+/// position, style, foot and hand pickers).
 fn stored_u8(stored: u32) -> u8 {
     u8::try_from(stored).expect("a byte-sized control's field is at most eight bits")
 }
@@ -593,59 +492,6 @@ fn rating_label(stored: u32) -> &'static str {
         .iter()
         .find(|(_, rating)| u32::from(*rating) == stored)
         .map_or("none", |(label, _)| *label)
-}
-
-/// `stored`'s checkbox reading: a set bit reads "on".
-fn on_off(stored: u32) -> &'static str {
-    if stored == 0 { "off" } else { "on" }
-}
-
-/// `stored`'s reading in the gloves dropdown: any non-zero is worn (the
-/// flag's reading, as the view words it).
-fn gloves_reading(stored: u8) -> &'static str {
-    appearance::GLOVES_OPTIONS[usize::from(stored != 0)]
-}
-
-/// A field no view draws, named in words from its report name: a word
-/// starts at a capital or a digit after a small letter, and at a capital
-/// after a digit; the words in sentence case, Id as ID, Com as COM and
-/// Color as the window spells them, a PES 2015-only field marked so
-/// (`NoseHeight` is "Nose height", `Color1Red` "Color 1 red",
-/// `EditedComStyles` "Edited COM styles", `Pes15JawDepth` "Jaw depth
-/// (PES 2015)"). The draft's `fieldWords`.
-fn field_words(name: &str) -> String {
-    let (name, pes15) = match name.strip_prefix("Pes15") {
-        Some(rest) => (rest, true),
-        None => (name, false),
-    };
-    let mut spaced = String::new();
-    let mut previous: Option<char> = None;
-    for c in name.chars() {
-        if let Some(previous) = previous
-            && ((previous.is_ascii_lowercase() && (c.is_ascii_uppercase() || c.is_ascii_digit()))
-                || (previous.is_ascii_digit() && c.is_ascii_uppercase()))
-        {
-            spaced.push(' ');
-        }
-        spaced.push(c);
-        previous = Some(c);
-    }
-    let words: Vec<String> = spaced
-        .split(' ')
-        .map(|word| match word {
-            "Id" => "ID".to_owned(),
-            "Com" => "COM".to_owned(),
-            _ => word.to_lowercase(),
-        })
-        .collect();
-    let mut named = words.join(" ");
-    if let Some(first) = named.get_mut(0..1) {
-        first.make_ascii_uppercase();
-    }
-    if pes15 {
-        named.push_str(" (PES 2015)");
-    }
-    named
 }
 
 /// A roster slot as the player list numbers it, from 01: slot 3 is
@@ -659,6 +505,14 @@ fn slot_label(slot: u8) -> String {
 /// key remapped to another field remaps here.
 fn key_writing(writes: impl Fn(SettingKey) -> bool) -> Option<SettingKey> {
     SettingKey::ALL.iter().copied().find(|key| writes(*key))
+}
+
+/// The look key at `path`: `HairLength` for `appearance.hair.length`. `None`
+/// when `path` is no look key's.
+pub(super) fn look_key(path: &str) -> Option<SettingKey> {
+    SettingKey::ALL
+        .into_iter()
+        .find(|key| leaf_path("appearance", &key.spec()) == path)
 }
 
 #[cfg(test)]

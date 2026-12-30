@@ -822,7 +822,8 @@ impl StudioApp {
 
     /// Applies the action the status bar returned: the notice's own (the notice is
     /// already dismissed) or a left-slot entry's, which dismisses nothing. `SwitchTool` goes
-    /// through the shell's own switch; `FixPesPath` points the settings at the running exe's
+    /// through the shell's own switch, and so does `ShowInTool`, which then tells the tool, also
+    /// when it was shown already; `FixPesPath` points the settings at the running exe's
     /// folder, the main row or the version's own entry once any exists, then saves as any
     /// change; `OpenHelp` opens the help window at the target; `OpenUpdateDetails` opens the
     /// update offer's dialog; `OpenFolder` opens the folder in the system's file manager
@@ -830,6 +831,15 @@ impl StudioApp {
     fn apply_notice_effect(&mut self, effect: ActionEffect) {
         match effect {
             ActionEffect::SwitchTool(id) => self.switch_to(&id),
+            ActionEffect::ShowInTool(id) => {
+                self.switch_to(&id);
+                // An unknown tool and a CLI-only one are not switched to.
+                if let Some(shown) = self.tools.get_mut(self.active)
+                    && shown.id() == id
+                {
+                    shown.notice_followed();
+                }
+            }
             ActionEffect::FixPesPath { folder, version } => {
                 self.ctx.set_pes_folder_for(&folder, version);
             }

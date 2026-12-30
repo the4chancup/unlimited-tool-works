@@ -156,7 +156,7 @@ impl DpflDialog {
 }
 
 /// The draft's `.list` box: a frame on the extreme background holding `contents`.
-fn list_box(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
+pub(super) fn list_box(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::new()
         .fill(ui.visuals().extreme_bg_color)
         .corner_radius(ui.visuals().widgets.noninteractive.corner_radius)
@@ -169,9 +169,8 @@ fn list_box(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
         .show(ui, contents);
 }
 
-/// `text`'s drawn width in `ui`, to give the renames table's first column its widest
-/// cell's.
-fn text_width(ui: &egui::Ui, text: egui::RichText) -> f32 {
+/// `text`'s drawn width in `ui`, to give a table's column its widest cell's.
+pub(super) fn text_width(ui: &egui::Ui, text: egui::RichText) -> f32 {
     egui::WidgetText::from(text)
         .into_galley(
             ui,

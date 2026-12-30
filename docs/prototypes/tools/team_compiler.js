@@ -1230,13 +1230,16 @@ function toolbar() {
 }
 
 // ---- Edits made in PES (settings_toml.md "Edits made in PES come back to the export") ----
-// The sample: /a/ 07's motions; /adv/ 03, whose folder has no ingame_face.toml, so the game does
-// not draw his in-game face; /dbg/ 10, one of whose values changed in his file too, and one that his fpc_on
-// marker decides; /dbg/ 06 and 08, who share a folder; /aco/ 09, whose export is an archive.
+// The sample: /a/ 07's name, whose colors alone changed, and his motions; /adv/ 03, whose folder has
+// no ingame_face.toml, so the game does not draw his in-game face; /dbg/ 10, one of whose values
+// changed in his file too, and one that his fpc_on marker decides; /dbg/ 06 and 08, who share a
+// folder; /aco/ 09, whose export is an archive.
 // `on` is the box: a value starts unticked when bringing it may not be what the member wants. `no`
-// says why there is no box, and `packed` that a whole export takes none until it is unpacked.
+// says why there is no box, and `packed` that the export is an archive, whose other changes take none
+// until it is unpacked.
 const sampleEdits = () => [
   { row: "a", who: "/a/ 07 - Snuffy", keys: [
+    { name: "Name", file: "Snuffy", save: "Snuffy (other colors)", on: true },
     { name: "Free kick motion", file: "2", save: "5", on: true },
     { name: "Penalty kick motion", file: "1", save: "4", on: true }] },
   { row: "adv", who: "/adv/ 03 - Jake", keys: [
@@ -1257,7 +1260,7 @@ const sampleEdits = () => [
 // in no danger, so nothing lists them.
 const editsOf = only => S.edits.filter(p => only ? only.includes(p.row) : eligible(rowOf(p.row)));
 // Whether the member can still keep one of the edits: the button stands, and a compile asks, for nothing else.
-const canKeep = edits => edits.some(p => p.packed || p.keys.some(k => !k.no));
+const canKeep = edits => edits.some(p => p.keys.some(k => !k.no));
 const changedPlayers = n => `${n} ${n === 1 ? "player" : "players"} changed in PES since the last compile`;
 function editsButton() {
   const b = button("Bring in PES edits", () => bringEdits(), { title: changedPlayers(editsOf().length) });
@@ -1272,8 +1275,13 @@ function findEdits() {
 }
 // The table of what changed, from the toolbar, the notice, or a compile that would write over
 // it (`then`, the compile, of the export `only` alone when given). Ticked values go into the
-// exports; the others stay in the list until a compile writes over them.
-function bringEdits(then, only) {
+// exports; the others stay in the list until a compile writes over them. `state` is what else the
+// table tells: "changed", the click that would have brought them found another list than the one
+// shown, and did nothing; "changed-alone", the list changed while the member read it; "waiting", a
+// quick compile starts once the table closes. While a click waits for the list to be looked for
+// again, every button but Cancel is greyed, Compile's tooltip saying "Looking for changes made in
+// PES first" (not drawn here: it takes a moment, or some seconds with .7z exports).
+function bringEdits(then, only, state) {
   const shown = editsOf(only);
   const bring = () => {
     closeWindow();
@@ -1309,16 +1317,22 @@ function bringEdits(then, only) {
       k.no ? h("td", {}, weak(k.no)) : h("td", { class: "both" }, k.both ? "changed in both" : "")))]);
   const none = !shown.some(p => !p.packed && p.keys.some(k => !k.no));
   window_("Players changed in PES", h("div", { style: "width:460px" },
+    CHANGED_LIST[state] ? h("p", { style: "color:var(--warn)" }, CHANGED_LIST[state]) : null,
     h("p", {}, then ? "This compile would write over these changes" + (none ? ":" : ". Tick the ones to keep:")
-      : none ? "None of these changes can be brought into the exports:"
-      : "Tick the changes to bring into the exports:"),
+      : (state === "waiting" ? "A compile is waiting. It will start once you close this, and write over these changes. "
+        : "The next compile will write over these changes. ")
+        + (none ? "None can be brought into the exports:" : "Tick the ones to bring into the exports:")),
     h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
       h("table", { class: "grid tc-edits" },
         h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Export"), h("th", {}, "PES"), h("th", {}, "")), rows))),
     none && !then ? [button("Close", closeWindow)] : [button("Cancel", closeWindow),
      then ? button("Compile without them", () => { closeWindow(); then(); }) : null, none ? null : go].filter(Boolean),
-    then ? "pes-edits-compile" : "pes-edits");
+    then ? "pes-edits-compile" : state ? "pes-edits-" + state : "pes-edits");
 }
+const CHANGED_LIST = {
+  changed: "The list has just changed, so nothing was done. Check it again.",
+  "changed-alone": "The list has just changed. Check it again.",
+};
 
 // ---- The DpFileList upgrade (TC-GUI-33) ----
 // The sample is the PES 2017 test install's old faces/uniform list, as
@@ -1551,7 +1565,9 @@ function askEditMode(run) {
   window_(`Update ${pes}'s save?`, h("div", {},
     h("p", {}, "This puts the compiled teams' aesthetics settings into the save."),
     h("p", {}, "If the game's Edit mode is open, leave it first: the game reads the save when "
-      + "Edit mode opens.")),
+      + "Edit mode opens."),
+    h("p", {}, "If you changed players there and left it after this compile started, click Skip, then compile again in "
+      + "this window: this update may write over those changes.")),
     [button("Skip", () => go(false)), button("Update save", () => go(true))], "edit-mode");
 }
 function endRun() {
@@ -1808,7 +1824,8 @@ function linkKeys() {
   if (D.noSave) k.nosave = "1";
   if (D.dpfl !== "official") k.dpfl = D.dpfl;
   if (S.edits.length) k.edits = "1";
-  for (const name of ["upgrade-dpfl", "pes-edits", "pes-edits-compile"]) {
+  for (const name of ["upgrade-dpfl", "pes-edits", "pes-edits-changed", "pes-edits-changed-alone", "pes-edits-waiting",
+    "pes-edits-compile", "edit-mode"]) {
     if (document.querySelector(`[data-dlg="${name}"]`)) k.dialog = name;
   }
   // A link opens the window pinned: a hover is no state a link can hold.
@@ -1835,6 +1852,8 @@ function linkOpen(scr, keys) {
   if (keys.dialog !== undefined) {
     if (keys.dialog === "upgrade-dpfl" && D.dpfl !== "official") upgradeDpfl();
     else if (keys.dialog === "pes-edits" && editsOf().length) bringEdits();
+    else if (["pes-edits-changed", "pes-edits-changed-alone", "pes-edits-waiting"].includes(keys.dialog) && editsOf().length)
+      bringEdits(null, null, keys.dialog.slice("pes-edits-".length));
     else if (keys.dialog === "pes-edits-compile" && S.edits.length) compile();
     else linkWarn("dialog=" + keys.dialog);
   }

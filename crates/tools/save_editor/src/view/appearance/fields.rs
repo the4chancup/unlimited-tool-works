@@ -1,24 +1,32 @@
 //! The Appearance section's field tables and the helpers that read them: the
 //! control rows (`PHYSIQUE`, `STRIP_ENUMS`, `MOTIONS`), the palette colour
-//! tables, and the readers of `settings_toml`'s key spec that give each
-//! control its scale and its labels (`combo_options`).
+//! tables, and the reader of `settings_toml`'s key spec that gives a
+//! combo its options (`combo_options`). A control's label is its settings
+//! key's (`SettingKey::label`).
 
 use pes_savefile::model::{PlayerAppearance, PlayerMotion};
 use pes_savefile::schema::fields::PlayerField;
+use pes_savefile::schema::limits::motion_top;
 use pes_savefile::settings_toml::{Kind, SettingKey};
 use pes_version::PesVersion;
 
 use crate::view::abilities::SmallStat;
 
-/// One `PlayerAppearance` field's row: `(label, key, get, set)` — `label` is
-/// the control's, `key` its settings key (the scale and labels come
-/// from it), `get`/`set` the stored accessors.
+/// One `PlayerAppearance` field's row: `(key, get, set)` — `key` its
+/// settings key (the label, the scale and the options come from it),
+/// `get`/`set` the stored accessors.
 pub(crate) type AppearanceField = (
-    &'static str,
     SettingKey,
     fn(&PlayerAppearance) -> u8,
     fn(&mut PlayerAppearance, u8),
 );
+
+const STAR_LABEL: &str = SettingKey::Star
+    .screen_label()
+    .expect("the Presentation group draws the star rating");
+const ATTITUDE_LABEL: &str = SettingKey::PlayingAttitude
+    .screen_label()
+    .expect("the Presentation group draws the playing attitude");
 
 /// The Presentation group's two stored fields: star rating 0-7 (PES 19+) and
 /// playing attitude 0-3 (PES 20+), stored as shown. They affect no play,
@@ -27,8 +35,8 @@ pub(crate) type AppearanceField = (
 /// shape.
 pub(crate) const PRESENTATION_STATS: [SmallStat; 2] = [
     SmallStat {
-        label: "Star rating",
-        shown: "Star rating",
+        label: STAR_LABEL,
+        shown: STAR_LABEL,
         field: PlayerField::Star,
         min: 0,
         max: 7,
@@ -37,8 +45,8 @@ pub(crate) const PRESENTATION_STATS: [SmallStat; 2] = [
         set: |stats, value| stats.star = Some(value),
     },
     SmallStat {
-        label: "Playing attitude",
-        shown: "Playing attitude",
+        label: ATTITUDE_LABEL,
+        shown: ATTITUDE_LABEL,
         field: PlayerField::PlayingAttitude,
         min: 0,
         max: 3,
@@ -51,7 +59,6 @@ pub(crate) const PRESENTATION_STATS: [SmallStat; 2] = [
 /// The 14 physique fields, the draft's order (`Kind::Signed` keys).
 pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
     (
-        "Neck length",
         SettingKey::NeckLength,
         |a| a.neck_length,
         |a, v| {
@@ -59,7 +66,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Neck size",
         SettingKey::NeckSize,
         |a| a.neck_size,
         |a, v| {
@@ -67,7 +73,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Shoulder height",
         SettingKey::ShoulderHeight,
         |a| a.shoulder_height,
         |a, v| {
@@ -75,7 +80,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Shoulder width",
         SettingKey::ShoulderWidth,
         |a| a.shoulder_width,
         |a, v| {
@@ -83,7 +87,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Chest",
         SettingKey::Chest,
         |a| a.chest,
         |a, v| {
@@ -91,7 +94,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Waist",
         SettingKey::Waist,
         |a| a.waist,
         |a, v| {
@@ -99,7 +101,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Arm size",
         SettingKey::ArmSize,
         |a| a.arm_size,
         |a, v| {
@@ -107,7 +108,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Arm length",
         SettingKey::ArmLength,
         |a| a.arm_length,
         |a, v| {
@@ -115,7 +115,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Thigh",
         SettingKey::Thigh,
         |a| a.thigh,
         |a, v| {
@@ -123,7 +122,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Calf",
         SettingKey::Calf,
         |a| a.calf,
         |a, v| {
@@ -131,7 +129,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Leg length",
         SettingKey::LegLength,
         |a| a.leg_length,
         |a, v| {
@@ -139,7 +136,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Head length",
         SettingKey::HeadLength,
         |a| a.head_length,
         |a, v| {
@@ -147,7 +143,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Head width",
         SettingKey::HeadWidth,
         |a| a.head_width,
         |a, v| {
@@ -155,7 +150,6 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
         },
     ),
     (
-        "Head depth",
         SettingKey::HeadDepth,
         |a| a.head_depth,
         |a, v| {
@@ -164,12 +158,10 @@ pub(crate) const PHYSIQUE: [AppearanceField; 14] = [
     ),
 ];
 
-/// The strip grid's `Kind::Labels` combos: the cells' labels and the
-/// stored accessors, `STRIP_ORDER`'s `StripCell::Enum`s (the diff rows read the
-/// same table).
+/// The strip grid's `Kind::Labels` combos: the cells' keys and the
+/// stored accessors, `STRIP_ORDER`'s `StripCell::Enum`s.
 pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
     (
-        "Sleeves",
         SettingKey::Sleeves,
         |a| a.sleeves,
         |a, v| {
@@ -177,7 +169,6 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
         },
     ),
     (
-        "Inners",
         SettingKey::Inners,
         |a| a.inners,
         |a, v| {
@@ -185,7 +176,6 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
         },
     ),
     (
-        "Socks",
         SettingKey::Socks,
         |a| a.socks,
         |a, v| {
@@ -193,7 +183,6 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
         },
     ),
     (
-        "Undershorts",
         SettingKey::Undershorts,
         |a| a.undershorts,
         |a, v| {
@@ -202,15 +191,13 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
     ),
 ];
 
-/// One motion control: label, the schema field `motion_top` reads,
-/// whether the shown scale is 1-based (a celebration is stored as shown,
-/// 0 being OFF), and the `PlayerMotion` accessors.
+/// One motion control: its settings key, whether the shown scale is
+/// 1-based (a celebration is stored as shown, 0 being OFF), and the
+/// `PlayerMotion` accessors.
 #[derive(Clone, Copy)]
 pub(crate) struct MotionField {
-    /// The control's label.
-    pub(crate) label: &'static str,
-    /// The schema field `motion_top` reads.
-    pub(crate) field: PlayerField,
+    /// The settings key, which gives the label and the save field.
+    pub(crate) key: SettingKey,
     /// A 1-based motion shows `stored + 1`.
     pub(crate) one_based: bool,
     /// The stored value.
@@ -219,70 +206,71 @@ pub(crate) struct MotionField {
     pub(super) set: fn(&mut PlayerMotion, u8),
 }
 
+impl MotionField {
+    /// The greatest stored motion that `version`'s game has.
+    pub(super) fn top(&self, version: PesVersion) -> u8 {
+        self.key
+            .player_field()
+            .and_then(|field| motion_top(version, field))
+            .expect("a motion field has a top")
+    }
+}
+
 /// The motion controls in the draft's order: the two hunching and two arm
 /// fields, the three kick motions, then the two celebrations (the dribbling
 /// motion is drawn separately, between the kicks and the celebrations, and
 /// Randomize never touches it).
 pub(crate) const MOTIONS: [MotionField; 9] = [
     MotionField {
-        label: "Hunching (dribbling)",
-        field: PlayerField::HunchingDribbling,
+        key: SettingKey::HunchingDribbling,
         one_based: true,
         get: |m| m.hunching_dribbling,
         set: |m, v| m.hunching_dribbling = v,
     },
     MotionField {
-        label: "Hunching (running)",
-        field: PlayerField::HunchingRunning,
+        key: SettingKey::HunchingRunning,
         one_based: true,
         get: |m| m.hunching_running,
         set: |m, v| m.hunching_running = v,
     },
     MotionField {
-        label: "Arm movement (dribbling)",
-        field: PlayerField::ArmMovementDribbling,
+        key: SettingKey::ArmMovementDribbling,
         one_based: true,
         get: |m| m.arm_movement_dribbling,
         set: |m, v| m.arm_movement_dribbling = v,
     },
     MotionField {
-        label: "Arm movement (running)",
-        field: PlayerField::ArmMovementRunning,
+        key: SettingKey::ArmMovementRunning,
         one_based: true,
         get: |m| m.arm_movement_running,
         set: |m, v| m.arm_movement_running = v,
     },
     MotionField {
-        label: "Corner kick",
-        field: PlayerField::CornerKickMotion,
+        key: SettingKey::CornerKick,
         one_based: true,
         get: |m| m.corner_kick,
         set: |m, v| m.corner_kick = v,
     },
     MotionField {
-        label: "Free kick",
-        field: PlayerField::FreeKickMotion,
+        key: SettingKey::FreeKick,
         one_based: true,
         get: |m| m.free_kick,
         set: |m, v| m.free_kick = v,
     },
     MotionField {
-        label: "Penalty kick",
-        field: PlayerField::PenaltyKickMotion,
+        key: SettingKey::PenaltyKick,
         one_based: true,
         get: |m| m.penalty_kick,
         set: |m, v| m.penalty_kick = v,
     },
     MotionField {
-        label: "Goal celebration 1",
-        field: PlayerField::GoalCelebration1,
+        key: SettingKey::GoalCelebration1,
         one_based: false,
         get: |m| m.goal_celebration_1,
         set: |m, v| m.goal_celebration_1 = v,
     },
     MotionField {
-        label: "Goal celebration 2",
-        field: PlayerField::GoalCelebration2,
+        key: SettingKey::GoalCelebration2,
         one_based: false,
         get: |m| m.goal_celebration_2,
         set: |m, v| m.goal_celebration_2 = v,
@@ -317,13 +305,12 @@ const IRIS_COLORS: [[u8; 3]; 11] = [
     [0x6A, 0x4B, 0x8A],
 ];
 
-/// What a palette row draws: the widget label's stem, the settings key the
-/// entry names come from, the first and last index drawn and the swatch
-/// colours (the draft's approximations).
+/// What a palette row draws: the settings key the label and the entry names
+/// come from, the first and last index drawn and the swatch colours (the
+/// draft's approximations).
 pub(crate) struct Palette {
-    /// The swatch labels' stem (`"Skin"`, `"Iris"`).
-    pub(crate) label: &'static str,
-    /// The settings key the entry names come from (`option_name`).
+    /// The settings key: its label is the swatch labels' stem, and its
+    /// options name the entries (`combo_options`).
     pub(super) key: SettingKey,
     /// The first entry index drawn: 1 for PES 21's skin, which lacks
     /// White, else 0.
@@ -334,33 +321,18 @@ pub(crate) struct Palette {
     pub(super) colors: &'static [[u8; 3]],
 }
 
-impl Palette {
-    /// `stored` as the palette shows it: its swatch name, or its number
-    /// when outside the drawn entries (a Fox save's Custom skin draws as
-    /// 7, a PES 21 save's White as 0).
-    pub(crate) fn shown(&self, stored: u8) -> String {
-        if (self.first..=self.top).contains(&stored) {
-            option_name(self.key, stored)
-        } else {
-            stored.to_string()
-        }
-    }
-}
-
-/// The palette `key` draws at `version`, the Colors group's swatch rows
-/// and the colour diff rows' label and shown value: its label stem,
-/// swatch set and drawn entries.
+/// The palette `key` draws at `version`, the Colors group's swatch rows:
+/// its swatch set and drawn entries.
 pub(crate) fn palette(version: PesVersion, key: SettingKey) -> Palette {
-    let (label, colors) = match key {
-        SettingKey::SkinColor => ("Skin", SKIN_COLORS.as_slice()),
-        SettingKey::IrisColor => ("Iris", IRIS_COLORS.as_slice()),
+    let colors = match key {
+        SettingKey::SkinColor => SKIN_COLORS.as_slice(),
+        SettingKey::IrisColor => IRIS_COLORS.as_slice(),
         _ => unreachable!("{key:?} is not a palette key"),
     };
     let Some(Kind::Labels { pairs, first }) = key.version_kind(version) else {
         unreachable!("{key:?} has no label list at {version:?}")
     };
     Palette {
-        label,
         key,
         first,
         top: first + u8::try_from(pairs.len() - 1).expect("a palette's names fit u8"),
@@ -382,16 +354,6 @@ pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
         | Kind::Mapped(_)
         | Kind::Bool => unreachable!("{key:?} is not a combo key"),
     }
-}
-
-/// The label `key`'s `stored` index shows as: a combo's selected text and
-/// a palette's swatch name — `combo_options`' entry at `stored`, its
-/// number when past the list (a stored value the key cannot represent).
-pub(crate) fn option_name(key: SettingKey, stored: u8) -> String {
-    combo_options(key)
-        .get(usize::from(stored))
-        .cloned()
-        .unwrap_or_else(|| stored.to_string())
 }
 
 #[cfg(test)]

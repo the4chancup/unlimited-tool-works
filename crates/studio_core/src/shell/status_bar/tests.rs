@@ -715,6 +715,46 @@ fn a_notice_that_shows_a_tool_leaves_once_that_tool_is_shown() {
     assert!(title.contains("ready"), "the title says it: {title}");
 }
 
+// ST-BAR-10
+#[test]
+fn a_notice_that_a_tool_opens_something_for_stays_while_it_is_shown_and_tells_it_once() {
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        _dir,
+        ..
+    } = shell();
+    let egui_ctx = test_context();
+    let follows = || [calls[0].follows(), calls[1].follows()];
+    // From another tool's view, then with the tool already shown.
+    for (shown, followed) in [("a", 1), ("b", 2)] {
+        ctx.switch_to_tool(shown);
+        ctx.notify(Notice {
+            action: Some(NoticeAction {
+                label: "Show".to_owned(),
+                effect: ActionEffect::ShowInTool("b".to_owned()),
+            }),
+            ..ready_notice()
+        });
+        frame(&egui_ctx, &mut app, Vec::new(), true);
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        assert!(has_text(&nodes, "ready"), "{shown} shown: the notice stays");
+        click(&egui_ctx, &mut app, entry(&nodes, "Show"));
+        assert_eq!(app.active, 1, "{shown} shown before");
+        assert_eq!(follows(), [0, followed], "{shown} shown before");
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        assert!(!has_text(&nodes, "ready"), "the click emptied the slot");
+    }
+
+    // A notice that only switches tells the tool nothing.
+    ctx.switch_to_tool("a");
+    ctx.notify(ready_notice());
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut app, entry(&nodes, "Go"));
+    assert_eq!((app.active, follows()), (1, [0, 2]));
+}
+
 // ST-BAR-03
 #[test]
 fn a_notice_with_an_action_stays_a_plain_one_leaves_and_a_newer_replaces() {

@@ -4,6 +4,8 @@
 //! itself. It shows the export grid under its legend, or that the exports folder is empty, the
 //! toolbar under it, and the log panel.
 
+mod compile_question;
+mod pes_edits;
 pub(crate) mod picks;
 mod pictures;
 mod save_question;
@@ -38,6 +40,9 @@ use crate::row_actions::export_path;
 use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
+pub(crate) use compile_question::{Answer, CompileClick, CompileQuestion, HeldClick};
+use pes_edits::PesEdits;
+pub(crate) use pes_edits::{EditsTable, ListChanged};
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label, skipped};
 pub(crate) use upgrade_dpfl::DpflDialog;
@@ -49,8 +54,11 @@ pub(crate) enum Intent {
     /// Compile the exports at these paths in `Mode`, with none every export of the exports
     /// folder. The split button's main part, labelled by the same mode, gives those the
     /// compile column picks ([`picks::picked_exports`]); Compile only this export, in the
-    /// menu of a row's label, gives that row's.
+    /// menu of a row's label, gives that row's. The run may wait for a search for players
+    /// changed in PES to end, and for the answer to [`CompileQuestion`].
     Compile(Mode, Vec<PathBuf>),
+    /// The answer to [`CompileQuestion`], which it closes.
+    AnswerCompile(Answer),
     /// Cancel: the split button's main part while a compile runs, or the close prompt's
     /// Cancel and close.
     Cancel,
@@ -77,6 +85,9 @@ pub(crate) enum Intent {
     /// A click on the button under a finding in a cell's window: the rename that fixes it
     /// ([`crate::fixes`]).
     FixFinding(FixClick),
+    /// The table of the players changed in PES: Bring into the exports, for the edits ticked in it
+    /// ([`EditsTable::ticked`]).
+    BringEdits,
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -167,8 +178,9 @@ const LEGEND: [&[LegendEntry]; 6] = [
 /// findings from, built once rather than on every frame, the pictures of its top box, and
 /// the Compile button's output mode, a pick for the session alone (the next launch starts
 /// on Normal unless a `--gui` launch names another mode; it is no setting). It also keeps
-/// whether `show` has already decided if the log starts collapsed, and the Upgrade
-/// DpFileList dialog while it is open.
+/// whether `show` has already decided if the log starts collapsed, the Upgrade
+/// DpFileList dialog while it is open, the players changed in PES with their table, and the
+/// question that a compile asks about them.
 pub(crate) struct GridDetail {
     state: Detail,
     catalog: Vec<CatalogRow>,
@@ -181,6 +193,15 @@ pub(crate) struct GridDetail {
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
+    /// The players changed in PES since the last compile, none while a run goes, and their table.
+    pub(crate) pes_edits: PesEdits,
+    /// The question of a click on Compile that would write over changes made in PES, while it is
+    /// open. The table of `pes_edits` is closed meanwhile.
+    pub(crate) compile_question: Option<CompileQuestion>,
+    /// The click that waits for a search for players changed in PES.
+    pub(crate) held_click: Option<HeldClick>,
+    /// Whether a quick compile that writes the save starts once the table of `pes_edits` has closed.
+    pub(crate) compile_queued: bool,
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
@@ -226,6 +247,10 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
+            pes_edits: PesEdits::default(),
+            compile_question: None,
+            held_click: None,
+            compile_queued: false,
             run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
@@ -314,6 +339,7 @@ pub(crate) fn show(
         detail.state.go_to(cell.clone());
     }
     let ui = &mut default_width(ui);
+    detail.pes_edits.leave_out(detail.picks.unticked());
     let mut intent = toolbar::show(ui, ctx, panel, rows, log, detail);
     if detail.empty_folder.is_none() {
         legend(ui, detail);
@@ -324,7 +350,8 @@ pub(crate) fn show(
     let pictures = &mut detail.pictures;
     let mode = detail.mode;
     let served = sideload_served(ctx.common().pes_version);
-    let state = compile_state(log, mode, served, rows);
+    let waits = detail.held_click.is_some();
+    let state = compile_state(log, mode, served, rows, waits);
     let mut sources = Sources {
         catalog: &detail.catalog,
         pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
@@ -403,6 +430,14 @@ pub(crate) fn show(
                 intent = Some(Intent::Upgrade(download, delete));
             }
         }
+    }
+    if detail.pes_edits.show(ui, waits, detail.compile_queued) {
+        intent = Some(Intent::BringEdits);
+    }
+    if let Some(question) = detail.compile_question.as_mut()
+        && let Some(answer) = question.show(ui, waits)
+    {
+        intent = Some(Intent::AnswerCompile(answer));
     }
     // The question waits for an open close prompt: egui draws the newer dialog on top, so it would
     // hide the prompt.

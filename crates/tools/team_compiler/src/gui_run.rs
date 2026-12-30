@@ -106,6 +106,8 @@ struct CompileStrip {
     compiled_exports: usize,
     /// Whether a finding said the CPKs could not be installed ([`stopped_install`]).
     not_installed: bool,
+    /// Whether `savefile_edits_overwritten` was reported.
+    edits_overwritten: bool,
     /// `None` while the compile runs.
     end: Option<CompileEnd>,
 }
@@ -126,6 +128,7 @@ impl CompileStrip {
             started_exports: 0,
             compiled_exports: 0,
             not_installed: false,
+            edits_overwritten: false,
             end: None,
         }
     }
@@ -160,7 +163,11 @@ impl CompileStrip {
                 }
             }
             PipelineEvent::ExportStarted { .. } => self.started_exports += 1,
-            PipelineEvent::Message(message) => self.not_installed |= stopped_install(message),
+            PipelineEvent::Message(message) => {
+                self.not_installed |= stopped_install(message);
+                self.edits_overwritten |=
+                    message.code.code == Code::SavefileEditsOverwritten.as_str();
+            }
             PipelineEvent::ExportNamed { .. }
             | PipelineEvent::ExportsExpected { .. }
             | PipelineEvent::ExportsValidated
@@ -496,6 +503,14 @@ impl RunLog {
         self.compile
             .as_ref()
             .is_some_and(|compile| compile.not_installed)
+    }
+
+    /// Whether the latest compile reported `savefile_edits_overwritten`: its `.bak` holds the
+    /// changes only until the next compile writes the save.
+    pub(crate) fn edits_overwritten(&self) -> bool {
+        self.compile
+            .as_ref()
+            .is_some_and(|compile| compile.edits_overwritten)
     }
 
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before

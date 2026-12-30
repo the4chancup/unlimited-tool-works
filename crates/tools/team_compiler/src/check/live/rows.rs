@@ -79,7 +79,7 @@ pub(crate) const KIT_COLUMNS: [(KitSlot, &str); 10] = [
 
 /// The text of `source`'s label: the export's `/xx/` team name, or its display name (the folder's
 /// name, or the archive's without its extension) when that starts with no team name.
-fn label_text(source: &ExportSource) -> String {
+pub(crate) fn label_text(source: &ExportSource) -> String {
     source
         .team_name
         .as_ref()

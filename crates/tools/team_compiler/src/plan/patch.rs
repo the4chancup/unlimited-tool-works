@@ -159,6 +159,21 @@ impl PlannedPatchTeam {
     }
 }
 
+/// The look a compile for `version` writes for the players of a folder with `settings`: every key
+/// at its value there, or at the template's default (each of them, with no `settings`). `None` when
+/// one of the folder's settings files was `refused`: the save keeps their whole look.
+pub(crate) fn written_look(
+    settings: Option<&PlayerSettings>,
+    refused: bool,
+    version: PesVersion,
+) -> Option<AppearanceSettings> {
+    if refused {
+        return None;
+    }
+    let look = settings.map_or_else(AppearanceSettings::default, |s| s.appearance.clone());
+    Some(look.resolved(version))
+}
+
 /// The `[[teams]]` block the compiled player folders `players` of one team export give the
 /// patch: `id` the team's, `name` its teams-list name (`/co/`), one `[teams.players.NN]` per
 /// player a folder maps — `NN` his player id's slot — `appearance` his joined settings
@@ -186,17 +201,8 @@ pub(super) fn patch_team(
 ) -> Option<PatchTeam> {
     let mut patch_players = BTreeMap::new();
     for player in players {
-        let mut appearance = if player.settings_refused {
-            None
-        } else {
-            Some(
-                player
-                    .settings
-                    .as_ref()
-                    .map_or_else(AppearanceSettings::default, |s| s.appearance.clone())
-                    .resolved(version),
-            )
-        };
+        let mut appearance =
+            written_look(player.settings.as_ref(), player.settings_refused, version);
         if loses_star_rating(player, shows_kit)
             && let Some(look) = &mut appearance
         {
@@ -258,22 +264,28 @@ pub(super) fn patch_team(
 }
 
 /// Whether `player`'s star rating is written as 0, which makes the pre-match screen, where members
-/// look at a kit, more likely to feature a teammate who shows it: his body is hidden (`fpc_on`),
-/// neither his folder nor a shared folder he links is among `shows_kit`, the model folders showing
-/// the kit, and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`). A
-/// player with a `.copy` link keeps his: he wears the face of the player he copies, who can be
-/// the game's own or another export's, so whether it shows the kit is not known.
+/// look at a kit, more likely to feature a teammate who shows it: he can lose it
+/// ([`can_lose_star_rating`]), and neither his folder nor a shared folder he links is among
+/// `shows_kit`, the model folders showing the kit.
 fn loses_star_rating(player: &RowPlayer, shows_kit: &BTreeSet<ScopePath>) -> bool {
-    let kept = player
-        .settings
-        .as_ref()
-        .is_some_and(|settings| settings.star_rating_kept);
-    player.fpc == Some(FpcDirective::On)
-        && player.base_copy.is_none()
-        && !kept
+    can_lose_star_rating(player.fpc, player.base_copy, player.settings.as_ref())
         && !iter::once(&player.path)
             .chain(&player.linked)
             .any(|folder| shows_kit.contains(folder))
+}
+
+/// Whether a player's star rating is written as 0 when his models show no kit: his body is hidden
+/// (`fpc_on`), and his `settings.toml` does not keep the rating
+/// (`PlayerSettings::star_rating_kept`). A player with a `.copy` link (`base_copy`) keeps his: he
+/// wears the face of the player he copies, who can be the game's own or another export's, so
+/// whether it shows the kit is not known.
+pub(crate) fn can_lose_star_rating(
+    fpc: Option<FpcDirective>,
+    base_copy: Option<u32>,
+    settings: Option<&PlayerSettings>,
+) -> bool {
+    let kept = settings.is_some_and(|settings| settings.star_rating_kept);
+    fpc == Some(FpcDirective::On) && base_copy.is_none() && !kept
 }
 
 /// `teams` settled against the batches the writer committed (`committed`, the manifest

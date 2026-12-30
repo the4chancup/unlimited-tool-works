@@ -236,14 +236,13 @@ const SETTINGS_STAR_COMMENT: &str = "0 to 7 (PES 19 and later): how likely the p
 /// `None` when it writes no number there.
 fn written_star(document: &DocumentMut) -> Option<i64> {
     let spec = SettingKey::Star.spec();
-    written(document, spec.table, spec.name)?.as_integer()
+    written(document, spec.table.path(), spec.name)?.as_integer()
 }
 
-/// The item a `settings.toml` holds for the key `name` of `table`, `None`
-/// when it holds none.
-fn written<'a>(document: &'a DocumentMut, table: KeyTable, name: &str) -> Option<&'a Item> {
+/// The item `document` holds for the key `name` of the table at the dotted
+/// path `table` ("" for the top level), `None` when it holds none.
+fn written<'a>(document: &'a DocumentMut, table: &str, name: &str) -> Option<&'a Item> {
     table
-        .path()
         .split('.')
         .filter(|segment| !segment.is_empty())
         .chain([name])
@@ -253,9 +252,9 @@ fn written<'a>(document: &'a DocumentMut, table: KeyTable, name: &str) -> Option
 /// Takes the `#` off the line that shows each key of `keys` commented out, as
 /// the template lists an unset key (`# sleeves = "short"  # …`), so that a
 /// value set there takes that line's place and keeps its range comment: the
-/// key's first such line under its own table's header. The keys are ones the
-/// document does not hold.
-fn uncomment(document: &mut DocumentMut, keys: &[(KeyTable, &str)]) -> Result<(), SettingsError> {
+/// key's first such line under its own table's header. The keys, each after
+/// its table's dotted path, are ones the document does not hold.
+fn uncomment(document: &mut DocumentMut, keys: &[(&str, &str)]) -> Result<(), SettingsError> {
     let mut left = keys.to_vec();
     let mut table = String::new();
     let mut text = String::new();
@@ -266,7 +265,7 @@ fn uncomment(document: &mut DocumentMut, keys: &[(KeyTable, &str)]) -> Result<()
         let shown = line.strip_prefix('#').map(str::trim_start);
         let place = shown.and_then(line_key).and_then(|name| {
             left.iter()
-                .position(|(of, key)| of.path() == table && *key == name)
+                .position(|(of, key)| *of == table && *key == name)
         });
         match (shown, place) {
             (Some(shown), Some(place)) => {
@@ -773,7 +772,7 @@ impl PlayerSettings {
         if let Some(item) = document.get("appearance") {
             settings.appearance =
                 parse_appearance(item, "appearance", AppearanceDocument::Settings)?;
-            settings.star_rating_kept = written_star(&document).is_some_and(|star| star < 0);
+            settings.star_rating_kept = Self::keeps_star_rating(&document);
         }
         reject_unknown(&document)?;
         Ok(settings)
@@ -833,20 +832,13 @@ impl PlayerSettings {
     /// (a commented key stays commented). A key that the document shows only
     /// commented out is set on that line, which keeps its range comment.
     /// Missing tables are created as standard tables; no comments are added.
-    /// A `star_rating` whose number is the one to write keeps its minus, which
-    /// settings read from a save do not know of; another number is written
-    /// without one. A table position (`appearance` or one of its subtables)
+    /// `star_rating` gets a minus with `star_rating_kept`. Without it, which
+    /// settings read from a save never have, a number that is already the one
+    /// to write keeps the minus it has there, and another is written without
+    /// one. A table position (`appearance` or one of its subtables)
     /// holding a non-table item is `WrongType`. An in-game face key is never
     /// written: `ingame_face.toml` holds them.
     pub fn update_toml(&self, document: &mut DocumentMut) -> Result<(), SettingsError> {
-        fn set(item: &mut Item, value: Value) {
-            let decor = item.as_value().map(|old| old.decor().clone());
-            *item = Item::Value(value);
-            if let (Some(decor), Item::Value(new)) = (decor, item) {
-                *new.decor_mut() = decor;
-            }
-        }
-
         let mut values: Vec<(KeyTable, &str, Value)> = Vec::new();
         match &self.name {
             Some(NameSetting::FromFolder) => values.push((KeyTable::Top, "name", true.into())),
@@ -874,31 +866,26 @@ impl PlayerSettings {
             let Some(stored) = self.get(key) else {
                 continue;
             };
-            let value = toml_form(key, stored, false)?;
-            if key == SettingKey::Star
-                && written_star(document)
+            let mut value = toml_form(key, stored, false)?;
+            if key == SettingKey::Star {
+                if self.star_rating_kept {
+                    value = (-i64::from(stored)).into();
+                } else if written_star(document)
                     .is_some_and(|written| written.unsigned_abs() == u64::from(stored))
-            {
-                continue;
+                {
+                    continue;
+                }
             }
             values.push((spec.table, spec.name, value));
         }
+        set_values(document, "appearance", values)
+    }
 
-        let unset: Vec<(KeyTable, &str)> = values
-            .iter()
-            .filter(|(table, name, _)| written(document, *table, name).is_none())
-            .map(|(table, name, _)| (*table, *name))
-            .collect();
-        uncomment(document, &unset)?;
-        for (table, name, value) in values {
-            let item = if table == KeyTable::Top {
-                document.as_item_mut()
-            } else {
-                table_at(document, table.path())?
-            };
-            set(&mut item[name], value);
-        }
-        Ok(())
+    /// Whether the `settings.toml` text in `document` writes `star_rating`
+    /// with a minus: the `star_rating_kept` that `parse` reads, for a caller
+    /// that updates the text without parsing it.
+    pub fn keeps_star_rating(document: &DocumentMut) -> bool {
+        written_star(document).is_some_and(|star| star < 0)
     }
 }
 
@@ -930,29 +917,104 @@ impl IngameFaceSettings {
     pub fn to_toml(&self) -> Result<String, SettingsError> {
         let mut out = INGAME_FACE_HEADER.to_string();
         out.push('\n');
-        let appearance = AppearanceSettings {
-            iris_color: self.iris_color,
-            face: self.face.clone(),
-            hair: self.hair.clone(),
-            ..AppearanceSettings::default()
-        };
         emit_appearance(
             &mut out,
             "",
-            &appearance,
+            &self.appearance(),
             AppearanceDocument::IngameFace,
             false,
         )?;
         Ok(out)
     }
+
+    /// Rewrites the `Some` values of an existing `ingame_face.toml` in place,
+    /// as `PlayerSettings::update_toml` does those of a `settings.toml`.
+    pub fn update_toml(&self, document: &mut DocumentMut) -> Result<(), SettingsError> {
+        let appearance = self.appearance();
+        let mut values = Vec::new();
+        for key in SettingKey::ALL {
+            if let Some(stored) = get_appearance(&appearance, key) {
+                let spec = key.spec();
+                values.push((spec.table, spec.name, toml_form(key, stored, false)?));
+            }
+        }
+        set_values(document, "", values)
+    }
+
+    /// An appearance table with the face's keys alone, in the form that
+    /// `get_appearance` reads.
+    fn appearance(&self) -> AppearanceSettings {
+        AppearanceSettings {
+            iris_color: self.iris_color,
+            face: self.face.clone(),
+            hair: self.hair.clone(),
+            ..AppearanceSettings::default()
+        }
+    }
+}
+
+/// Sets each of `values`, a key's table, its name and its value, in
+/// `document`, whose appearance table is at the dotted path `root`
+/// ("appearance" in a `settings.toml`, "" in an `ingame_face.toml`). A value
+/// takes the place of the one there or of the key's commented line, whose
+/// comments stay; a table the document lacks is created at its end.
+fn set_values(
+    document: &mut DocumentMut,
+    root: &str,
+    values: Vec<(KeyTable, &str, Value)>,
+) -> Result<(), SettingsError> {
+    let values: Vec<(String, &str, Value)> = values
+        .into_iter()
+        .map(|(table, name, value)| {
+            let path = if table == KeyTable::Top {
+                String::new()
+            } else {
+                absolute(root, table)
+            };
+            (path, name, value)
+        })
+        .collect();
+    let unset: Vec<(&str, &str)> = values
+        .iter()
+        .filter(|(table, name, _)| written(document, table, name).is_none())
+        .map(|(table, name, _)| (table.as_str(), *name))
+        .collect();
+    uncomment(document, &unset)?;
+    // The comments that end the document belong to its last table, the unset keys of that one among
+    // them. The document would write them after a table created here, so they go before it.
+    let mut ending = document.trailing().as_str().unwrap_or_default().to_owned();
+    if ending.trim().is_empty() {
+        ending.clear();
+    } else {
+        document.set_trailing("");
+    }
+    for (table, name, value) in values {
+        let table = if table.is_empty() {
+            document.as_item_mut()
+        } else {
+            table_at(document, &table, &mut ending)?
+        };
+        let item = &mut table[name];
+        let decor = item.as_value().map(|old| old.decor().clone());
+        *item = Item::Value(value);
+        if let (Some(decor), Item::Value(new)) = (decor, item) {
+            *new.decor_mut() = decor;
+        }
+    }
+    if !ending.is_empty() {
+        document.set_trailing(ending);
+    }
+    Ok(())
 }
 
 /// The table item at `table_path` ("appearance.strip"), created as a
-/// standard table where the document lacks it; a position holding a
-/// non-table is `WrongType` naming the walked path.
+/// standard table where the document lacks it, after the comments in `ending`,
+/// which it then empties; a position holding a non-table is `WrongType` naming
+/// the walked path.
 fn table_at<'a>(
     document: &'a mut DocumentMut,
     table_path: &str,
+    ending: &mut String,
 ) -> Result<&'a mut Item, SettingsError> {
     let mut item = document.as_item_mut();
     let mut path = String::new();
@@ -964,7 +1026,13 @@ fn table_at<'a>(
         let child = match item {
             Item::Table(table) => {
                 if !table.contains_key(segment) {
-                    table.insert(segment, Item::Table(toml_edit::Table::new()));
+                    let mut created = toml_edit::Table::new();
+                    if !ending.is_empty() {
+                        let comments = std::mem::take(ending);
+                        let prefix = format!("{}\n\n", comments.trim_end());
+                        created.decor_mut().set_prefix(prefix);
+                    }
+                    table.insert(segment, Item::Table(created));
                 }
                 table.get_mut(segment).expect("just inserted")
             }

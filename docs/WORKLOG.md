@@ -43,17 +43,14 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A collar converted for PES 2019, which shows colours that aren't the kit's (`collar19`).
+- A collar converted for PES 2019, which shows colours that aren't the kit's (`collar19`), and the review of its fix (`S1collar19`).
 
 **Started, paused**
 
-- What people read, reworded in the plural (`plurals`): the Compiler's part waits for its open branch.
+- What people read, reworded in the plural (`plurals`): the Compiler's part is next.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
-- For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, its paid review answered; the names of the look's settings that the Save editor
-  and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), their changes brought into the exports (`8.23c3`, a second paid review owed),
-  and the question before a compile writes over them (`8.23c4`, a third paid review owed).
 - For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged, its paid review owed.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
@@ -4368,10 +4365,22 @@ and no phase closes with one outstanding.
       system file and the test slot are back, their hashes read again by the lead
     - [x] **facts19** 2026-12-30, the look on PES 2019 that the attack asked for (`.tmp/lead/ingame_facts19/run/findings.md`; the lead saw the pictures of the collars and of the instructions). The live save and the install's `download` are back, checked by the lead
       A cup's files load after Upgrade DpFileList, on a copy of the install's `download` with its older list of 29 CPKs: a player whose model is in a renamed CPK shows it, and so does the kit of the CPK in the last slot.
-      Defensive and Counter Target show OFF when the goalkeeper is their target. The control, the same two on an outfield player in the second preset, wasn't reached: the game hides the other presets while `switch_preset_tactics` is off.
+      Defensive and Counter Target show OFF when the goalkeeper is their target. `collar19/look` had the control: in the second preset, where an outfield player is their target, both show their names. The game hides the other presets while `switch_preset_tactics` is off.
       A converted `.model` collar has the right shape in the right place, and wrong colours: `collar19`
       - [~] **collar19** for 0.1.0: on PES 2019 a `.model` collar that the Compiler converted shows red and black over a kit that has neither. `stock_collar_fox_materials` (`processing/conversion.rs`) gives it the material of PES 2021's own collars for every game from 2018 to 2021
-        (technique `pes3DDF_Collar_NC`, one texture, `uni_pattern`), while PES 2019's own have `pes3DDF_Collar` with five textures. No export at hand holds a collar. Next: what PES 2018's and PES 2020's own collars have, then a set for each game, and the look again
+        (technique `pes3DDF_Collar_NC`, one texture, `uni_pattern`), while PES 2019's own have `pes3DDF_Collar` with five textures. No export at hand holds a collar.
+        Every collar of the four games' own was read (`.tmp/lead/collar19/census2.txt`): the games go in pairs, PES 2018 with 2019 and PES 2020 with 2021. The fix, on `sk/collar19`, gives a converted collar the set of its game's pair
+        (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). A member's own `.fmdl` collar goes out as it is, so one made for PES 2021 should show the same fault on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
+        - [x] **collar19/look** 2026-12-30, the second look on PES 2019, with the fixed program (`.tmp/lead/ingame_collar19/run/findings.md`; the lead saw the pictures): the red is gone, and the collar is plain black. So the game's materials are not the whole cause.
+          PES 2017's collar 50, converted, differs from PES 2019's own collar 50 in two more things (`.tmp/lead/collar19/vertices_50.txt`, `streams.txt`). All of PES 2019's own but 914 to 916 have vertex colours, greys that darken the folds, with alpha 0 on `uni_shirts`; ours has none.
+          And the second UV map lies elsewhere in the picture: 0.125 higher on `uni_collar` in many of them. PES 2018's own have no vertex colours, and PES 2021 drew a converted collar right without them (Phase 4's looks, 2026-10-10)
+        - [x] **collar19/look2** 2026-12-30, the third look on PES 2019, five collars on one kit (`.tmp/lead/ingame_collar19b/run/findings.md`; the lead saw the pictures). Ours with white vertex colours shows the kit's blue, and PES 2019's own collar 50 without its colours is as black as ours was:
+          the missing vertex colours are the cause. With the second UV map moved to PES 2019's place, some false creases go too. PES 2021's own collar 50, as it is, comes out red and black. The fix is on `sk/collar19` (`ac9c54736`): white vertex colours for PES 2019, a flat normal map for PES 2018 and 2019, its checks passed
+        - [x] **collar19/look3** 2026-12-30, the last look on PES 2019 (`.tmp/lead/ingame_collar19c/run/findings.md`; the lead saw the pictures): the collar that the finished program writes shows the kit's blue, with nothing red or black, and `collar19/edge`'s line. PES 2019's own collar 50 looks the same
+          under number 13, so the picture that the game has for each collar number (`collar_050_alp.ftex`) doesn't change a collar put under another number
+        - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
+        - [~] **S1collar19** (started 2026-12-30 19:00) the free review round, over both commits of `sk/collar19`
+        - [ ] **collar19/merge** [after S1collar19] merge `sk/collar19`. It changes what the Compiler writes to a CPK (tier 1), so a paid round follows
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
@@ -5733,78 +5742,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     DECISIONS of 2026-10-25; the maintainer's "even if Studio was not running" first):
     - [x] **8.23a** the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
       mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
-    - [/] **8.23b** the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has
-      (`savefile_edits_overwritten`) → verify: TC-SAV-25 to 30. On the branch `sk/compilerecord` (`14f7bbf32`, `c019a2391`), which merges after 0.0.3's cut,
-      with its changelog line. Tier 1, since it says what a compile did to a member's save:
-      - [x] **S1compilerecord** 2026-12-29 the free loop's one round over `97149e1fa..c019a2391`: four concerns accepted, one of reach (a), so no second
-        (`.tmp/lead/lowswe_rulings/S1compilerecord_duck_rulings.md`). Fixed in `2e8329be7`, merged into the branch (`22fb80fe4`)
-      - [/] **A1compilerecord** its paid round, run on 2026-12-29 over `5aff2d41b`: 28 concerns, two of the accepted ones of reach (a). Both are in the text of the Warning,
-        whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
-        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). Fixed in `1dd508c47`, ten wrong versions red, and merged into 8.23c4's branch (`83f86073a`).
-        A quick compile that raises the Warning now keeps its window open
-      - [ ] **A2compilerecord** [after 8.23c4/A1compileasks] its second paid round, over those fixes alone. No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
-        It is read together with `A2bringedits`: both read the fixes of a paid round over the same changes, and together they are about 550 new lines. `A1compileasks` alone is over twice that, so it has a round of its own
-    - [ ] **8.23c** the comparison and the notice (at start, on the
-      views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
-      renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 59, over a fixture save edited as
-      PES would (a motion on one player, a face on another), with Studio "not running"
-      between the compile and the edit (a fresh shell over the record). In four slices, each on a branch from the one before:
-      - [/] **8.23c1** the names that the Save editor shows for the settings of a player's look, and for their values, move to `pes_savefile`, so that the Compiler's table shows
-        the same ones. Nothing on screen changes: every name and value listed before and after is the same. On the branch `sk/looknames` (`97377b499`), 21 wrong versions red. It owes no
-        review of its own, since only words moved
-      - [/] **8.23c2** the edits are found, and the notice and the blue button open the table, which only lists them. Written by a sidekick on the branch `sk/findedits`, read and
-        corrected by the lead (`72f7e8cee`), its wrong versions red. Tier 2:
-        - [x] **look** 2026-12-29 the notice, the button and the table in the built window, in both themes, beside the draft. Two differences go to 8.23c3, which draws the rows again: the
-          draft leaves more room above each player, and its columns stand closer together
-        - [x] **S1findedits** 2026-12-29 its free round: two defects accepted, so its loop ends (`.tmp/lead/lowswe_rulings/S1findedits_duck_rulings.md`). Both are fixed in 8.23c3's commit
-      - [/] **8.23c3** the boxes, the changes that can't be brought, and Bring into the exports. Written by a sidekick on the branch `sk/bringedits`, read and finished by the lead (`a3dcfccfa`),
-        its wrong versions red. Tier 1, since it writes exports:
-        - [x] **look** 2026-12-29 the notice, the table, two players of one folder, Bring, and exports unticked in the compile column, in the built window, over two real exports. Only the ticked
-          values changed in the files, and every comment stayed. Two faults found and mended: the table opened where it had been scrolled to before, and a long name cut the archive's note
-        - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
-        - [x] **S1bringedits** its free loop, which one round ended on 2026-12-29: five concerns accepted, none of reach (a), all of them in texts and tests
-          (`.tmp/lead/lowswe_rulings/S1bringedits_duck_rulings.md`). Fixed in `59d6951e5`, merged into 8.23c4's branch (`6f45e138c`); two wrong versions red
-        - [/] **A1bringedits** its paid round, run on 2026-12-30 over `59d6951e5`: 31 concerns, 19 accepted in 16 defects, four of reach (a), so a second round is owed (`.tmp/lead/rulings_a1bringedits.md`). The main one: Bring wrote what an earlier
-          search had found, and the window doesn't read a changed export again while its check runs, which takes minutes
-          - [x] **bringfix** 2026-12-30 the fixes, on 8.23c4's branch (`e87f08d3d`), 25 wrong versions red: Bring and the question's buttons search first, as Compile does, and what an archive, a name's colours, a file's last comments and a refused file say.
-            Nine of them are tests alone. They change what is written into exports, so they owe a free round before the paid one:
-            - [x] **S1bringfix** 2026-12-30 that round: three concerns accepted, one of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1bringfix_duck_rulings.md`). A quick compile still queued started over the
-              open table, and wrote over the changes listed. Fixed in 8.23c4's `listchanged`
-          - [ ] **A2bringedits** [after 8.23c4/A1compileasks] the second round, over those fixes, read in one with `A2compilerecord`
-      - [/] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58, 59 and 60. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
-        It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
-        - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
-        - [x] **asksfix** 2026-12-30 (`94dbaee79`), the fixes, five wrong versions red (`.tmp/process/verify_asksfix.log`): each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
-          another save picked by `auto`; and a click drops the compile that `quick_compile.bat` queued, which could otherwise start over the open question. The plan's "A compile asks first", TC-GUI-58 and the
-          tests follow
-        - [x] **listchanged** 2026-12-30 (`d710861be`, merged into the branch as `e59c01482`) what `S1bringfix`, the second look and the cold run asked for, 13 wrong versions red: a quick compile waits while the table is open; the table and the question say that their
-          list has just changed, when a click did nothing for that reason; and the table says that the next compile will write over the changes. It owes no round of its own: `A1compileasks` reads it
-          - [x] **look** 2026-12-30 both windows in the built program, in both themes: after a listed setting was changed by hand, a click wrote nothing and the window said why. A quick compile over 22 exports waited while the table was open, and started once the changes were
-            brought in, whose values were in the files with their comments kept
-        - [x] **A1compileasks** 2026-12-30 its paid round, Astra's, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`: 28 concerns, 18 accepted, seven of them of reach (a), so a second round is owed (`.tmp/lead/rulings_a1compileasks.md`)
-        - [x] **asksfix2** 2026-12-30 those fixes, by the lead: when the list has changed, Bring in and compile never compiles unasked; the table of changes and the question stay open when a search in the background finds others; the table says that a quick compile waits behind it; buttons are
-          greyed while a click waits, which takes seconds with `.7z` exports; the question about the save says how to keep what was just changed in Edit mode; and a restart for a game that needs administrator rights no longer closes the window while its Warning is showing.
-          Committed as `2429bfbd0` on `sk/compileasks`: 21 wrong versions planted, each failed a test
-          - [x] **look** 2026-12-30 in the built program: every changed text and greyed button shows as drafted, in both themes between them. A quick compile over 22 exports waited behind the table, said so, and started once the changes were brought in. A change that Edit mode
-            wrote while the question about the save was open was offered at the next Compile, after Skip. A save's first compile can't offer it, since nothing is recorded of that save yet
-          - [x] **S1asksfix2** 2026-12-30 a free round over them, since they change when a compile writes over a member's save: 20 concerns, two taken back by their own run, nine causes accepted, three of them of reach (a)
-            (`.tmp/lead/lowswe_rulings/S1asksfix2_duck_rulings.md`). No second one, since what it asked for leaves saves, exports and CPKs alone (`FEWREV`)
-        - [x] **asksfix3** 2026-12-30 what that round asked for, by the lead: the question about the save also covers players changed in Edit mode before the click on Compile, since the game writes them only when Edit mode is left; the table no longer promises a waiting compile that the Compile button
-          would refuse; and Launch PES no longer restarts the app over an unread Warning about overwritten changes. Committed as `287adaf59` on `sk/compileasks`: nine wrong versions planted, each failed a test. On the first compile into a save the question's advice still
-          fails, since nothing is recorded of the save yet: left so, and written in the plan
-          - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
-        - [x] **A2compileasks** 2026-12-30 the second paid round, over the fixes of `asksfix2` and `asksfix3` alone: 30 concerns, 18 accepted, one of them of reach (a) (`.tmp/lead/rulings_a2compileasks.md`)
-        - [x] **asksfix4** 2026-12-30 what that round asked for, by the lead: the question about the save says to compile again in the same window, where it named a button that compiles every ticked export; two rows of buttons keep a press from landing on another action when the list changes under it;
-          the plan and the help say what they left out, among it that the advice fails on the first compile of each player into a save, and not only on the save's first; and eight gaps in the tests.
-          Committed as `fe1bf4d63` on `sk/compileasks`: 1,679 unit and 811 command-line tests pass, and fourteen wrong versions planted each failed a test. One had passed at first, because the run it starts ended within the test's own wait; the test now reads the log
-          - [x] **look** 2026-12-30 in the built program, dark theme: after Compile only this export, the question shows the new sentence. A free kick changed in the save while the question was open was offered, after Skip, by that row's Compile only this export
-        - [ ] **A3compileasks** the third paid round, over the fixes of `asksfix4`, read in one with `A2bringedits` and `A2compilerecord`
-        - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
-          run's Warning named only the players with a change that couldn't be kept. In the dark theme
-        - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
-          `listchanged`
-        - [x] **cold** 2026-12-30 the cold run, by an agent that saw the captures alone (`.tmp/lead/cold_compileasks_answers.md`). It didn't know what happens to the rows without a tick (`listchanged`), and after a quick compile it looked for the players' names and a way back to the old
-          save (card `P106`)
+    - [x] **8.23b** 2026-12-30, the compile record beside the patch, written by every compile that writes the save, and the Warning of a compile over an edit that no export has (`savefile_edits_overwritten`). In main with 8.23c.
+      Its free round (`S1compilerecord`) and its two paid ones (`A1compilerecord`, `A2compilerecord`) are ruled (`.tmp/lead/rulings_a1compilerecord.md`, `rulings_a2bringrecord.md`)
+    - [x] **8.23c** 2026-12-30 (merge `f88d93337`), the players changed in PES are found, listed, and brought into the exports, and Compile asks before it writes over a change that can be kept. It has no changelog line, since 0.1.0's notes are the first to present the Compiler. In four slices:
+      - [x] **8.23c1** the names of the look's settings and of their values moved to `pes_savefile` (`97377b499`)
+      - [x] **8.23c2** the search, the notice and the table (`72f7e8cee`), its free round ruled (`S1findedits`)
+      - [x] **8.23c3** the boxes, and Bring into the exports (`a3dcfccfa`). Two free rounds (`S1bringedits`, `S1bringfix`) and two paid ones (`A1bringedits`, `A2bringedits`) are ruled
+      - [x] **8.23c4** Compile's question (`d45bc3772`), with the fixes that two free rounds (`S1compileasks`, `S1asksfix2`) and three paid ones (`A1compileasks` to `A3compileasks`) asked for (`asksfix` to `asksfix5`, the last one `27ce89505`)
+        - [x] **asksfix5/look** 2026-12-30 in the built program, dark theme: a free kick that a compile had written over was read in the `.bak`, made again in the Save editor and brought in from the notice's Show, as the Warning says. The next compile raised no Warning
+      - Known and left, on PES 2018 to 2021: players with a face model whose save holds a gloves ID of an earlier cup are listed as changed when their gloves are changed in PES, though the compile leaves them alone. Whether a face model gives gloves shows only once its file is read, which the search doesn't do
     - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
       "Update PES 2021's save?" came after this was planned and covers most of it, so the maintainer says whether it is still built → verify:
       the running-PES probe faked; nothing written while it reports PES running
@@ -6286,7 +6232,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
     - [x] the help topics 2026-12-30 (`29c962953`, merge `10a96f271`): all but three, which open branches change
     - [x] 2026-12-30, with this line's commit: the Save editor's `01_command_line.md` and its messages. All but one of the messages were right as they are, since each speaks of the one file or player that its line is about
-    - [ ] [after 8.23c4] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
+    - [ ] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
   - [x] **ruleplurals** 2026-12-30, the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
@@ -14075,6 +14021,9 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged19** 2026-12-30, by the lead: pes_model and pipeline, run again since. No test was missing. What they left was answered before: loops and waits that a wrong version makes endless, and `available_memory`'s arms for other systems. Both are recorded
+  - [x] **untriaged18** 2026-12-30 (`139344f5b`), the Save editor, whose run of `5870169e` ended that day at 15:37 with 24 survivors. Five were answered already. Seventeen have their tests, thirteen of them on menus that must close after a pick with the
+    keyboard: egui closes a menu by itself only on the mouse's click. The last two were in a limit on where a row of the Squad table takes the pointer, which did nothing and is removed. Its run is recorded
   - [x] **untriaged16** 2026-12-29 (`bdd6f2ea2`, with `n3cwfix`), the Compiler, whose run of `79cfec0c` ended that day at 08:53 with two survivors. One was in a condition that could never matter, which is gone. The other has its test: notes on the ID cells, such as the one
     for a text that is no ID, go once a check finds the ID. Two exclusions of the runs (`.cargo/mutants.toml`, `rows_version` and `LiveCheck::poll`) rested on a step that the code no longer takes, and are gone too. Its run is recorded, and so is
     that of `extra_mutants` at `5870169e0`, which left no survivor

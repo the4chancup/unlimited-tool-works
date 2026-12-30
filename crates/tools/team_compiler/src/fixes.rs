@@ -36,7 +36,8 @@ pub(crate) fn button(row: &Row, finding: &Message) -> Option<FixButton> {
 pub(crate) fn run(rows: &[Row], click: &FixClick) -> Option<anyhow::Result<()>> {
     let row = rows.iter().find(|row| row.key == click.row)?;
     let Rename { entry, new_name } = rename_for(&click.finding)?;
-    let source = folder(row)?.join(path_on_disk(row, &entry));
+    let findings = cell_places(row).flat_map(|(_, cell)| &cell.messages);
+    let source = folder(row)?.join(path_on_disk(findings, &entry));
     Some(rename_entry(&source, &source.with_file_name(new_name)))
 }
 
@@ -48,15 +49,20 @@ fn folder(row: &Row) -> Option<&Path> {
     }
 }
 
-/// Where `entry` is in `row`'s folder. The check leaves two folder layers out of the paths its
-/// findings name: a folder that holds the whole export, and a content folder inside its own
-/// double (`Players/Players`). It reports each with a `nested_folders_fixed` finding, whose
-/// `folder` is put back here.
-fn path_on_disk(row: &Row, entry: &ScopePath) -> PathBuf {
+/// Where `entry` is in the folder of the export whose check gave `findings`. The check leaves two
+/// folder layers out of the paths it gives: a folder that holds the whole export, and a content
+/// folder inside its own double (`Players/Players`). It reports each with a `nested_folders_fixed`
+/// finding, whose `folder` is put back here.
+pub(crate) fn path_on_disk<'a>(
+    findings: impl IntoIterator<Item = &'a Message>,
+    entry: &ScopePath,
+) -> PathBuf {
     let mut path = entry.as_str().to_owned();
     let mut wrapper = None;
-    let findings = cell_places(row).flat_map(|(_, cell)| &cell.messages);
-    for finding in findings.filter(|finding| finding.code.code == "nested_folders_fixed") {
+    for finding in findings {
+        if finding.code.code != "nested_folders_fixed" {
+            continue;
+        }
         let folder = field(finding, "folder");
         if let Scope::Folder { path: content, .. } = &finding.scope {
             if let Some(doubled) = folder

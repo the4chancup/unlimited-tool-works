@@ -195,7 +195,8 @@ impl CpkLayout {
 /// run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer are done puts nothing in
 /// place. The `aesthetics_patch.toml` written beside the output is applied to the
 /// save `savefile_path` resolves to when the game loads the run's output
-/// (`spec/team_compiler/pipeline.md` "6. Post-processing").
+/// (`spec/team_compiler/pipeline.md` "6. Post-processing"), and what the save then holds goes into
+/// `<output_folder>/compile_record.toml`.
 pub(crate) fn run(
     inputs: &RunInputs,
     layout: &CpkLayout,
@@ -289,7 +290,7 @@ pub(crate) fn run(
 }
 
 /// The save `setting` resolves to for `version`, looked for under Documents\KONAMI at `auto`.
-fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
+pub(crate) fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
     savefile::locate(setting, || {
         pes_savefile::discovery::discover_savefiles(version)
     })
@@ -828,7 +829,7 @@ fn build(
                                 locate_save(savefile_path, version),
                                 &(paths.game.probe)(),
                                 &paths.game.edit_mode,
-                                &output_folder.join(patch::FILE_NAME),
+                                output_folder,
                                 patch,
                             )
                             .err()

@@ -875,6 +875,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"Nothing to do."#,
     ),
     (
+        "savefile_edits_overwritten",
+        CatalogSeverity::Warning,
+        r#"The save held looks, names, boots or gloves that someone changed after an earlier compile, in PES's Edit mode for example, or another save was put in its place. The exports have other values for them."#,
+        r#"The exports' values were written over the changes. The save as it was before this compile still has them, and is kept beside your save, with `.bak` added to its name, until the save is written again. So open the `.bak` in the Save editor first, to see what the changes were. To keep one, make it again in PES or in the Save editor. The Compiler's window then shows a notice about the changed player: click Show in it, and bring the change into the export before you compile again."#,
+    ),
+    (
         "savefile_team_missing",
         CatalogSeverity::Error,
         r#"A team the patch covers is not in the save."#,

@@ -401,7 +401,7 @@ fn install_kit_entries(root: &Path, kits: &[u8]) {
         };
         bin.set_kit(714, &entry).unwrap();
     }
-    install_bin(root, crate::paths::UNI_COLOR, &bin.into_bytes());
+    install_file(root, crate::paths::UNI_COLOR, &bin.into_bytes());
 }
 
 // The installed record holds p1 to p3 and no p9.

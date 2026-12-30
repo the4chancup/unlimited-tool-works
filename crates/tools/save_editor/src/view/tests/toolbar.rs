@@ -299,6 +299,7 @@ fn a_shortcut_pressed_over_an_open_menu_closes_it() {
 fn an_entry_chosen_without_the_pointer_closes_its_menu() {
     let mut view = SaveView::new();
     view.open(&fixture(PesVersion::Pes21, "entry_closes_menu"));
+    view.rosters_dialog = Box::new(|_| None);
     let mut window = Headless::new();
     let choose_open_entry = |window: &mut Headless, view: &mut SaveView, entry: &str| {
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
@@ -338,11 +339,19 @@ fn an_entry_chosen_without_the_pointer_closes_its_menu() {
         ("Team", "Set player names to positions"),
         ("Edit", "Undo"),
         ("Edit", "Copy"),
+        ("Team", "Set edited flag"),
+        ("Team", "Set boots and gloves IDs for everyone\u{2026}"),
         ("Team", "Clear visual flags"),
+        ("Team", "Hide default body (Enable FPC)"),
+        ("Team", "Show default body (Disable FPC)"),
+        ("Team", "Save a picture of the formations\u{2026}"),
         ("Player", "Set all stats\u{2026}"),
+        ("Player", "Bump all stats\u{2026}"),
         ("Player", "Hide default body (Enable FPC)"),
+        ("Player", "Copy/swap stats\u{2026}"),
         ("Player", "Generate settings.toml\u{2026}"),
         ("Player", "Generate in-game face\u{2026}"),
+        ("Savefile", "Output rosters to TSV\u{2026}"),
         (
             "Savefile",
             "Save formation pictures for a range of teams\u{2026}",
@@ -350,20 +359,32 @@ fn an_entry_chosen_without_the_pointer_closes_its_menu() {
         ("Savefile", "Fix database"),
         // Again, with nothing left to repair.
         ("Savefile", "Fix database"),
+        ("Team", "Import / export team file\u{2026}"),
+        ("Savefile", "Comparator\u{2026}"),
+        ("Savefile", "Apply aesthetics patch\u{2026}"),
     ] {
         open_menu(&mut window, &mut view, menu, entry);
         choose_open_entry(&mut window, &mut view, entry);
     }
 
+    // Escape leaves the patch's window up, and it lies over the formation bar.
+    view.panel = None;
     open_team_view(&mut window, &mut view, 701);
     for entry in ["Copy to 2", "Swap with 2"] {
         let nodes = draw(&mut window, &mut view);
         click(&mut window, preset_copy_swap(&nodes), &mut view);
         choose_open_entry(&mut window, &mut view, entry);
     }
-    let nodes = draw(&mut window, &mut view);
-    click(&mut window, formation_copy_swap(&nodes), &mut view);
-    choose_open_entry(&mut window, &mut view, "Copy to In-possession");
+    for entry in ["Copy to In-possession", "Swap with In-possession"] {
+        let nodes = draw(&mut window, &mut view);
+        click(&mut window, formation_copy_swap(&nodes), &mut view);
+        choose_open_entry(&mut window, &mut view, entry);
+    }
+    // Last: Escape can close this window with its check in flight, which only
+    // the open window polls, so `open_team_view`'s wait would never end.
+    let entry = "Multi-team AATF\u{2026}";
+    open_menu(&mut window, &mut view, "Savefile", entry);
+    choose_open_entry(&mut window, &mut view, entry);
 }
 
 // The `• unsaved changes` list is the view's own popup, which egui's

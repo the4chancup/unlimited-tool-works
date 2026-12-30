@@ -39,6 +39,7 @@ fn compile(
     ctx: &ToolContext,
 ) {
     click_labeled(window, nodes, "Compile", tool, ctx);
+    answer_click(tool, ctx);
     assert!(tool.run_log.is_running(), "the Compile click started a run");
     poll_until_done(|| {
         tool.tick(ctx);
@@ -63,6 +64,7 @@ fn a_compile_clicked_before_the_first_check_ends_keeps_its_outcomes() {
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
 
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    answer_click(&mut tool, &ctx);
     assert!(tool.run_log.is_running(), "the Compile click started a run");
     poll_until_done(|| {
         tool.tick(&ctx);

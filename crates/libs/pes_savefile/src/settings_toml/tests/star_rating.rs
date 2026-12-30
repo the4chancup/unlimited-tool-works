@@ -88,6 +88,29 @@ fn update_toml_keeps_the_minus_of_a_number_the_save_still_holds() {
     }
 }
 
+#[test]
+fn update_toml_writes_the_minus_that_the_settings_keep() {
+    for (line, star, updated) in [
+        (
+            "star_rating = -7  # a note",
+            5,
+            "star_rating = -5  # a note",
+        ),
+        ("star_rating = 5", 5, "star_rating = -5"),
+        (
+            "# star_rating = 0  # a note",
+            5,
+            "star_rating = -5  # a note",
+        ),
+    ] {
+        let mut document: DocumentMut = text_with(line).parse().expect("TOML");
+        rated(Some(star), true)
+            .update_toml(&mut document)
+            .expect("the update");
+        assert_eq!(document.to_string(), text_with(updated), "{line}");
+    }
+}
+
 /// Neither file goes through the Compiler's rule, so neither takes the minus.
 #[test]
 fn the_team_toml_and_the_patch_refuse_the_minus() {

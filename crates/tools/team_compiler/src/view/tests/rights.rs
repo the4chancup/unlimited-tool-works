@@ -8,7 +8,7 @@ use studio_core::{RestartRefusal, RunningPes};
 
 use super::autorun::{CLOSE_ON_SUCCESS, autorun_through, gui_matches};
 use super::launch_pes::{
-    finish_run, no_pes, pes19_running, pes21_running, recorder, set_compiler_entries,
+    finish_run, game_folder, no_pes, pes19_running, pes21_running, recorder, set_compiler_entries,
 };
 use super::pick::{CO, add_co, click_box_during_the_first_check};
 use super::writability::readonly_test_cpk;
@@ -78,6 +78,7 @@ fn after_click(ctx: &ToolContext, mode: Mode, label: &str, needed: bool) -> Tool
         "premise: {label} takes a click"
     );
     click_labeled(&mut window, &nodes, label, &mut tool, ctx);
+    answer_click(&mut tool, ctx);
     tool
 }
 
@@ -369,7 +370,7 @@ fn a_quick_compile_that_leaves_an_export_out_keeps_it_out_through_the_restart() 
 
 /// A window on PES 2021, which has a game folder of its own, as PES 2019 has.
 struct GameScene {
-    _temp: ScratchFolder,
+    temp: ScratchFolder,
     ctx: ToolContext,
     settings: Arc<Mutex<Settings>>,
     requests: Receiver<ShellRequest>,
@@ -384,10 +385,9 @@ fn game_scene(name: &str, compiler: &str, error: i32, declined: bool) -> GameSce
     let temp = crate::testing::scratch(name);
     let (ctx, settings, requests) = tool_context_with_settings(temp.path(), PesVersion::Pes21);
     set_compiler_entries(&settings, &toml::from_str(compiler).unwrap());
-    settings.lock().unwrap().common.pes_folders.extend([
-        (PesVersion::Pes19, "E:/PES 2019".to_owned()),
-        (PesVersion::Pes21, "E:/PES 2021".to_owned()),
-    ]);
+    let games = [PesVersion::Pes19, PesVersion::Pes21];
+    let folders = games.map(|version| (version, game_folder(&temp, version).display().to_string()));
+    settings.lock().unwrap().common.pes_folders.extend(folders);
     let prompted = Arc::new(Mutex::new(Vec::new()));
     let mut tool = Tool::with_running_probe(no_pes);
     tool.launcher = Box::new(move |_| Err(io::Error::from_raw_os_error(error)));
@@ -403,7 +403,7 @@ fn game_scene(name: &str, compiler: &str, error: i32, declined: bool) -> GameSce
         }
     });
     GameScene {
-        _temp: temp,
+        temp,
         ctx,
         settings,
         requests,
@@ -412,17 +412,20 @@ fn game_scene(name: &str, compiler: &str, error: i32, declined: bool) -> GameSce
     }
 }
 
-/// PES 2021's exe in `game_scene`'s settings, whichever version is selected.
-fn pes21_exe() -> PathBuf {
-    Path::new("E:/PES 2021").join("PES2021.exe")
-}
-
-/// The log's line for PES 2021's start that failed with `error`.
-fn cannot_start(error: &str) -> String {
-    format!("Error - cannot start {}: {error}", pes21_exe().display())
-}
-
 impl GameScene {
+    /// PES 2021's exe in the scene's settings, whichever version is selected.
+    fn pes21_exe(&self) -> PathBuf {
+        game_folder(&self.temp, PesVersion::Pes21).join("PES2021.exe")
+    }
+
+    /// The log's line for PES 2021's start that failed with `error`.
+    fn cannot_start(&self, error: &str) -> String {
+        format!(
+            "Error - cannot start {}: {error}",
+            self.pes21_exe().display()
+        )
+    }
+
     /// A click on Launch PES, then PES 2019 selected. Returns the log's lines before the click.
     fn click_launch(&mut self) -> Vec<String> {
         let (tool, ctx) = (&mut self.tool, &self.ctx);
@@ -438,8 +441,15 @@ impl GameScene {
     /// A compile for PES 2021 brought to a clean end, a quick one when `quick`, with PES 2019
     /// selected while it ran. Returns the log's last line.
     fn end_compile(&mut self, quick: bool) -> String {
+        self.end_compile_with(quick, None)
+    }
+
+    /// `end_compile`, the run reporting `finding` when given.
+    fn end_compile_with(&mut self, quick: bool, finding: Option<Message>) -> String {
         let (release, until) = unbounded();
         self.tool.run_log = RunLog::in_flight(until).for_game(&self.ctx);
+        let events = finding.into_iter().map(studio_core::PipelineEvent::Message);
+        self.tool.run_log.append_test_events(events);
         if quick {
             self.tool.autorun = Autorun::Running;
         }
@@ -485,31 +495,62 @@ fn a_game_that_needs_the_rights_has_the_app_restarted_to_start_it() {
 // TC-GUI-39
 #[test]
 fn a_quick_compile_about_to_close_starts_the_game_alone_and_stays_open_when_it_fails() {
-    for (name, declined, last) in [
-        ("view_rights_alone", false, FINISHED.to_owned()),
-        (
-            "view_rights_alone_declined",
-            true,
-            cannot_start("the elevation prompt was declined"),
-        ),
+    for (name, declined) in [
+        ("view_rights_alone", false),
+        ("view_rights_alone_declined", true),
     ] {
         let mut scene = game_scene(name, RUN_AND_CLOSE, NEEDS_RIGHTS, declined);
+        let last = if declined {
+            scene.cannot_start("the elevation prompt was declined")
+        } else {
+            FINISHED.to_owned()
+        };
         assert_eq!(scene.end_compile(true), last, "{name}");
-        assert_eq!(scene.prompted(), [pes21_exe()], "{name}");
+        assert_eq!(scene.prompted(), [scene.pes21_exe()], "{name}");
         let asks = shell_asks(&scene.requests);
         assert_eq!(asks, (Vec::new(), !declined), "{name}: only the close");
     }
 }
 
+// A restart would take the Warning away unread.
+// TC-GUI-39
+#[test]
+fn a_compile_that_wrote_over_edits_made_in_pes_starts_the_game_alone() {
+    for quick in [true, false] {
+        let name = format!("view_rights_alone_overwritten_{quick}");
+        let mut scene = game_scene(&name, RUN_AND_CLOSE, NEEDS_RIGHTS, false);
+        let lost = finding("savefile_edits_overwritten", Severity::Warning);
+        let last = scene.end_compile_with(quick, Some(lost));
+        assert_eq!(last, FINISHED, "quick: {quick}");
+        assert_eq!(scene.prompted(), [scene.pes21_exe()], "quick: {quick}");
+        let asks = shell_asks(&scene.requests);
+        assert_eq!(asks, (Vec::new(), false), "quick: {quick}");
+    }
+}
+
+// TC-GUI-39
+#[test]
+fn launch_pes_after_a_compile_that_wrote_over_edits_starts_the_game_alone() {
+    let mut scene = game_scene("view_rights_click_overwritten", "", NEEDS_RIGHTS, false);
+    let lost = finding("savefile_edits_overwritten", Severity::Warning);
+    scene.end_compile_with(false, Some(lost));
+    assert!(scene.prompted().is_empty(), "premise: run_pes is off");
+    scene.settings.lock().unwrap().common.pes_version = PesVersion::Pes21;
+    scene.click_launch();
+    assert_eq!(scene.prompted(), [scene.pes21_exe()]);
+    assert_eq!(shell_asks(&scene.requests), (Vec::new(), false));
+}
+
 // TC-GUI-39
 #[test]
 fn a_game_that_fails_for_another_reason_opens_no_prompt() {
-    let line = cannot_start(&io::Error::from_raw_os_error(NOT_FOUND).to_string());
+    let error = io::Error::from_raw_os_error(NOT_FOUND).to_string();
     let mut clicked = game_scene("view_rights_other_click", "", NOT_FOUND, false);
     clicked.click_launch();
     let last = clicked.tool.run_log.texts().pop();
-    assert_eq!(last.as_ref(), Some(&line), "a click");
+    assert_eq!(last, Some(clicked.cannot_start(&error)), "a click");
     let mut closing = game_scene("view_rights_other_end", RUN_AND_CLOSE, NOT_FOUND, false);
+    let line = closing.cannot_start(&error);
     assert_eq!(closing.end_compile(true), line, "a compile's end");
     for scene in [clicked, closing] {
         assert_eq!(shell_asks(&scene.requests), (Vec::new(), false));
@@ -521,20 +562,20 @@ fn a_game_that_fails_for_another_reason_opens_no_prompt() {
 #[test]
 fn a_game_s_refused_restart_is_a_failed_start_unless_a_tool_holds_the_close() {
     let held = || RestartRefusal::Held("Save editor");
-    let declined_line = cannot_start("the elevation prompt was declined");
-    for (name, refusal, alone_declined, line, prompts) in [
+    let declined = "the elevation prompt was declined";
+    for (name, refusal, alone_declined, error, prompts) in [
         (
             "view_rights_game_declined",
             RestartRefusal::Declined,
             false,
-            Some(declined_line.clone()),
+            Some(declined),
             0,
         ),
         (
             "view_rights_game_failed",
             RestartRefusal::Failed("elevation failed: no such file".to_owned()),
             false,
-            Some(cannot_start("elevation failed: no such file")),
+            Some("elevation failed: no such file"),
             0,
         ),
         ("view_rights_game_held", held(), false, None, 1),
@@ -542,7 +583,7 @@ fn a_game_s_refused_restart_is_a_failed_start_unless_a_tool_holds_the_close() {
             "view_rights_game_held_declined",
             held(),
             true,
-            Some(declined_line),
+            Some(declined),
             1,
         ),
     ] {
@@ -550,10 +591,10 @@ fn a_game_s_refused_restart_is_a_failed_start_unless_a_tool_holds_the_close() {
         let mut texts = scene.click_launch();
         assert_eq!(shell_asks(&scene.requests).0, [RESUME_PES21], "premise");
         scene.tool.restart_refused(refusal, &scene.ctx);
-        let started = line.is_none();
-        texts.extend(line);
+        let started = error.is_none();
+        texts.extend(error.map(|error| scene.cannot_start(error)));
         assert_eq!(scene.tool.run_log.texts(), texts, "{name}");
-        assert_eq!(scene.prompted(), vec![pes21_exe(); prompts], "{name}");
+        assert_eq!(scene.prompted(), vec![scene.pes21_exe(); prompts], "{name}");
         assert_eq!(
             scene
                 .tool
@@ -587,7 +628,7 @@ fn a_resumed_game_start_is_made_on_the_first_tick_unless_the_game_runs() {
         let args: Vec<&str> = RESUME_PES21.split(' ').collect();
         tool.gui_run(&gui_matches(&args), &scene.ctx).unwrap();
         let expected = if starts {
-            vec![pes21_exe()]
+            vec![scene.pes21_exe()]
         } else {
             Vec::new()
         };

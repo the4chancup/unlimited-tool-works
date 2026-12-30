@@ -189,6 +189,40 @@ pub(crate) fn conflicting_id_keys(
         .collect()
 }
 
+/// What decides the boots or gloves ID that a compile writes for a player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum IdSource {
+    /// His own models or a shared folder he links.
+    Models,
+    /// The stock ID his `settings.toml` authors.
+    Settings(u8),
+    /// The ID that his marker or his export's coverage gives (`default_id`).
+    Default(u32),
+    /// Nothing: the compile writes no ID, and the save keeps his.
+    Save,
+}
+
+/// What decides `table`'s ID of `player`, a mapped player folder of `export` with `settings`, on a
+/// target of `engine`: `export_rows`' resolution restated from the export's listing. No model is
+/// read, so gloves that only the hand auto-split makes are not seen.
+pub(crate) fn id_source(
+    export: &ValidatedAestheticsExport,
+    player: &PlayerFolder,
+    settings: Option<&PlayerSettings>,
+    table: ItemTable,
+    engine: Engine,
+    hide_ids: fpc::HideIds,
+) -> IdSource {
+    if category_assigned(export, player, table, engine, &BTreeSet::new()) {
+        IdSource::Models
+    } else if let Some(id) = authored_id(settings, table) {
+        IdSource::Settings(id)
+    } else {
+        default_id(player.fpc, table, export.coverage, hide_ids)
+            .map_or(IdSource::Save, IdSource::Default)
+    }
+}
+
 /// Whether planning assigns `player`, a player folder of `export`, an ID for `table`'s
 /// category on a target of `engine`, what `export_rows`' task lookup finds: a `Models` task
 /// of the category's package for his own folder, which planning gives exactly when his

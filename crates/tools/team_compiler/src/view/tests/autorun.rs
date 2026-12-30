@@ -7,6 +7,7 @@ use super::rights::run_to_end;
 use super::*;
 use crate::testing::tool_context_with_requests;
 use crate::{Asked, Autorun, cli};
+use studio_core::PipelineEvent;
 
 /// The `compiler` command line's matches for `args`, as a `UTW --gui compiler <args>` launch
 /// hands them to `gui_run`.
@@ -153,6 +154,7 @@ fn a_compile_clicked_during_the_first_check_takes_the_autorun_s_place() {
             "{name}: the first frame started the check"
         );
         click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+        answer_click(&mut tool, &ctx);
         assert!(tool.run_log.is_running(), "{name}: the click started a run");
         poll_until_done(|| {
             tool.tick(&ctx);
@@ -379,6 +381,39 @@ fn the_close_setting_is_read_when_the_autorun_s_run_ends() {
 
 // TC-GUI-18
 #[test]
+fn an_autorun_that_wrote_over_edits_made_in_pes_keeps_the_window_and_other_warnings_do_not() {
+    let temp = crate::testing::scratch("view_autorun_edits_overwritten");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), CLOSE_ON_SUCCESS);
+    for (code, closes) in [
+        ("savefile_edits_overwritten", false),
+        ("cpk_size_over_limit", true),
+    ] {
+        let mut tool = Tool::new();
+        let (release_run, until) = unbounded();
+        tool.run_log = RunLog::in_flight(until);
+        tool.autorun = Autorun::Running;
+        // The Warning is not the run's last message.
+        tool.run_log.append_test_events([
+            PipelineEvent::Message(finding(code, Severity::Warning)),
+            PipelineEvent::Message(finding("savefile_written", Severity::Info)),
+        ]);
+        release_run.send(()).unwrap();
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(
+            tool.run_log.texts().last().map(String::as_str),
+            Some("Info - Run finished with exit code 0"),
+            "{code}: premise, a clean end"
+        );
+        assert_eq!(asked_to_close(&requests), closes, "{code}");
+        finish_check(&mut tool, &ctx);
+    }
+}
+
+// TC-GUI-18
+#[test]
 fn a_cancelled_autorun_never_closes_the_window_whatever_its_exit_code() {
     let temp = crate::testing::scratch("view_autorun_cancelled");
     let (ctx, requests) = tool_context_with_requests(temp.path(), CLOSE_ON_SUCCESS);
@@ -419,7 +454,7 @@ fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
     let mut tool = Tool::new();
     tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
     let mut window = Headless::new();
-    let nodes = autorun_through(&mut tool, &ctx, &mut window);
+    autorun_through(&mut tool, &ctx, &mut window);
     assert!(!asked_to_close(&requests), "the setting is off");
 
     let mut table = ctx.tool_settings(TOOL_ID);
@@ -428,7 +463,10 @@ fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
         toml::Value::Boolean(true),
     );
     ctx.set_tool_settings(TOOL_ID, table);
+    // The changed setting starts a check and a search.
+    let nodes = first_check(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    answer_click(&mut tool, &ctx);
     assert!(tool.run_log.is_running(), "the click started a run");
     poll_until_done(|| {
         tool.tick(&ctx);

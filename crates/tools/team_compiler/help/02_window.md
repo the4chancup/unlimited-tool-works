@@ -33,11 +33,41 @@ one in the game: the teams you left out are not in it.
 keeps how the players look and which boots and gloves they wear. The save you had is kept beside it,
 with `.bak` added to its name.
 
+**Changes made in PES**
+
+When you change players in PES's Edit mode, the next compile writes over the changes that their
+exports have another value for. A notice says how many players have such changes, and its **Show**
+lists them, with each setting's value in the export and in PES. While you can still keep any of
+them, **Bring in PES edits** stands beside Compile and opens the same list. To keep changes, tick
+them and click **Bring into the exports**, which writes them into the players' `settings.toml` and
+`ingame_face.toml`.
+
+**Compile** first lists the changes that it would write over, when you can still keep any of them.
+Tick the ones to keep and click **Bring in and compile**, or click **Compile without them**.
+Looking for the changes takes a few seconds for each `.7z` export with changed players.
+
+Compiles started by `quick_compile.bat` write over the changes without asking. If the list is open
+when one would start, it says that a compile is waiting, and closing it starts that compile.
+
+Two kinds of changes start unticked: settings that you changed in the export too since the last
+compile, marked "changed in both", and those of players who share their folder with others, who
+would get them too.
+
+Changes with no box can't be brought in, and the table says why. Here is what you can do about two of
+the reasons:
+
+- **In an archive**: unpack the `.zip` or `.7z` into a folder, and take the archive out of the exports
+  folder.
+- **no ingame_face.toml**: PES draws the in-game face and hair only for players whose folder has that
+  file. If the player should wear them, add an empty file with that name to his folder, unless the
+  folder has a face model, a link to one, or a `.copy` link.
+
 **`quick_compile.bat`**
 
 Double-click it, beside `UTW.exe`, to open this window and compile every export at once. With
-**Close after quick compile** on in the settings, the window then closes by itself unless something
-went wrong. On Linux, `./utw --gui compiler compile` does the same.
+**Close after quick compile** on in the settings, the window then closes by itself, unless something
+went wrong or the compile warns that it wrote over changes in the save. On Linux,
+`./utw --gui compiler compile` does the same.
 
 **Sideloading**
 

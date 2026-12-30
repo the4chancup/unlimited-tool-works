@@ -92,6 +92,7 @@ fn the_line_of_a_save_not_found_opens_the_patch_in_the_save_editor() {
         "no line has it before a run"
     );
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    answer_click(&mut tool, &ctx);
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()

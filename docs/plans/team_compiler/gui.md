@@ -426,6 +426,8 @@ second click would act on a name or a marker already gone.
   > This puts the compiled teams' aesthetics settings into the save.
   >
   > If the game's Edit mode is open, leave it first: the game reads the save when Edit mode opens.
+  >
+  > If you changed players there and left it after this compile started, click Skip, then compile again in this window: this update may write over those changes.
 
   **Update save** runs the step as the command line's `--edit-mode-closed` does
   (`spec/team_compiler/pipeline.md` "6. Post-processing"). **Skip** leaves the save as it was, and
@@ -436,8 +438,18 @@ second click would act on a name or a marker already gone.
   The question asks to leave Edit mode as the Save editor's does (`plans/save_editor/editing_ui.md` "Writing a
   save while its game runs"), and gives a reason of its own. A member who compiles for sideloading
   often has Edit mode open to look at the players, and would not see the new settings until it is
-  opened again. Leaving it first also keeps what was changed there: the game writes it, the step
-  reads it with the save and adds the settings, and Edit mode shows both when it opens.
+  opened again. Leaving it first also has the game write what was changed there, which the step then
+  reads with the save. It keeps the changes of the players that the compile doesn't write. Those of
+  the compiled players reach the save too late for the search that Compile makes for such changes
+  (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"), however long
+  before the click they were made. So the question says how to keep them: the click that compiles again
+  finds them, and asks about those that can be kept. It names no button, because the compile may be one
+  that Compile only this export started, and Compile would then take every ticked export. We don't
+  search again here, because a second question would stop the run halfway.
+
+  The advice fails for players whose look no compile has written into that save yet, such as those of a
+  new team. Nothing is recorded of them, so the next click asks nothing about them, and its compile writes
+  over their changes. We leave it so, because their first compile can't ask about any earlier change either.
 
   The question belongs to the Compiler's view, so while another tool is shown a notice says
   `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does
@@ -778,7 +790,8 @@ A single primary action:
   superseded by the unified pipeline and are not exposed.
 
   GUI autorun (`quick_compile.bat`, see `spec/team_compiler/settings.md` "CLI") presses this
-  button programmatically once the initial check completes. A run started that way is
+  button programmatically once the initial check completes, and the table of players changed in PES,
+  if the member opened it meanwhile, is closed. A run started that way is
   indistinguishable in the grid and log from a manual click, except that
   `quick_compile_close_on_success` may close the window when it ends.
 

@@ -866,24 +866,6 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks
     }
 }
 
-// `Palette::shown` names a stored value the palette draws and shows its
-// number for one it does not: PES 21's skin runs from Light to Black, so a
-// stored 0 draws "0" and a 7 draws "7"; PES 20's 0 is "White".
-#[test]
-fn a_palette_shows_a_value_it_does_not_draw_as_its_number() {
-    let palette = |version| {
-        crate::view::appearance::fields::palette(
-            version,
-            pes_savefile::settings_toml::SettingKey::SkinColor,
-        )
-    };
-    assert_eq!(palette(PesVersion::Pes21).shown(0), "0");
-    assert_eq!(palette(PesVersion::Pes21).shown(1), "Light");
-    assert_eq!(palette(PesVersion::Pes21).shown(6), "Black");
-    assert_eq!(palette(PesVersion::Pes21).shown(7), "7");
-    assert_eq!(palette(PesVersion::Pes20).shown(0), "White");
-}
-
 // The Full Player Customization group says that nothing interferes with
 // what the player wears, and says it only then: a finding stands in the
 // line's place.

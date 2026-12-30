@@ -2180,7 +2180,9 @@ not a serial scheduling requirement.
   path, so the local result and the savefile builder's later result hold the same values by
   construction. Saving uses a `.bak` backup, the same convention as the save editor's, and is
   reported as `savefile_written` (I) with the path, as every other output of the run reports
-  itself.
+  itself. The run also notes what it left in the save in `compile_record.toml`, in the output
+  folder, so that the next compile can warn of edits it writes over (`savefile_edits_overwritten`;
+  `spec/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export").
 
   A team or player of the patch the save lacks is reported per item (`savefile_team_missing`,
   `savefile_player_missing`, the save editor's `apply-patch` skips) and the rest is applied; a

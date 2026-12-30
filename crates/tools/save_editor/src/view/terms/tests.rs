@@ -1,8 +1,10 @@
 use pes_savefile::ops::fingerprint::FaceHash;
 use pes_savefile::schema::fields::{PresetField, TacticsField};
+use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::{EditFile, fixture_save};
 
 use super::*;
+use crate::view::appearance::fields;
 
 /// A player of the PES 17 fixture's team 734 ("Muh Spooks"), for real
 /// stored values.
@@ -599,26 +601,6 @@ fn the_face_fields_rows() {
     );
 }
 
-/// The draft's examples, and the words the rule spells its own way:
-/// Id, Color and a leading Pes15.
-#[test]
-fn field_words_names_a_field_in_words() {
-    for (name, words) in [
-        ("NoseHeight", "Nose height"),
-        ("Color1Red", "Color 1 red"),
-        // A digit run is one word: the break sits after it, before a
-        // capital, never inside it.
-        ("Color12Red", "Color 12 red"),
-        ("Pes15JawDepth", "Jaw depth (PES 2015)"),
-        ("TeamId", "Team ID"),
-        ("EditedAbilities", "Edited abilities"),
-        ("EditedComStyles", "Edited COM styles"),
-        ("HairColorRed", "Hair color red"),
-    ] {
-        assert_eq!(field_words(name), words, "{name}");
-    }
-}
-
 /// A field no view draws (a face field, a PES 2015-only one, a field
 /// kept as stored, the run's fingerprint) is named in words, its stored
 /// values kept — an edit flag's on or off.
@@ -687,21 +669,13 @@ fn every_table_driven_field_has_a_term() {
         let term = row_term(version, &field(stat.field, 0, 0));
         assert_eq!(term.label, stat.label_on(version), "{:?}", stat.field);
     }
-    for motion in fields::MOTIONS {
-        let term = row_term(version, &field(motion.field, 0, 0));
-        assert_eq!(term.label, motion.label, "{:?}", motion.field);
-    }
-    for (label, key, ..) in fields::PHYSIQUE {
-        let field = key
-            .player_field()
-            .expect("a physique key's is a player field");
+    let keys = (fields::MOTIONS.iter().map(|motion| motion.key))
+        .chain(fields::PHYSIQUE.iter().map(|(key, ..)| *key))
+        .chain(fields::STRIP_ENUMS.iter().map(|(key, ..)| *key));
+    for key in keys {
+        let field = key.player_field().expect("the tables' are player fields");
         let term = row_term(version, &self::field(field, 0, 0));
-        assert_eq!(term.label, label, "{field:?}");
-    }
-    for (label, key, ..) in fields::STRIP_ENUMS {
-        let field = key.player_field().expect("a strip key's is a player field");
-        let term = row_term(version, &self::field(field, 0, 0));
-        assert_eq!(term.label, label, "{field:?}");
+        assert_eq!(Some(term.label.as_str()), key.screen_label(), "{key:?}");
     }
 }
 
