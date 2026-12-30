@@ -459,7 +459,7 @@ fn fox_written(
     match materials {
         ConvertedMaterials::Converted => {}
         ConvertedMaterials::StockCollar => {
-            stock_collar_fox_materials(&mut model).map_err(|error| failed(name, error))?;
+            stock_collar_fox_materials(&mut model, version).map_err(|error| failed(name, error))?;
         }
     }
     let fired = fmdl::check::check(&model).into_iter().map(Fired::fox);
@@ -474,9 +474,9 @@ fn fox_written(
     Ok((converted, findings))
 }
 
-/// The parameters both of the game's own collar materials carry on Fox, in file order, as
-/// PES 21's `collar_107.fmdl` has them.
-const STOCK_COLLAR_PARAMETERS: [(&str, [f32; 4]); 8] = [
+/// The parameters both materials of the Fox games' own collars carry, in file order. PES 20
+/// and 21 have one more after them (`StockFoxCollars::last_parameter`).
+const STOCK_COLLAR_PARAMETERS: [(&str, [f32; 4]); 7] = [
     ("MatParamIndex_0", [40.0, 0.0, 0.0, 0.0]),
     ("BlendNormalXParam", [0.0, 0.0, 0.0, 0.0]),
     ("BlendNormalYParam", [0.666, 0.0, 0.0, 0.0]),
@@ -484,48 +484,112 @@ const STOCK_COLLAR_PARAMETERS: [(&str, [f32; 4]); 8] = [
     ("BlendCoeffParam", [0.0, 0.0, 0.0, 0.0]),
     ("BlendBoostParam", [0.0, 0.0, 0.0, 0.0]),
     ("PatchAnisoRoughnessParam", [0.4, 0.0, 0.0, 0.0]),
-    ("PatternIndexParam", [1.0, 0.0, 0.0, 0.0]),
 ];
 
-/// Gives each material of `model`, a `.model` collar converted for Fox, the game's own collar
-/// material of its name, as PES 21's `collar_107.fmdl` has it: `uni_collar` shader
-/// `pes_3ddf_collar`, `uni_shirts` `pes_3ddf_shirt_nb`, each binding the one sampler
-/// `Pattern_Tex_LIN` to the game's `uni_pattern.dds` and carrying `STOCK_COLLAR_PARAMETERS`;
-/// every mesh drawn as that file's are, two-sided (alpha flags 32) and with shadow flags 0. A
-/// material of any other name is an error naming it: a collar uses those two names alone.
-fn stock_collar_fox_materials(model: &mut fmdl::Model) -> anyhow::Result<()> {
-    // The converter takes a mesh's draw flags from its `.mtl` material, and `uniform.mtl`'s
-    // `uni_collar` is one-sided (`twosided` 0), so its meshes would come out at alpha flags 0
-    // where every mesh of the game's own collar is two-sided.
+/// What a Fox game's own collars have, where the games differ.
+struct StockFoxCollars {
+    /// The technique of the material `uni_collar`.
+    collar_technique: &'static str,
+    /// The technique of the material `uni_shirts`.
+    shirts_technique: &'static str,
+    /// Each sampler of both materials with its texture's file name, in file order.
+    textures: &'static [(&'static str, &'static str)],
+    /// The parameter after `STOCK_COLLAR_PARAMETERS`, where the game has one.
+    last_parameter: Option<(&'static str, [f32; 4])>,
+    /// The alpha flags of every mesh: 32 is two-sided.
+    alpha_flags: u8,
+}
+
+/// What the Fox `version`'s own collars have. PES 19 draws a collar that has PES 21's materials in
+/// colours that are not the kit's.
+fn stock_fox_collars(version: PesVersion) -> StockFoxCollars {
+    match version {
+        PesVersion::Pes18 | PesVersion::Pes19 => StockFoxCollars {
+            collar_technique: "pes3DDF_Collar",
+            shirts_technique: "pes3DDF_Shirt_NB",
+            textures: &[
+                ("Base_Tex_SRGB", "dummy.tga"),
+                // Not the `shirts_nrm.tga` of the games' own: a `.model`'s second UV map is laid out
+                // for the older games' picture, and would show the creases of another part here.
+                ("NormalMap_Tex_NRM", "dummy_nrm.tga"),
+                ("SpecularMap_Tex_LIN", "dummy_srm.tga"),
+                ("DetailMaterial_Tex_LIN", "dummy.tga"),
+                ("DetailNormal_Tex_NRM", "dummy_nrm.tga"),
+            ],
+            last_parameter: None,
+            alpha_flags: 0,
+        },
+        PesVersion::Pes20 | PesVersion::Pes21 => StockFoxCollars {
+            collar_technique: "pes3DDF_Collar_NC",
+            shirts_technique: "pes3DDF_Shirt_NB_NC",
+            textures: &[("Pattern_Tex_LIN", "uni_pattern.dds")],
+            last_parameter: Some(("PatternIndexParam", [1.0, 0.0, 0.0, 0.0])),
+            alpha_flags: 32,
+        },
+        PesVersion::Pes15 | PesVersion::Pes16 | PesVersion::Pes17 => {
+            unreachable!("an FMDL is written for PES 18-21 alone")
+        }
+    }
+}
+
+/// Gives each material of `model`, a `.model` collar converted for the Fox `version`, the
+/// material of its name that the game's own collars have (`stock_fox_collars`): `uni_collar`
+/// shader `pes_3ddf_collar`, `uni_shirts` `pes_3ddf_shirt_nb`, both with that version's
+/// technique, textures and parameters. Every mesh is drawn as those collars' are, with shadow
+/// flags 0, and for PES 19 gets white vertex colours. A material of any other name is an error
+/// naming it: a collar uses those two names alone.
+fn stock_collar_fox_materials(model: &mut fmdl::Model, version: PesVersion) -> anyhow::Result<()> {
+    let stock = stock_fox_collars(version);
+    // The converter takes a mesh's draw flags from its `.mtl` material, and `uniform.mtl` has a
+    // one-sided `uni_collar` (`twosided` 0) beside a two-sided `uni_shirts`. The games draw both
+    // parts of their own collars alike, one-sided on PES 18 and 19 and two-sided on 20 and 21.
     for mesh in &mut model.meshes {
-        mesh.alpha_flags = 32;
+        mesh.alpha_flags = stock.alpha_flags;
         mesh.shadow_flags = 0;
     }
     for material in &mut model.materials {
-        // The game draws a collar through these two shaders and its pattern texture, which
-        // the kit dresses; the converter's material for `uniform.mtl`'s `Shirt_NB`
-        // (`fox3ddf_blin`, with or without its samplers) drew nothing on PES 21, so the stock
-        // material is copied by name rather than mapped from the converter's.
+        // The game draws a collar through these two shaders, which the kit dresses; the
+        // converter's material for `uniform.mtl`'s `Shirt_NB` (`fox3ddf_blin`, with or without
+        // its samplers) drew nothing on PES 21, so the stock material is copied by name rather
+        // than mapped from the converter's.
         let (shader, technique) = match material.name.as_str() {
-            "uni_collar" => ("pes_3ddf_collar", "pes3DDF_Collar_NC"),
-            "uni_shirts" => ("pes_3ddf_shirt_nb", "pes3DDF_Shirt_NB_NC"),
+            "uni_collar" => ("pes_3ddf_collar", stock.collar_technique),
+            "uni_shirts" => ("pes_3ddf_shirt_nb", stock.shirts_technique),
             other => {
                 anyhow::bail!("the collar material `{other}` must be `uni_collar` or `uni_shirts`")
             }
         };
         shader.clone_into(&mut material.shader);
         technique.clone_into(&mut material.technique);
-        material.textures = vec![(
-            "Pattern_Tex_LIN".to_owned(),
-            fmdl::Texture {
-                file_name: "uni_pattern.dds".to_owned(),
-                directory: "/Assets/pes16/model/character/common/sourceimages/".to_owned(),
-            },
-        )];
+        material.textures = stock
+            .textures
+            .iter()
+            .map(|(sampler, file_name)| {
+                let texture = fmdl::Texture {
+                    file_name: (*file_name).to_owned(),
+                    directory: "/Assets/pes16/model/character/common/sourceimages/".to_owned(),
+                };
+                ((*sampler).to_owned(), texture)
+            })
+            .collect();
         material.parameters = STOCK_COLLAR_PARAMETERS
             .iter()
+            .chain(&stock.last_parameter)
             .map(|(name, value)| ((*name).to_owned(), *value))
             .collect();
+    }
+    // The older games' collars have no vertex colours, without which PES 19 draws a collar black.
+    // PES 18's own have none either, and PES 21 draws a collar without them in the kit's colours.
+    if version == PesVersion::Pes19 {
+        for mesh in &mut model.meshes {
+            // The game's own have 0 on `uni_shirts`, and either 255 or 0 on `uni_collar`.
+            let alpha = match model.materials[mesh.material].name.as_str() {
+                "uni_collar" => 255,
+                _ => 0,
+            };
+            mesh.vertices.colors =
+                Some(vec![[255, 255, 255, alpha]; mesh.vertices.positions.len()]);
+        }
     }
     Ok(())
 }
@@ -1085,6 +1149,108 @@ mod tests {
             assert_eq!(
                 renamed(with_materials(&["a", "b", "c"], &[0, 1, 2, 0]), version),
                 (vec!["uni_shirts".to_owned()], vec![0, 0, 0, 0]),
+                "{version}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_model_collar_gets_the_materials_and_draw_flags_of_each_fox_game_s_own_collars() {
+        // Read from the collars of the four games' own `dt35` CPKs.
+        let parameters = [
+            ("MatParamIndex_0", 40.0),
+            ("BlendNormalXParam", 0.0),
+            ("BlendNormalYParam", 0.666),
+            ("RepetitionParam", 80.0),
+            ("BlendCoeffParam", 0.0),
+            ("BlendBoostParam", 0.0),
+            ("PatchAnisoRoughnessParam", 0.4),
+            ("PatternIndexParam", 1.0),
+        ];
+        let up_to_pes_19 = [
+            ("Base_Tex_SRGB", "dummy.tga"),
+            // The one that differs: the games' own have `shirts_nrm.tga`.
+            ("NormalMap_Tex_NRM", "dummy_nrm.tga"),
+            ("SpecularMap_Tex_LIN", "dummy_srm.tga"),
+            ("DetailMaterial_Tex_LIN", "dummy.tga"),
+            ("DetailNormal_Tex_NRM", "dummy_nrm.tga"),
+        ];
+        let from_pes_20 = [("Pattern_Tex_LIN", "uni_pattern.dds")];
+        for (version, suffix, textures, parameters, alpha_flags) in [
+            (
+                PesVersion::Pes18,
+                "",
+                &up_to_pes_19[..],
+                &parameters[..7],
+                0,
+            ),
+            (PesVersion::Pes19, "", &up_to_pes_19, &parameters[..7], 0),
+            (PesVersion::Pes20, "_NC", &from_pes_20, &parameters, 32),
+            (PesVersion::Pes21, "_NC", &from_pes_20, &parameters, 32),
+        ] {
+            let ctx = context(version);
+            let Ok(converted) = model_for_fox(
+                "collar_12.model",
+                &pre_fox_fixture("konami_collar_001.wesys.model"),
+                defined_by(ctx.templates.uniform_mtl()),
+                &ctx,
+                &mut Vec::new(),
+                ConvertedMaterials::StockCollar,
+            ) else {
+                panic!("the collar converts for {version}");
+            };
+            let model =
+                fmdl::Model::from_file(&fmdl::FmdlFile::read(&converted.model).unwrap()).unwrap();
+            let own = |name: &str, shader: &str, technique: &str| fmdl::MaterialInstance {
+                name: name.to_owned(),
+                shader: shader.to_owned(),
+                technique: format!("{technique}{suffix}"),
+                textures: textures
+                    .iter()
+                    .map(|(sampler, file_name)| {
+                        let texture = fmdl::Texture {
+                            file_name: (*file_name).to_owned(),
+                            directory: "/Assets/pes16/model/character/common/sourceimages/"
+                                .to_owned(),
+                        };
+                        ((*sampler).to_owned(), texture)
+                    })
+                    .collect(),
+                parameters: parameters
+                    .iter()
+                    .map(|(parameter, value)| ((*parameter).to_owned(), [*value, 0.0, 0.0, 0.0]))
+                    .collect(),
+            };
+            assert_eq!(
+                model.materials,
+                [
+                    own("uni_shirts", "pes_3ddf_shirt_nb", "pes3DDF_Shirt_NB"),
+                    own("uni_collar", "pes_3ddf_collar", "pes3DDF_Collar"),
+                ],
+                "{version}"
+            );
+            let flags: Vec<(u8, u8)> = model
+                .meshes
+                .iter()
+                .map(|mesh| (mesh.alpha_flags, mesh.shadow_flags))
+                .collect();
+            assert_eq!(flags, [(alpha_flags, 0); 2], "{version}");
+            let colors: Vec<(&str, Option<Vec<[u8; 4]>>)> = model
+                .meshes
+                .iter()
+                .map(|mesh| {
+                    let mut colors = mesh.vertices.colors.clone();
+                    if let Some(colors) = &mut colors {
+                        colors.dedup();
+                    }
+                    (model.materials[mesh.material].name.as_str(), colors)
+                })
+                .collect();
+            let white =
+                |alpha| (version == PesVersion::Pes19).then(|| vec![[255, 255, 255, alpha]]);
+            assert_eq!(
+                colors,
+                [("uni_shirts", white(0)), ("uni_collar", white(255))],
                 "{version}"
             );
         }

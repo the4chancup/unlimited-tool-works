@@ -14,6 +14,7 @@ use crate::compile::{
     compiled_players, cpk_entries, pes_settings, pes21_settings, tracer_kit, tracer_player_file,
 };
 use crate::compile_exports::{UNIFORM_PARAMETER, bundled_uniform_parameter, emitted_config};
+use crate::conversion::compiled_for;
 use crate::prefox_faces::{card_model, face_cpk, write_slot_05_face};
 use crate::{
     CLEAN_PLAYER, TEAM_COLORS_MISSING, clean_model, findings_of, no_deploy_lines, patch_written,
@@ -779,6 +780,65 @@ fn a_pes_21_model_collar_is_converted_with_the_templates_uniform_mtl() {
         assert_eq!(collars, (12, 12), "{name}");
     }
     assert_eq!(compiled_players(&sandbox), [71403]);
+}
+
+// TC-CMN-38
+#[test]
+fn a_pes_19_model_collar_gets_the_materials_of_that_game_s_own_collars() {
+    let sandbox = Sandbox::new("collar_fox_model_pes19");
+    sandbox.write(
+        &format!("{EXPORT}/Collars/collar_12.model"),
+        &stock_collar_model(),
+    );
+    sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{EXPORT}/Kits/p1/config.toml"),
+        b"[shirt]\ncollar = 30\nwinter_collar = 31\n",
+    );
+
+    let (code, lines, entries) = compiled_for(&sandbox, 19, "", "co Midcup Collars");
+
+    assert_eq!(code, 0, "{lines:#?}");
+    let Some(collar) = entries.get(COLLAR_12) else {
+        panic!("no converted collar: {:#?}", entries.keys());
+    };
+    let model = fmdl::Model::from_file(&fmdl::FmdlFile::read(collar).unwrap()).unwrap();
+    let samplers = [
+        "Base_Tex_SRGB",
+        "NormalMap_Tex_NRM",
+        "SpecularMap_Tex_LIN",
+        "DetailMaterial_Tex_LIN",
+        "DetailNormal_Tex_NRM",
+    ];
+    let materials: Vec<(&str, &str, Vec<&str>)> = model
+        .materials
+        .iter()
+        .map(|material| {
+            let samplers = material
+                .textures
+                .iter()
+                .map(|(sampler, _)| sampler.as_str());
+            (
+                material.name.as_str(),
+                material.technique.as_str(),
+                samplers.collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        materials,
+        [
+            ("uni_shirts", "pes3DDF_Shirt_NB", samplers.to_vec()),
+            ("uni_collar", "pes3DDF_Collar", samplers.to_vec()),
+        ]
+    );
+    // PES 19 draws a collar without vertex colours black.
+    for mesh in &model.meshes {
+        let colors = mesh.vertices.colors.as_ref().expect("vertex colours");
+        assert!(colors.iter().all(|color| color[..3] == [255; 3]));
+    }
+    let p1 = emitted_config(&entries, "1st", PesVersion::Pes19);
+    assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (12, 12));
 }
 
 // The same-engine pre-check on a `.model` collar.
