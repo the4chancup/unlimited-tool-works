@@ -594,9 +594,12 @@ read on 2026-12-27. Most of its sentences are those of the 4cc's own rules page.
 the ruleset reads it as Autumn 26 does, because the 4cc's organizer has answered how those are meant
 (`spec/aatf_rules.md` "The official ruleset").
 
-The page contradicts itself on one point. Its list asks for five players at 185 cm and six at 180, and its table for
+The page contradicts itself on two points. Its list asks for five players at 185 cm and six at 180, and its table for
 six and five. The ruleset follows the table: its total of 4224 cm is right for its own counts alone, and they are the
 4cc's own Green heights.
+
+The second is the cards of players at 175 cm or below, where it follows the table too. The list gives them "one additional card", as the
+4cc's page does, and the table a skill card and a COM style, which is what the cup's organizer says is meant.
 
 ## Coverage of the Tag Team Cup 7 rules
 
@@ -620,7 +623,7 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | Six players at 194 cm, six at 185, five at 180, six at 175 or below | four brackets and one system with those quotas |
 | No medal at 194 cm | a `forbid` special |
 | A goalkeeper of the 185 cm bracket stands at 189 | Autumn 26's two specials: 189 counts as 185, and 181 to 188 is an error |
-| Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special, with the A position in one of its own, for outfielders alone |
+| Players at 175 cm or below: "1 additional skill and COM card and an additional A position", weak foot 4 and 4 | a "Manlets" special with one more card and one more free COM style, where Autumn 26's has the card alone, and the A position in a special of its own, for outfielders alone |
 | Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too: on every stat or on none |
 | In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
 | Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, attack and defence levels, and Auto Lineup Select off |

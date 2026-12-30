@@ -652,7 +652,7 @@ const TTC7 = {
     special("The lowest height is 155cm", { height_max: 154 },
       { forbid: "make him 155cm or taller" }),
     special("Manlets", { brackets: ["manlet"] },
-      { cards: 1, weak_foot: { usage: 4, accuracy: 4 } }),
+      { cards: 1, free: { com: 1 }, weak_foot: { usage: 4, accuracy: 4 } }),
     special("Outfield manlets", { tiers: ["gold", "silver", "regular"], brackets: ["manlet"] },
       { a_positions: 1 }),
     special("Regular manlet bonus", { tiers: ["regular", "goalkeeper"], brackets: ["manlet"] },

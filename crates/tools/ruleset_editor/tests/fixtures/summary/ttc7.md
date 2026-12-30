@@ -27,7 +27,7 @@ Every player is rated A at his registered position; starters play only where rat
 - **Goalkeepers at 189 count as tall**: Registered GK, 189 cm: count 4 cm shorter.
 - **Tall goalkeepers are 189**: Registered GK, 181 to 188 cm: not allowed ("make him 189cm").
 - **The lowest height is 155cm**: 154 cm or less: not allowed ("make him 155cm or taller").
-- **Manlets**: Manlets: +1 non-free card, weak foot 4/4.
+- **Manlets**: Manlets: +1 non-free card, +1 free COM style, weak foot 4/4.
 - **Outfield manlets**: Gold, Silver or Regular, manlets: +1 A position.
 - **Regular manlet bonus**: Regular or Goalkeeper, manlets: may get +6 to every stat.
 

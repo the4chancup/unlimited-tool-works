@@ -33,8 +33,8 @@ const PAID_SKILLS: [&str; 8] = [
     "outside_curler",
 ];
 
-/// COM styles, one more than a gold has free.
-const COM_STYLES: [&str; 3] = ["trickster", "mazing_run", "speeding_bullet"];
+/// COM styles, one more than a gold at 175 cm has free.
+const COM_STYLES: [&str; 4] = ["trickster", "mazing_run", "speeding_bullet", "incisive_run"];
 
 /// The page's eight free trick cards.
 const TRICK_CARDS: [&str; 8] = [
@@ -412,15 +412,15 @@ fn each_tiers_economy_is_the_pages() {
             (5, "silver", 5, 2, &[("com", 1)], (4, 4)),
             (0, "goalkeeper", 3, 1, &[], (2, 2)),
             (12, "regular", 4, 2, &[], (2, 2)),
-            (20, "silver", 6, 3, &[("com", 1)], (4, 4)),
-            (11, "goalkeeper", 4, 1, &[], (4, 4)),
-            (3, "regular", 5, 3, &[], (4, 4)),
+            (20, "silver", 6, 3, &[("com", 2)], (4, 4)),
+            (11, "goalkeeper", 4, 1, &[("com", 1)], (4, 4)),
+            (3, "regular", 5, 3, &[("com", 1)], (4, 4)),
         ],
     );
     assert_economy(
         &rules,
         &at_heights(&legal, &[(2, 175), (20, 185)]),
-        &[(2, "gold", 7, 3, &[("com", 2)], (4, 4))],
+        &[(2, "gold", 7, 3, &[("com", 3)], (4, 4))],
     );
 }
 
@@ -565,13 +565,13 @@ fn at_175_cm_or_below_every_allowance_grows() {
     let mut team = legal_team();
     let regular = player_mut(&mut team, 3);
     set_tier(regular, 83, 4, 1);
-    hold(regular, 5, 0);
+    hold(regular, 5, 1);
     rated_a_at(regular, "RB", &["CB", "LB"]);
     let goalkeeper = player_mut(&mut team, 11);
     set_tier(goalkeeper, 83, 4, 1);
-    hold(goalkeeper, 4, 0);
+    hold(goalkeeper, 4, 1);
     let silver = player_mut(&mut team, 20);
-    hold(silver, 6, 1);
+    hold(silver, 6, 2);
     rated_a_at(silver, "CB", &["DMF", "LB"]);
     for height in [175, 174, 155] {
         for slot in [3, 11, 20] {
@@ -585,14 +585,19 @@ fn at_175_cm_or_below_every_allowance_grows() {
     }
 }
 
-/// The gold stands in the silver's place in the bracket.
+/// One more skill card and one more COM style each. The gold stands in the
+/// silver's place in the bracket. A regular may hold a second COM style in
+/// place of a skill, but no sixth skill in place of the COM style.
 #[test]
-fn each_tier_at_175_cm_is_held_to_one_card_more() {
-    assert_card_limits(
-        &rules(),
-        &at_heights(&legal_team(), &[(2, 175), (20, 185)]),
-        &[(2, 7, 2), (11, 4, 0), (3, 5, 0)],
-    );
+fn each_tier_at_175_cm_is_held_to_one_skill_and_one_com_style_more() {
+    let rules = rules();
+    let team = at_heights(&legal_team(), &[(2, 175), (20, 185)]);
+    assert_card_limits(&rules, &team, &[(2, 7, 3), (11, 4, 1), (3, 5, 1)]);
+
+    let two_styles = edited(&team, 3, |p| hold(p, 4, 2));
+    assert_eq!(problems(&rules, &two_styles), vec![]);
+    let six_skills = edited(&team, 3, |p| hold(p, 6, 0));
+    assert_eq!(problems(&rules, &six_skills), vec![over_the_cards(3, 6, 5)]);
 }
 
 /// The bonus is optional, 77 being legal as well as 83, and it is on every
@@ -961,6 +966,7 @@ fn each_unused_allowance_is_suggested() {
             11,
             vec![
                 unused("cards", 0, 4),
+                unused("com", 0, 1),
                 unused("weak_foot_usage", 1, 4),
                 unused("weak_foot_accuracy", 1, 4),
                 bonus.clone(),
@@ -970,6 +976,7 @@ fn each_unused_allowance_is_suggested() {
             3,
             vec![
                 unused("cards", 0, 5),
+                unused("com", 0, 1),
                 unused("a_positions", 1, 3),
                 unused("weak_foot_usage", 1, 4),
                 unused("weak_foot_accuracy", 1, 4),
