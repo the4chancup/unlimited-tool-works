@@ -475,11 +475,15 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
     let lines = table(&nodes);
     assert_eq!(lines[3], "/co/ 01 - Snuffy");
     // Counted wherever they are in the frame: what is out of the list's sight is laid out too.
-    let drawn = nodes
-        .iter()
-        .filter(|node| node.role() == accesskit::Role::CheckBox)
-        .count();
-    assert!(drawn < 20, "{drawn} boxes drawn");
+    let boxes = |nodes: &[accesskit::Node]| {
+        let boxes = nodes
+            .iter()
+            .filter(|node| node.role() == accesskit::Role::CheckBox);
+        boxes.count()
+    };
+    assert!(boxes(&nodes) < 20, "{} boxes drawn", boxes(&nodes));
+    let middle = |line: usize| cells(&nodes)[line].0.center().y;
+    assert_eq!((middle(3) - middle(0)).round(), 26.0, "under the titles");
 
     let top = node_rect(
         nodes
@@ -535,13 +539,15 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
         nodes =
             view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, wheel_notches(at, -3.0));
     }
+    assert!(boxes(&nodes) < 20, "{} at the end", boxes(&nodes));
     let cells = cells(&nodes);
     let texts: Vec<&str> = cells.iter().map(|(_, text)| text.as_str()).collect();
     assert_eq!(texts[..3], ["Setting", "Export", "PES"], "the titles stay");
     let (last, text) = cells.last().unwrap();
     assert_eq!(text, "8.39", "the last edit");
     // The list's frame ends 10 over the buttons, and leaves 4 under its lines.
-    assert!(last.bottom() <= close.top() - 14.0 + 0.5, "{last:?}");
+    let under = close.top() - last.bottom();
+    assert!((13.5..=17.0).contains(&under), "{under} under {last:?}");
 
     detail.pes_edits.close();
     // The last turns of the wheel run out while the table is closed.

@@ -8,6 +8,7 @@ use super::super::compile_menu::ARROW;
 use super::super::pick::{HIDE, SHOW, tick_box};
 use super::*;
 use crate::pes_edits::NoBox;
+use crate::view::pes_edits::column_widths;
 
 /// The titles over the table's columns, which every table starts with.
 const TITLES: [&str; 3] = ["Setting", "Export", "PES"];
@@ -752,9 +753,9 @@ fn one_edit(id: u32, setting: &str, value: &str) -> PlayerEdits {
     player
 }
 
-/// The texts cut short in the frame of the table over `players`, and where each text is painted
-/// from.
-fn drawn(players: Vec<PlayerEdits>) -> (Vec<String>, Vec<(String, f32)>) {
+/// The texts cut short in the frame of the table over `players`, and from where to where each text
+/// is painted.
+fn drawn(players: Vec<PlayerEdits>) -> (Vec<String>, Vec<(String, egui::Rangef)>) {
     let ctx = settings_only_context();
     let (log, mut panel, mut detail) =
         (RunLog::default(), LogPanel::new(TOOL_ID), GridDetail::new());
@@ -778,7 +779,10 @@ fn drawn(players: Vec<PlayerEdits>) -> (Vec<String>, Vec<(String, f32)>) {
         cut.map(|text| text_of(text)).collect(),
         texts
             .iter()
-            .map(|text| (text_of(text), text.pos.x))
+            .map(|text| {
+                let end = text.pos.x + text.galley.size().x;
+                (text_of(text), egui::Rangef::new(text.pos.x, end))
+            })
             .collect(),
     )
 }
@@ -803,6 +807,36 @@ fn a_player_s_line_names_every_other_slot_of_his_folder() {
     let (_, texts) = drawn(vec![unkept]);
     let line = "/co/ 05 - Snuffy";
     assert!(texts.iter().any(|(text, _)| text == line), "{texts:?}");
+}
+
+#[test]
+fn the_columns_share_the_room_by_what_each_needs() {
+    // The setting, the value in the export, the one in PES and the note; the four have 412.
+    for (case, needed, widths) in [
+        (
+            "room to spare",
+            [100.0, 40.0, 30.0, 36.0],
+            [200.0, 80.0, 60.0, 72.0],
+        ),
+        (
+            "two long values",
+            [200.0, 100.0, 100.0, 150.0],
+            [200.0, 64.0, 64.0, 84.0],
+        ),
+        (
+            "a short one in PES",
+            [200.0, 150.0, 20.0, 100.0],
+            [200.0, 92.0, 20.0, 100.0],
+        ),
+        (
+            "a short one in the export",
+            [200.0, 20.0, 150.0, 100.0],
+            [200.0, 20.0, 92.0, 100.0],
+        ),
+    ] {
+        let [setting, export, pes, note] = needed;
+        assert_eq!(column_widths(setting, export, pes, note), widths, "{case}");
+    }
 }
 
 #[test]
@@ -831,8 +865,11 @@ fn the_columns_are_as_wide_as_their_texts_need() {
     let (cut, texts) = drawn(vec![one_edit(71405, "Name", name), face]);
     assert!(!cut.iter().any(|text| text == longest), "{cut:?}");
     assert!(cut.iter().any(|text| text == name), "{cut:?}");
-    let left = |text: &str| texts.iter().find(|(shown, _)| shown == text).unwrap().1;
+    let place = |text: &str| texts.iter().find(|(shown, _)| shown == text).unwrap().1;
+    let left = |text: &str| place(text).min;
     assert_eq!(left(longest), left("Name"), "with and without a box");
+    let gap = place("Export").min - place(longest).max;
+    assert_eq!(gap.round(), 8.0, "between two columns");
 
     // Every setting there is keeps its whole name.
     for key in SettingKey::ALL {

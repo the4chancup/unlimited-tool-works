@@ -3491,12 +3491,12 @@ TC-BIN-61  GIVEN a Midcup /co/ export whose only player folder, slot 05, holds a
 TC-BIN-62  GIVEN a /co/ export whose slot 05 ingame_face.toml holds facial_hair_type = 20
                  (PES 18 unmeasured: the field's 0 to 31; PES 21: 0 to 19) and in-game hair
                  (style = 4, color_red = 40), and whose settings.toml holds
-                 hunching_dribbling = 5 (PES 18: 1 to 3) and dribbling = 2 (PES 20 and 21
-                 only)
+                 hunching_dribbling = 5 (PES 18: 1 to 3), penalty_kick = 7 (PES 18: 1 to 4)
+                 and dribbling = 2 (PES 20 and 21 only)
            WHEN it is compiled for PES 18, and for PES 21
            THEN the PES 18 run reports settings_value_out_of_range for hunching_dribbling
-                alone, and its patch's 71405 [appearance] holds facial hair type 20,
-                hunching_dribbling 1 and no dribbling key, no finding naming dribbling; the
+                and penalty_kick alone, and its patch's 71405 [appearance] holds facial hair
+                type 20, both motions 1 and no dribbling key, no finding naming dribbling; the
                 PES 21 run reports it for facial_hair_type alone and its [appearance] holds
                 facial hair type 0; both carry that hair; both exit 0 (restates TC-BIN-49)
 TC-MOD-95  GIVEN Faces/Round holding fcl_hair.fmdl and boots.fmdl, slot 05 linking it as his face

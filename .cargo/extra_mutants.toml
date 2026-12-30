@@ -243,6 +243,12 @@ kind = "bool"
 description = "in alpha_name_findings: pass_through_eligible: false becomes true | removed: false"
 why = "as content_findings' above: texture_mip_level_missing is Keep"
 
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/documents.rs"
+kind = "bool"
+description = "in joined_settings: pass_through_eligible: false becomes true | removed: false"
+why = "as content_findings' above: settings_value_out_of_range is Keep"
+
 # Also drops the second face.xml arm's (the unused-face-file one, a line below), which shares
 # this description: the caught mutant the site naming cannot tell apart (accepted loss).
 [[exclude]]

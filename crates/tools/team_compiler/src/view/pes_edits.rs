@@ -407,7 +407,7 @@ impl Columns {
 /// The widths of the four columns, from those that their texts need. Room left over is shared out
 /// in proportion. Short of room, the setting keeps its width, then each value a part of its own,
 /// then the note; what the note leaves goes to the two values, evenly but for one that needs less.
-fn column_widths(setting: f32, export: f32, pes: f32, note: f32) -> [f32; 4] {
+pub(super) fn column_widths(setting: f32, export: f32, pes: f32, note: f32) -> [f32; 4] {
     let room = END_X - 3.0 * COLUMN_GAP;
     let needed = [setting, export, pes, note];
     let sum: f32 = needed.iter().sum();

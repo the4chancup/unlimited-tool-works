@@ -350,6 +350,10 @@ exclude_re = [
     # and `>`; the move's two directions stay measured.
     "team_widgets/src/pitch/lineup\\.rs:\\d+:\\d+: replace < with <= in bench_row",
     "team_widgets/src/pitch/lineup\\.rs:\\d+:\\d+: replace > with >= in bench_row",
+    # team_compiler: the table of the changes made in PES draws the lines whose top is above its
+    # lower edge, `line_top < view.bottom()`; `<=` adds one that starts on the edge, all of it out
+    # of sight. The function's only `<`.
+    "team_compiler/src/view/pes_edits\\.rs:\\d+:\\d+: replace < with <= in EditsTable::list",
     # save_editor: `Portraits::select`'s `(None, None)`
     # arm deleted sends "no game, still no game" to the restart: it sets the selection and the
     # worker to the `None` they were and clears maps only a worker's replies fill, which are
