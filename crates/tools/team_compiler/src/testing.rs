@@ -152,8 +152,18 @@ pub(crate) fn tool_context_with_requests(
     root: &Path,
     extra: &str,
 ) -> (ToolContext, Receiver<ShellRequest>) {
+    tool_context_for(PesVersion::Pes21, root, extra)
+}
+
+/// [`tool_context_with_requests`] over `version`'s settings.
+pub(crate) fn tool_context_for(
+    version: PesVersion,
+    root: &Path,
+    extra: &str,
+) -> (ToolContext, Receiver<ShellRequest>) {
     let text = format!(
-        "[common]\npes_version = 21\npes_folder_path = '{}'\n{extra}",
+        "[common]\npes_version = {}\npes_folder_path = '{}'\n{extra}",
+        version.number(),
         root.join("PES").display()
     );
     let mut settings = Settings::parse(&text).unwrap();

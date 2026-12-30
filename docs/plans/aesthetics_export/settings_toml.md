@@ -114,10 +114,11 @@ into the export's files, so that the member needn't copy them by hand.
   A new notice comes only when there is a change that the last one didn't cover, so bringing some of
   the changes gives none for the rest.
 
-  **Bring into the exports** writes the ticked values through
-  `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`, keeping the files'
-  comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
-  keys into `ingame_face.toml`.
+  **Bring into the exports** writes the ticked values with the writer that the Save editor's
+  Generate uses (`PlayerSettings::update_toml`), keeping the files' comments: the motions and the
+  appearance keys into `settings.toml`, the face, hair and iris keys into `ingame_face.toml`. Only
+  ticked values are given to it, so a boots or gloves ID of 0, which generation leaves out, is
+  written as 0.
 
   The click first searches again, as a click on Compile does (below). When that finds other changes than
   those listed, nothing is written, and the table shows the new ones. It says that its list has just

@@ -42,6 +42,7 @@ use crate::output::compile_record;
 use crate::output::savefile::{self, Located};
 use crate::plan::item_rows::{IdSource, ItemTable, id_source};
 use crate::plan::patch::{can_lose_star_rating, patch_names, written_look};
+use crate::plan::roles::{ModelPackage, has_effective_part};
 use crate::reader::{self, SourceKind};
 use crate::validation::{
     CheckedSource, apply_directive, refuse_duplicate_teams, run_budget, run_pool, settings_check,
@@ -616,9 +617,10 @@ fn next_entry(
     }
 }
 
-/// Where the next compile takes the ID of `player` for `table` from: [`id_source`], but for gloves
-/// that the last compile gave an ID past the stock ones. Those may come out of a body model, whose
-/// hands a compile splits off into gloves, and no listing shows it.
+/// Where the next compile takes the ID of `player` for `table` from: [`id_source`], with one
+/// exception. On Fox, a compile can split the hands of a player's face models off into gloves,
+/// which no listing shows. So if he has such a model, a gloves ID past the stock ones that the last
+/// compile left counts as made by his models. If he has none, the save only holds it from before.
 fn next_id_source(
     inputs: &RunInputs,
     export: &ValidatedAestheticsExport,
@@ -627,11 +629,18 @@ fn next_id_source(
     table: ItemTable,
     recorded: &PatchPlayer,
 ) -> IdSource {
-    let made_gloves = |id| id > *fpc::HideIds::GLOVES.end();
-    if table == ItemTable::Gloves && recorded.gloves_id.is_some_and(made_gloves) {
+    let engine = inputs.common.pes_version.engine();
+    let can_split = match engine {
+        Engine::Fox => {
+            has_effective_part(export, player, ModelPackage::Face, engine, &BTreeSet::new())
+        }
+        // The hands stay in the face.
+        Engine::PreFox => false,
+    };
+    let past_stock = |id| id > *fpc::HideIds::GLOVES.end();
+    if table == ItemTable::Gloves && can_split && recorded.gloves_id.is_some_and(past_stock) {
         return IdSource::Models;
     }
-    let engine = inputs.common.pes_version.engine();
     id_source(export, player, settings, table, engine, inputs.hide_ids)
 }
 

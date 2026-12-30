@@ -138,9 +138,7 @@ fn gloves_made_out_of_a_body_model_are_set_by_his_models() {
     scene.edit(71405, |player| player.appearance.gloves_id = 45);
     assert_eq!(boxes(&scene), ["05 Gloves ID: [x]"]);
 
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let body = scene.exports().join(SNUFFY).join("body.fmdl");
-    fs::copy(fixtures.join("hand_split/body.fmdl"), body).unwrap();
+    add_body_model(&scene, &snuffy("body.fmdl"));
     scene.compile();
     let made = scene.player(71405).appearance.gloves_id;
     assert!(made > 100, "premise: {made} is the split hands' ID");
@@ -154,6 +152,86 @@ fn gloves_made_out_of_a_body_model_are_set_by_his_models() {
     );
     let export = &scene.players()[0].edits[1].export;
     assert_eq!(*export, made.to_string());
+}
+
+/// Puts at `path` in the exports folder a model whose hands a compile splits off into gloves.
+fn add_body_model(scene: &Scene, path: &str) {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let path = scene.exports().join(path);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::copy(fixtures.join("hand_split/body.fmdl"), path).unwrap();
+}
+
+/// Gives Snuffy a gloves ID past the stock ones, as an earlier cup's compile leaves in a save, and
+/// makes the record again from the save that holds it.
+fn keep_an_earlier_cups_gloves(scene: &Scene) {
+    scene.edit(71405, |player| player.appearance.gloves_id = 625);
+    fs::remove_file(scene.temp.path().join("output/compile_record.toml")).unwrap();
+    scene.compile();
+    let kept = scene.player(71405).appearance.gloves_id;
+    assert_eq!(kept, 625, "premise: the compile leaves them");
+}
+
+#[test]
+fn gloves_of_an_earlier_cup_are_not_set_by_a_player_s_models_when_none_makes_gloves() {
+    for (case, boots) in [("no_model", false), ("boots", true)] {
+        let settings = snuffy("settings.toml");
+        let name = format!("pes_edits_bring_old_gloves_{case}");
+        let scene = Scene::compiled(&name, &[(&settings, "")]);
+        if boots {
+            let model = scene.exports().join(snuffy("boots.fmdl"));
+            fs::write(model, crate::test_files::clean_model()).unwrap();
+        }
+        keep_an_earlier_cups_gloves(&scene);
+        scene.edit(71405, |player| player.appearance.gloves_id = 45);
+        // The next compile leaves his gloves alone.
+        assert_eq!(boxes(&scene), Vec::<String>::new(), "{case}");
+
+        scene.write(&settings, "gloves_id = 9\n");
+        assert_eq!(boxes(&scene), ["05 Gloves ID: [ ]"], "{case}");
+    }
+}
+
+#[test]
+fn gloves_made_out_of_a_body_model_that_he_links_are_set_by_his_models() {
+    let cases = [
+        (
+            "face",
+            "co Midcup Spring/Faces/Round/body.fmdl",
+            "Round.face",
+        ),
+        (
+            "common",
+            "co Midcup Spring/Common/body.fmdl",
+            "body.fmdl.common",
+        ),
+    ];
+    for (case, model, link) in cases {
+        let settings = snuffy("settings.toml");
+        let name = format!("pes_edits_bring_linked_{case}");
+        let scene = Scene::compiled(&name, &[(&settings, "")]);
+        add_body_model(&scene, model);
+        scene.write(&snuffy(link), "");
+        scene.compile();
+        let made = scene.player(71405).appearance.gloves_id;
+        assert!(made > 100, "premise, {case}: {made} is the split hands' ID");
+        scene.edit(71405, |player| player.appearance.gloves_id = 45);
+        assert_eq!(boxes(&scene), ["05 Gloves ID: set by his models"], "{case}");
+    }
+}
+
+// Before Fox a model's hands stay in the face, so no model of his gives him gloves.
+#[test]
+fn before_fox_a_model_does_not_set_gloves_of_an_earlier_cup() {
+    let settings = snuffy("settings.toml");
+    let name = "pes_edits_bring_pre_fox_gloves";
+    let scene = Scene::compiled_for(PesVersion::Pes17, name, &[(&settings, "")]);
+    for (file, bytes) in &crate::test_files::clean_files().pre_fox_player {
+        fs::write(scene.exports().join(SNUFFY).join(file), bytes).unwrap();
+    }
+    keep_an_earlier_cups_gloves(&scene);
+    scene.edit(71405, |player| player.appearance.gloves_id = 45);
+    assert_eq!(boxes(&scene), Vec::<String>::new());
 }
 
 // `fpc_on` sets the sleeves, the socks and the shirt tail, and of the skins takes only the custom

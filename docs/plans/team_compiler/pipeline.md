@@ -207,8 +207,8 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   The game alone is started through the prompt, and the window stays as it is, when a tool would
   hold the close (unsaved work, a run in flight), since starting a game should neither lose that
   work nor ask about it. The same goes for a quick compile about to close its window, which has
-  nothing to relaunch for, and after a compile that wrote over changes made in PES, because a restart
-  would take its Warning away before anyone read it. A prompt that is declined or fails starts
+  nothing to relaunch for, and after a compile that reported `savefile_edits_overwritten`, because a
+  restart would take that Warning away before anyone read it. A prompt that is declined or fails starts
   nothing, leaves the window open and is a line in the log.
 - **The savefile in the live preflight**: the live check of the destinations ("Destination
   writability preflight", above) opens the savefile too, as a compile does before it reads any

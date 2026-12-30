@@ -66,7 +66,7 @@ the reasons:
 
 Double-click it, beside `UTW.exe`, to open this window and compile every export at once. With
 **Close after quick compile** on in the settings, the window then closes by itself, unless something
-went wrong or the compile wrote over changes that you made in PES. On Linux,
+went wrong or the compile warns that it wrote over changes in the save. On Linux,
 `./utw --gui compiler compile` does the same.
 
 **Sideloading**

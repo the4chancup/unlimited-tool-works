@@ -17,7 +17,7 @@ use crate::Tool;
 use crate::messages::TOOL_ID;
 use crate::test_files::complete;
 use crate::testing::{
-    ScratchFolder, install_file, install_pes, poll_until_done, scratch, tool_context_with_requests,
+    ScratchFolder, install_file, install_pes, poll_until_done, scratch, tool_context_for,
 };
 
 /// Player 05 of the tests' `/co/` export, `co Midcup Spring`.
@@ -34,6 +34,11 @@ impl Scene {
     /// The scene `name`, whose exports hold `files`, each its path in the exports folder and its
     /// text, once a compile has run over them. The exports are completed first.
     pub(crate) fn compiled(name: &str, files: &[(&str, &str)]) -> Scene {
+        Scene::compiled_for(PesVersion::Pes21, name, files)
+    }
+
+    /// [`Scene::compiled`] over `version`'s settings and save.
+    pub(crate) fn compiled_for(version: PesVersion, name: &str, files: &[(&str, &str)]) -> Scene {
         let temp = scratch(name);
         let root = temp.path();
         fs::create_dir_all(root.join("data")).unwrap();
@@ -41,13 +46,13 @@ impl Scene {
         fs::write(root.join("data/teams_list.txt"), teams).unwrap();
         install_pes(root);
         fs::create_dir_all(root.join("save")).unwrap();
-        let (ctx, requests) = tool_context_with_requests(root, "");
+        let (ctx, requests) = tool_context_for(version, root, "");
         let scene = Scene {
             temp,
             ctx,
             requests,
         };
-        let save = pes_savefile::fixture_save(PesVersion::Pes21);
+        let save = pes_savefile::fixture_save(version);
         fs::write(scene.save(), save).unwrap();
         for (path, text) in files {
             scene.write(path, text);
@@ -55,7 +60,7 @@ impl Scene {
         for export in fs::read_dir(scene.exports()).unwrap() {
             let export = export.unwrap().path();
             if export.is_dir() {
-                complete(&export, PesVersion::Pes21, &[]);
+                complete(&export, version, &[]);
             }
         }
         scene.compile();

@@ -548,6 +548,7 @@ mod tests {
         assert_eq!(scene.compile(holding(6)), None, "the export has it too");
 
         assert_eq!(scene.compile(holding(4)), None, "the export's own change");
+        assert_eq!(scene.compile(holding(3)), None, "its next one");
     }
 
     #[test]

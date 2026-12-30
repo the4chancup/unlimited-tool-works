@@ -325,8 +325,9 @@ fn compile_waiting<'a>(scene: &'a Scene, args: &[&str]) -> Bench<'a> {
 #[test]
 fn a_test_output_s_autorun_waits_for_no_table() {
     let scene = one_change("view_quick_test_output");
-    let bench = autorun_under_the_table(&scene, &["compile", "--mode", "test"]);
+    let mut bench = autorun_under_the_table(&scene, &["compile", "--mode", "test"]);
     assert!(bench.runs());
+    bench.end_run();
 }
 
 // TC-GUI-60
@@ -346,11 +347,15 @@ fn a_table_whose_list_changes_stays_open_and_the_quick_compile_goes_on_waiting()
     bench.click(BRING_INTO);
     bench.tool.tick(&scene.ctx);
     assert!(!bench.runs() && bench.shows(CHANGED) && bench.shows(TICK_WAITING));
+    let seven = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "7"];
+    assert_eq!(bench.table(), seven);
+    assert_eq!(settings_of(&scene, SNUFFY), free_kick(2), "nothing written");
 
     // With nothing left to list, it has nothing to wait for.
     scene.edit(71405, kicks(2));
     bench.search_again();
     assert!(bench.runs() && !bench.shows_table());
+    bench.end_run();
 }
 
 // TC-GUI-60
@@ -405,10 +410,10 @@ fn a_quick_compile_that_waits_never_starts_once_the_changes_to_bring_are_gone() 
 #[test]
 fn a_compile_that_starts_by_itself_waits_while_the_table_is_open() {
     let (quick, resumed) = (["compile"].as_slice(), ["resume", "sideload"].as_slice());
-    for (args, answer, name, kept) in [
-        (quick, BRING_INTO, "view_quick_waits_bring", true),
-        (quick, CANCEL, "view_quick_waits_cancel", false),
-        (resumed, CANCEL, "view_quick_waits_sideload", false),
+    for (args, answer, name, kept, sideload) in [
+        (quick, BRING_INTO, "view_quick_waits_bring", true, false),
+        (quick, CANCEL, "view_quick_waits_cancel", false, false),
+        (resumed, CANCEL, "view_quick_waits_sideload", false, true),
     ] {
         let scene = one_change(name);
         let mut bench = compile_waiting(&scene, args);
@@ -425,6 +430,9 @@ fn a_compile_that_starts_by_itself_waits_while_the_table_is_open() {
         assert_eq!(settings_of(&scene, SNUFFY), free_kick(kick), "{answer}");
         bench.end_run();
         assert_eq!(bench.reports_changes_lost(), !kept, "{answer}");
+        // Only a sideload compile writes into the game's `livecpk` folder.
+        let livecpk = scene.temp.path().join("PES/livecpk");
+        assert_eq!(livecpk.is_dir(), sideload, "{name}");
     }
 }
 
@@ -536,9 +544,10 @@ fn cancel_let_go_of_over_a_new_question_answers_nothing() {
     scene.edit(71405, kicks(6));
     bench.click(WITHOUT);
     assert!(bench.shows(CHANGED), "premise: as after the press");
+    // Unpacked before the click, so that the search it starts finds the change with a box.
+    unpack(&scene);
     bench.click_unanswered(WITHOUT);
     bench.press_while(CANCEL, WITHOUT, |bench| {
-        unpack(&scene);
         answer_click(&mut bench.tool, &scene.ctx);
     });
     assert!(bench.tool.detail.held_click.is_none() && bench.shows(KEEP));

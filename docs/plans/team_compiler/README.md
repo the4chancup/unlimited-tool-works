@@ -914,9 +914,10 @@ TC-GUI-60  GIVEN a window that quick_compile.bat opened, or a restart as adminis
                 WHEN Bring into the exports is clicked THEN no run starts, then or once the table is
                 gone; GIVEN instead another change of his in the savefile meanwhile THEN the table lists
                 it and still no run starts, whether or not Bring into the exports was clicked; GIVEN
-                instead no change left in the savefile THEN the table closes and the compile starts;
-                GIVEN instead a check that finds the DpFileList.bin outdated THEN the table no longer
-                says that a compile starts, and none does, even once the list is official again; GIVEN
+                instead no change left in the savefile, and Bring into the exports not clicked, THEN the
+                table closes and the compile starts; GIVEN instead a compile in Normal mode and a check
+                that finds the DpFileList.bin outdated THEN the table no longer says that a compile
+                starts, and none does, even once the list is official again; GIVEN
                 a launch for a test output THEN it waits for no table
 ```
 

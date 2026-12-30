@@ -443,9 +443,9 @@ second click would act on a name or a marker already gone.
   the compiled players reach the save too late for the search that Compile makes for such changes
   (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"), however long
   before the click they were made. So the question says how to keep them: the click that compiles again
-  finds them, and asks. It names no button, because the compile may be one that Compile only this export
-  started, and Compile would then take every ticked export. We don't search again here, because a second
-  question would stop the run halfway.
+  finds them, and asks about those that can be kept. It names no button, because the compile may be one
+  that Compile only this export started, and Compile would then take every ticked export. We don't
+  search again here, because a second question would stop the run halfway.
 
   The advice fails for players whose look no compile has written into that save yet, such as those of a
   new team. Nothing is recorded of them, so the next click asks nothing about them, and its compile writes

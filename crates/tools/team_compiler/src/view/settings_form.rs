@@ -138,8 +138,8 @@ const ROWS: [Row; 14] = [
         kind: Kind::Bool,
         tip: "When quick_compile.bat started the compile, the window closes once the run \
               ends with no error. It stays open after an error, a cancel, CPKs that could \
-              not be installed in the game, or changes made in PES that the compile wrote \
-              over. Other warnings do not keep it open.",
+              not be installed in the game, or the warning that the compile wrote over \
+              changes in the save. Other warnings do not keep it open.",
     },
     Row {
         key: "run_pes",
