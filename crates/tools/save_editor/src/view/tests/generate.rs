@@ -495,13 +495,10 @@ fn the_preview_is_not_selectable() {
         .max_by_key(|(len, _)| *len)
         .map(|(_, node)| node)
         .expect("the preview's label");
-    // A point on the label's first line: its centre sits below the
-    // scroll area's fold.
+    // The start of the label's first line: its centre sits below the
+    // scroll area's fold, and the longest line ends past its right edge.
     let bounds = preview.bounds().expect("the label's bounds");
-    let at = egui::pos2(
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        (bounds.y0 + 5.0) as f32,
-    );
+    let at = egui::pos2((bounds.x0 + 5.0) as f32, (bounds.y0 + 5.0) as f32);
     let cursor = window
         .frame(vec![egui::Event::PointerMoved(at)], |ui| {
             show(ui, &mut view, &|| Vec::new());
