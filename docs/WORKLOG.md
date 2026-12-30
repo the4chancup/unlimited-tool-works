@@ -43,6 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
@@ -12892,20 +12893,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the new picture
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
-  - [ ] **ttc7com** Tag Team Cup 7's ruleset, which 0.0.3 shipped, gives players at 175 cm or below one more card of either kind. The cup's page gives them one more skill card and one more COM style (its heights table; its list
+  - [x] **ttc7com** 2026-12-30, Tag Team Cup 7's ruleset, which 0.0.3 shipped, gave players at 175 cm or below one more card of either kind. The cup's page gives them one more skill card and one more COM style (its heights table; its list
     says "one additional card"), and the organizer confirmed it on 2026-12-30. So legal players are reported, and the page links to 0.0.3 as the cup's checker. The "Manlets" special of `rulesets/ttc7.rhai` gets
     `free: #{ com: 1 }`, with its test, the summary fixture, the plan's coverage row and the changelog. Tried first as a rules file in 0.0.3 (`.tmp/lead/ttc7_fix_file.py`): seven players, each judged as the page says. It goes out in
-    0.0.4, on the maintainer's yes. Written on the branch `sk/ttc7com`, its tests still to run.
+    0.0.4, on the maintainer's yes. Merged in `24ef9dade`: the suites of `aatf`, `ruleset_editor` and `save_editor` passed, four wrong versions red. No free round (tier 2, no new feature); the paid one of the
+    rulesets' area before 0.1.0 reads it.
     The same comparison found a second sentence read as Autumn 26's although its words differ: Injury Resistance "is set to" 3, 2 and 1, where the 4cc's page says "can be set to any amount" for medals. We let
     lower values pass, and the organizer says that this is right ("They can be less", 2026-12-30)
   - [x] **vtl12fcheck** 2026-12-30, the VTL12 Friendlies' ruleset checked again on the maintainer's word: both live pages read sentence by sentence, then 448 players made from the page alone, 120 of them legal, run through the
     published 0.0.3 (`.tmp/lead/vtl12f_page_cases.py`). Each is judged as the page says. The name colours are compared as VTLEditor compares them, so a code in capitals is refused by both. The league page's
     export rules on support settings and on man marking (its Section 4) stay unchecked, since the Friendlies' page takes its "stat rules only" (the maintainer: keep the ruleset as it is)
-  - [ ] **cut004** [after ttc7com] release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. Its changelog section waits for their approval; then the version, the gates, the
+  - [~] **cut004** release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. The maintainer edited its changelog section and approved it; then the version, the gates, the
     push, the tag and the draft's check, as for `cut003`, and main's version goes back to `0.1.0-dev`
   - [/] **rulesetprep** [after cut004] how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Written on the branch `sk/rulesetprep` (`590faab09`), its test passed on Windows and Linux, nine wrong versions red. It merges after the cut
-    - [ ] **S1rulesetprep** [after rulesetprep] its free round (tier 3)
+    - [/] **changeloggap** [after cut004] on the maintainer's word of 2026-12-30: `just changelog` fails when other than two blank lines stand between two versions, as 0.0.4's section first did. Committed on the same branch, its tests passed on Windows and Linux, six wrong versions red
+    - [ ] **S1rulesetprep** [after rulesetprep] the free round of both (tier 3)
   - [x] **devversion** 2026-12-30, after the tag: main's version is `0.1.0-dev`, or every build from it would call itself 0.0.3, and what only development builds show would be hidden in it
   - [x] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
@@ -14137,6 +14140,9 @@ points there.
 - [x] **GUIJUNCTION** 2026-12-14, the script that captured the built window did not find a copy named through a junction, since Windows gives
   the exe's path with junctions followed (`ae97b30fa`). The script is gone since `f09f7d687`: `tend look` took its place
   - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)
+- [ ] **SEFLAKE** one of `save_editor`'s 1632 unit tests failed once in five full runs (2026-12-30 02:10, in `ttc7com`'s checks), and which one is unknown: `scripts/review/verify_slice.py`
+  prints the counts and a step's last lines, never the failed test's name. The same build passed the other four (`.tmp/process/se_repeat.log`). The cup's fix touches nothing that the Save editor's tests judge but the ruleset's content
+  - [ ] **failname** `just verify-slice` prints the name and the message of each failed test
 - [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
   failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
   another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise
