@@ -54,7 +54,7 @@ Each run adds to the log file, so delete it first when you want the log of one r
 Upgrading old exports
 ---------------------
 
-An export in the old format has to be upgraded once before it compiles.
+Exports in the old format have to be upgraded once before they compile.
 
 1. Put the old exports in the old_exports folder, each as a folder, a .zip or a .7z.
 2. Drag the savefile the teams were made in onto quick_upgrade.bat. It is the file named

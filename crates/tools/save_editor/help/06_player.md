@@ -1,10 +1,10 @@
 **Hide and Show default body**
 
 The Player menu's FPC entry, **Hide default body (Enable FPC)** or **Show default
-body (Disable FPC)** (Ctrl+I), follows the Appearance screen's reading: a player
-hidden by his model's own boots ID reads "The default body is currently shown",
-so for him the entry hides him again. **Show default body** on the Appearance
-screen does not show his default body either: it keeps a model's own boots ID.
+body (Disable FPC)** (Ctrl+I), follows the Appearance screen's reading. For players
+hidden by their model's own boots ID that is "The default body is currently shown",
+so for them the entry hides the body again. **Show default body** on the Appearance
+screen does not show their default body either: it keeps a model's own boots ID.
 
 **Copy/swap stats**
 

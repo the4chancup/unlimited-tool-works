@@ -1,6 +1,6 @@
 **Team colors**
 
-A team's colors are three numbers from 0 to 63, as the game's Create Colour editor shows
+Team colors are three numbers from 0 to 63, as the game's Create Colour editor shows
 them. The color picker's square, hue slider, hex field and recent colors can pick colors the
 save cannot hold exactly; the color written is then the nearest one it can.
 

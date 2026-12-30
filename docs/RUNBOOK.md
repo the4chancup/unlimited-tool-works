@@ -533,7 +533,7 @@ A brief that adds tests to a file past about a thousand lines orders that file's
 (`CONTRIBUTING.md` "Placement") as its first step, a pure move. One that changes a function
 excused from the 200-line limit orders the function's split first, or gives the reason it cannot
 be split (`CONTRIBUTING.md` "Code style"). A brief for a script copies
-`CONTRIBUTING.md`'s "A test fails, it never hangs" bullet. A brief's `Draft:` lines name a file
+`CONTRIBUTING.md`'s "Tests fail, they never hang" bullet. A brief's `Draft:` lines name a file
 and a function or class under `docs/prototypes/`, each checked against the draft's diff before
 the brief goes out; when a design has to be made first, the lead renders or drives it, and the
 plan, DECISIONS and the draft land together.
@@ -603,7 +603,7 @@ and `tend clones --diff <base>` lists each copy the diff makes. This project add
   - `== Engine::` or `!= Engine::`, a test against one engine, which a third would pass silently;
   - a comment naming or alluding to a legacy tool outside a parity test;
   - a comment that cites a plan or a review in words `just comment-refs` does not read
-    (`CONTRIBUTING.md` "A comment stands on its own").
+    (`CONTRIBUTING.md` "Comments stand on their own").
 
 Two more checks run the tests on wrong code:
 

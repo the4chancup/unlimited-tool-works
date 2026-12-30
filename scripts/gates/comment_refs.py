@@ -3,7 +3,7 @@ of standing on their own.
 
     python scripts/gates/comment_refs.py [--count] [<file>...]
 
-CONTRIBUTING.md "Code style", "A comment stands on its own": a comment never cites a plan,
+CONTRIBUTING.md "Code style", "Comments stand on their own": a comment never cites a plan,
 DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, a
 Markdown document other than a spec, CONTRIBUTING.md, RUNBOOK.md or a fixture folder's
 README, the commit a mutation run was made at, or who decided and when. This
