@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What the second paid review of Compile's question asked for (`asksfix4`).
+- The look on PES 2019 at what the suite writes and that game was never seen to read (`facts19`).
 
 **Started, paused**
 
@@ -53,7 +53,7 @@ below, and only there: a copy kept here fell behind.
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, its paid review answered; the names of the look's settings that the Save editor
   and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), their changes brought into the exports (`8.23c3`, a second paid review owed),
-  and the question before a compile writes over them (`8.23c4`, its paid review next).
+  and the question before a compile writes over them (`8.23c4`, a third paid review owed).
 - For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged, its paid review owed.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
@@ -4364,6 +4364,7 @@ and no phase closes with one outstanding.
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
+    - [~] **facts19** the look on PES 2019 that heads "Pending looks": a `.model` collar converted, the goalkeeper as Defensive's target, and a cup's CPK loaded through the list that Upgrade DpFileList writes on an install whose list is the game's own
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
@@ -5786,11 +5787,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fails, since nothing is recorded of the save yet: left so, and written in the plan
           - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
         - [x] **A2compileasks** 2026-12-30 the second paid round, over the fixes of `asksfix2` and `asksfix3` alone: 30 concerns, 18 accepted, one of them of reach (a) (`.tmp/lead/rulings_a2compileasks.md`)
-        - [~] **asksfix4** what that round asked for, by the lead: the question about the save says to compile again in the same window, where it named a button that compiles every ticked export; two rows of buttons keep a press from landing on another action when the list changes under it;
+        - [x] **asksfix4** 2026-12-30 what that round asked for, by the lead: the question about the save says to compile again in the same window, where it named a button that compiles every ticked export; two rows of buttons keep a press from landing on another action when the list changes under it;
           the plan and the help say what they left out, among it that the advice fails on the first compile of each player into a save, and not only on the save's first; and eight gaps in the tests.
           Committed as `fe1bf4d63` on `sk/compileasks`: 1,679 unit and 811 command-line tests pass, and fourteen wrong versions planted each failed a test. One had passed at first, because the run it starts ended within the test's own wait; the test now reads the log
-          - [ ] **look** the new sentence in the built window, after Compile only this export
-          - [ ] **A3compileasks** the third paid round, over these fixes, read in one with `A2bringedits` and `A2compilerecord`
+          - [x] **look** 2026-12-30 in the built program, dark theme: after Compile only this export, the question shows the new sentence. A free kick changed in the save while the question was open was offered, after Skip, by that row's Compile only this export
+        - [ ] **A3compileasks** the third paid round, over the fixes of `asksfix4`, read in one with `A2bringedits` and `A2compilerecord`
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
@@ -13699,7 +13700,7 @@ one of them means that page).
 
 - A `.model` collar converted; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
-  `lookahead1/attack`; harness. Ready: it runs once `A2compileasks` is ruled
+  `lookahead1/attack/facts19`; harness
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
