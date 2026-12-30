@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Nothing at this moment. The paid review of the question that Compile asks comes next.
+- What the paid review of Compile's question asked for (`asksfix2`).
 
 **Started, paused**
 
@@ -5774,7 +5774,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           list has just changed, when a click did nothing for that reason; and the table says that the next compile will write over the changes. It owes no round of its own: `A1compileasks` reads it
           - [x] **look** 2026-12-30 both windows in the built program, in both themes: after a listed setting was changed by hand, a click wrote nothing and the window said why. A quick compile over 22 exports waited while the table was open, and started once the changes were
             brought in, whose values were in the files with their comments kept
-        - [ ] **A1compileasks** its paid round, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`
+        - [x] **A1compileasks** 2026-12-30 its paid round, Astra's, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`: 28 concerns, 18 accepted, seven of them of reach (a), so a second round is owed (`.tmp/lead/rulings_a1compileasks.md`)
+        - [~] **asksfix2** those fixes, by the lead: when the list has changed, Bring in and compile never compiles unasked; the table of changes and the question stay open when a search in the background finds others; the table says that a quick compile waits behind it; buttons are
+          greyed while a click waits, which takes seconds with `.7z` exports; the question about the save says how to keep what was just changed in Edit mode; and a restart for a game that needs administrator rights no longer closes the window while its Warning is showing
+          - [ ] **look** [after asksfix2] at the changed windows in the built program, before the merge
+          - [ ] **S1asksfix2** [after asksfix2] a free round over them, since they change when a compile writes over a member's save
+        - [ ] **A2compileasks** [after asksfix2/S1asksfix2] the second paid round, over the fixes alone
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
