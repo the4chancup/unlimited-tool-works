@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Nothing at this moment. Next are the paid reviews owed before 0.1.0, one at a time, the second one over Compile's question first.
+- The second paid review of Compile's question (`A2compileasks`).
 
 **Started, paused**
 
@@ -5785,7 +5785,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           would refuse; and Launch PES no longer restarts the app over an unread Warning about overwritten changes. Committed as `287adaf59` on `sk/compileasks`: nine wrong versions planted, each failed a test. On the first compile into a save the question's advice still
           fails, since nothing is recorded of the save yet: left so, and written in the plan
           - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
-        - [ ] **A2compileasks** the second paid round, ready to start, over the fixes of `asksfix2` and `asksfix3` alone
+        - [~] **A2compileasks** the second paid round, over the fixes of `asksfix2` and `asksfix3` alone
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
@@ -13692,10 +13692,9 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- A `.model` collar converted; the face types
-  past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
+- A `.model` collar converted; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
-  `lookahead1/attack`; harness
+  `lookahead1/attack`; harness. Ready: it runs once `A2compileasks` is ruled
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
