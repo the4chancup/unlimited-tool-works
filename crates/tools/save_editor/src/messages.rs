@@ -379,7 +379,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::AatfViolation,
         r#"`check-aatf` found one rule the team breaks under the ruleset."#,
-        r#"An error-severity violation makes the command exit 1, while a warning alone leaves it at 0."#,
+        r#"Violations that count as errors make the command exit 1, while warnings alone leave it at 0."#,
     ),
     (
         Code::AatfCheckFailed,

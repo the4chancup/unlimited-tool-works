@@ -24,7 +24,8 @@ file that was at `--out` is kept beside it as `<file>.bak`.
 When `--out` is the game's own save (`EDIT00000000`, `EDIT.bin` on PES 2015, in its folder under
 `Documents\KONAMI`) and the game is running, close its Edit mode and add `--edit-mode-closed`:
 leaving Edit mode can write the game's own copy over the save. The next time you
-open Edit mode it reads the new save, with no need to restart the game. A write to any other file needs no flag.
+open Edit mode it reads the new save, with no need to restart the game. Writing to any other file needs
+no flag.
 
 **Teams as Team TOML files**
 
@@ -33,7 +34,7 @@ open Edit mode it reads the new save, with no need to restart the game. A write 
 
 `import-toml` writes such a file onto the team its `[team] id` names. What the file leaves out stays as
 the save has it, so one holding only `[team] id` and `[players.03] name = "Snuffy"` renames one player.
-A file from another PES version is converted, and each value that had to change is listed.
+Files from another PES version are converted, and each value that had to change is listed.
 
 **`import-texports`**
 
@@ -69,9 +70,10 @@ Compiler looks up the teams' IDs. Without `--yes` it only prints what would chan
 
 **`unpack-session`**
 
-A problem report saved with Include earlier sessions ticked holds each of them as a zip in its
-`sessions/` folder. Extract that zip from the report first, then give it to `unpack-session`. The files
-the session read go into `<folder>/inputs/`, and those it wrote into `<folder>/outputs/`.
+Problem reports saved with Include earlier sessions ticked hold each of those sessions as a zip in
+their `sessions/` folder. Extract the zip you want from the report first, then give it to
+`unpack-session`. The files the session read go into `<folder>/inputs/`, and those it wrote into
+`<folder>/outputs/`.
 
 **Exit codes**
 

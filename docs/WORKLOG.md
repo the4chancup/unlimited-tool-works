@@ -43,10 +43,11 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What people read, reworded in the plural (`plurals`): the Save editor's part, now that the tactics import is merged.
+- Nothing at this moment. The paid review of the question that Compile asks comes next.
 
 **Started, paused**
 
+- What people read, reworded in the plural (`plurals`): the Compiler's part waits for its open branch.
 - Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
@@ -5728,8 +5729,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
         them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). Fixed in `1dd508c47`, ten wrong versions red, and merged into 8.23c4's branch (`83f86073a`).
         A quick compile that raises the Warning now keeps its window open
-      - [ ] **A2compilerecord** [after 8.23c4] its second paid round, over those fixes alone. No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
-        It is read together with 8.23c4's paid round, `A1compileasks`: both are about the Warning and the question that take care of the same changes, and together they stay small
+      - [ ] **A2compilerecord** [after 8.23c4/A1compileasks] its second paid round, over those fixes alone. No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
+        It is read together with `A2bringedits`: both read the fixes of a paid round over the same changes, and together they are about 550 new lines. `A1compileasks` alone is over twice that, so it has a round of its own
     - [ ] **8.23c** the comparison and the notice (at start, on the
       views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
       renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 59, over a fixture save edited as
@@ -5756,7 +5757,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Nine of them are tests alone. They change what is written into exports, so they owe a free round before the paid one:
             - [x] **S1bringfix** 2026-12-30 that round: three concerns accepted, one of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1bringfix_duck_rulings.md`). A quick compile still queued started over the
               open table, and wrote over the changes listed. Fixed in 8.23c4's `listchanged`
-          - [ ] **A2bringedits** the second round, over those fixes, read in one with `A1compileasks` and `A2compilerecord`
+          - [ ] **A2bringedits** [after 8.23c4/A1compileasks] the second round, over those fixes, read in one with `A2compilerecord`
       - [/] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58, 59 and 60. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
         It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
         - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
@@ -5767,7 +5768,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           list has just changed, when a click did nothing for that reason; and the table says that the next compile will write over the changes. It owes no round of its own: `A1compileasks` reads it
           - [x] **look** 2026-12-30 both windows in the built program, in both themes: after a listed setting was changed by hand, a click wrote nothing and the window said why. A quick compile over 22 exports waited while the table was open, and started once the changes were
             brought in, whose values were in the files with their comments kept
-        - [ ] **A1compileasks** its paid round, over the fixes too (tier 1). Its brief and its inputs are ready, at `e59c01482`
+        - [ ] **A1compileasks** its paid round, over the question with its fixes and `listchanged` (tier 1), at `e59c01482`
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
@@ -6250,11 +6251,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **oldnames** 2026-12-30 (`e4240deca`, merge `3d46415a0`), what still handled our own old formats is out, since nothing is kept before 1.0: tests of Team TOML and `settings.toml` that named retired keys. The one exception is the
     maintainer's (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing. The Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`) stays, because the name is not ours: Red's exports have
     had it since Red introduced it (`Engines/python/lib/portraits_move.py`), and members used to them may still write it
-  - [~] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
+  - [/] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
     - [x] the help topics 2026-12-30 (`29c962953`, merge `10a96f271`): all but three, which open branches change
-    - [~] the Save editor's `01_command_line.md` and its messages
+    - [x] 2026-12-30, with this line's commit: the Save editor's `01_command_line.md` and its messages. All but one of the messages were right as they are, since each speaks of the one file or player that its line is about
     - [ ] [after 8.23c4] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
   - [x] **ruleplurals** 2026-12-30, the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
