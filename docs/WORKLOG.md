@@ -44,18 +44,18 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`).
-- What people and agents read, reworded in the plural (`plurals`, `ruleplurals`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
-  exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
+  exports, and asks before a compile writes over them (`8.23c4`, with the fixes of 8.23c3's paid review, `bringfix`).
 
 **Started, paused**
 
 - Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
+- What people read, reworded in the plural (`plurals`): the rest waits for the open branches.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
-- For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, with the fixes of its paid review to make; the names of the look's settings that the Save editor
-  and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), and their changes brought into the exports (`8.23c3`, its paid review owed).
+- For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, its paid review answered; the names of the look's settings that the Save editor
+  and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), and their changes brought into the exports (`8.23c3`, a second paid review owed).
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -5727,8 +5727,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S1compilerecord_duck_rulings.md`). Fixed in `2e8329be7`, merged into the branch (`22fb80fe4`)
       - [/] **A1compilerecord** its paid round, run on 2026-12-29 over `5aff2d41b`: 28 concerns, two of the accepted ones of reach (a). Both are in the text of the Warning,
         whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
-        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). The fixes are written, in the worktree `4cc-studio-temp/compilerecord` (`sk/compilerecord`).
-        A quick compile that raises the Warning now keeps its window open. Left: their checks with the wrong versions (`.tmp/lead/perturb_crfixes.py`), the help's copy for the drafts, the commit, and the merges up to 8.23c4's branch
+        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). Fixed in `1dd508c47`, ten wrong versions red, and merged into 8.23c4's branch (`83f86073a`).
+        A quick compile that raises the Warning now keeps its window open
       - [ ] **A2compilerecord** [after 8.23c4] its second paid round, over those fixes alone. No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
         It is read together with 8.23c4's paid round, `A1compileasks`: both are about the Warning and the question that take care of the same changes, and together they stay small
     - [ ] **8.23c** the comparison and the notice (at start, on the
@@ -5751,14 +5751,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **look2** 2026-12-29 the two mended, and the light theme, in the next build: as the draft
         - [x] **S1bringedits** its free loop, which one round ended on 2026-12-29: five concerns accepted, none of reach (a), all of them in texts and tests
           (`.tmp/lead/lowswe_rulings/S1bringedits_duck_rulings.md`). Fixed in `59d6951e5`, merged into 8.23c4's branch (`6f45e138c`); two wrong versions red
-        - [ ] **A1bringedits** its paid round, over those fixes too
+        - [/] **A1bringedits** its paid round, run on 2026-12-30 over `59d6951e5`: 31 concerns, 19 accepted in 16 defects, four of reach (a), so a second round is owed (`.tmp/lead/rulings_a1bringedits.md`). The main one: Bring wrote what an earlier
+          search had found, and the window doesn't read a changed export again while its check runs, which takes minutes
+          - [~] **bringfix** the fixes, on 8.23c4's branch: Bring and the question's buttons search first, as Compile does, and what an archive, a name's colours, a file's last comments and a refused file say. Nine of them are tests alone
+          - [ ] **A2bringedits** [after bringfix] the second round, over those fixes, read in one with `A1compileasks` and `A2compilerecord`
       - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
         It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
         - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
-        - [~] **asksfix** the fixes: each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
+        - [x] **asksfix** 2026-12-30 (`94dbaee79`), the fixes, five wrong versions red (`.tmp/process/verify_asksfix.log`): each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
           another save picked by `auto`; and a click drops the compile that `quick_compile.bat` queued, which could otherwise start over the open question. The plan's "A compile asks first", TC-GUI-58 and the
           tests follow
-        - [ ] **A1compileasks** [after asksfix] its paid round, over the fixes too (tier 1)
+        - [ ] **A1compileasks** [after bringfix] its paid round, over the fixes too (tier 1)
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme; the light one is owed with the cold run by another agent
     - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
@@ -6237,17 +6240,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **oldnames** 2026-12-30 (`e4240deca`, merge `3d46415a0`), what still handled our own old formats is out, since nothing is kept before 1.0: tests of Team TOML and `settings.toml` that named retired keys. The one exception is the
     maintainer's (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing. The Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`) stays, because the name is not ours: Red's exports have
     had it since Red introduced it (`Engines/python/lib/portraits_move.py`), and members used to them may still write it
-  - [~] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
+  - [/] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
-    - [~] the help topics, on the branch `sk/plurals`: all but three, which open branches change
+    - [x] the help topics 2026-12-30 (`29c962953`, merge `10a96f271`): all but three, which open branches change
     - [ ] [after 8.23c4 and tedcmd] the Compiler's `02_window.md` and `03_command_line.md` and the Save editor's `01_command_line.md`, then the messages
-  - [~] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
+  - [x] **ruleplurals** 2026-12-30, the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
     - [x] the `helium` skill and the general rules `delegation.md`, `process.md`, `scripts-and-git.md`, `autonomy.md` and `test-data.md`: 2026-12-29, merged and installed by Bonsai's lead.
       The title of `helium`'s M5 stays "A test must fail for its reason", since the prevention log and its script know the maxim by it
-    - [~] on the branch `sk/plurals`, three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
+    - [x] 2026-12-30 (`29c962953`), three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
       "A test gives an export only the files it is about", each changed with its quotes
   - [ ] 8.29 the text pass: every line a member reads reread against CONTRIBUTING's "That text
     flows naturally" (the maintainer, 2026-10-25; DECISIONS "Text a member reads flows
