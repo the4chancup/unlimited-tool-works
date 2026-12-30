@@ -1319,7 +1319,7 @@ function bringEdits(then, only, state) {
   window_("Players changed in PES", h("div", { style: "width:460px" },
     CHANGED_LIST[state] ? h("p", { style: "color:var(--warn)" }, CHANGED_LIST[state]) : null,
     h("p", {}, then ? "This compile would write over these changes" + (none ? ":" : ". Tick the ones to keep:")
-      : (state === "waiting" ? "A quick compile is waiting. It will start once you close this, and write over these changes. "
+      : (state === "waiting" ? "A compile is waiting. It will start once you close this, and write over these changes. "
         : "The next compile will write over these changes. ")
         + (none ? "None can be brought into the exports:" : "Tick the ones to bring into the exports:")),
     h("div", { style: "max-height:280px; overflow:auto; padding:0 6px 6px; background:var(--extreme); border-radius:2px" },
@@ -1566,8 +1566,8 @@ function askEditMode(run) {
     h("p", {}, "This puts the compiled teams' aesthetics settings into the save."),
     h("p", {}, "If the game's Edit mode is open, leave it first: the game reads the save when "
       + "Edit mode opens."),
-    h("p", {}, "If you changed players there since you clicked Compile, click Skip and compile again: this update "
-      + "may write over those changes.")),
+    h("p", {}, "If you changed players there and left it after this compile started, click Skip, then Compile: this "
+      + "update may write over those changes.")),
     [button("Skip", () => go(false)), button("Update save", () => go(true))], "edit-mode");
 }
 function endRun() {

@@ -427,7 +427,7 @@ second click would act on a name or a marker already gone.
   >
   > If the game's Edit mode is open, leave it first: the game reads the save when Edit mode opens.
   >
-  > If you changed players there since you clicked Compile, click Skip and compile again: this update may write over those changes.
+  > If you changed players there and left it after this compile started, click Skip, then Compile: this update may write over those changes.
 
   **Update save** runs the step as the command line's `--edit-mode-closed` does
   (`spec/team_compiler/pipeline.md` "6. Post-processing"). **Skip** leaves the save as it was, and
@@ -440,10 +440,14 @@ second click would act on a name or a marker already gone.
   often has Edit mode open to look at the players, and would not see the new settings until it is
   opened again. Leaving it first also has the game write what was changed there, which the step then
   reads with the save. It keeps the changes of the players that the compile doesn't write. Those of
-  the compiled players came after the search that Compile makes for such changes
-  (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"), so the
-  question says how to keep them: the next compile finds them, and asks. We don't search again here,
-  because a second question would then stop the run halfway.
+  the compiled players reach the save too late for the search that Compile makes for such changes
+  (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"), however long
+  before the click they were made. So the question says how to keep them: a click on Compile then finds
+  them, and asks. We don't search again here, because a second question would stop the run halfway.
+
+  On the first compile into a save that advice fails: nothing is recorded of the save yet, so the next
+  click asks nothing, and its compile writes over the changes. We leave it so, because that first
+  compile can't ask about any earlier change either.
 
   The question belongs to the Compiler's view, so while another tool is shown a notice says
   `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does

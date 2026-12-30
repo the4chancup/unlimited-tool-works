@@ -69,9 +69,11 @@ const TICK: &str =
     "The next compile will write over these changes. Tick the ones to bring into the exports:";
 const NONE: &str =
     "The next compile will write over these changes. None can be brought into the exports:";
-/// `TICK` while a quick compile waits for the table to close.
-const TICK_WAITING: &str = "A quick compile is waiting. It will start once you close this, and \
-                            write over these changes. Tick the ones to bring into the exports:";
+/// The same two while a compile waits for the table to close.
+const TICK_WAITING: &str = "A compile is waiting. It will start once you close this, and write \
+                            over these changes. Tick the ones to bring into the exports:";
+const NONE_WAITING: &str = "A compile is waiting. It will start once you close this, and write \
+                            over these changes. None can be brought into the exports:";
 /// The two sentences of a compile's question, in the same order.
 const KEEP: &str = "This compile would write over these changes. Tick the ones to keep:";
 const LOSE: &str = "This compile would write over these changes:";

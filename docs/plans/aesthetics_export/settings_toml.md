@@ -175,10 +175,12 @@ into the export's files, so that the member needn't copy them by hand.
     compile** isn't there.
   - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
     and the Warning `savefile_edits_overwritten` names the players. One that `quick_compile.bat`
-    asked for doesn't start while the table is open, though: it waits until the member has brought
-    the changes or closed the table, or it would write over the changes that they are reading about.
-    The table says that it waits, since closing it starts that compile. When a file can't be written
-    then, or the changes to bring are gone from the list, it doesn't start at all, for the same reasons as below.
+    asked for, or that a window restarted as administrator goes on with, doesn't start while the
+    table is open, though: it waits until the member has brought the changes or closed the table, or
+    it would write over the changes that they are reading about. The table says that it waits, since
+    closing it starts that compile. One that the Compile button would refuse doesn't wait, and is
+    dropped. When Bring into the exports can't write a file, or the changes to bring are gone from the
+    list, the waiting compile is dropped too, for the same reasons as below.
   - Each click waits for a search of its own. The last one found what
     the save and the exports held then, and a member may have changed either since. While it waits,
     Compile is greyed, its tooltip saying what it waits for, and so are the buttons of the table and of the question, but for Cancel. A

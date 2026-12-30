@@ -196,30 +196,31 @@ impl Tool {
     }
 
     /// Carries out a queued autorun through the click's own path (`ask_or_start`), called
-    /// while no check of the grid runs. A compile that writes the save waits for the open table of the
-    /// changes made in PES to close, since it would write over them. Then the Compile button takes its mode
+    /// while no check of the grid runs. For a compile the Compile button takes its mode
     /// first; when the button would not take a click in that mode
     /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
-    /// says why. A compile with no exports of its own takes those the compile column picks,
-    /// as the button does; a restart's own are kept.
+    /// says why. One that writes the save then waits for the open table of the changes made in PES to
+    /// close, since it would write over them. A compile with no exports of its own takes those the
+    /// compile column picks, as the button does; a restart's own are kept.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
         let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
-        if self.save_compile_queued() && self.detail.pes_edits.is_open() {
-            return;
-        }
         let mut asked = asked.clone();
-        self.autorun = Autorun::Idle;
         if let Asked::Compile { mode, exports, .. } = &mut asked {
             self.detail.mode = *mode;
             if !self.takes_compile(ctx, *mode) {
+                self.autorun = Autorun::Idle;
+                return;
+            }
+            if self.save_compile_queued() && self.detail.pes_edits.is_open() {
                 return;
             }
             if exports.is_empty() {
                 *exports = picked_exports(&self.shown_rows.rows);
             }
         }
+        self.autorun = Autorun::Idle;
         self.ask_or_start(ctx, asked);
     }
 
@@ -805,13 +806,13 @@ impl Tool {
     ///
     /// Windows refuses an exe that runs only as administrator with
     /// `ERROR_ELEVATION_REQUIRED`. The app then asks to restart with the rights, and the new
-    /// window starts the game, so later starts prompt for nothing. With `game_alone` the game alone
-    /// is started through the prompt: a window about to close has no later start, and one whose log
+    /// window starts the game, so later starts prompt for nothing. In two cases the game alone is
+    /// started through the prompt: a window that is `closing` has no later start, and one whose log
     /// tells of changes that were written over would lose it.
-    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, game_alone: bool) -> bool {
+    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, closing: bool) -> bool {
         match (self.launcher)(&exe_of(game)) {
             Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
-                if game_alone {
+                if closing || self.run_log.edits_overwritten() {
                     return self.launch_alone(ctx, game);
                 }
                 self.ask_restart(ctx, Asked::Game(game.version));
@@ -1418,8 +1419,7 @@ impl StudioTool for Tool {
                 // or started it since.
                 self.read_running(now);
                 if !self.detail.running_versions.contains(&game.version) {
-                    let game_alone = closing || self.run_log.edits_overwritten();
-                    closing &= self.launch_pes(ctx, &game, game_alone);
+                    closing &= self.launch_pes(ctx, &game, closing);
                 }
             }
             if closing {

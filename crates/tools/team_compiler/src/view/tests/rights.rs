@@ -513,10 +513,32 @@ fn a_quick_compile_about_to_close_starts_the_game_alone_and_stays_open_when_it_f
 // TC-GUI-39
 #[test]
 fn a_compile_that_wrote_over_edits_made_in_pes_starts_the_game_alone() {
-    let name = "view_rights_alone_overwritten";
-    let mut scene = game_scene(name, RUN_AND_CLOSE, NEEDS_RIGHTS, false);
+    for quick in [true, false] {
+        let name = format!("view_rights_alone_overwritten_{quick}");
+        let mut scene = game_scene(&name, RUN_AND_CLOSE, NEEDS_RIGHTS, false);
+        let lost = finding("savefile_edits_overwritten", Severity::Warning);
+        let last = scene.end_compile_with(quick, Some(lost));
+        assert_eq!(last, FINISHED, "quick: {quick}");
+        assert_eq!(scene.prompted(), [pes21_exe()], "quick: {quick}");
+        let asks = shell_asks(&scene.requests);
+        assert_eq!(asks, (Vec::new(), false), "quick: {quick}");
+    }
+}
+
+// TC-GUI-39
+#[test]
+fn launch_pes_after_a_compile_that_wrote_over_edits_starts_the_game_alone() {
+    let mut scene = game_scene("view_rights_click_overwritten", "", NEEDS_RIGHTS, false);
+    let mut window = Headless::new();
+    scene.tool.detail.mode = Mode::Sideload;
+    first_check(&mut scene.tool, &scene.ctx, &mut window);
     let lost = finding("savefile_edits_overwritten", Severity::Warning);
-    assert_eq!(scene.end_compile_with(true, Some(lost)), FINISHED);
+    scene.end_compile_with(false, Some(lost));
+    assert!(scene.prompted().is_empty(), "premise: run_pes is off");
+    scene.settings.lock().unwrap().common.pes_version = PesVersion::Pes21;
+    let (tool, ctx) = (&mut scene.tool, &scene.ctx);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1;
+    click_labeled(&mut window, &nodes, "Launch PES", tool, ctx);
     assert_eq!(scene.prompted(), [pes21_exe()]);
     assert_eq!(shell_asks(&scene.requests), (Vec::new(), false));
 }

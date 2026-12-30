@@ -178,8 +178,7 @@ impl PesEdits {
         }
         let any_box = self.table.any_box();
         let fate = if compile_queued {
-            "A quick compile is waiting. It will start once you close this, and write over these \
-             changes."
+            "A compile is waiting. It will start once you close this, and write over these changes."
         } else {
             "The next compile will write over these changes."
         };

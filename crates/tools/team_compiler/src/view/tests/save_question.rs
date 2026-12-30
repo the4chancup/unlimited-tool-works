@@ -12,9 +12,9 @@ use crate::testing::tool_context_with_requests;
 use crate::view::tests::launch_pes::pes21_running;
 
 const TITLE: &str = "Update PES 2021's save?";
-/// What the question says of the players changed in Edit mode during the run.
-const CHANGED_THERE: &str = "If you changed players there since you clicked Compile, click Skip and \
-                             compile again: this update may write over those changes.";
+/// What the question says of the changes that Edit mode wrote during the run.
+const CHANGED_THERE: &str = "If you changed players there and left it after this compile started, \
+                             click Skip, then Compile: this update may write over those changes.";
 
 /// Ticks `tool` until its compile asks about the save.
 fn until_asked(tool: &mut Tool, ctx: &ToolContext) {

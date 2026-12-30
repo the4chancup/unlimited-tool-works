@@ -111,7 +111,7 @@ impl<'a> Bench<'a> {
     }
 
     /// Whether Bring into the exports can be clicked.
-    fn can_bring(&mut self) -> bool {
+    pub(super) fn can_bring(&mut self) -> bool {
         !button(&self.frame(), BRING_INTO).is_disabled()
     }
 

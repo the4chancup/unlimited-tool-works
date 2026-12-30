@@ -896,7 +896,9 @@ TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the s
                 that change; WHEN his settings.toml gets a third value and an answer that compiles is
                 clicked THEN no run starts, and the table shows the new values and says that its list
                 has just changed; WHEN his settings.toml gets the savefile's value instead THEN Compile
-                without them starts the compile, and Bring in and compile starts none
+                without them starts the compile, and Bring in and compile starts none; GIVEN instead
+                Compile only this export, and a player of another export changed in the savefile while
+                the table is open, WHEN Compile without them is clicked THEN the compile starts
 TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs administrator rights
            WHEN Compile is clicked
            THEN the table opens and nothing asks for the rights; WHEN Compile without them is clicked
@@ -910,7 +912,9 @@ TC-GUI-60  GIVEN a window that quick_compile.bat opened, and the table of player
                 savefile_edits_overwritten; GIVEN instead the player's settings.toml broken by then,
                 WHEN Bring into the exports is clicked THEN no run starts, then or once the table is
                 gone; GIVEN instead another change of his in the savefile meanwhile THEN the table lists
-                it and still no run starts; GIVEN a launch for a test output THEN it waits for no table
+                it and still no run starts; GIVEN instead a check that finds the DpFileList.bin
+                outdated THEN the table no longer says that a compile starts, and none does; GIVEN a
+                launch for a test output THEN it waits for no table
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

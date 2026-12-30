@@ -335,6 +335,29 @@ fn a_table_whose_list_changes_stays_open_and_the_quick_compile_goes_on_waiting()
     assert!(bench.runs() && !bench.shows_table());
 }
 
+// TC-GUI-60
+#[test]
+fn a_table_with_nothing_to_tick_says_too_that_a_compile_waits() {
+    let scene = two_exports("view_quick_waits_no_box");
+    scene.edit(71405, |player| player.appearance.sleeves = 0);
+    let mut bench = quick_compile_waiting(&scene);
+    scene.write(&format!("{SNUFFY}/fpc_on"), "");
+    bench.search_again();
+    assert!(!bench.runs() && bench.shows(NONE_WAITING));
+}
+
+// TC-GUI-60
+#[test]
+fn a_compile_that_the_button_would_refuse_is_not_said_to_wait() {
+    let scene = one_change("view_quick_waits_outdated");
+    let mut bench = quick_compile_waiting(&scene);
+    bench.outdate_the_list();
+    assert!(bench.shows(TICK) && !bench.shows(TICK_WAITING));
+    bench.click(CANCEL);
+    bench.tool.tick(&scene.ctx);
+    assert!(!bench.runs() && !bench.shows_table());
+}
+
 // The file is broken before the click, so the search no longer finds his change.
 // TC-GUI-60
 #[test]
@@ -658,6 +681,7 @@ fn a_click_waits_for_its_own_search_and_is_answered_by_what_that_one_finds() {
     let end = held(&mut bench);
     bench.click_unanswered(BUTTON);
     assert!(bench.shows(TICK), "premise: the button's table is open");
+    assert!(!bench.can_bring(), "it would take the held click's place");
     end(found);
     bench.tool.tick(&scene.ctx);
     assert!(!bench.runs());
@@ -676,6 +700,27 @@ fn a_click_waits_for_its_own_search_and_is_answered_by_what_that_one_finds() {
     bench.tool.tick(&scene.ctx);
     assert!(bench.runs());
     bench.runs_once("Compiled 2 exports");
+}
+
+// TC-GUI-58
+#[test]
+fn an_answer_is_not_asked_again_over_a_change_in_another_export() {
+    let scene = one_change("view_asks_other_export");
+    let mut bench = Bench::started(&scene);
+    bench.compile_only("/co/");
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    scene.edit(70207, kicks(6));
+    bench.need_rights();
+    bench.click(WITHOUT);
+    assert_eq!(
+        bench.found().len(),
+        2,
+        "premise: the answer's search found it"
+    );
+    let co = scene.exports().join("co Midcup Spring");
+    let expected = format!("resume compile --export {}", co.display());
+    assert_eq!(bench.restarts(), [expected]);
+    assert!(!bench.shows_table());
 }
 
 #[test]
@@ -701,6 +746,9 @@ fn a_held_click_takes_no_other_and_keeps_its_mode() {
         // The arrow's menu picks a mode for the next click.
         bench.tool.detail.mode = Mode::Normal;
         greyed(&mut bench, COMPILE);
+        bench.open_row_menu("/co/");
+        let nodes = bench.frame();
+        assert!(button(&nodes, COMPILE_ONLY).is_disabled());
         end(if answer.is_some() {
             found.clone()
         } else {
