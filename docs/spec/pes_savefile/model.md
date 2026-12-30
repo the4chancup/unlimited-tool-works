@@ -843,9 +843,8 @@ PES 2019's Edit mode (2026-12-05: four players, the team and its three presets).
 the mode has a row for shows as stored, with two exceptions:
 
 - an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
-- Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
-  outfield players only. PES 2021 does the same, and shows Defensive and Anchoring as Off too when the goalkeeper is
-  their target. PES 2017's picker has the same ten, but there the instruction still shows Counter Target (2026-12-24).
+- Counter Target and Defensive show OFF when the goalkeeper is their target: the game's target picker lists the ten
+  outfield players only. PES 2021 does the same, and with Anchoring too, which PES 2019 lacks. PES 2017's picker has the same ten, but there the instruction still shows Counter Target (2026-12-24).
 
 ### Open points
 

@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The look on PES 2019 at what the suite writes and that game was never seen to read (`facts19`).
+- A collar converted for PES 2019, which shows colours that aren't the kit's (`collar19`).
 
 **Started, paused**
 
@@ -1749,7 +1749,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    `11_interface`, `12_cutscenes`, `13_competition`, so they drop out, and PES 2019's records
    carry a countdown at byte 36 ours lack). The organizer cannot recall the setup behind it,
    so the button ships as it is (DECISIONS 2026-11-23); this stays open until a PES 2019
-   setup shows it again.
+   setup shows it again. On 2026-12-30 PES 2019 loaded a cup's files through the official list, on a copy of an
+   older DLC upgraded with `upgrade-dpfl` (`facts19`). So the cause is neither the missing countdown nor the four CPKs
+   that still drop out. `03_base` is now renamed instead, which poc.5 didn't do.
 9. [ ] **TOMLNUM** The rest of Team TOML's numbers as the game shows them, as 0.0.2 did for form, injury
    resistance and weak foot: `[tactics.auto] substitution` and the appearance colours by
    name, and team colours as the game shows them, R, G and B from 0 to 63. The Save editor
@@ -4364,7 +4366,12 @@ and no phase closes with one outstanding.
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
-    - [~] **facts19** the look on PES 2019 that heads "Pending looks": a `.model` collar converted, the goalkeeper as Defensive's target, and a cup's CPK loaded through the list that Upgrade DpFileList writes on an install whose list is the game's own
+    - [x] **facts19** 2026-12-30, the look on PES 2019 that the attack asked for (`.tmp/lead/ingame_facts19/run/findings.md`; the lead saw the pictures of the collars and of the instructions). The live save and the install's `download` are back, checked by the lead
+      A cup's files load after Upgrade DpFileList, on a copy of the install's `download` with its older list of 29 CPKs: a player whose model is in a renamed CPK shows it, and so does the kit of the CPK in the last slot.
+      Defensive and Counter Target show OFF when the goalkeeper is their target. The control, the same two on an outfield player in the second preset, wasn't reached: the game hides the other presets while `switch_preset_tactics` is off.
+      A converted `.model` collar has the right shape in the right place, and wrong colours: `collar19`
+      - [~] **collar19** for 0.1.0: on PES 2019 a `.model` collar that the Compiler converted shows red and black over a kit that has neither. `stock_collar_fox_materials` (`processing/conversion.rs`) gives it the material of PES 2021's own collars for every game from 2018 to 2021
+        (technique `pes3DDF_Collar_NC`, one texture, `uni_pattern`), while PES 2019's own have `pes3DDF_Collar` with five textures. No export at hand holds a collar. Next: what PES 2018's and PES 2020's own collars have, then a set for each game, and the look again
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
@@ -13698,9 +13705,6 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- A `.model` collar converted; the keeper as Defensive's target; and the list that Upgrade
-  DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
-  `lookahead1/attack/facts19`; harness
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
