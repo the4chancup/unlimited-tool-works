@@ -424,9 +424,9 @@ newer version's.
 
 **One changelog, three readers.** `CHANGELOG.md` at the repository root, in the Keep a Changelog
 shape: `## [Unreleased]` on top, then one `## [1.4.0] - 2026-10-02` section per release, with
-two blank lines between one version's section and the next, so a reader scrolling the file sees
-where each version starts. Lines are at most 95 characters long, and no `code span` is split over
-two of them. Each bullet opens with its tool (`**The Compiler**: …`,
+two blank lines between one version's section and the next (`just changelog` checks them), so a
+reader scrolling the file sees where each version starts. Lines are at most 95 characters long,
+and no `code span` is split over two of them. Each bullet opens with its tool (`**The Compiler**: …`,
 `**Save editor**: …`, `**General**: …` for what every tool shares), because that is how a
 member reads it even though the version axis is one.
 

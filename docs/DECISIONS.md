@@ -23933,3 +23933,33 @@ Decision (lead): with "Close after quick compile" on, the window still closes af
 Why: a compile that starts by itself asks nobody before it writes over changes made in PES, so this Warning alone tells of them, and the window closed before anyone could read it. The next compile
 doesn't report those changes again, and replaces the save's `.bak`, which held them. Other Warnings come back at each compile until their cause is mended, so the rule stays as it was for them.
 Plan: `spec/team_compiler/settings.md`, the row `quick_compile_close_on_success`; TC-GUI-18.
+## 2026-12-29 — save_editor — The Squad table's columns keep their widths from team to team
+Decision (the maintainer): names are as wide in the Squad table as in the player list, and the playing style's column is as wide as the longest name across all versions.
+The lead added the same for the shirt number, the nation, the height and the weight, whose columns now fit three digits. The columns of held cards still follow the team's own cards, because their number does too.
+Why: with widths taken from the shown team alone, picking another team moved every column after the playing style, so a member who compares teams had to look for each column again.
+Decision (the maintainer): the cards' tooltips open next to the cursor, and so do others with the same fault. Those found are the ones of the Live AATF marks, of the `Cards held` heading, and of the rows in the AATF lists and in the Comparator.
+Small controls keep their tooltips under them, which is close to the cursor anyway.
+Plan: `plans/save_editor/editing_ui.md`, "Widths don't depend on the team" and "The cells' tooltips"; SE-GUI-95 and 96.
+
+## 2026-12-29 — save_editor — The wheel scrolls the Squad table sideways when every player fits
+Decision (the maintainer): when the window is long enough to show all the players, the wheel over the Squad table scrolls it sideways. When some rows are out of view, it scrolls them as before.
+Why: all the players usually fit, and the wheel then did nothing without Shift, while the columns never all fit in the default window.
+How: the table's area scrolls in one direction alone while its rows fit, and egui then gives the wheel to that direction. The room that the bar under the table takes is counted, or the last row could stay half hidden with no way to reach it.
+Plan: `plans/save_editor/editing_ui.md`, "The wheel" in the Squad screen's section; SE-GUI-127.
+
+## 2026-12-30 — aatf — Tag Team Cup 7 gives players at 175 cm or below a skill card and a COM style more
+Decision (the cup's organizer, through the maintainer): players at 175 cm or below may hold one more skill card and one more COM style, where
+the ruleset gave one more card of either kind. Medals may have less Injury Resistance than their 3 and 2, as the ruleset has it. It goes out in 0.0.4, with nothing else
+that changes the program (the maintainer).
+Why: the page says it twice, "one additional card" in its list and "1 additional skill and COM card" in its table, and the ruleset followed the list, whose words are the
+4cc's own. So 0.0.3, which the cup's page links as its checker, reports legal players, and the cup's exports are due on 2027-01-03.
+Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules".
+
+## 2026-12-30 — save_editor — a command imports a folder of Texports into a save
+Decision: `import-texports <folder> --base <save> --out <save> [--gameplan]`, for release 0.1.0. It reads the folder with its subfolders,
+tells a Texport by its content and not by its name, and imports each one onto the team that the file names: whole, or with `--gameplan` the tactics alone.
+When several files name one team, none of them is imported. Problems with one file leave out that file, are errors (exit 1), and do not stop the others.
+Why: the maintainer asked for it, mainly to import a cup's tactics. Real folders hold renamed files (`TEXPORT00000000 maydave o`), and PES 2015 to 2017 give
+every manager's file the same kind of name, so a rule on names would miss files, and a flat folder could not hold them all. Picking one of two files for a team by its date or its name would sometimes
+bring in the wrong tactics with nobody noticing.
+Plan: `plans/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `plans/save_editor/acceptance.md`.

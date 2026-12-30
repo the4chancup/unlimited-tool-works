@@ -1176,7 +1176,9 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 upward heading of the whole table, whichever part is in view; at every frame
                 of a scroll a heading keeps its place over its column's cells; the names
                 stand at the Name column's left padding, one wider than the cell cut at its
-                right padding; Weak Foot Accuracy's column, its heading upwards, is as narrow
+                right padding, with the room it has in the player list; WHEN another team is
+                picked THEN no column changes its width, Playing style's having room for the
+                longest name of any version; Weak Foot Accuracy's column, its heading upwards, is as narrow
                 as its values with their padding, not as wide as its heading across; the
                 groups' edges and the frozen columns' right edge end at the last row's bottom
                 when the rows end above the view's; GIVEN the PES 15 save instead THEN there
@@ -1197,8 +1199,8 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 columns give way to two Cards held columns, 72203's row reading Heading then
                 Scissors Feint, 72207's Heading in the first, every other row empty; WHEN it
                 is set to Short THEN 72203's row reads Heading then Scissors, and hovering
-                Scissors shows Scissors Feint; after each of these clicks the first row's top
-                stands where it did; WHEN a
+                Scissors shows Scissors Feint under the pointer; after each of these clicks the first
+                row's top stands where it did; WHEN a
                 held card is clicked and Space pressed THEN nothing changes; WHEN the view is
                 built again from the tool's settings THEN the toggle still reads Short; GIVEN
                 72203 holding only Heading and the COM playing style Trickster, and the toggle
@@ -1206,6 +1208,11 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 dbc7 ruleset, which sets no cards apart, THEN the Show row has no Tricks and
                 no Free cards box; GIVEN a window wider than the default THEN the Show row
                 ends where the line under the title does, and the table starts below it
+SE-GUI-127 GIVEN Squad on /gd/ in a window high enough for all 23 rows
+           WHEN the wheel is turned down over the table
+           THEN the columns scroll to the left under the frozen ones and no row moves; GIVEN a
+                lower window, in which some rows are out of view THEN the rows scroll and no
+                column moves
 SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
            WHEN the Speed heading is clicked
            THEN 72210's row is first and 72204's last, the 21 others between them in roster
@@ -1734,6 +1741,64 @@ SE-REP-08  GIVEN SE-REP-07's earlier session as the bundle a report keeps under 
                 and it exits 0; GIVEN one byte of a decrypted section
                 changed, the folder already holding a file, or a file that is not a zip
                 as the bundle, THEN it prints why, writes nothing and exits 2
+```
+
+**A folder of Texports on the command line** (`README.md` "CLI")
+
+```
+SE-TED-01  GIVEN a PES 2017 and a PES 2021 save, and for each a folder with one Texport of its version beside
+                a subfolder with a second one, of two teams whose players and tactics differ from
+                the save's
+           WHEN import-texports is run on the folder
+           THEN --out holds each file's players, tactics and team name on the team the file
+                names, every other team is as in --base, a texport_imported line names each team
+                with its file, in the order of the team IDs, and the exit code is 0
+SE-TED-02  GIVEN SE-TED-01's folders
+           WHEN import-texports is run with --gameplan
+           THEN the two teams' tactics are the files', and their names, players' values, shirt
+                numbers and looks stay those of --base
+SE-TED-03  GIVEN a PES 2017 save and a folder with two PES 2017 Texports of different teams, one named
+                `notes` and one `TEXPORT00000000 maydave o`, a readme and a save
+           WHEN import-texports is run on it
+           THEN both Texports are imported, a texport_other_file warning names the readme and
+                another the save, and the exit code is 0
+SE-TED-04  GIVEN a folder with a good Texport and one bad file at a time: a Texport of a team the save
+                lacks; a `.ted` cut short; a zip named `TEXPORT00000006.zip`; and a folder with
+                that zip alone
+           WHEN import-texports is run on each
+           THEN the good Texport, where there is one, is imported, --out is written, an error
+                line names the bad file (texport_team_not_in_save with its team,
+                texport_not_imported for the `.ted` and the zip), and the exit code is 1
+SE-TED-05  GIVEN a folder with two different Texports of one team, each named `TEXPORT00000000` in a
+                subfolder of its own, and one of another team
+           WHEN import-texports is run on it
+           THEN the team with two is as in --base, a texport_team_twice error names both files
+                by their paths from the folder, the other team is imported, and the exit code
+                is 1
+SE-TED-06  GIVEN a folder with a Texport whose manager is another team's in the save, one whose
+                manager the save lacks, and one whose manager is its own team's
+           WHEN import-texports is run on it, then with --gameplan
+           THEN the first run leaves the first two files' teams as in --base, each with a
+                texport_not_imported error that names the manager, imports the third and
+                exits 1; the second imports the three files' tactics and exits 0
+SE-TED-07  GIVEN a PES 2021 save and a folder with two PES 2019 Texports, whose managers the save has, each
+                holding a value that PES 2021 lacks
+           WHEN import-texports is run on it
+           THEN both are imported, each note of a value changed or left out names its file, and
+                the exit code is 0
+SE-TED-08  GIVEN an empty folder; one with only a readme; a path that does not exist; the path of a
+                Texport itself
+           WHEN import-texports is run on each
+           THEN it is refused naming the path, with no warning, nothing is written, and the exit
+                code is 2
+SE-TED-09  GIVEN a folder whose one Texport is of a team the save lacks, and a --base with a .bak beside it
+           WHEN import-texports is run with --out equal to --base, then with --out a new file
+           THEN the first run leaves the save and its .bak byte for byte as they were, the second
+                writes a save whose teams and players are those of --base, and both exit 1
+SE-TED-10  GIVEN a running PES of the save's version, and --out its own save
+           WHEN import-texports is run without --edit-mode-closed, then with it
+           THEN the first run writes nothing and exits 2, naming the game and the flag, and the
+                second writes --out
 ```
 
 The full-look patch's `apply-patch` scenarios (SE-PAT-07 to 11) moved to

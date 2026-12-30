@@ -1423,7 +1423,7 @@ fn the_names_stand_at_the_name_columns_left() {
     // The Name cell's text span: past the place column, inside the
     // padding each side.
     let left = table.min.x + 30.0 + 4.0;
-    let right = table.min.x + 30.0 + 158.0 - 4.0;
+    let right = table.min.x + 30.0 + 180.0 - 4.0;
     // Each painted text's own rect: a label's node spans its whole cell
     // when the label is put centred, so only the paint shows where the
     // text stands.
@@ -1476,6 +1476,51 @@ fn the_names_stand_at_the_name_columns_left() {
         "the long name from the left padding, cut at the right one: {:?}",
         cut[0]
     );
+}
+
+// A name has as much room in the table as in the player list, so one that
+// the list shows whole is whole here too, and the same room in every team.
+// SE-GUI-95
+#[test]
+fn a_name_has_the_player_lists_room_in_every_team() {
+    let path = gd_named("squad_names_room");
+    let long = "P72203 ".repeat(6);
+    let teams = [722, 717, 718];
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        for team in teams {
+            let id = file.team(team).unwrap().roster[2].player_id;
+            file.player_mut(id).unwrap().name = long.clone();
+        }
+        file.save(&path).unwrap();
+    }
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    // The width the long name is cut at.
+    let room = |window: &mut Headless, view: &mut SaveView| -> f32 {
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let cut: Vec<f32> = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) if shape.galley.job.text.starts_with(&long[..14]) => {
+                    Some(shape.galley.job.wrap.max_width)
+                }
+                _ => None,
+            })
+            .collect();
+        *cut.first().expect("the long name is drawn")
+    };
+    view.team = TeamChoice::Team(722);
+    view.selected = Some(Selection::Player(722, 0));
+    let list = room(&mut window, &mut view);
+    press_squad(&mut window, &mut view);
+    let table = teams.map(|team| {
+        view.team = TeamChoice::Team(team);
+        view.selected = Some(Selection::Player(team, 0));
+        room(&mut window, &mut view)
+    });
+    assert_eq!(table, [list; 3]);
 }
 
 // The groups' left edges and the frozen columns' right edge end at the
@@ -1568,7 +1613,7 @@ fn a_narrow_tables_band_and_lines_end_at_its_last_column() {
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);
     // The number, the name and Pos.
-    let last = table.min.x + 30.0 + 158.0 + 44.0;
+    let last = table.min.x + 30.0 + 180.0 + 44.0;
     assert!(last < table.max.x - 100.0, "premise: the frame is wider");
     let lines: Vec<f32> = shapes
         .iter()
@@ -1626,7 +1671,7 @@ fn the_frozen_columns_and_headings_stay_put() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     // Small enough that the table scrolls both ways.
-    let mut window = Headless::sized(566.0, 400.0);
+    let mut window = Headless::sized(588.0, 400.0);
     press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(
@@ -1697,7 +1742,7 @@ fn the_frozen_columns_and_headings_stay_put() {
     // column stands half under the frozen columns — while COM playing
     // styles' run is fully in view and its title stands over its first
     // column.
-    let frozen_right = heading(&nodes, "#").x0 + 232.0;
+    let frozen_right = heading(&nodes, "#").x0 + 254.0;
     let tricks = heading(&nodes, "Tricks");
     assert!(
         (tricks.x0 - (frozen_right + 4.0)).abs() < 0.5 && tricks.y0 == before[3].y0,
@@ -1781,6 +1826,8 @@ fn a_cell_keeps_its_node_when_a_column_leaves_the_view() {
 #[test]
 fn a_column_that_ends_at_the_frozen_ones_is_not_drawn() {
     let (mut view, mut window) = squad_selection_window("squad_hidden_column", 1282.0, 500.0);
+    // Their columns are a whole number of points wide, and a scroll is one too.
+    view.squad_groups = vec!["abilities".to_owned(), "skills".to_owned()];
     let nodes = draw(&mut window, &mut view);
     let headings = column_headings(&nodes);
     let [_, _, (_, pos), (hidden, first), (next, _), ..] = &headings[..] else {
@@ -2476,7 +2523,7 @@ fn the_headings_row_is_as_tall_as_the_longest_heading() {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
     // The scrollable view's width: the table minus the frozen columns.
-    let step = table.width() - 232.0;
+    let step = table.width() - 254.0;
     let at = table.center();
 
     // The row's height (a heading node's bounds) and the tallest upward
@@ -2786,13 +2833,52 @@ fn wheel_by(window: &mut Headless, view: &mut SaveView, by: egui::Vec2) -> Vec<a
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::NONE,
     };
-    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    // Right of a list open beside its cell, which would take the wheel.
+    let over = egui::Event::PointerMoved(egui::pos2(1100.0, 300.0));
     window.frame(vec![over, wheel], |ui| show(ui, view, &|| Vec::new()));
     let mut nodes = Vec::new();
     for _ in 0..20 {
         nodes = drain_frame(window, view);
     }
     nodes
+}
+
+// The wheel scrolls the rows while some are out of view, and the columns once
+// they all fit, the room that the bar under them takes counted.
+// SE-GUI-127
+#[test]
+fn the_wheel_scrolls_sideways_once_every_row_is_in_view() {
+    let tall = DEFAULT_PANE.y;
+    let (mut view, mut window) = squad_selection_window("squad_wheel_room", DEFAULT_PANE.x, tall);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    let rows_bottom = heading_bounds(&nodes, "#").y1 as f32 + 23.0 * 20.0;
+    let bar = egui::style::ScrollStyle::solid().allocated_width();
+    let spare = table.max.y - bar - rows_bottom;
+    assert!(spare > 20.0, "premise: every row fits by default: {spare}");
+    for (height, moved) in [
+        (tall, (40.0, 0.0)),
+        (tall - spare + 2.0, (40.0, 0.0)),
+        // The rows end just where their room does.
+        (tall - spare, (40.0, 0.0)),
+        // Two points short, which the wheel scrolls and no more.
+        (tall - spare - 2.0, (0.0, 2.0)),
+        (tall - spare - 100.0, (0.0, 40.0)),
+    ] {
+        let (mut view, mut window) =
+            squad_selection_window("squad_wheel_sideways", DEFAULT_PANE.x, height);
+        let place = |nodes: &[accesskit::Node]| {
+            let x = heading_bounds(nodes, "GK").x0;
+            (x, label_bounds(nodes, "P72206").y0)
+        };
+        let before = place(&draw(&mut window, &mut view));
+        let after = place(&wheel_down(&mut window, &mut view, 40.0));
+        let by = (before.0 - after.0, before.1 - after.1);
+        assert!(
+            (by.0 - moved.0).abs() < 1.5 && (by.1 - moved.1).abs() < 1.5,
+            "{height} high: moved by {by:?}, not {moved:?}"
+        );
+    }
 }
 
 /// How far `name`'s cell under `heading` is from being half covered by the

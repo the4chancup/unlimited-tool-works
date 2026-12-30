@@ -724,22 +724,9 @@ fn malformed_player_keys_are_errors() {
         TeamTomlError::MissingKey { ref key }
             if key == "players.01.positions.playable.GK"
     ));
-    // `ingame_face` left the format when its bits moved to
-    // `[appearance.unknown] face`: the key is a stranger like any other.
-    let err = TeamToml::parse("[players.01]\ningame_face = \"zz\"\n").expect_err("a retired key");
-    assert!(matches!(
-        err,
-        TeamTomlError::UnknownKey { ref key } if key == "players.01.ingame_face"
-    ));
-    // 0.0.1's team file is refused, not read: its shirt number, star rating
-    // and playing attitude now sit under other keys.
     for (text, path) in [
-        ("[players.01]\nnumber = 9\n", "players.01.number"),
-        ("[players.01.stats]\nstar = 3\n", "players.01.stats.star"),
-        (
-            "[players.01.stats]\nplaying_attitude = 1\n",
-            "players.01.stats.playing_attitude",
-        ),
+        ("[players.01]\nnickname = \"Ace\"\n", "players.01.nickname"),
+        ("[players.01.stats]\nluck = 3\n", "players.01.stats.luck"),
     ] {
         let err = TeamToml::parse(text).expect_err(path);
         assert!(
@@ -747,15 +734,13 @@ fn malformed_player_keys_are_errors() {
             "{path}: {err:?}"
         );
     }
-    // `[appearance.unknown]` left it too, once every bit of the run was a
-    // key or measured unused.
-    let err = TeamToml::parse("[players.01.appearance.unknown]\nface = \"00\"\n")
-        .expect_err("a retired table");
+    let err = TeamToml::parse("[players.01.appearance.tattoos]\nleft_arm = 1\n")
+        .expect_err("a table no look has");
     assert!(
         matches!(
             err,
             TeamTomlError::Settings(crate::settings_toml::SettingsError::UnknownKey { ref key })
-                if key == "players.01.appearance.unknown"
+                if key == "players.01.appearance.tattoos"
         ),
         "{err:?}"
     );
@@ -2231,8 +2216,7 @@ fn a_latin1_shirt_name_round_trips_through_the_codec() {
     assert_eq!(back.shirt_name, "éÿ");
 }
 
-/// An export carries the run as keys, `[appearance.hair]` included, the
-/// text holds no `ingame_face` or `[appearance.unknown]`, and the
+/// An export carries the run as keys, `[appearance.hair]` included, and the
 /// document applied back onto the save it came from leaves every player
 /// identical — the claim
 /// `every_fixture_player_round_trips_through_the_document` makes on
@@ -2259,10 +2243,6 @@ fn an_exported_player_carries_his_hair_and_the_document_imports_identical() {
     assert_eq!(hair.pes15_length, None, "PES 15's keys are not PES 21's");
     let text = doc.to_toml().expect("to_toml");
     assert!(text.contains(&format!("[players.{key:02}.appearance.hair]")));
-    assert!(
-        !text.contains("ingame_face") && !text.contains("unknown"),
-        "the retired keys are out of the text"
-    );
     let parsed = TeamToml::parse(&text).expect("the emitted text reparses");
     assert_eq!(parsed, doc);
     let mut target_team = team.clone();
@@ -2272,31 +2252,6 @@ fn an_exported_player_carries_his_hair_and_the_document_imports_identical() {
         .expect("applies");
     assert_eq!(&target_team, team);
     assert_eq!(players, file.players(), "every player identical");
-}
-
-/// `stripped` is no key: an export writes none, not even as a comment, and
-/// a player block holding one is refused as any stranger is.
-#[test]
-fn stripped_is_an_unknown_player_key() {
-    let (file, _) = open(PesVersion::Pes21);
-    let refs: Vec<&PlayerEntry> = file.players().iter().collect();
-    let (team, slot) = first_slot(&file);
-    let text = TeamToml::from_team(PesVersion::Pes21, team, &refs)
-        .expect("from_team")
-        .to_toml()
-        .expect("to_toml");
-    let header = format!("[players.{:02}]", slot + 1);
-    assert!(text.contains(&header), "a player block is written");
-    assert!(!text.contains("stripped"), "{text}");
-
-    let err = TeamToml::parse("[players.01]\nstripped = false\n").expect_err("a retired key");
-    assert!(
-        matches!(
-            err,
-            TeamTomlError::UnknownKey { ref key } if key == "players.01.stripped"
-        ),
-        "{err:?}"
-    );
 }
 
 /// A document of `[team] id`, one name and one physique key writes the

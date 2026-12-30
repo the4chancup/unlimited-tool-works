@@ -404,8 +404,8 @@ carried the error two more days, every review checking the draft against the sce
 3. **Collapse** the worklog's step list to the phase row, keeping its `manual: checked` lines,
    which are the manual scenarios' proofs (`CONTRIBUTING.md` "Testing").
 4. **The root `README.md`** says what the suite does now, the phases done and the one next,
-   and the test count from the gates' last run, in words for someone who has never opened
-   `docs/`: it is the first page a visitor reads.
+   in words for someone who has never opened `docs/`: it is the first page a visitor reads.
+   It gives no number that goes stale between two closes, such as how many tests there are.
 
 **Cutting a release.** A release whose phases are still open gets the converge and its
 design-health pass over what it ships, before the cut. One part of that pass never holds a
@@ -420,6 +420,39 @@ the cut.
 The maintainer approves the release's `CHANGELOG.md` section before every cut, on main or a
 side line. The lead drafts it from the `[Unreleased]` lines, and the cut, its version bump
 included, starts only after the approval.
+
+**Preparing a cup's ruleset.** A cup's rules page is usually a copy of another cup's with some words
+changed, and the changed words are easy to read past. Tag Team Cup 7's page gave its shortest players
+one more skill card and one more COM style in its table. Its list said only "one additional card", which
+are the 4cc's words. The ruleset followed the list, no test or review noticed, and 0.0.3 told teams
+that legal players broke the rules. So every built-in ruleset is prepared in these steps:
+
+1. **Compare the page with the page or pages it was copied from**, by script. Copy the text of each out
+   of the browser into a file, then run `scripts/rulesets/page_diff.py` on their rules sections. Each
+   line it prints gets a ruling of its own. Only lines that are the same word for word may be read as
+   they are in the other cup's ruleset. The script doesn't compare the order of the lines, so check by
+   eye that each rule still stands under the same heading. Pages written anew have nothing to compare.
+
+   Keep the files, and name the day they were saved in the plan's section on the ruleset, because
+   organizers go on editing their pages. Before the release, save the cup's page again and compare it
+   with the kept one, by the same script.
+2. **Quote the page in the plan.** Each row of the ruleset's coverage table quotes the sentence it
+   covers. Where the page states a rule twice in different words, as in a list and a table, ask the
+   organizer which one holds, even when one of them looks like a slip.
+3. **Test it with players made from the page alone.** Someone who has seen neither the ruleset nor the
+   coverage table writes a legal team, then changes it one rule at a time, to just inside and just
+   outside what the page allows. Each team goes into a save with `UTW save-editor import-toml`, and is
+   judged with
+
+       UTW save-editor check-aatf <save> --rules <ruleset>
+
+   where `<ruleset>` is its short name (`ttc7`) in a build that holds it, or a `.4ccrules` file.
+   Without `--rules`, the teams are judged by the ruleset picked in the Save editor. Whatever is judged
+   otherwise than the page says is a mistake in the ruleset or a question for the organizer. Run the
+   same teams again on the program in the release's draft, before it is published.
+4. **Have the organizer confirm examples before the release**: for each pair of a tier and a height
+   bracket that the rules allow, one player with everything allowed, the cards, positions and stats
+   written out.
 
 **Releasing a side line.** A side line is a branch released on its own from the same
 repository, such as the PES 2014 builds on `pes14`. Its releases need a tag prefix of their
@@ -500,7 +533,7 @@ A brief that adds tests to a file past about a thousand lines orders that file's
 (`CONTRIBUTING.md` "Placement") as its first step, a pure move. One that changes a function
 excused from the 200-line limit orders the function's split first, or gives the reason it cannot
 be split (`CONTRIBUTING.md` "Code style"). A brief for a script copies
-`CONTRIBUTING.md`'s "A test fails, it never hangs" bullet. A brief's `Draft:` lines name a file
+`CONTRIBUTING.md`'s "Tests fail, they never hang" bullet. A brief's `Draft:` lines name a file
 and a function or class under `docs/prototypes/`, each checked against the draft's diff before
 the brief goes out; when a design has to be made first, the lead renders or drives it, and the
 plan, DECISIONS and the draft land together.
@@ -570,7 +603,7 @@ and `tend clones --diff <base>` lists each copy the diff makes. This project add
   - `== Engine::` or `!= Engine::`, a test against one engine, which a third would pass silently;
   - a comment naming or alluding to a legacy tool outside a parity test;
   - a comment that cites a plan or a review in words `just comment-refs` does not read
-    (`CONTRIBUTING.md` "A comment stands on its own").
+    (`CONTRIBUTING.md` "Comments stand on their own").
 
 Two more checks run the tests on wrong code:
 

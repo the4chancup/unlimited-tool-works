@@ -76,8 +76,9 @@ pub(super) const BOX_SIDE: f32 = 12.0;
 /// The group headings' row height (the draft's `.sqgroups th` 18px).
 pub(super) const GROUP_HEIGHT: f32 = 18.0;
 /// The frozen columns' widths (the draft's `.fz0`-`.fz2`): the place,
-/// the name and the registered position.
-pub(super) const FROZEN_WIDTHS: [f32; 3] = [30.0, 158.0, 44.0];
+/// the name, with the room a name has in the player list, and the
+/// registered position.
+pub(super) const FROZEN_WIDTHS: [f32; 3] = [30.0, 180.0, 44.0];
 /// The frozen columns' span: `FROZEN_WIDTHS` summed.
 pub(super) const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
@@ -429,8 +430,18 @@ fn scroll_cells(
     // A solid bar's track paints the extreme fill in at full
     // opacity: the draft's bar has no track (as the list's bars).
     table_ui.visuals_mut().extreme_bg_color = egui::Color32::TRANSPARENT;
-    table_ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
-    let output = egui::ScrollArea::both()
+    let bars = egui::style::ScrollStyle::solid();
+    table_ui.spacing_mut().scroll = bars;
+    // With every row in view, over the bar under a table wider than its view,
+    // the wheel scrolls the columns.
+    let bar = if content.x > draw.table.width() {
+        bars.allocated_width()
+    } else {
+        0.0
+    };
+    let rows_scroll = content.y > draw.table.height() - bar;
+    table_ui.style_mut().always_scroll_the_only_direction = true;
+    let output = egui::ScrollArea::new([true, rows_scroll])
         .id_salt(("save_editor_squad", draw.generation))
         .auto_shrink([false, false])
         .show_viewport(&mut table_ui, |ui, viewport| {
@@ -647,7 +658,7 @@ fn frozen_cells(
                 .map(|mark| mark.tooltip)
             });
             let response = match tip {
-                Some(tip) => response.on_hover_text(tip),
+                Some(tip) => response.on_hover_text_at_pointer(tip),
                 None => response,
             };
             let pos = response
@@ -970,8 +981,10 @@ fn cells(
                     (None, mark) => mark,
                 }
             });
+            // At the pointer: the response is the whole row's, and its own
+            // place would be the row's left end.
             let response = match tip {
-                Some(tip) => response.on_hover_text(tip),
+                Some(tip) => response.on_hover_text_at_pointer(tip),
                 None => response,
             };
             let pos = response

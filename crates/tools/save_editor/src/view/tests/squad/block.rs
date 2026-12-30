@@ -1247,8 +1247,13 @@ fn the_table_keeps_the_keyboard() {
 fn a_drag_onto_a_line_between_cells_reaches_the_cell_after_it() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_lines", 1600.0, DEFAULT_PANE.y);
+    // Their columns are a whole number of points wide.
+    view.squad_groups = vec!["abilities".to_owned()];
     let nodes = draw(&mut window, &mut view);
     let headings = column_headings(&nodes);
+    let [_, _, _, (first, _), (second, _), ..] = &headings[..] else {
+        panic!("two columns after Pos");
+    };
     let column_of = |heading: &str| {
         let at = headings.iter().position(|(text, _)| text == heading);
         at.unwrap_or_else(|| panic!("{heading} heads a column")) - 2
@@ -1260,15 +1265,15 @@ fn a_drag_onto_a_line_between_cells_reaches_the_cell_after_it() {
     for (line, at, slot, heading) in [
         (
             "Pos and the first scrolling column",
-            egui::pos2(left_of("Shirt number"), row),
+            egui::pos2(left_of(first), row),
             2,
-            "Shirt number",
+            first.as_str(),
         ),
         (
-            "Age and Nation",
-            egui::pos2(left_of("Nation"), row),
+            "the first two scrolling columns",
+            egui::pos2(left_of(second), row),
             2,
-            "Nation",
+            second.as_str(),
         ),
         (
             "72203's and 72204's rows",

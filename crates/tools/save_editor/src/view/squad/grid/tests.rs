@@ -56,7 +56,7 @@ fn the_columns_are_laid_end_to_end_from_the_frozen_ones() {
     let cols = held_columns();
     let placed = place_columns(&cols[..3], &[20.5, 31.0, 44.25]);
     let places: Vec<(f32, f32)> = placed.iter().map(|placed| (placed.x, placed.w)).collect();
-    assert_eq!(places, [(232.0, 20.5), (252.5, 31.0), (283.5, 44.25)]);
+    assert_eq!(places, [(254.0, 20.5), (274.5, 31.0), (305.5, 44.25)]);
 
     // The table is as wide as its last column's right, or as the frozen
     // ones alone.
@@ -71,8 +71,8 @@ fn the_columns_are_laid_end_to_end_from_the_frozen_ones() {
         }
         .width()
     };
-    assert_eq!(width(&placed), 327.75);
-    assert_eq!(width(&[]), 232.0);
+    assert_eq!(width(&placed), 349.75);
+    assert_eq!(width(&[]), 254.0);
 }
 
 #[test]
@@ -150,12 +150,12 @@ fn the_reveal_reaches_past_the_frozen_span_and_the_headings() {
     let cell = reveal_rect(Some(&placed), 4, 37.5, 60.5);
     assert_eq!(
         cell,
-        egui::Rect::from_min_max(egui::pos2(68.5, 80.0), egui::pos2(340.75, 160.5))
+        egui::Rect::from_min_max(egui::pos2(46.5, 80.0), egui::pos2(340.75, 160.5))
     );
     // Pos asks for no scroll across: where the frozen columns end.
     let pos = reveal_rect(None, 4, 37.5, 60.5);
     assert_eq!(
         pos,
-        egui::Rect::from_min_max(egui::pos2(269.5, 80.0), egui::pos2(269.5, 160.5))
+        egui::Rect::from_min_max(egui::pos2(291.5, 80.0), egui::pos2(291.5, 160.5))
     );
 }

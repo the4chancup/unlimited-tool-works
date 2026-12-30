@@ -145,7 +145,7 @@ class Binaries(unittest.TestCase):
                          [("save_editor/save_editor", "a.exe"), ("save_editor/cli", "b.exe")])
 
 
-# CONTRIBUTING.md "A test fails, it never hangs": one bound for every wait on another process.
+# CONTRIBUTING.md "Tests fail, they never hang": one bound for every wait on another process.
 BOUND = 120
 
 # A stand-in's child: it ignores SIGTERM and sleeps an hour, so only a kill ends it.
@@ -217,7 +217,7 @@ class Limit(unittest.TestCase):
         self.assertIn("test a::quick ... ok", output)
         self.assertTrue(output.endswith(
             'run_tests: stopped: a::hangs ran past 61 s '
-            '(CONTRIBUTING.md "A test fails, it never hangs")\n'), output)
+            '(CONTRIBUTING.md "Tests fail, they never hang")\n'), output)
 
     @unittest.skipUnless(os.name == "nt", "the wrapper chain exists on Windows alone")
     def test_on_windows_the_stop_reaches_the_binary_under_the_wrapper(self) -> None:

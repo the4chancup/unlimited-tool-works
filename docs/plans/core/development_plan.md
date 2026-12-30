@@ -11,8 +11,8 @@ the Compiler with compile-time aesthetics (written to the savefile through the
 aesthetics patch), the Save editor and the Export upgrader, on Windows, with the CPU texture
 encoder and the native model formats only.
 
-**0.0.3 comes before it.** One more preview ("Release 0.0.3" below) brings the Save editor to the two cups
-that start in January 2027, without waiting for the Compiler and the Export upgrader to work in full in their
+**0.0.3 came before it**, published on 2026-12-30. One more preview ("Release 0.0.3" below), it brings the Save editor to the two
+cups that start in January 2027, without waiting for the Compiler and the Export upgrader to work in full in their
 windows, which is what 0.1.0 needs most.
 
 Phase 8 is the line because it is the first point where the two main tools exist with a GUI,

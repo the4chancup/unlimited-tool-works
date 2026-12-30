@@ -1,7 +1,7 @@
 **What the list shows**
 
-Only the cup's teams are listed (ids 701 to 920), with the players on their rosters. A save
-made from the game's own data also holds its clubs and national teams: they stay in the save
+Only the cup's teams are listed (ids 701 to 920), with the players on their rosters. Saves
+made from the game's own data also hold its clubs and national teams: they stay in the save
 exactly as they are.
 
 Page Up and Page Down move to the previous or next team's row, or seven rows at a time when
@@ -30,18 +30,18 @@ your change here wins.
 
 **Saving after a compile**
 
-A compile writes the players' looks into a save, which may be the one you have open. Save then
+Compiling writes the players' looks into a save, which may be the one you have open. Save then
 reads the file again and adds your changes, so the new looks stay. Where you changed the same thing
 in both, your change here wins.
 
 **Editing several players**
 
-Ctrl+click on a player row adds it to the selection or takes it out. An edit then reaches
+Ctrl+click on a player row adds it to the selection or takes it out. Your edits then reach
 every selected player:
 
-- A number they do not share is greyed out, because it has no one value to show.
-- A choice they do not share is blank. Picking one writes it to all of them.
-- A skill or COM playing style that only some of them hold shows a mixed mark in its
+- Numbers they do not share are greyed out, because there is no one value to show.
+- Choices they do not share are blank. Picking one writes it to all of them.
+- Skills and COM playing styles that only some of them hold show a mixed mark in their
   checkbox. The first click takes the card from all of them, and the next click gives it to
   all of them.
 
@@ -51,25 +51,25 @@ Cards, in the Show row, picks how the cards show: All gives each card a column w
 tick, Owned lists each player's own cards by name, and Short does the same with short names,
 the full name showing when the pointer rests on one.
 
-A gold, silver or bronze outline round a player's registered position names his medal tier under the
+Gold, silver and bronze outlines round the registered positions show the players' medal tiers under the
 active ruleset.
 
 The table works like a spreadsheet:
 
-- Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes
+- Shift with an arrow key, Shift+click or a drag selects a block of cells. What you type goes
   into each of them that can take it.
 - Space ticks or clears the selected cards while Cards shows All.
 - Enter or a double-click on a registered position or a playing style opens its list.
 - Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a
-  block, so cells in different rows and columns can be selected together. A typed value,
+  block, so cells in different rows and columns can be selected together. What you type,
   Space, a pick from a list and a click on a selected card's box reach each of them that
   can take it. Enter keeps them selected; any other plain click on a cell, an arrow or Tab
   ends them.
-- A click on the empty space below or beside the rows clears the selection.
+- Clicking the empty space below or beside the rows clears the selection.
 - Players of the team shown here that were selected together on another screen come as
   their cells in one column.
 
-A click on a heading, `#` and `Name` aside, sorts the rows here, not in the save. A third click
+Clicking a heading, `#` and `Name` aside, sorts the rows here, not in the save. The third click
 brings back the roster's order.
 
 **Copy and paste**
@@ -78,15 +78,15 @@ On the Squad screen, Ctrl+C copies the active cell, and Ctrl+V pastes into every
 that can take the value.
 
 On the other screens, Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of
-the same kind, or onto every selected player: a player's row copies his stats (the ones
-**Copy/swap stats** lists in **The Player menu**), and a team's row copies its Gameplan.
+the same kind, or onto every selected player: player rows copy the player's stats (the ones
+**Copy/swap stats** lists in **The Player menu**), and team rows copy the team's Gameplan.
 
 To copy one preset or formation alone, click its button on the **Gameplan** screen before
 pressing Ctrl+C, and the button of the one to paste over before pressing Ctrl+V.
 
-A copy also pastes into another save, even one of another PES version.
+You can also paste into another save, even one of another PES version.
 
 **Live AATF**
 
-On the tactics pitch, a player fielded at a position he is not rated A at has his portrait
+On the tactics pitch, players fielded at a position they are not rated A at have their portrait
 crossed out while **Live AATF** is on.

@@ -36,7 +36,7 @@ additional_cargo_test_args = ["--test-threads=7"]
 timeout_multiplier = 5.0
 
 # Never under 150 s, though: a test's wait for another thread gives up at 120 s (CONTRIBUTING.md
-# "A test fails, it never hangs"), so a mutant that breaks what the test waits for (the status
+# "Tests fail, they never hang"), so a mutant that breaks what the test waits for (the status
 # bar's update text) fails it only then. Under five times a fast crate's baseline (studio_core's
 # came to 20 s) that failure landed past the limit and counted as a timeout, not a catch. A
 # mutant that really hangs costs 150 s instead.
@@ -696,13 +696,17 @@ exclude_re = [
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in Placed<'_>::in_view",
     "save_editor/src/view/squad/headings\\.rs:\\d+:(24|26): replace > with >= in column_headings",
     "save_editor/src/view/squad/headings\\.rs:\\d+:44: replace < with <= in column_headings",
+    # save_editor: the Squad table's room for the bar under its columns. At equality the table is
+    # exactly as wide as its view, so it has no columns to scroll, whichever way the wheel then
+    # turns. Pinned by column: the rows' own check, below it, stays measured.
+    "save_editor/src/view/squad/grid\\.rs:\\d+:28: replace > with >= in scroll_cells",
     # save_editor: a held card's text neither wraps nor is cut (`TextWrapMode::Extend`), so the
     # right edge of its room changes nothing.
     "save_editor/src/view/squad/grid\\.rs:\\d+:59: replace - with [+/] in cells",
     # save_editor: the scrolled rows' regions start at the frozen columns' edge. Started left of it,
     # they reach under the frozen rows' own, made later, which take the pointer. Pinned to its line:
     # the row's right edge, a line below, has the same column and stays measured.
-    "save_editor/src/view/squad/grid\\.rs:934:33: replace \\+ with -",
+    "save_editor/src/view/squad/grid\\.rs:945:33: replace \\+ with -",
     # save_editor: the column under the pointer: `<=` differs only with the pointer exactly on an
     # edge.
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in cells",

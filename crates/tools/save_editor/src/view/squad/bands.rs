@@ -270,13 +270,13 @@ mod tests {
         assert_eq!(bands.offset, vec2(37.5, 26.25));
         assert_eq!(bands.head_band(), rect(100.0, 50.0, 500.0, 110.5));
         assert_eq!(bands.head_row(), Rangef::new(68.0, 110.5));
-        assert_eq!(bands.frozen_right(), 332.0);
-        assert_eq!(bands.frozen_band(), rect(100.0, 110.5, 332.0, 250.0));
+        assert_eq!(bands.frozen_right(), 354.0);
+        assert_eq!(bands.frozen_band(), rect(100.0, 110.5, 354.0, 250.0));
         let y = Rangef::new(144.25, 151.0);
         for (column, x0, x1) in [
             (Frozen::Number, 100.0, 130.0),
-            (Frozen::Name, 130.0, 288.0),
-            (Frozen::Pos, 288.0, 332.0),
+            (Frozen::Name, 130.0, 310.0),
+            (Frozen::Pos, 310.0, 354.0),
         ] {
             assert_eq!(bands.frozen(column, y), rect(x0, 144.25, x1, 151.0));
         }
@@ -296,9 +296,9 @@ mod tests {
         // The first row is under the headings, the second partly, and the
         // ninth is cut by the view's bottom, past which the tenth stands.
         assert!(!bands.frozen_row(0).is_positive());
-        assert_eq!(bands.frozen_row(1), rect(100.0, 110.5, 332.0, 124.25));
-        assert_eq!(bands.frozen_row(3), rect(100.0, 144.25, 332.0, 164.25));
-        assert_eq!(bands.frozen_row(8), rect(100.0, 244.25, 332.0, 250.0));
+        assert_eq!(bands.frozen_row(1), rect(100.0, 110.5, 354.0, 124.25));
+        assert_eq!(bands.frozen_row(3), rect(100.0, 144.25, 354.0, 164.25));
+        assert_eq!(bands.frozen_row(8), rect(100.0, 244.25, 354.0, 250.0));
         assert!(!bands.frozen_row(9).is_positive());
     }
 

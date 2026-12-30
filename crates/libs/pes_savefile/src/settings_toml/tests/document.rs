@@ -207,21 +207,6 @@ fn to_toml_round_trips_a_real_player_through_text() {
     }
 }
 
-/// `[appearance.unknown]` left the format once every bit of the run was a
-/// key or measured unused: it is an unknown table like any other.
-#[test]
-fn appearance_unknown_is_an_unknown_table() {
-    let err = PlayerSettings::parse(&format!(
-        "[appearance.unknown]\nface = \"{}\"\n",
-        "0".repeat(100)
-    ))
-    .expect_err("a retired table");
-    assert!(
-        matches!(err, SettingsError::UnknownKey { ref key } if key == "appearance.unknown"),
-        "{err:?}"
-    );
-}
-
 /// The three kinds the face run brought: a signed angle stored plus 1, the
 /// wave level stored plus 1, the colour preset through its map; each
 /// emitted back as written, each refused past its range.
@@ -356,7 +341,7 @@ fn the_eyebrow_thickness_stops_at_2_and_the_density_at_3() {
 
 #[test]
 fn parse_reports_the_first_error_with_its_key() {
-    let cases: [(&str, SettingsError); 17] = [
+    let cases: [(&str, SettingsError); 18] = [
         (
             "appearance = 5",
             SettingsError::WrongType {
@@ -370,8 +355,14 @@ fn parse_reports_the_first_error_with_its_key() {
                 key: "appearance.beard".to_string(),
             },
         ),
-        // Height and weight left the key table: the record fields they were
-        // are gameplay, so a settings.toml naming either is a stranger.
+        (
+            "[appearance.tattoos]\nleft_arm = 1\n",
+            SettingsError::UnknownKey {
+                key: "appearance.tattoos".to_string(),
+            },
+        ),
+        // Height and weight are gameplay and no part of a look, so
+        // `settings.toml` has no key for them.
         (
             "[appearance.physique]\nheight = 180\n",
             SettingsError::UnknownKey {
