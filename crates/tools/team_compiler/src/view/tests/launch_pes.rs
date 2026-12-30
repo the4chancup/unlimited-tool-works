@@ -17,6 +17,12 @@ use crate::testing::{ScratchFolder, tool_context_with_requests};
 /// the menu buttons carry their text first).
 const ARROW: &str = "\u{23f7}";
 
+/// A game folder for `version` in `temp`, for a scene's settings. It is not there, so no check reads
+/// a game's files.
+pub(super) fn game_folder(temp: &ScratchFolder, version: PesVersion) -> PathBuf {
+    temp.path().join(version.to_string())
+}
+
 /// The probe reporting no game.
 pub(super) fn no_pes() -> Vec<RunningPes> {
     Vec::new()
@@ -622,7 +628,7 @@ fn a_compile_s_end_that_starts_no_game_reads_no_probe() {
 // TC-GUI-37
 #[test]
 fn a_version_picked_during_the_compile_is_not_the_one_started() {
-    let (_temp, ctx, settings, mut tool, launched) =
+    let (temp, ctx, settings, mut tool, launched) =
         run_end_scene_settings("view_run_pes_version_during", no_pes, RUN_PES);
     let (release, until) = unbounded();
     tool.run_log = RunLog::in_flight(until).for_game(&ctx);
@@ -633,14 +639,9 @@ fn a_version_picked_during_the_compile_is_not_the_one_started() {
     {
         let mut settings = settings.lock().unwrap();
         settings.common.pes_version = PesVersion::Pes19;
-        for (version, folder) in [
-            (PesVersion::Pes19, "E:/PES 2019"),
-            (PesVersion::Pes21, "E:/PES 2021"),
-        ] {
-            settings
-                .common
-                .pes_folders
-                .insert(version, folder.to_owned());
+        for version in [PesVersion::Pes19, PesVersion::Pes21] {
+            let folder = game_folder(&temp, version).display().to_string();
+            settings.common.pes_folders.insert(version, folder);
         }
     }
     finish_run(&mut tool, &ctx, release, true);

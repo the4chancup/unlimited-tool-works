@@ -1566,8 +1566,8 @@ function askEditMode(run) {
     h("p", {}, "This puts the compiled teams' aesthetics settings into the save."),
     h("p", {}, "If the game's Edit mode is open, leave it first: the game reads the save when "
       + "Edit mode opens."),
-    h("p", {}, "If you changed players there and left it after this compile started, click Skip, then Compile: this "
-      + "update may write over those changes.")),
+    h("p", {}, "If you changed players there and left it after this compile started, click Skip, then compile again in "
+      + "this window: this update may write over those changes.")),
     [button("Skip", () => go(false)), button("Update save", () => go(true))], "edit-mode");
 }
 function endRun() {

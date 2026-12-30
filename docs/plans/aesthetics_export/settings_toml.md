@@ -127,7 +127,8 @@ into the export's files, so that the member needn't copy them by hand.
   minutes, so what is listed can be out of date for as long.
 
   An open table whose list changes with no click stays open too, on the new list, and says that it has just
-  changed. We don't close it, because a quick compile may be waiting for that (below).
+  changed. We don't close it, because a quick compile may be waiting for that (below). Only when nothing is
+  left to list does it close, and that compile then starts, as when the member closes it.
 
   Names are shown without their colour codes. When only those differ, the value in PES reads "Snuffy
   (other colors)".
@@ -183,8 +184,8 @@ into the export's files, so that the member needn't copy them by hand.
     list, the waiting compile is dropped too, for the same reasons as below.
   - Each click waits for a search of its own. The last one found what
     the save and the exports held then, and a member may have changed either since. While it waits,
-    Compile is greyed, its tooltip saying what it waits for, and so are the buttons of the table and of the question, but for Cancel. A
-    second click would start the search again. A click also takes
+    Compile is greyed, its tooltip saying what it waits for, and so are the buttons of the table and of the question that
+    bring changes in or compile. A second click would start the search again. A click also takes
     the place of the compile that `quick_compile.bat` asked for, while that one still waits for the
     first check: it would start over the open question.
   - The question's two buttons that compile search again too. When they find other changes than those

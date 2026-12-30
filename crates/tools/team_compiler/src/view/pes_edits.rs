@@ -263,7 +263,8 @@ impl EditsTable {
     }
 
     /// Draws the table in the dialog `id`, between `sentence` and what `buttons` adds, laid out from
-    /// the right. `buttons` is told whether a box is ticked.
+    /// the right. `buttons` is told whether a box is ticked. Which buttons it adds may depend on
+    /// [`EditsTable::any_box`] alone.
     pub(super) fn show<R>(
         &mut self,
         ui: &egui::Ui,
@@ -281,7 +282,12 @@ impl EditsTable {
             modal_sentence_gap(ui);
             list_box(ui, |ui| self.list(ui));
             let any_ticked = !self.ticked.is_empty();
-            modal_buttons(ui, |ui| buttons(ui, any_ticked))
+            // egui pairs a release with the id pressed. The list can change under a pressed button,
+            // whose place and turn another one then takes.
+            modal_buttons(ui, |ui| {
+                ui.push_id(self.any_box(), |ui| buttons(ui, any_ticked))
+                    .inner
+            })
         })
     }
 

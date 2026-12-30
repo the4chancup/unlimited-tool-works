@@ -855,7 +855,7 @@ TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder has no
                 "changed in both" and is no longer ticked, and the table says that its list has just
                 changed; GIVEN instead no change left by then, THEN the table closes and a notice
                 says that the list has just changed; GIVEN the list changes with no click, THEN the
-                table stays open on the new one and says so
+                table stays open on the new one and says so, or closes when nothing is left to list
 TC-GUI-54  GIVEN an edit found for a player of one of two exports
            WHEN Compile is clicked
            THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the
@@ -903,7 +903,8 @@ TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs admini
            WHEN Compile is clicked
            THEN the table opens and nothing asks for the rights; WHEN Compile without them is clicked
                 THEN the restart as administrator is asked for
-TC-GUI-60  GIVEN a window that quick_compile.bat opened, and the table of players changed in PES open in it
+TC-GUI-60  GIVEN a window that quick_compile.bat opened, or a restart as administrator that goes on with a
+                compile, and the table of players changed in PES open in it
            WHEN the first check ends
            THEN no run starts, and the table stays and says that a compile starts once it is closed;
                 WHEN Bring into the exports is clicked THEN the export
@@ -912,9 +913,11 @@ TC-GUI-60  GIVEN a window that quick_compile.bat opened, and the table of player
                 savefile_edits_overwritten; GIVEN instead the player's settings.toml broken by then,
                 WHEN Bring into the exports is clicked THEN no run starts, then or once the table is
                 gone; GIVEN instead another change of his in the savefile meanwhile THEN the table lists
-                it and still no run starts; GIVEN instead a check that finds the DpFileList.bin
-                outdated THEN the table no longer says that a compile starts, and none does; GIVEN a
-                launch for a test output THEN it waits for no table
+                it and still no run starts, whether or not Bring into the exports was clicked; GIVEN
+                instead no change left in the savefile THEN the table closes and the compile starts;
+                GIVEN instead a check that finds the DpFileList.bin outdated THEN the table no longer
+                says that a compile starts, and none does, even once the list is official again; GIVEN
+                a launch for a test output THEN it waits for no table
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

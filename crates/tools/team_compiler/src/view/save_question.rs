@@ -18,7 +18,7 @@ pub(super) fn show(ui: &egui::Ui, version: PesVersion) -> Option<bool> {
         modal_sentence_gap(ui);
         ui.label(
             "If you changed players there and left it after this compile started, click Skip, \
-             then Compile: this update may write over those changes.",
+             then compile again in this window: this update may write over those changes.",
         );
         // Laid out from the right, so Update save ends the row.
         modal_buttons(ui, |ui| {

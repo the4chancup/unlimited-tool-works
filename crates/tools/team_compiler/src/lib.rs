@@ -203,24 +203,26 @@ impl Tool {
     /// close, since it would write over them. A compile with no exports of its own takes those the
     /// compile column picks, as the button does; a restart's own are kept.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
-        let Autorun::Queued(asked) = &self.autorun else {
-            return;
-        };
-        let mut asked = asked.clone();
-        if let Asked::Compile { mode, exports, .. } = &mut asked {
-            self.detail.mode = *mode;
-            if !self.takes_compile(ctx, *mode) {
+        if let Autorun::Queued(Asked::Compile { mode, .. }) = self.autorun {
+            self.detail.mode = mode;
+            if !self.takes_compile(ctx, mode) {
                 self.autorun = Autorun::Idle;
                 return;
             }
             if self.save_compile_queued() && self.detail.pes_edits.is_open() {
                 return;
             }
-            if exports.is_empty() {
-                *exports = picked_exports(&self.shown_rows.rows);
-            }
         }
+        let Autorun::Queued(asked) = &self.autorun else {
+            return;
+        };
+        let mut asked = asked.clone();
         self.autorun = Autorun::Idle;
+        if let Asked::Compile { exports, .. } = &mut asked
+            && exports.is_empty()
+        {
+            *exports = picked_exports(&self.shown_rows.rows);
+        }
         self.ask_or_start(ctx, asked);
     }
 
@@ -392,8 +394,8 @@ impl Tool {
 
     /// Starts `asked`, or first asks for the app to restart as administrator when `asked`
     /// writes to the game folder and the last check found that this needs the rights
-    /// (`detail.elevation_needed`). The ask comes before anything is read or started, since a
-    /// restart loses what this window has done.
+    /// (`detail.elevation_needed`). The ask comes before the compile or the upgrade starts, since a
+    /// restart would lose what it had done.
     fn ask_or_start(&mut self, ctx: &ToolContext, asked: Asked) {
         let writes_to_game = match asked {
             Asked::Compile { mode, .. } => {

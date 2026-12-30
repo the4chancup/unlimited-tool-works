@@ -103,6 +103,30 @@ impl<'a> Bench<'a> {
         self.click_node(tick_box(&nodes, label).expect("the export has a box"));
     }
 
+    /// Draws a frame that takes `events`.
+    pub(super) fn input(&mut self, events: Vec<egui::Event>) {
+        let (tool, ctx) = (&mut self.tool, &self.scene.ctx);
+        self.window.frame(events, |ui| tool.view(ui, ctx));
+    }
+
+    /// Presses the mouse on the button labelled `label` and lets go of it at the same place, once
+    /// `meanwhile` has put the button labelled `other` there.
+    pub(super) fn press_while(
+        &mut self,
+        label: &str,
+        other: &str,
+        meanwhile: impl FnOnce(&mut Self),
+    ) {
+        let nodes = self.frame();
+        let at = node_rect(button(&nodes, label)).unwrap().center();
+        self.input(press(at));
+        meanwhile(self);
+        let nodes = self.frame();
+        let other = button(&nodes, other);
+        assert!(!other.is_disabled() && node_rect(other).unwrap().contains(at));
+        self.input(release(at));
+    }
+
     fn click_node(&mut self, node: &accesskit::Node) {
         let (tool, ctx) = (&mut self.tool, &self.scene.ctx);
         click_on(&mut self.window, node, |window, events| {
@@ -123,6 +147,24 @@ impl<'a> Bench<'a> {
     pub(super) fn has_button(&mut self) -> bool {
         labeled(&self.frame(), BUTTON)
     }
+}
+
+/// A scene of `two_exports`, Snuffy's export packed into a `.zip` and his free kick then changed
+/// from 2 to 5.
+pub(super) fn archived_change(name: &str) -> Scene {
+    let scene = two_exports(name);
+    let folder = scene.exports().join("co Midcup Spring");
+    zip_folder(&folder, &scene.exports().join("co Midcup Spring.zip"));
+    fs::rename(folder, scene.temp.path().join("unpacked")).unwrap();
+    scene.edit(71405, kicks(5));
+    scene
+}
+
+/// Puts the folder of `archived_change`'s archive in its place, which gives the change its box.
+pub(super) fn unpack(scene: &Scene) {
+    fs::remove_file(scene.exports().join("co Midcup Spring.zip")).unwrap();
+    let folder = scene.exports().join("co Midcup Spring");
+    fs::rename(scene.temp.path().join("unpacked"), folder).unwrap();
 }
 
 /// Sets the jawline of a player to `number`, as the game shows it.
@@ -318,6 +360,21 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
         "set by his fpc_on",
     ];
     assert_eq!(bench.table(), sleeves);
+}
+
+#[test]
+fn close_let_go_of_over_a_new_list_brings_nothing() {
+    let scene = archived_change("view_bring_press");
+    let mut bench = Bench::started(&scene);
+    bench.open();
+    scene.edit(71405, kicks(6));
+    bench.search_again();
+    assert!(bench.shows(CHANGED_ALONE), "premise: as after the press");
+    bench.press_while("Close", BRING_INTO, |bench| {
+        unpack(&scene);
+        bench.search_again();
+    });
+    assert!(bench.tool.detail.held_click.is_none() && bench.shows(TICK));
 }
 
 // TC-GUI-55
