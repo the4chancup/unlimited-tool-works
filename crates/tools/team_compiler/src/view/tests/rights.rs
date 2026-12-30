@@ -78,6 +78,7 @@ fn after_click(ctx: &ToolContext, mode: Mode, label: &str, needed: bool) -> Tool
         "premise: {label} takes a click"
     );
     click_labeled(&mut window, &nodes, label, &mut tool, ctx);
+    answer_click(&mut tool, ctx);
     tool
 }
 

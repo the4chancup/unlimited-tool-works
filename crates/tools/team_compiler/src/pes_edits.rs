@@ -276,10 +276,9 @@ impl EditSearch {
         FolderWatch::change_of_any(&self.watches, now)
     }
 
-    /// Whether what the last search found still holds as of `now`: no search is in flight, and
-    /// neither the save nor the record has changed since.
-    pub(crate) fn is_current(&self, now: Instant) -> bool {
-        self.running.is_none() && self.change(now) == FolderChange::None
+    /// Whether a search is in flight, or its result not taken yet.
+    pub(crate) fn is_running(&self) -> bool {
+        self.running.is_some()
     }
 }
 
@@ -313,11 +312,6 @@ impl EditSearch {
             sender.send(found).expect("the search waits for its end");
         };
         (search, end)
-    }
-
-    /// Whether a search is in flight, or its result not taken yet.
-    pub(crate) fn is_running(&self) -> bool {
-        self.running.is_some()
     }
 
     /// Whether the search in flight has ended, its result waiting.

@@ -704,6 +704,14 @@ fn finish_search(tool: &mut Tool, ctx: &ToolContext) {
     });
 }
 
+/// Answers the click on Compile that `tool` holds, if any, once the search it started has ended.
+fn answer_click(tool: &mut Tool, ctx: &ToolContext) {
+    if tool.held_click.is_some() {
+        finish_search(tool, ctx);
+        tool.answer_held_click(ctx);
+    }
+}
+
 /// The view's first frames: the check the window opens with ended and its search for players
 /// changed in PES too, and the frame after's nodes, the state the check left (the log's lines, the
 /// toolbar's buttons).

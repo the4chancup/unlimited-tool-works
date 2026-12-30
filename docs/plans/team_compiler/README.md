@@ -690,7 +690,8 @@ TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
                 close after a quick compile stays open
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
-           THEN the compile starts by itself, its grid and log indistinguishable from a click's;
+           THEN the compile starts by itself, its grid and log indistinguishable from a click's,
+                unless Compile was clicked before then, whose compile takes its place;
                 GIVEN quick_compile_close_on_success set THEN the window closes when the run
                 ends with no Error-level finding, nothing skipped for errors and no Cancel
                 clicked, as any close
@@ -877,8 +878,9 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
            THEN it lists the first player alone; WHEN Bring into the exports is clicked THEN the
                 settings.toml in the renamed folder holds the savefile's value; GIVEN instead the second
                 export unticked in the compile column THEN the table lists the first player alone too
-TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the savefile
-           WHEN Compile is clicked before the window has looked at the savefile again
+TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the savefile, or just
+                 changed in his export, which held the savefile's value until then
+           WHEN Compile is clicked before the window has looked at either again
            THEN no run starts until it has, and the table then opens with that change
 TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs administrator rights
            WHEN Compile is clicked

@@ -131,8 +131,8 @@ pub struct Tool {
     /// The edits that the last search found, all of which a notice was given for: by player ID, each
     /// edit's key and the save's value.
     noticed_edits: BTreeMap<u32, Vec<(PatchKey, String)>>,
-    /// The last click on Compile, while it waits for the search for players changed in PES to
-    /// catch up with the save.
+    /// The last click on Compile, while it waits for the search for players changed in PES that it
+    /// started.
     held_click: Option<CompileClick>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
@@ -232,26 +232,27 @@ impl Tool {
         view::compile_state(&self.run_log, mode, served, rows) == CompileState::Enabled
     }
 
-    /// Answers `click` at once, or holds it while what is known of the players changed in PES is
-    /// behind the save (`held_click`). A test output writes no save, so it never waits and is never
-    /// asked about.
+    /// Holds `click` for a search for players changed in PES that starts now (`held_click`): the
+    /// last one knows nothing of what the save or an export holds since. A test output writes no
+    /// save, so it never waits and is never asked about. The click takes the place of a quick
+    /// compile still queued, which would start over the question.
     fn compile_clicked(&mut self, ctx: &ToolContext, click: CompileClick) {
+        if matches!(self.autorun, Autorun::Queued(Asked::Compile { .. })) {
+            self.autorun = Autorun::Idle;
+        }
         match click.mode {
             cli::Mode::Test => self.compile(ctx, click),
             cli::Mode::Normal | cli::Mode::Sideload => {
-                if self.edit_search.is_current(Instant::now()) {
-                    self.ask_or_compile(ctx, click);
-                } else {
-                    self.held_click = Some(click);
-                }
+                self.start_edit_search(ctx);
+                self.held_click = Some(click);
             }
         }
     }
 
-    /// Answers the held click once what is known of the players changed in PES is current, as if it
-    /// were made `now`: nothing starts when the Compile button no longer takes it.
-    fn answer_held_click(&mut self, ctx: &ToolContext, now: Instant) {
-        if !self.edit_search.is_current(now) {
+    /// Answers the held click once the search it started has ended, as if it were made then:
+    /// nothing starts when the Compile button no longer takes it.
+    fn answer_held_click(&mut self, ctx: &ToolContext) {
+        if self.edit_search.is_running() {
             return;
         }
         if let Some(click) = self.held_click.take()
@@ -1099,7 +1100,7 @@ impl StudioTool for Tool {
     }
 
     /// The window; the first time it is shown, it starts the grid's check. A click on Compile or a
-    /// row's Compile only this export may first wait for the search for players changed in PES, then
+    /// row's Compile only this export first waits for a search for players changed in PES, then may
     /// open a question over the changes that its compile would write over (`compile_clicked`). An
     /// autorun and the compile that a restart was asked for skip both, having nobody to ask. The
     /// compile then goes through `ask_or_start`, as a click on Upgrade DpFileList does, which may ask
@@ -1365,7 +1366,7 @@ impl StudioTool for Tool {
                 self.fire_autorun(ctx);
             }
         }
-        self.answer_held_click(ctx, now);
+        self.answer_held_click(ctx);
         // The queued compile or the held one may have started just above.
         if self.run_log.is_running() {
             return;

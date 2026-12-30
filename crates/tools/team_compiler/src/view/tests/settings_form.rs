@@ -133,10 +133,10 @@ fn a_cpk_name_entered_is_written_and_the_next_compile_makes_that_cpk() {
     );
 
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    finish_search(&mut tool, &ctx);
     let target = centre(button(&nodes, "Compile"));
     window.frame(press(target), |ui| tool.view(ui, &ctx));
     window.frame(release(target), |ui| tool.view(ui, &ctx));
+    answer_click(&mut tool, &ctx);
     assert!(
         tool.run_log.is_running(),
         "premise: the click started a run"

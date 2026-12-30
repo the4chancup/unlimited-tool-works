@@ -166,6 +166,7 @@ fn check_entry(
     let ran = scene.tool.run_log.is_running();
     if !enabled {
         scene.click_labeled(&nodes, COMPILE_ONLY);
+        answer_click(&mut scene.tool, &scene.ctx);
         assert_eq!(scene.tool.run_log.is_running(), ran, "{what}: no compile");
     }
     scene.frame(vec![key(egui::Key::Escape)]);
@@ -269,6 +270,7 @@ fn the_picked_export_is_kept_by_the_restart_and_by_its_refusal() {
     scene.tool.detail.elevation_needed = true;
     let nodes = label_menu(&mut scene, "/co/");
     scene.click_labeled(&nodes, COMPILE_ONLY);
+    answer_click(&mut scene.tool, &scene.ctx);
     let export = root.join("exports").join(CO).display().to_string();
     assert_eq!(
         shell_asks(&requests),
@@ -459,6 +461,7 @@ fn a_compile_names_its_exports_only_while_one_is_unticked_and_then_those_with_no
         scene.tool.detail.elevation_needed = true;
         let nodes = scene.frame(Vec::new());
         scene.click_labeled(&nodes, "Compile");
+        answer_click(&mut scene.tool, &scene.ctx);
         assert!(!scene.tool.run_log.is_running(), "{what}: only asked");
         shell_asks(&requests).0
     };

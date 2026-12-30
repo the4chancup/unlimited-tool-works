@@ -66,6 +66,12 @@ impl<'a> Bench<'a> {
 
     /// Clicks the button or the box labelled `label`.
     pub(super) fn click(&mut self, label: &str) {
+        self.click_unanswered(label);
+        answer_click(&mut self.tool, &self.scene.ctx);
+    }
+
+    /// `click`, which leaves a compile that it asked for waiting for its search.
+    pub(super) fn click_unanswered(&mut self, label: &str) {
         let nodes = self.frame();
         let ctx = &self.scene.ctx;
         click_labeled(&mut self.window, &nodes, label, &mut self.tool, ctx);

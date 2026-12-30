@@ -53,8 +53,8 @@ impl Bench<'_> {
         texts.iter().any(lost)
     }
 
-    /// Clicks Compile only this export in the menu of the row labelled `label`.
-    fn compile_only(&mut self, label: &str) {
+    /// Opens the menu of the row labelled `label`.
+    fn open_row_menu(&mut self, label: &str) {
         let nodes = self.frame();
         let (tool, ctx) = (&mut self.tool, &self.scene.ctx);
         right_click_at(
@@ -62,7 +62,21 @@ impl Bench<'_> {
             label_at(&nodes, label),
             |window, events| window.frame(events, |ui| tool.view(ui, ctx)).1,
         );
+    }
+
+    /// Clicks Compile only this export in the menu of the row labelled `label`.
+    fn compile_only(&mut self, label: &str) {
+        self.open_row_menu(label);
         self.click(COMPILE_ONLY);
+    }
+
+    /// Clicks `label`, which asks for a compile, and leaves it waiting: the search that the click
+    /// started ends once what this returns is called, with the players it is given.
+    fn hold(&mut self, label: &str) -> impl FnOnce(Vec<PlayerEdits>) + use<> {
+        self.click_unanswered(label);
+        assert!(self.tool.edit_search.is_running(), "{label} searches");
+        assert!(!self.runs() && !self.shows_table(), "{label} waits");
+        self.hold_search()
     }
 
     /// Puts in flight a search that ends once what this returns is called, with the players it is
@@ -206,8 +220,8 @@ fn one_export_s_compile_asks_about_its_own_players_alone() {
     bench.click(ARROW);
     bench.click(SHOW);
     let found = bench.found();
-    let end = bench.hold_search();
-    bench.compile_only("/co/");
+    bench.open_row_menu("/co/");
+    let end = bench.hold(COMPILE_ONLY);
     bench.click_export("/co/");
     assert!(!bench.has_button(), "premise: the button's list is empty");
     end(found);
@@ -236,6 +250,28 @@ fn a_test_output_and_an_autorun_ask_nothing() {
     assert!(bench.runs() && !bench.shows_table(), "an autorun");
     bench.end_run();
     assert!(bench.reports_changes_lost());
+}
+
+// TC-GUI-18, TC-GUI-54
+#[test]
+fn a_click_during_a_quick_compile_s_first_check_takes_its_place_and_asks() {
+    let scene = one_change("view_asks_quick");
+    let mut bench = Bench {
+        scene: &scene,
+        tool: Tool::new(),
+        window: Headless::new(),
+    };
+    let args = gui_matches(&["compile"]);
+    bench.tool.gui_run(&args, &scene.ctx).unwrap();
+    let (release_check, until_check) = unbounded();
+    bench.tool.live_check = LiveCheck::in_flight(until_check, Vec::new());
+    bench.click(COMPILE);
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+
+    release_check.send(()).unwrap();
+    finish_check(&mut bench.tool, &scene.ctx);
+    assert!(!bench.runs(), "the check's end starts no compile");
+    assert_eq!(bench.table(), SNUFFY_S_KICK, "the question stays");
 }
 
 // TC-GUI-54
@@ -339,42 +375,55 @@ fn a_cancelled_question_changes_nothing_and_leaves_the_button_s_ticks() {
     }
 }
 
+// Nothing tells the tool of either change: the test's searches watch no file, and no check runs.
 // TC-GUI-58
 #[test]
 fn a_change_made_just_before_the_click_is_asked_about() {
-    let scene = two_exports("view_asks_watch");
+    let scene = two_exports("view_asks_just_before");
     let mut bench = Bench::started(&scene);
-    bench.tool.edit_search = EditSearch::new(watch_file);
-    bench.search_again();
+    let asked = |bench: &mut Bench, what: &str| {
+        assert_eq!(bench.found(), [], "{what}: premise, not looked for yet");
+        bench.click_unanswered(COMPILE);
+        assert!(!bench.runs() && !bench.shows_table(), "{what}: held");
+        answer_click(&mut bench.tool, &scene.ctx);
+        assert_eq!(bench.table(), SNUFFY_S_KICK, "{what}");
+        assert!(bench.shows(KEEP), "{what}");
+        bench.click(CANCEL);
+    };
     scene.edit(71405, kicks(5));
-    // The system tells of the change from a thread of its own. No tick runs, so no search starts.
-    poll_until_done(|| bench.tool.edit_search.is_current(Instant::now()));
-    assert_eq!(bench.found(), [], "premise: not looked for yet");
-    bench.click(COMPILE);
-    assert!(!bench.runs() && !bench.shows_table(), "held");
-    poll_until_done(|| {
-        bench.tool.tick(&scene.ctx);
-        assert!(!bench.runs(), "started before the change was found");
-        bench.found().is_empty()
-    });
-    assert_eq!(bench.table(), SNUFFY_S_KICK);
-    assert!(bench.shows(KEEP));
+    asked(&mut bench, "in the save");
+
+    let settings = format!("{SNUFFY}/settings.toml");
+    scene.write(&settings, &free_kick(5));
+    bench.search_again();
+    scene.write(&settings, &free_kick(2));
+    asked(&mut bench, "in the export, which held the save's value too");
 }
 
 #[test]
-fn a_click_during_a_search_is_answered_by_what_the_search_finds() {
+fn a_click_waits_for_its_own_search_and_is_answered_by_what_that_one_finds() {
     let scene = one_change("view_asks_held");
     let mut bench = Bench::started(&scene);
     let found = bench.found();
+
+    // One that was in flight may have read the save before the change.
+    let end = bench.hold_search();
+    bench.click_unanswered(COMPILE);
+    end(Vec::new());
+    answer_click(&mut bench.tool, &scene.ctx);
+    assert!(!bench.runs());
+    assert_eq!(bench.table(), SNUFFY_S_KICK);
+    bench.click(CANCEL);
+
     let held = |bench: &mut Bench| {
-        let end = bench.hold_search();
-        bench.click(COMPILE);
+        let end = bench.hold(COMPILE);
         bench.tool.tick(&scene.ctx);
         assert!(!bench.runs() && !bench.shows_table(), "held");
         end
     };
     let end = held(&mut bench);
-    bench.open();
+    bench.click_unanswered(BUTTON);
+    assert!(bench.shows(TICK), "premise: the button's table is open");
     end(found);
     bench.tool.tick(&scene.ctx);
     assert!(!bench.runs());
@@ -401,11 +450,9 @@ fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
     let mut bench = Bench::started(&scene);
 
     // A second click that is held too.
-    let end = bench.hold_search();
-    bench.click(COMPILE);
+    drop(bench.hold(COMPILE));
     bench.tool.detail.mode = Mode::Sideload;
-    bench.click(SIDELOAD);
-    assert!(!bench.runs());
+    let end = bench.hold(SIDELOAD);
     bench.need_rights();
     end(Vec::new());
     bench.tool.tick(&scene.ctx);
@@ -413,9 +460,8 @@ fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
     bench.search_again();
 
     // A second click that never waits.
-    let end = bench.hold_search();
     bench.tool.detail.mode = Mode::Normal;
-    bench.click(COMPILE);
+    let end = bench.hold(COMPILE);
     bench.tool.detail.mode = Mode::Test;
     bench.click(TEST_OUTPUT);
     assert!(bench.runs());
@@ -425,9 +471,8 @@ fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
     assert_eq!(mode, Mode::Test);
 
     // A changed setting.
-    let end = bench.hold_search();
     bench.tool.detail.mode = Mode::Normal;
-    bench.click(COMPILE);
+    let end = bench.hold(COMPILE);
     change_a_setting(&scene.ctx);
     bench.tool.tick(&scene.ctx);
     end(Vec::new());
@@ -436,8 +481,7 @@ fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
     assert!(!bench.runs() && !bench.shows_table(), "nothing starts");
 
     // An autorun's run.
-    let end = bench.hold_search();
-    bench.click(COMPILE);
+    let end = bench.hold(COMPILE);
     let args = gui_matches(&["compile"]);
     bench.tool.gui_run(&args, &scene.ctx).unwrap();
     bench.tool.start_check(&scene.ctx, Reach::Changed);
@@ -547,8 +591,7 @@ fn a_compile_button_disabled_meanwhile_starts_and_writes_nothing() {
         nothing_done(&mut bench, answer);
     }
 
-    let end = bench.hold_search();
-    bench.click(COMPILE);
+    let end = bench.hold(COMPILE);
     bench.outdate_the_list();
     end(Vec::new());
     bench.search();

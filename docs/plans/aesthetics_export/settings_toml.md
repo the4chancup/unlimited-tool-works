@@ -159,9 +159,10 @@ into the export's files, so that the member needn't copy them by hand.
     compile** isn't there.
   - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
     and the Warning `savefile_edits_overwritten` names the players.
-  - When the save or the record changed a moment before the click, or a search still runs, the click
-    waits for a new search, which takes under a second. What the last search found would miss the
-    changes that a member made just before.
+  - Each click waits for a search of its own, which takes well under a second. The last one found what
+    the save and the exports held then, and a member may have changed either just before the click. A
+    click also takes the place of the compile that `quick_compile.bat` asked for, while that one still
+    waits for the first check: it would start over the open question.
   - When a ticked change can't be written into its file, no compile starts, because it would write
     over the very change that the member chose to keep. The error names the file, as it does for
     **Bring into the exports**.

@@ -23920,3 +23920,11 @@ It is an exception and sets no precedent: keeping old formats working always cos
 Why it needed a ruling: before 1.0 nothing is kept for old files. Here no code is. A stored value that has no name is written as its number, so the import has to read numbers anyway.
 Tried the same day with the released 0.0.2 on a PES 2017 save: its file gives back the same team in today's build, and 0.0.2 refuses today's file, whose rivals it doesn't know.
 Plan: `plans/pes_savefile/operations.md`, where it says how the formats change until 1.0.
+
+## 2026-12-30 — team_compiler — Each click on Compile looks for changes made in PES again
+Decision (lead): a click on Compile, but for a test output, starts a search for changes made in PES and is answered when that search ends. It also takes the place of the compile that
+`quick_compile.bat` asked for, while that one still waits for the first check. This replaces believing the last search as long as neither the save nor the compile record had changed since.
+Why: the search reads more than those two. Members can change an export and click Compile at once, and with `savefile_path = auto` another account's save can become the one that is compiled into. The compile then wrote over a change with
+no question. Searching takes about a third of a second on a PES 2021 save, and next to nothing when no compile has written it.
+Not chosen: watching the exports and every save that `auto` could pick as well. That is more to keep right, and the system tells of a change slightly after the write anyway.
+Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-18 and 58.
