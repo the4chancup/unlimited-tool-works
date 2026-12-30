@@ -83,6 +83,28 @@ fn column_marks(
     marks
 }
 
+/// Asserts that `name`'s row has one mark under `heading`, in the middle of
+/// the column.
+#[track_caller]
+fn assert_mark_in_the_middle(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    name: &str,
+    heading: &str,
+) {
+    let marks = column_marks(shapes, nodes, name, heading);
+    let [(_, centre)] = marks[..] else {
+        panic!("one mark of {name}'s under {heading}: {marks:?}")
+    };
+    let column = heading_bounds(nodes, heading);
+    let middle = (column.x0 + column.x1) / 2.0;
+    assert!(
+        (f64::from(centre.x) - middle).abs() < 0.1,
+        "{heading}'s mark: {} in {column:?}",
+        centre.x
+    );
+}
+
 // SE-GUI-101
 #[test]
 fn the_official_rulesets_marks_on_gd() {
@@ -230,10 +252,7 @@ fn only_a_and_b_ratings_carry_a_positions_rule() {
         )],
     );
     for heading in ["GK", "CB"] {
-        assert!(
-            !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
-            "the {heading} rating cell carries the mark"
-        );
+        assert_mark_in_the_middle(&shapes, &nodes, "P72203", heading);
     }
     assert!(
         column_marks(&shapes, &nodes, "P72203", "CF").is_empty(),
@@ -538,10 +557,7 @@ fn each_field_rule_marks_its_own_column() {
         let marks = row_marks(&shapes, &nodes, "P72203");
         assert_eq!(marks.len(), 1, "{rule} marks one cell: {marks:?}");
         match heading {
-            Some(heading) => assert!(
-                !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
-                "{rule} marks {heading}"
-            ),
+            Some(heading) => assert_mark_in_the_middle(&shapes, &nodes, "P72203", heading),
             None => assert!(
                 f64::from(marks[0].1.x) < heading_bounds(&nodes, "Pos").x0,
                 "{rule} marks the name"
@@ -781,6 +797,11 @@ fn cards_held_marks_the_held_cards_chip() {
     assert!(
         glyph > chip_fill,
         "the mark is painted over the chip's fill"
+    );
+    let chip_rect = shapes[chip_fill].shape.visual_bounding_rect();
+    assert!(
+        (centre.x - chip_rect.center().x).abs() < 0.1,
+        "the mark stands in the chip's middle: {centre:?} in {chip_rect:?}"
     );
     let mark_x = f64::from(centre.x);
     let near = |chip: (f64, f64)| (mark_x - chip.0).abs();

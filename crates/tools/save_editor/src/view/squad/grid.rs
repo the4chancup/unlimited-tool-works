@@ -812,9 +812,6 @@ fn cells(
     let first = first_row(viewport.min.y);
     let last = last_row(viewport.max.y, table.rows.len(), heading_height);
     let origin = ui.max_rect().min;
-    // `origin` moves with the scroll; adding the offset back gives the
-    // body top in screen coordinates, under the heading band.
-    let body_top = origin.y + viewport.min.y + heading_height;
     let mut box_pressed = None;
     let gesture_ctx = GestureCtx {
         table,
@@ -940,9 +937,10 @@ fn cells(
         // One hit region per row over the scrollable columns, not one
         // widget per cell; the pointer's x names the column. It is made
         // after the cells so their selectable Labels do not take the click.
-        // The part under the frozen headings is no hit: the band covers it.
+        // Where a row lies under the column headings, they take the pointer:
+        // they are made later, and no row drawn reaches above them.
         let hit = egui::Rect::from_min_max(
-            egui::pos2(origin.x + FROZEN, top.max(body_top)),
+            egui::pos2(origin.x + FROZEN, top),
             egui::pos2(origin.x + content_w, top + ROW_HEIGHT),
         );
         if hit.is_positive() {
