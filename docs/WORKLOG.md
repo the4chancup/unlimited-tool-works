@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
-  exports, and asks before a compile writes over them (`8.23c4`, in its free review, `S1compileasks`).
+  exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
 **Started, paused**
 
@@ -5725,8 +5725,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S1compilerecord_duck_rulings.md`). Fixed in `2e8329be7`, merged into the branch (`22fb80fe4`)
       - [/] **A1compilerecord** its paid round, run on 2026-12-29 over `5aff2d41b`: 28 concerns, two of the accepted ones of reach (a). Both are in the text of the Warning,
         whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
-        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). Left: the fixes, with a free round over them
-      - [ ] **A2compilerecord** [after A1compilerecord] its second paid round, over those fixes alone
+        them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). The fixes are written, in the worktree `4cc-studio-temp/compilerecord` (`sk/compilerecord`).
+        A quick compile that raises the Warning now keeps its window open. Left: their checks with the wrong versions (`.tmp/lead/perturb_crfixes.py`), the help's copy for the drafts, the commit, and the merges up to 8.23c4's branch
+      - [ ] **S1crfixes** [after A1compilerecord] a free round over those fixes (tier 1)
+      - [ ] **A2compilerecord** [after S1crfixes] its second paid round, over those fixes alone
     - [ ] **8.23c** the comparison and the notice (at start, on the
       views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
       renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 59, over a fixture save edited as
@@ -5748,9 +5750,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1bringedits** its free loop, which one round ended on 2026-12-29: five concerns accepted, none of reach (a), all of them in texts and tests
           (`.tmp/lead/lowswe_rulings/S1bringedits_duck_rulings.md`). Fixed in `59d6951e5`, merged into 8.23c4's branch (`6f45e138c`); two wrong versions red
         - [ ] **A1bringedits** its paid round, over those fixes too
-      - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59. Written by a sidekick on the branch `sk/compileasks`, read by the lead, in its checks.
+      - [~] **8.23c4** Compile asks first when it would write over an edit → verify: TC-GUI-54, 58 and 59. Written by a sidekick on the branch `sk/compileasks`, read by the lead, its checks passed.
         It was built on 8.23c3's branch while that one was in review, on purpose: `S1bringedits` read 8.23c3 alone, and its fixes are merged in here
-        - [~] **S1compileasks** its free round, started on 2026-12-30 over `59d6951e5..6f45e138c`
+        - [x] **S1compileasks** 2026-12-30 its free round, over `59d6951e5..6f45e138c`: three defects accepted, two of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1compileasks_duck_rulings.md`)
+        - [~] **asksfix** the fixes: each click on Compile searches for changes made in PES and waits for that search, in place of believing the last one, which knows nothing of an export changed since or of
+          another save picked by `auto`; and a click drops the compile that `quick_compile.bat` queued, which could otherwise start over the open question. The plan's "A compile asks first", TC-GUI-58 and the
+          tests follow
+        - [ ] **A1compileasks** [after asksfix] its paid round, over the fixes too (tier 1)
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme; the light one is owed with the cold run by another agent
     - [ ] **8.23d** [once the card `save-offer-after-pes-closes` is answered] Apply to the save once PES is closed (a pending patch). The Compiler's question
@@ -12897,10 +12903,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     export rules on support settings and on man marking (its Section 4) stay unchecked, since the Friendlies' page takes its "stat rules only" (the maintainer: keep the ruleset as it is)
   - [ ] **cut004** [after ttc7com] release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. Its changelog section waits for their approval; then the version, the gates, the
     push, the tag and the draft's check, as for `cut003`, and main's version goes back to `0.1.0-dev`
-  - [ ] **rulesetprep** how a cup's ruleset is prepared, for the runbook: four steps that `ttc7com` lacked (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). (1) The cup's page is compared
-    with the page it was copied from, word for word (`.tmp/lead/rules_pages_diff.py`, to become a script of the project), and every line that differs gets its own ruling, never "as in Autumn 26". (2) Each row of the coverage table quotes the page.
-    A rule that the page states twice in different words is a question for the organizer. (3) The tests' legal and illegal players are written from the page alone, by someone who has not seen the ruleset or the table.
-    (4) The organizer gets examples to confirm, a player at his limit for each tier and height, before the release
+  - [/] **rulesetprep** [after cut004] how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
+    one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Written on the branch `sk/rulesetprep` (`590faab09`), its test passed on Windows and Linux, nine wrong versions red. It merges after the cut
+    - [ ] **S1rulesetprep** [after rulesetprep] its free round (tier 3)
   - [x] **devversion** 2026-12-30, after the tag: main's version is `0.1.0-dev`, or every build from it would call itself 0.0.3, and what only development builds show would be hidden in it
   - [x] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
