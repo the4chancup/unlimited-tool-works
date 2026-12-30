@@ -123,6 +123,64 @@ SE-PAT-06  GIVEN SE-PAT-01's save and patch, and an --out that cannot be written
            THEN it fails naming --out, with exit code 3, and no team is listed as applied
 ```
 
+**A folder of Texports**
+
+```
+SE-TED-01  GIVEN a PES 2017 and a PES 2021 save, and for each a folder with one Texport of its version beside
+                a subfolder with a second one, of two teams whose players and tactics differ from
+                the save's
+           WHEN import-texports is run on the folder
+           THEN --out holds each file's players, tactics and team name on the team the file
+                names, every other team is as in --base, a texport_imported line names each team
+                with its file, in the order of the team IDs, and the exit code is 0
+SE-TED-02  GIVEN SE-TED-01's folders
+           WHEN import-texports is run with --gameplan
+           THEN the two teams' tactics are the files', and their names, players' values, shirt
+                numbers and looks stay those of --base
+SE-TED-03  GIVEN a PES 2017 save and a folder with two PES 2017 Texports of different teams, one named
+                `notes` and one `TEXPORT00000000 maydave o`, a readme and a save
+           WHEN import-texports is run on it
+           THEN both Texports are imported, a texport_other_file warning names the readme and
+                another the save, and the exit code is 0
+SE-TED-04  GIVEN a folder with a good Texport and one bad file at a time: a Texport of a team the save
+                lacks; a `.ted` cut short; a zip named `TEXPORT00000006.zip`; and a folder with
+                that zip alone
+           WHEN import-texports is run on each
+           THEN the good Texport, where there is one, is imported, --out is written, an error
+                line names the bad file (texport_team_not_in_save with its team,
+                texport_not_imported for the `.ted` and the zip), and the exit code is 1
+SE-TED-05  GIVEN a folder with two different Texports of one team, each named `TEXPORT00000000` in a
+                subfolder of its own, and one of another team
+           WHEN import-texports is run on it
+           THEN the team with two is as in --base, a texport_team_twice error names both files
+                by their paths from the folder, the other team is imported, and the exit code
+                is 1
+SE-TED-06  GIVEN a folder with a Texport whose manager is another team's in the save, one whose
+                manager the save lacks, and one whose manager is its own team's
+           WHEN import-texports is run on it, then with --gameplan
+           THEN the first run leaves the first two files' teams as in --base, each with a
+                texport_not_imported error that names the manager, imports the third and
+                exits 1; the second imports the three files' tactics and exits 0
+SE-TED-07  GIVEN a PES 2021 save and a folder with two PES 2019 Texports, whose managers the save has, each
+                holding a value that PES 2021 lacks
+           WHEN import-texports is run on it
+           THEN both are imported, each note of a value changed or left out names its file, and
+                the exit code is 0
+SE-TED-08  GIVEN an empty folder; one with only a readme; a path that does not exist; the path of a
+                Texport itself
+           WHEN import-texports is run on each
+           THEN it is refused naming the path, with no warning, nothing is written, and the exit
+                code is 2
+SE-TED-09  GIVEN a folder whose one Texport is of a team the save lacks, and a --base with a .bak beside it
+           WHEN import-texports is run with --out equal to --base, then with --out a new file
+           THEN the first run leaves the save and its .bak byte for byte as they were, the second
+                writes a save whose teams and players are those of --base, and both exit 1
+SE-TED-10  GIVEN a running PES of the save's version, and --out its own save
+           WHEN import-texports is run without --edit-mode-closed, then with it
+           THEN the first run writes nothing and exits 2, naming the game and the flag, and the
+                second writes --out
+```
+
 **Diff**
 
 ```

@@ -27,6 +27,7 @@ mod settings;
 mod teams_list;
 #[cfg(test)]
 mod test_support;
+mod texports;
 mod view;
 
 use std::path::Path;

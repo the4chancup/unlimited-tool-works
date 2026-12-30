@@ -6,6 +6,8 @@ of it.
 UTW save-editor export-toml <save> --team <id> --out <file>
 UTW save-editor export-toml <save> --all-teams --out-dir <folder>
 UTW save-editor import-toml <team.toml> --base <save> --out <save> [--edit-mode-closed]
+UTW save-editor import-texports <folder> --base <save> --out <save> [--gameplan]
+    [--edit-mode-closed]
 UTW save-editor apply-patch <aesthetics_patch.toml> --base <save> --out <save>
     [--edit-mode-closed]
 UTW save-editor diff <first save> <second save> [--aesthetics | --gameplay] [--json]
@@ -32,6 +34,17 @@ open Edit mode it reads the new save, with no need to restart the game. A write 
 `import-toml` writes such a file onto the team its `[team] id` names. What the file leaves out stays as
 the save has it, so one holding only `[team] id` and `[players.03] name = "Snuffy"` renames one player.
 A file from another PES version is converted, and each value that had to change is listed.
+
+**`import-texports`**
+
+It imports all the team files that managers exported from the game (Texports) in one go. Put them in a
+folder, or in subfolders of it, under any name. Each file goes onto the team it was exported from.
+With `--gameplan` only the tactics are imported, and the players, names and looks stay as the save has
+them.
+
+Files that can't be imported are left out and listed with the reason. When several files are of the same
+team, none of them is imported: take the wrong ones out of the folder and run the command again. Files
+from another PES version are converted, and each value that had to change is listed.
 
 **`apply-patch`**
 
