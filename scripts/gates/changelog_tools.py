@@ -1,5 +1,5 @@
 """List `CHANGELOG.md` `[Unreleased]` entries about a tool no release has presented, and say when
-the section is too long to be read.
+the section is too long to be read or two versions stand too close or too far apart.
 
     python scripts/gates/changelog_tools.py
 
@@ -23,7 +23,11 @@ leaves the list in the commit whose release notes present it.
 time, each short enough by itself, and the section that they make together was once too long for
 anyone to read. Past the limit, an entry is grouped with those about the same thing, or left out.
 
-Exit 1 when anything is listed or the section is too long, 0 otherwise.
+`BLANK_LINES` is how many blank lines stand between one version's section and the next, in the
+whole file, so that a reader who scrolls sees where each version starts.
+
+Exit 1 when anything is listed, the section is too long or two versions stand too close or too far
+apart, 0 otherwise.
 """
 
 import re
@@ -38,6 +42,9 @@ UNPRESENTED: tuple[str, ...] = ("Compiler", "Export upgrader")
 
 # The most lines of the `[Unreleased]` section, its heading and its blank lines included.
 MOST_LINES = 60
+
+# The blank lines between one version's section and the next.
+BLANK_LINES = 2
 
 LABEL = re.compile(r"^- \*\*([^*]+)\*\*")
 
@@ -64,6 +71,25 @@ def unreleased_length(changelog: str) -> int:
     return len((heading + rest.partition("\n## ")[0]).rstrip().splitlines())
 
 
+def wrong_gaps(changelog: str) -> list[tuple[int, int]]:
+    """Each (line number, blank lines above it) of a version's heading that does not have
+    `BLANK_LINES` above it. The first version stands under the file's title, not under another
+    version, so it is not listed."""
+    found = []
+    blank = 0
+    first = True
+    for number, line in enumerate(changelog.splitlines(), start=1):
+        if not line.strip():
+            blank += 1
+            continue
+        if line.startswith("## "):
+            if not first and blank != BLANK_LINES:
+                found.append((number, blank))
+            first = False
+        blank = 0
+    return found
+
+
 def main() -> int:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     found = unpresented_entries(changelog)
@@ -80,7 +106,13 @@ def main() -> int:
             f"CHANGELOG.md: [Unreleased] has {length} lines, and {MOST_LINES} are the most that "
             "anyone reads: group its entries, or leave out the smallest"
         )
-    return 1 if found or length > MOST_LINES else 0
+    gaps = wrong_gaps(changelog)
+    for number, blank in gaps:
+        print(
+            f"CHANGELOG.md:{number}: blank lines above this version: {blank}, and there must "
+            f"be {BLANK_LINES}"
+        )
+    return 1 if found or length > MOST_LINES or gaps else 0
 
 
 if __name__ == "__main__":
