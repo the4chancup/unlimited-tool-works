@@ -309,22 +309,22 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::TexportTeamNotInSave,
         r#"The file is of a team that the save does not have."#,
-        r#"The file is left out, the other teams are written, and the command exits 1. When `--out` is the same file as `--base` and no team was imported, the save is left as it was."#,
+        r#"The file is left out, and the command exits 1. When `--out` is the same file as `--base` and no team was imported, the save is left as it was."#,
     ),
     (
         Code::TexportTeamTwice,
         r#"Several files in the folder are of the same team."#,
-        r#"None of them is imported, and the command exits 1. Leave in the folder only the one that counts, and run the command again."#,
+        r#"None of them is imported, and the command exits 1. Take the wrong ones out of the folder and run the command again."#,
     ),
     (
         Code::TexportNotImported,
         r#"The file could not be opened, or is named as a Texport but is damaged or still zipped, or holds something that the save cannot take, such as a manager that another team has."#,
-        r#"The file is left out, the other teams are written, and the command exits 1. The line says what is wrong."#,
+        r#"The file is left out, and the command exits 1. The line says what is wrong."#,
     ),
     (
         Code::TexportOtherFile,
         r#"The folder holds a file that is not a Texport, such as a readme or a save."#,
-        r#"It is passed over, and the rest is imported."#,
+        r#"Nothing to do: the file is passed over."#,
     ),
     (
         Code::PlayerDiff,

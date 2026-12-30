@@ -40,12 +40,16 @@ impl Sandbox {
         self.import_texports_of("sent", out, flags)
     }
 
-    /// `import_texports` of the folder at `folder`.
+    /// `import_texports` of the folder at `folder`. `EDIT` is as it was after it.
     fn import_texports_of(&self, folder: &str, out: &str, flags: &[&str]) -> Run {
         let (folder, base, out) = (self.arg(folder), self.arg("EDIT"), self.arg(out));
         let mut args = vec!["import-texports", &folder, "--base", &base, "--out", &out];
         args.extend(flags);
-        self.run(&args)
+        let read = || fs::read(self.path("EDIT")).unwrap();
+        let before = read();
+        let run = self.run(&args);
+        assert!(read() == before, "EDIT is as it was");
+        run
     }
 
     /// Asserts that `OUT` is `EDIT` with `change` made and nothing else.
@@ -192,6 +196,8 @@ fn files_are_told_by_what_they_hold_and_the_others_are_a_warning() {
     sandbox.put("notes", &file_bytes(&texport(&co, CO)));
     sandbox.put("TEXPORT00000000 maydave o", &file_bytes(&texport(&a, A)));
     sandbox.put("readme.txt", b"my tactics, thanks");
+    // The file's own name counts, not its folder's.
+    sandbox.put("texport 3/readme.txt", b"my tactics, thanks");
     sandbox.put("EDIT00000000", &fs::read(save).unwrap());
 
     let run = sandbox.import_texports("OUT", &[]);
@@ -203,6 +209,10 @@ fn files_are_told_by_what_they_hold_and_the_others_are_a_warning() {
             imported(CO, "notes"),
             "Warning texport_other_file (file=EDIT00000000)".to_owned(),
             "Warning texport_other_file (file=readme.txt)".to_owned(),
+            format!(
+                "Warning texport_other_file (file={})",
+                shown("texport 3/readme.txt")
+            ),
         ]
     );
     sandbox.assert_out(|file| {
@@ -407,6 +417,18 @@ fn files_of_another_version_are_converted_with_notes_that_name_them() {
         assert_eq!(after.player(first.id).unwrap().name, first.name);
         assert_eq!(after.team(team.id).unwrap().name, team.name);
     }
+    let first = |texport: &Texport| after.player(texport.players()[0].id).unwrap().clone();
+    assert_eq!(first(&hu).motion.goal_celebration_1, 162);
+    let face = first(&co).appearance.ingame_face;
+    assert_eq!(face.get(IngameFaceField::FacialHairType).unwrap(), 0);
+
+    let run = sandbox.import_texports("OUT", &["--gameplan"]);
+    assert_eq!(run.exit_code(), 0);
+    assert_eq!(
+        run.messages(),
+        [imported(CO, "late/co.ted"), imported(HU, "98hu.ted")],
+        "no note of a value that is not imported"
+    );
 }
 
 // SE-TED-08
@@ -447,9 +469,12 @@ fn with_no_team_imported_the_save_is_written_only_to_another_file() {
         "Error texport_team_not_in_save (team={LAST_TEAM}, file=last.ted)"
     )];
 
-    let run = sandbox.import_texports("EDIT", &[]);
-    assert_eq!((run.exit_code(), &run.messages()[..]), (1, &lines[..]));
-    assert!((read("EDIT"), read("EDIT.bak")) == before, "both are kept");
+    // The same file, however its path is written.
+    for out in ["EDIT", "sent/../EDIT"] {
+        let run = sandbox.import_texports(out, &[]);
+        assert_eq!((run.exit_code(), &run.messages()[..]), (1, &lines[..]));
+        assert!((read("EDIT"), read("EDIT.bak")) == before, "{out}: kept");
+    }
 
     let run = sandbox.import_texports("OUT", &[]);
     assert_eq!((run.exit_code(), &run.messages()[..]), (1, &lines[..]));

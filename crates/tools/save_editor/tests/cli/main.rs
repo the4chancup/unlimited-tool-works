@@ -17,14 +17,12 @@ mod unpack_session;
 use std::fs;
 use std::path::Path;
 
+use common::sent_texport::TEST_SALT;
 use common::{Run, Sandbox};
 use pes_savefile::EditFile;
 use pes_savefile::container::SaveContainer;
 use pes_version::PesVersion;
 use studio_core::RunningPes;
-
-/// The salt the tests' own writes use; a save's bytes depend on it, its payload does not.
-const TEST_SALT: [u8; 320] = [7; 320];
 
 /// The decrypted payload of the save at `path`: what a byte-level comparison of two saves
 /// looks at, since every write re-encrypts under a fresh salt.

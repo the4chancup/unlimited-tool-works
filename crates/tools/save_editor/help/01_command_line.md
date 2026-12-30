@@ -42,10 +42,9 @@ folder, or in subfolders of it, under any name. Each file goes onto the team it 
 With `--gameplan` only the tactics are imported, and the players, names and looks stay as the save has
 them.
 
-Files that can't be imported are left out and listed with the reason, and the other teams are still
-written. When two files are of the same team, neither is imported: leave only the right one in the
-folder and run the command again. Files from another PES version are converted, and each value that had
-to change is listed.
+Files that can't be imported are left out and listed with the reason. When several files are of the same
+team, none of them is imported: take the wrong ones out of the folder and run the command again. Files
+from another PES version are converted, and each value that had to change is listed.
 
 **`apply-patch`**
 

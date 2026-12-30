@@ -140,8 +140,7 @@ struct SaveArgs {
     #[arg(long, value_name = "SAVE")]
     base: PathBuf,
     /// Where the changed save goes. An existing file there is kept as <out>.bak when it is
-    /// written. When it is --base, apply-patch leaves it as it was if no player applied, and
-    /// import-texports if no team was imported.
+    /// written. When it is --base, it is left as it was if nothing could be applied or imported.
     #[arg(long, value_name = "SAVE")]
     out: PathBuf,
     /// The game's Edit mode is closed: write the game's own save even while its PES runs.

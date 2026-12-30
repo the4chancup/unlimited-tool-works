@@ -320,6 +320,7 @@ mod tests {
             "texports_order",
             &without_last_team(PesVersion::Pes21),
             &[
+                ("0.ted", b"text"),
                 ("1/co", &noted(CO)),
                 ("1.b", &noted(THREE)),
                 ("2/a", &a),
@@ -338,6 +339,8 @@ mod tests {
                 format!("- Info texport_imported (team={CO}, file=1/co)"),
                 format!("- Warning import_value_capped (file=1/co, {note})"),
                 format!("- Warning import_value_capped (file=1.b, {note})"),
+                "- Error texport_not_imported (file=0.ted, error=not a recognized texport)"
+                    .to_owned(),
                 format!("- Error texport_team_twice (team={A}, files=2/a, 5/a)"),
                 "- Warning texport_other_file (file=2.b)".to_owned(),
                 "- Error texport_not_imported (file=3.ted, error=not a recognized texport)"
