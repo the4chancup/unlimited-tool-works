@@ -267,10 +267,9 @@ the bundle's folders already say where old and new exports live.
   - A box acts for the first of its cells in that state: that cell's window opens on it, and
     a click pins that cell. The window of a red `Kit Configs/` is then the wrong kit's, and not
     the first kit's, which would read `Ready`.
-  - Every cell that stands for something found has a box. Portraits kept in the players' own
-    folders need none, unless a finding stands on their cell: the box is then on the right alone.
-    A kit of which nothing is written has a box on the left alone, the folder of the file its
-    finding names, or the Note's own when that file is the Note.
+  - Every cell that stands for something found has a box, except that of portraits kept in the
+    players' own folders. A kit of which nothing is written has a box on the left alone, the
+    folder of the file its finding names, or the Note's own when that file is the Note.
     A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
     goes into his settings, so a dashed line joins it to his box.
     An empty face folder, which leaves its player with no face, has a dashed line too: its box
