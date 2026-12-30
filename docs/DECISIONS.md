@@ -23861,3 +23861,9 @@ record holds what the save took…", left to step 8.23c.
 Why: the fingerprint was there to tell that a save hadn't changed without opening it. Opening two PES 2021 saves and comparing them took about 0.34 seconds, the program's start included, so it would save time that
 nobody notices, and it would be one more value to keep right after each write.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Edits made in PES come back to the export".
+
+## 2026-12-30 — team_compiler — A quick compile that wrote over changes made in PES keeps its window open
+Decision (lead): with "Close after quick compile" on, the window still closes after a run with no error, whatever its Warnings, but for `savefile_edits_overwritten`: after that one it stays open.
+Why: a compile that starts by itself asks nobody before it writes over changes made in PES, so this Warning alone tells of them, and the window closed before anyone could read it. The next compile
+doesn't report those changes again, and replaces the save's `.bak`, which held them. Other Warnings come back at each compile until their cause is mended, so the rule stays as it was for them.
+Plan: `spec/team_compiler/settings.md`, the row `quick_compile_close_on_success`; TC-GUI-18.

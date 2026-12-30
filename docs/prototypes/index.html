@@ -2086,7 +2086,7 @@ const TOOL_SETTINGS_SPEC = {
     // The Compiler draft's own quick_compile_close_on_success box, beside its Start as
     // quick_compile.bat button, is the GIVEN its autorun reads; this row shows where a
     // member finds the setting.
-    ["quick_compile_close_on_success", "Close after quick compile", "bool", "When quick_compile.bat started the compile, the window closes once the run ends with no error. It stays open after an error, a cancel or CPKs that could not be installed in the game. Warnings alone do not keep it open."],
+    ["quick_compile_close_on_success", "Close after quick compile", "bool", "When quick_compile.bat started the compile, the window closes once the run ends with no error. It stays open after an error, a cancel, CPKs that could not be installed in the game, or changes made in PES that the compile wrote over. Other warnings do not keep it open."],
     ["run_pes", "Launch PES after compiling", "bool", "PES starts from its game folder once a compile in the window ends with no error. It does not start after a cancel, a test compile or CPKs that could not be installed in the game, nor when it is already running."],
   ],
   // The ruleset is the toolbar's dropdown (aatf_ruleset), not a row here. The draft's own

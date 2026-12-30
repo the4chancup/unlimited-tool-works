@@ -33,8 +33,15 @@ fn free_kick_export(
 
 /// The free kick motion of the player `id` in the save at `save`, as the game numbers it.
 fn free_kick(save: &Path, id: u32) -> u8 {
+    free_kicks(save, [id])[0]
+}
+
+/// `free_kick` of each of `ids`, from one load of the save.
+fn free_kicks(save: &Path, ids: impl IntoIterator<Item = u32>) -> Vec<u8> {
     let file = EditFile::load(save).unwrap();
-    file.player(id).unwrap().motion.free_kick + 1
+    ids.into_iter()
+        .map(|id| file.player(id).unwrap().motion.free_kick + 1)
+        .collect()
 }
 
 /// Gives each of `ids` the free kick motion `shown`, as the game numbers it, in the save at
@@ -91,26 +98,32 @@ fn an_edit_a_compile_writes_over_is_reported_and_one_it_keeps_is_not() {
     install_pes(&sandbox);
     let save = install_save(&sandbox, PesVersion::Pes21);
     let export = "co Full Motions";
-    for id in 71405..=71408 {
-        assert_ne!(free_kick(&save, id), 2, "{id}: the premise");
-    }
+    let written = || free_kicks(&save, 71405..=71408);
+    let fixture = written();
+    assert!(!fixture.contains(&2), "the premise: {fixture:?}");
     free_kick_export(&sandbox, export, 5..=8, 2);
     let compile = || sandbox.run(&pes21_settings(&sandbox), &["compile"]);
     assert_eq!(reported(&compile()), Vec::<String>::new(), "no record yet");
-    for id in 71405..=71408 {
-        assert_eq!(free_kick(&save, id), 2, "{id}: the compile wrote him");
-    }
+    assert_eq!(written(), [2; 4], "the compile wrote them");
     edit_free_kick(&save, 71405..=71407, 5);
-    free_kick_export(&sandbox, export, [6], 5);
+    // 71406's edit is in the export too, which changes another motion of his.
+    let corner_kick = || {
+        let file = EditFile::load(&save).unwrap();
+        file.player(71406).unwrap().motion.corner_kick + 1
+    };
+    assert_ne!(corner_kick(), 4, "the premise");
+    sandbox.write(
+        &format!("exports/{export}/Players/06 - A/settings.toml"),
+        b"[appearance.motion]\nfree_kick = 5\ncorner_kick = 4\n",
+    );
     free_kick_export(&sandbox, export, [8], 7);
     let players = named(&save, [71405, 71407]);
 
     let run = compile();
 
     assert_eq!(reported(&run), [overwritten(&save, &players)]);
-    for (id, now) in [(71405, 2), (71406, 5), (71407, 2), (71408, 7)] {
-        assert_eq!(free_kick(&save, id), now, "{id}");
-    }
+    assert_eq!(written(), [2, 5, 2, 7]);
+    assert_eq!(corner_kick(), 4, "the export's own change");
     let backup = save.with_file_name("EDIT00000000.bak");
     assert_eq!(free_kick(&backup, 71405), 5, "the .bak has the edit");
 
@@ -169,9 +182,10 @@ fn a_compile_of_another_team_keeps_what_the_record_has_of_the_first() {
     let sandbox = Sandbox::new("record_other_team");
     install_pes(&sandbox);
     let save = install_save(&sandbox, PesVersion::Pes21);
+    let settings = pes21_settings(&sandbox);
     let compile = |export: &str| {
         let path = sandbox.arg(&format!("exports/{export}"));
-        sandbox.run(&pes21_settings(&sandbox), &["compile", "--export", &path])
+        sandbox.run(&settings, &["compile", "--export", &path])
     };
     for (export, id) in [("co Full Motions", 71405), ("egg Full Motions", 79205)] {
         assert_ne!(free_kick(&save, id), 3, "{export}: the premise");
@@ -185,6 +199,13 @@ fn a_compile_of_another_team_keeps_what_the_record_has_of_the_first() {
     let run = compile("co Full Motions");
 
     assert_eq!(reported(&run), [overwritten(&save, &players)]);
+
+    edit_free_kick(&save, [71405, 79205], 5);
+    let players = named(&save, [71405, 79205]);
+
+    let run = sandbox.run(&settings, &["compile"]);
+
+    assert_eq!(reported(&run), [overwritten(&save, &players)], "both teams");
 }
 
 // TC-SAV-28
@@ -221,6 +242,17 @@ fn each_save_is_compared_with_its_own_entry_and_ten_players_are_named() {
     let run = compile(&settings);
 
     assert_eq!(reported(&run), [overwritten(&save, &players)]);
+
+    edit_free_kick(&other, [71401], 5);
+    let players = named(&other, [71401]);
+
+    let run = compile(&named_other);
+
+    assert_eq!(
+        reported(&run),
+        [overwritten(&other, &players)],
+        "the second save has an entry of its own"
+    );
 }
 
 // TC-SAV-30

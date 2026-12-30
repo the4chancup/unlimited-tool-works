@@ -36,8 +36,9 @@ with `.bak` added to its name.
 **`quick_compile.bat`**
 
 Double-click it, beside `UTW.exe`, to open this window and compile every export at once. With
-**Close after quick compile** on in the settings, the window then closes by itself unless something
-went wrong. On Linux, `./utw --gui compiler compile` does the same.
+**Close after quick compile** on in the settings, the window then closes by itself, unless something
+went wrong or the compile wrote over changes that you made in PES. On Linux,
+`./utw --gui compiler compile` does the same.
 
 **Sideloading**
 

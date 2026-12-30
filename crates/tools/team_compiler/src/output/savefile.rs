@@ -733,27 +733,12 @@ pub(crate) mod tests {
         let free = (1..).find(|id| file.player(*id).is_none()).unwrap();
         file.player_mut(71405).unwrap().id = free;
         fs::write(&save, file.to_bytes(&[7; 320]).unwrap()).unwrap();
-        let slot_05 = || {
-            BTreeMap::from([(
-                5,
-                PatchPlayer {
-                    name: None,
-                    shirt_name: None,
-                    boots_id: None,
-                    gloves_id: None,
-                    base_copy_id: None,
-                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
-                },
-            )])
-        };
-        let mut patch = empty_patch();
-        for (id, name) in [(714, "/co/"), (792, "/egg/")] {
-            patch.teams.push(PatchTeam {
-                id,
-                name: name.to_owned(),
-                players: slot_05(),
-            });
-        }
+        let mut patch = look_patch();
+        patch.teams.push(PatchTeam {
+            id: 792,
+            name: "/egg/".to_owned(),
+            players: patch.teams[0].players.clone(),
+        });
         let (mut events, rx) = run_events(false);
 
         update(
@@ -791,22 +776,7 @@ pub(crate) mod tests {
         file.player_mut(71405).unwrap().id = free;
         fs::write(&save, file.to_bytes(&[7; 320]).unwrap()).unwrap();
         let before = fs::read(&save).unwrap();
-        let mut patch = empty_patch();
-        patch.teams.push(PatchTeam {
-            id: 714,
-            name: "/co/".to_owned(),
-            players: BTreeMap::from([(
-                5,
-                PatchPlayer {
-                    name: None,
-                    shirt_name: None,
-                    boots_id: None,
-                    gloves_id: None,
-                    base_copy_id: None,
-                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
-                },
-            )]),
-        });
+        let patch = look_patch();
         let (mut events, rx) = run_events(false);
 
         update(
