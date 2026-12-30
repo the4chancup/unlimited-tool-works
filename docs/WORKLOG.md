@@ -9042,10 +9042,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     their rulings, the suite green after each
     - [x] **trial** 2026-12-30, a free model's search over three groups of test modules, the pitch and the tactics widgets of `team_widgets` and the shell of `studio_core`: three finds in 377 tests, none of which goes. Rulings on this and the
       parts below: `.tmp/lead/rulings_realinputs.md`; the searches' briefs and findings: `4cc-studio-temp/sk_n1lists/.tmp/realinputs_*.md`
-    - [/] **saveeditor** the test folders of the Save editor's window, 2026-12-30: two tests go, with the lines kept for them alone (a page key in the frame of a button's release, a group of players whose selection moved without it). Committed on `sk/untriaged20`, checks passed, merged with `rest`
+    - [/] **saveeditor** the test folders of the Save editor's window, 2026-12-30: one test goes, with the lines kept for it alone (a group of players whose selection moved without it). A second one, a page key in the frame of a button's release, went and came back: a key that is held down repeats, so `S1realinputs`
+      found it real. On `sk/untriaged20`, merged with `rest`
     - [/] **tools** the other tools' test folders, `pes_savefile`'s and `export_grid`'s, 2026-12-30: one goes, a box in the Export upgrader's Files look for a finding that no export can bring; its test now reads the real case beside it. Committed on `sk/untriaged20`, checks passed, merged with `rest`
-    - [~] **rest** every other test, 2026-12-30: five cases go with their seven tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor). Uncommitted on `sk/untriaged20`, checks running. Left: the commit, one free
-      review of the branch's three removals (can a real input reach what they took out?), the merge
+    - [~] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. On `sk/untriaged20`. Left:
+      the merge
+      - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
+      - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round, after the merge
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
   (`plans/save_editor/tactics.md`, the "one grid" paragraph's "arrangement"). Waits on the
   maintainer, who provides 4ccEditor's layout; then the draft, then one slice.
@@ -14020,7 +14023,8 @@ points there.
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
   - [/] **untriaged20** what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
-    two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's and the Compiler's are still to come
+    two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's part left nothing. The Compiler's are tests nobody had written, most of them of the table of the changes made
+    in PES (`380be6048`, `f9b764519`, every wrong version red). The last three tests stand uncommitted there, their checks in `.tmp/lead/final_tc_checks.log`. Left: their commit, the merge with `realinputs`, a pipeline
   - [x] **untriaged21** 2026-12-30, by the lead: studio, whose run of `3471aa03` ended that day at 19:57. No test was missing. Its two timeouts are the loop in `give` (`session_link.rs`) that never ends under a wrong version, as before. The run is recorded
   - [x] **untriaged19** 2026-12-30, by the lead: pes_model and pipeline, run again since. No test was missing. What they left was answered before: loops and waits that a wrong version makes endless, and `available_memory`'s arms for other systems. Both are recorded
   - [x] **untriaged18** 2026-12-30 (`139344f5b`), the Save editor, whose run of `5870169e` ended that day at 15:37 with 24 survivors. Five were answered already. Seventeen have their tests, thirteen of them on menus that must close after a pick with the
