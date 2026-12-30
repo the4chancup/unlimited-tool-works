@@ -8966,6 +8966,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **tedcmd** the command, its messages and its help, written by a sidekick (`cc7720c58`) and read by the lead, its 28 wrong versions red → verify: SE-TED-01 to 10. Merged on 2026-12-30 (`ccca8ea9d`). Tier 1, since it writes saves:
     - [x] **S1tedcmd** 2026-12-30 its free round, in two parts, over the code and over the tests: ten defects accepted, none of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1tedcmd_a_duck_rulings.md` and `_b`). What it found is in the texts and the tests: the help and three
       messages said that other teams were written, also for a folder with no good file. Fixed in `560a5dedf`, nine wrong versions red
+    - [x] **closedfolder** 2026-12-30, by the lead: a test of a subfolder that can't be opened, for which the command prints an error and goes on. Of the changes on main since 0.0.4, the mutation run found this one mistake that no test
+      would catch: without that error, the teams of such a subfolder would go missing in silence. Four wrong versions red (`.tmp/process/perturb_closedfolder.log`). It owes no round (`FEWREV`: tests alone)
     - [ ] **A1tedcmd** its paid round, in Astra's queue
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),

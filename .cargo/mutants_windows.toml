@@ -193,6 +193,14 @@ why = """\
 """
 
 [[test]]
+file = "crates/tools/save_editor/src/texports.rs"
+name = "a_subfolder_that_cannot_be_opened_is_an_error"
+why = """\
+    its `#[cfg(windows)]` block holds a folder open so that it cannot be listed, and its other blocks \
+    make one that cannot be listed on Linux\
+"""
+
+[[test]]
 file = "crates/studio/src/tests.rs"
 name = "the_draft_help_file_is_the_builds_help"
 why = """\

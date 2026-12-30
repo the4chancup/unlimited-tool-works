@@ -441,6 +441,53 @@ mod tests {
         );
     }
 
+    /// A subfolder the system refuses to open is an error that names it, since the Texports in
+    /// it are left out, and those of the other subfolders are still imported.
+    #[test]
+    fn a_subfolder_that_cannot_be_opened_is_an_error() {
+        let a = texport_of(PesVersion::Pes21, A);
+        let three = texport_of(PesVersion::Pes21, THREE);
+        let dir = folder(
+            "texports_closed_subfolder",
+            &fixture_save(PesVersion::Pes21),
+            &[("also/three", &three), ("closed/a", &a)],
+        );
+        let closed = dir.join("sent/closed");
+        #[cfg(windows)]
+        let _held = {
+            use std::os::windows::fs::OpenOptionsExt;
+            // `FILE_FLAG_BACKUP_SEMANTICS`, without which Windows opens no folder.
+            const OPENS_FOLDERS: u32 = 0x0200_0000;
+            // Shared with no one until it is dropped, as by a program that locks it.
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .custom_flags(OPENS_FOLDERS)
+                .open(&closed)
+                .unwrap()
+        };
+        #[cfg(unix)]
+        let set_mode = |mode| {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&closed, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        #[cfg(unix)]
+        set_mode(0o000);
+        let refused = std::fs::read_dir(&closed).map(|_| ());
+        let printed = printed(&dir);
+        // Opened again before anything can fail, or the scratch folder could not be removed.
+        #[cfg(unix)]
+        set_mode(0o755);
+        let error = refused.expect_err("premise: the subfolder cannot be opened");
+        assert_eq!(
+            printed,
+            [
+                format!("- Info texport_imported (team={THREE}, file=also/three)"),
+                format!("- Error texport_not_imported (file=closed, error={error})"),
+            ]
+        );
+    }
+
     /// `--out` naming a folder fails the write: exit 3, and no line of what was imported.
     #[test]
     fn a_failed_write_prints_no_line() {
