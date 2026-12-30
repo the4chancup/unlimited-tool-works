@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The second paid review of Compile's question (`A2compileasks`).
+- What the second paid review of Compile's question asked for (`asksfix4`).
 
 **Started, paused**
 
@@ -5785,7 +5785,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           would refuse; and Launch PES no longer restarts the app over an unread Warning about overwritten changes. Committed as `287adaf59` on `sk/compileasks`: nine wrong versions planted, each failed a test. On the first compile into a save the question's advice still
           fails, since nothing is recorded of the save yet: left so, and written in the plan
           - [x] **look** 2026-12-30 in the built program: both sentences show as drafted. A change that Edit mode wrote while the question about the save was open was offered at the next Compile, after Skip. A quick compile over 22 exports waited behind the table and started once it was cancelled
-        - [~] **A2compileasks** the second paid round, over the fixes of `asksfix2` and `asksfix3` alone
+        - [x] **A2compileasks** 2026-12-30 the second paid round, over the fixes of `asksfix2` and `asksfix3` alone: 30 concerns, 18 accepted, one of them of reach (a) (`.tmp/lead/rulings_a2compileasks.md`)
+        - [~] **asksfix4** what that round asked for, by the lead: the question about the save says to compile again in the same window, where it named a button that compiles every ticked export; two rows of buttons keep a press from landing on another action when the list changes under it;
+          the plan and the help say what they left out, among it that the advice fails on the first compile of each player into a save, and not only on the save's first; and eight gaps in the tests.
+          Committed as `fe1bf4d63` on `sk/compileasks`: 1,679 unit and 811 command-line tests pass, and fourteen wrong versions planted each failed a test. One had passed at first, because the run it starts ended within the test's own wait; the test now reads the log
+          - [ ] **look** the new sentence in the built window, after Compile only this export
+          - [ ] **A3compileasks** the third paid round, over these fixes, read in one with `A2bringedits` and `A2compilerecord`
         - [x] **look** 2026-12-29 the question in the built window over a stand-in game: Bring in and compile wrote the ticked values alone, kept every comment and compiled at once, and the
           run's Warning named only the players with a change that couldn't be kept. In the dark theme
         - [x] **look2** 2026-12-30 the light theme, with `bringfix`: the notice, the table, the question and the Warning read well, and a quick compile stays open over the Warning. After Bring over a changed list, nothing on screen said why nothing had been written:
