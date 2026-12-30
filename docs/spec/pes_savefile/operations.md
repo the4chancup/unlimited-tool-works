@@ -819,8 +819,8 @@ alone.
 
 The compiler's own savefile stage is "apply the patch just produced to the local save" (see
 "Savefile update" in the [Compiler spec](../team_compiler/pipeline.md)). It is one path,
-so a patch applied a week later by someone else yields the same bytes the DLC builder's machine
-wrote.
+so a patch applied a week later by someone else writes the same values as the DLC builder's machine
+did.
 
 **The patch is the one route by which a compiled player's look reaches the game, on every
 engine.** The compiler writes no `PlayerAppearance.bin`, `BootsList.bin` or `GloveList.bin`
@@ -974,7 +974,7 @@ Rules:
   never "what did the export say": the export is not needed to apply it.
 - **Applying is `pes_savefile`'s operation** (`AestheticsPatch::apply`): for each player, apply
   what the file holds, a look through `PlayerSettings::apply`. It is one path, so a patch
-  applied by someone else yields the same bytes the DLC builder's machine wrote.
+  applied by someone else writes the same values as the DLC builder's machine did.
 - `pes_version` must equal the save's (`VersionMismatch`). There is no cross-version
   application: the compile targeted a version and its values are that version's.
 

@@ -1248,8 +1248,9 @@ impl StudioTool for Tool {
     /// A queued game's start is made on the first tick, unless that version already runs. Any
     /// other queued autorun fires when a check ends, never at a step before (`fire_autorun`);
     /// a run that ends while it waits drops it: that run was the member's, so the command's
-    /// place is taken. Once a quick compile's run ends with exit code 0, and with no Cancel
-    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on.
+    /// place is taken. Once a quick compile's run ends with exit code 0, with no Cancel
+    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on. It
+    /// stays open after `savefile_edits_overwritten`, which nobody would read otherwise.
     ///
     /// With `run_pes` on, a compile in the normal or sideload mode ending the same way starts
     /// the game the compile was for, its own PES version and folder rather than the
@@ -1308,7 +1309,10 @@ impl StudioTool for Tool {
         }
         if compiling {
             let clean = exit_code == Some(0) && !self.run_log.cancelled();
-            let mut closing = clean && self.autorun == Autorun::Running && close_on_success(ctx);
+            let mut closing = clean
+                && self.autorun == Autorun::Running
+                && !self.run_log.edits_overwritten()
+                && close_on_success(ctx);
             self.autorun = Autorun::Idle;
             self.notice_end(ctx, exit_code);
             // The game starts before the close is asked: a start that fails keeps the window

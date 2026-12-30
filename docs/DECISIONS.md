@@ -23928,3 +23928,8 @@ Why: the search reads more than those two. Members can change an export and clic
 no question. Searching takes about a third of a second on a PES 2021 save, and next to nothing when no compile has written it.
 Not chosen: watching the exports and every save that `auto` could pick as well. That is more to keep right, and the system tells of a change slightly after the write anyway.
 Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-18 and 58.
+## 2026-12-30 — team_compiler — A quick compile that wrote over changes made in PES keeps its window open
+Decision (lead): with "Close after quick compile" on, the window still closes after a run with no error, whatever its Warnings, but for `savefile_edits_overwritten`: after that one it stays open.
+Why: a compile that starts by itself asks nobody before it writes over changes made in PES, so this Warning alone tells of them, and the window closed before anyone could read it. The next compile
+doesn't report those changes again, and replaces the save's `.bak`, which held them. Other Warnings come back at each compile until their cause is mended, so the rule stays as it was for them.
+Plan: `spec/team_compiler/settings.md`, the row `quick_compile_close_on_success`; TC-GUI-18.

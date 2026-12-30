@@ -3349,7 +3349,8 @@ TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak 
                 before
 TC-SAV-25  GIVEN a /co/ export whose slots 05 to 08 each set free_kick = 2, compiled for PES 21 into a
                 savefile, and the savefile's 71405, 71406 and 71407 then given free kick 5, as Edit mode
-                would, while slot 06's settings.toml is changed to free_kick = 5 too and slot 08's to 7
+                would, while slot 06's settings.toml is changed to free_kick = 5 too, with corner_kick =
+                4 beside it, and slot 08's to free_kick = 7
            WHEN it is compiled again
            THEN savefile_edits_overwritten is reported once, naming 71405 and 71407 with their names in
                 the savefile and the savefile's .bak, and not 71406 or 71408; the savefile holds
@@ -3363,14 +3364,18 @@ TC-SAV-26  GIVEN TC-SAV-25's export compiled into the game's own savefile, then 
 TC-SAV-27  GIVEN a /co/ export compiled into a savefile, then an /egg/ export compiled alone into the
                 same one, and 71405's free kick then changed there
            WHEN the /co/ export is compiled again
-           THEN savefile_edits_overwritten names 71405
+           THEN savefile_edits_overwritten names 71405; GIVEN the free kicks of 71405 and 79205 then
+                both changed there, WHEN the two exports are compiled together THEN it is reported
+                once, naming both
 TC-SAV-28  GIVEN a /co/ export of 12 players, each with free_kick = 2, compiled into a PES 21 savefile,
                 then changed to free_kick = 3, and another savefile, holding other looks, then named by
                 savefile_path
            WHEN it is compiled again
            THEN savefile_edits_overwritten is not reported; GIVEN then that other savefile, as this
                 compile left it, put in the first one's place, and the export set back to free_kick = 2,
-                THEN it is reported once, naming ten players and counting two more
+                THEN it is reported once, naming ten players and counting two more; GIVEN 71401's free
+                kick then changed in the other savefile, WHEN savefile_path names that one again THEN
+                it is reported naming him alone
 TC-SAV-29  GIVEN a compile_record.toml that cannot be read as one
            WHEN an export is compiled into a savefile
            THEN the savefile is written, the exit code is that of a run without the file, and the

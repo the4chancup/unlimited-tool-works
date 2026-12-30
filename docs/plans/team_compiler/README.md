@@ -693,11 +693,11 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
            THEN the compile starts by itself, its grid and log indistinguishable from a click's,
                 unless Compile was clicked before then, whose compile takes its place;
                 GIVEN quick_compile_close_on_success set THEN the window closes when the run
-                ends with no Error-level finding, nothing skipped for errors and no Cancel
-                clicked, as any close
+                ends with no Error-level finding, nothing skipped for errors, no
+                savefile_edits_overwritten and no Cancel clicked, as any close
                 does (a tool holding unsaved work is asked first, `core/gui.md` "Closing the
                 window") (`settings.md`:
-                warnings alone still close it), and stays open otherwise; a manual Compile click
+                other warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it; GIVEN the check reports
                 dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
                 line, while a Test-mode autorun still runs; GIVEN the check itself is refused

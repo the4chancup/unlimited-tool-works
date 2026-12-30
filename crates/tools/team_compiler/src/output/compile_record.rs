@@ -265,6 +265,8 @@ mod tests {
         output: ScratchFolder,
         save: PathBuf,
         version: PesVersion,
+        /// Whether the compiles find the save by themselves, as `savefile_path = auto` does.
+        detected: bool,
     }
 
     impl Scene {
@@ -277,6 +279,7 @@ mod tests {
                 output,
                 save,
                 version,
+                detected: false,
             }
         }
 
@@ -295,10 +298,18 @@ mod tests {
                 }],
                 ..empty_patch()
             };
+            let located = if self.detected {
+                Located::Detected {
+                    path: self.save.clone(),
+                    candidates: 1,
+                }
+            } else {
+                Located::Configured(self.save.clone())
+            };
             let (mut events, rx) = run_events(false);
             let result = update_save(
                 &mut events,
-                Located::Configured(self.save.clone()),
+                located,
                 &[],
                 &EditMode::Unsaid,
                 self.output.path(),
@@ -410,6 +421,21 @@ mod tests {
     }
 
     #[test]
+    fn a_save_that_auto_found_has_the_entry_it_has_when_the_settings_name_it() {
+        let mut scene = Scene::new("record_detected", PesVersion::Pes21);
+        scene.detected = true;
+        assert_eq!(scene.compile(looks([5])), None);
+        scene.edit([5], |player| {
+            player.motion.free_kick = 6;
+            player.name = "Snuffy".to_owned();
+        });
+        scene.detected = false;
+
+        assert_eq!(scene.compile(looks([5])).as_deref(), Some("Snuffy (70105)"));
+    }
+
+    /// The edit is a celebration past the game's own range, which real saves can hold.
+    #[test]
     fn a_player_written_without_a_look_keeps_the_look_recorded_earlier() {
         let scene = Scene::new("record_no_look", PesVersion::Pes21);
         assert_eq!(scene.compile([(5, boots_alone())]), None);
@@ -418,7 +444,7 @@ mod tests {
         assert_eq!(scene.compile(looks([5])), None);
         let look = scene.recorded()[&5].appearance.clone();
         scene.edit([5], |player| {
-            player.motion.free_kick = 6;
+            player.motion.goal_celebration_2 = 183;
             player.name = "Snuffy".to_owned();
         });
         let refused = PatchPlayer {
@@ -506,12 +532,16 @@ mod tests {
         let scene = Scene::new("record_edit_taken", version);
         let holding = |value: u8| {
             let mut entry = with_everything(version);
+            entry.name = Some(format!("Snuffy {value}"));
+            entry.shirt_name = Some(format!("SNUFFY {value}"));
             entry.gloves_id = Some(u16::from(value));
             entry.appearance.as_mut().unwrap().motion.free_kick = Some(value);
             [(5, entry)]
         };
         assert_eq!(scene.compile(holding(2)), None);
         scene.edit([5], |player| {
+            player.name = "Snuffy 6".to_owned();
+            player.shirt_name = "SNUFFY 6".to_owned();
             player.motion.free_kick = 6;
             player.appearance.gloves_id = 6;
         });
@@ -601,8 +631,12 @@ mod tests {
         let everything = || [(5, with_everything(PesVersion::Pes21))];
         assert_eq!(scene.compile(everything()), None);
         type Change = fn(&mut PlayerEntry);
-        let changes: [(Change, &str); 7] = [
+        let changes: [(Change, &str); 8] = [
             (|player| player.name = "Pepe".to_owned(), "Pepe (70105)"),
+            (
+                |player| player.name = "\u{11}cFF0000FFSnuffy\u{11}d".to_owned(),
+                "Snuffy (70105)",
+            ),
             (
                 |player| player.name = "\u{11}cFF0000FFPepe\u{11}d".to_owned(),
                 "Pepe (70105)",
