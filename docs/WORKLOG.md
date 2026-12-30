@@ -4595,6 +4595,12 @@ and no phase closes with one outstanding.
           (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
         - [x] **cupglovesfix** 2026-12-29 (`f3b4356ae`, merge `7cfa6f1bb`), what it asks for: cases that its tests left out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
           a glove), and two sentences of the specification that promised a refusal which only some names meet. The crate's 763 tests and clippy pass, and nine wrong versions are red (`.tmp/lead/cupglovesfix_checks.log`)
+      - [ ] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
+        and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
+        - [ ] **A1cupmodels** how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game
+        - [ ] **A1cupentries** a member's `face.xml`, followed for those games
+        - [ ] **A1cupfiles** textures a few bytes short, an archive's names, and gloves folders with skates in them
+        - [ ] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
         851 `/trash/`, stays out: an Invitational number is one event's, and the saves on this PC give that one to a dozen teams (`.tmp/lead/cuplist_census.log`)
