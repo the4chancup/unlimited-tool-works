@@ -12886,6 +12886,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the new picture
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
+  - [ ] **ttc7com** Tag Team Cup 7's ruleset, which 0.0.3 shipped, gives players at 175 cm or below one more card of either kind. The cup's page gives them one more skill card and one more COM style (its heights table; its list
+    says "one additional card"), and the organizer confirmed it on 2026-12-30. So legal players are reported, and the page links to 0.0.3 as the cup's checker. The "Manlets" special of `rulesets/ttc7.rhai` gets
+    `free: #{ com: 1 }`, with its test, the summary fixture, the plan's coverage row and the changelog. Tried first as a rules file in 0.0.3 (`.tmp/lead/ttc7_fix_file.py`): seven players, each judged as the page says. It goes out in
+    0.0.4, on the maintainer's yes. Written on the branch `sk/ttc7com`, its tests still to run.
+    The same comparison found a second sentence read as Autumn 26's although its words differ: Injury Resistance "is set to" 3, 2 and 1, where the 4cc's page says "can be set to any amount" for medals. We let
+    lower values pass, and the organizer says that this is right ("They can be less", 2026-12-30)
+  - [x] **vtl12fcheck** 2026-12-30, the VTL12 Friendlies' ruleset checked again on the maintainer's word: both live pages read sentence by sentence, then 448 players made from the page alone, 120 of them legal, run through the
+    published 0.0.3 (`.tmp/lead/vtl12f_page_cases.py`). Each is judged as the page says. The name colours are compared as VTLEditor compares them, so a code in capitals is refused by both. The league page's
+    export rules on support settings and on man marking (its Section 4) stay unchecked, since the Friendlies' page takes its "stat rules only" (the maintainer: keep the ruleset as it is)
+  - [ ] **cut004** [after ttc7com] release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. Its changelog section waits for their approval; then the version, the gates, the
+    push, the tag and the draft's check, as for `cut003`, and main's version goes back to `0.1.0-dev`
+  - [ ] **rulesetprep** how a cup's ruleset is prepared, for the runbook: four steps that `ttc7com` lacked (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). (1) The cup's page is compared
+    with the page it was copied from, word for word (`.tmp/lead/rules_pages_diff.py`, to become a script of the project), and every line that differs gets its own ruling, never "as in Autumn 26". (2) Each row of the coverage table quotes the page.
+    A rule that the page states twice in different words is a question for the organizer. (3) The tests' legal and illegal players are written from the page alone, by someone who has not seen the ruleset or the table.
+    (4) The organizer gets examples to confirm, a player at his limit for each tier and height, before the release
   - [x] **devversion** 2026-12-30, after the tag: main's version is `0.1.0-dev`, or every build from it would call itself 0.0.3, and what only development builds show would be hidden in it
   - [x] **log003** 2026-12-29, the changelog's `[Unreleased]` section written again on the maintainer's word: under 60 lines, where 389 were more than anyone would read. It has nothing on the Compiler and
     the Export upgrader until 0.1.0, leaves how to do things to the help, and groups its bullets. `just changelog` now fails past 60 lines, and on entries about the two tools. The plan ("Release 0.0.3")
