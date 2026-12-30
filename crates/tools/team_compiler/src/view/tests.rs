@@ -22,10 +22,12 @@ use studio_core::{
 use super::*;
 use crate::Tool;
 use crate::check::live::{LiveCheck, Reach};
+use crate::pes_edits::EditSearch;
 use crate::settings::default_table;
 use crate::test_files::complete;
 use crate::testing::{
-    ScratchFolder, copy_tree, install_pes, names_in, poll_until_done, sandbox, tool_context,
+    ScratchFolder, copy_tree, install_file, install_pes, names_in, poll_until_done, sandbox,
+    tool_context,
 };
 
 /// A headless window: one egui context with AccessKit on and animations off (so a
@@ -282,15 +284,6 @@ fn kit_icon(number: u8, colors: [[u8; 3]; 2]) -> KitIcon {
 /// The menu icon and colours an `add_kit` kit lists.
 fn tracer_icon() -> KitIcon {
     kit_icon(11, [[0xc1, 0x12, 0x00], [0x41, 0x41, 0x41]])
-}
-
-/// Installs `4cc_08_bins.cpk` into the game `install_pes` made under `root`, holding the bin
-/// `bytes` at the game path `path` and nothing else.
-fn install_bin(root: &Path, path: &str, bytes: &[u8]) {
-    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
-    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
-    cpk.add(path, bytes, None).unwrap();
-    cpk.finish().unwrap();
 }
 
 /// Writes `bytes` to `path` under `root`'s exports, its folders created.
@@ -599,6 +592,20 @@ fn click_on(
     frame(window, Vec::new())
 }
 
+/// A right-click at `at`: the secondary button pressed and released there, then the frame after,
+/// whose nodes it returns. `frame` runs each as `click_on`'s does.
+fn right_click_at(
+    window: &mut Headless,
+    at: egui::Pos2,
+    mut frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
+) -> Vec<accesskit::Node> {
+    let secondary = egui::PointerButton::Secondary;
+    let down = pointer_button(at, secondary, true);
+    frame(window, vec![egui::Event::PointerMoved(at), down]);
+    frame(window, vec![pointer_button(at, secondary, false)]);
+    frame(window, Vec::new())
+}
+
 /// One frame of the bare view over `log` and `detail` — no rows, no check running —
 /// for `click_on` and the tests that draw the toolbar alone: the events it is given,
 /// its nodes returned.
@@ -679,8 +686,33 @@ fn tooltip_where(
     panic!("no tooltip {what:?} showed over the widget");
 }
 
-/// The view's first frames: the check the window opens with ended, and the frame after's
-/// nodes, the state the check left (the log's lines, the toolbar's buttons).
+/// A tool whose search for players changed in PES never ends, for tests that count or wait for the
+/// frames asked for: a search asks for one at its end, whenever that comes.
+fn tool_without_edit_search() -> Tool {
+    let mut tool = Tool::new();
+    tool.edit_search = EditSearch::never_ending();
+    tool
+}
+
+/// Lets the search for players changed in PES end. The grid's check stays where it is, since no tick
+/// runs. For a [`tool_without_edit_search`] it would never end.
+fn finish_search(tool: &mut Tool, ctx: &ToolContext) {
+    poll_until_done(|| {
+        tool.follow_edits(ctx, Instant::now());
+        tool.edit_search.is_running()
+    });
+}
+
+/// Answers the click on Compile that `tool` holds, if any, once the search it started has ended.
+fn answer_click(tool: &mut Tool, ctx: &ToolContext) {
+    if tool.detail.held_click.is_some() {
+        finish_search(tool, ctx);
+        tool.answer_held_click(ctx);
+    }
+}
+
+/// The view's first frames: the check the window opens with ended, and the frame after's nodes, the
+/// state the check left (the log's lines, the toolbar's buttons).
 fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec<accesskit::Node> {
     // The first frame starts the grid's check.
     window.frame(Vec::new(), |ui| tool.view(ui, ctx));
@@ -732,16 +764,14 @@ impl ToolScene {
         window.frame(events, |ui| tool.view(ui, ctx)).1
     }
 
-    /// A right-click at `at`: the secondary button pressed and released there, then the
-    /// frame after, whose nodes it returns.
+    /// A right-click at `at`; the frame after's nodes.
     fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
-        let secondary = egui::PointerButton::Secondary;
-        self.frame(vec![
-            egui::Event::PointerMoved(at),
-            pointer_button(at, secondary, true),
-        ]);
-        self.frame(vec![pointer_button(at, secondary, false)]);
-        self.frame(Vec::new())
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        right_click_at(window, at, |window, events| {
+            window.frame(events, |ui| tool.view(ui, ctx)).1
+        })
     }
 
     /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
@@ -887,6 +917,7 @@ mod id_cell;
 mod launch_pes;
 mod live_check;
 mod log_panel;
+mod pes_edits;
 mod pick;
 mod pictures;
 mod refusals;

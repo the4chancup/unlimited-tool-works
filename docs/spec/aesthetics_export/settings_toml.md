@@ -515,4 +515,48 @@ names another player. The patch is what a DLC builder hands to the savefile buil
 it in the save editor; the compiler has no other savefile write path (see "Post-processing" in the [Compiler
 spec](../team_compiler/pipeline.md)).
 
+**Edits made in PES come back to the export.** PES is the previewer for what only the game shows
+well (the motions, played in context; the in-game face, built with its sliders), so members tune
+those in Edit mode. The next compile then writes the export's values over what they did, an absent
+key as its default. So each compile notes what it leaves in the save, and warns when it writes over
+an edit. Bringing the edits into the export's files is planned, under the same title in
+`plans/aesthetics_export/settings_toml.md`.
+
+- **Found from state, not from watching.** PES writes the save only when the member leaves Edit
+  mode, and Studio may not be running then, so nothing depends on seeing the write happen. Each
+  compile that writes a save updates the **compile record**, `compile_record.toml` in the output
+  folder. For each save, known by its path, it holds the look, the names and the boots and gloves
+  IDs of every player that a compile wrote there. A value was edited when the save's differs from
+  the record's.
+
+  - The values are read back from the save after the write, not copied from the patch, because the
+    two can differ: on PES 2015 to 2017 a player given a base copy gets boots 61 in place of 0.
+  - Compiles that write no save leave the record as it is. The save still holds what the last
+    write gave it, so a newer record would show edits that nobody made.
+  - What a compile doesn't write keeps what the record has of it. This holds for whole players,
+    because teams can be compiled one at a time. It also holds for single values: the names of an
+    export without `write_names`, the ID of boots that failed, the look of a player whose
+    `settings.toml` is invalid. Edits of those stay in the save, and are still found by the
+    compile that writes over them.
+  - Players whose look no compile has written yet have no entry, because a save can hold values
+    past a key's range, and the record, which uses the patch's format, refuses those.
+  - A record that can't be read counts as none, and so does an entry of another PES version, left by
+    a save that was at the same path. Neither stops a compile.
+- **A compile never overwrites an edit silently.** When it writes another value over an edited one,
+  it reports the Warning `savefile_edits_overwritten`: one for the run, naming the players and the
+  save's `.bak`, which still holds their edits until the next write. Edits that the export holds too
+  are not lost, so they aren't reported. The Warning names at most ten players and counts the rest,
+  because putting another save in the same place makes every player look edited.
+
+What Edit mode writes was measured on PES 2021 (2026-12-24), on a save with a patch applied, by
+comparing the save before and after:
+
+- **Each change is in the save**: two motions, a neck length, the sleeves, the jawline and the hair
+  colour. Only one other key moved: `pes15_jaw_depth`, which PES 2021 moves with the jawline and
+  only PES 2015 draws. On the other versions the comparison leaves it out.
+- **The record's `Edited*` flags say nothing about an edit.** The game set some on a player who
+  was only opened, and on one whose values were changed and put back, so they are never compared.
+- **Face and Hairstyle are greyed out** for a player who has a face model, so his in-game face
+  can't be edited there.
+
 ---

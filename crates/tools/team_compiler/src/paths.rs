@@ -505,14 +505,15 @@ pub(crate) fn temporary_beside(path: &Path) -> PathBuf {
 /// Puts `bytes` in place at `path` through a temporary file beside it, renamed onto it, so
 /// `path` holds the previous file (or none) or the whole new one. The temporary file's name
 /// carries the process id, so two runs writing into one folder stay apart; a failure of the
-/// write or the rename removes it. Each failure names the file it concerns.
+/// write or the rename removes it. Each failure names the file at `path`, since nobody has seen the
+/// temporary one.
 pub(crate) fn replace_file(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     let temporary = temporary_beside(path);
     if let Err(error) = fs::write(&temporary, bytes) {
         if let Err(removal) = fs::remove_file(&temporary) {
             log::debug!("{}: kept: {removal}", temporary.display());
         }
-        return Err(error).with_context(|| format!("cannot write {}", temporary.display()));
+        return Err(error).with_context(|| format!("cannot write {}", path.display()));
     }
     if let Err(error) = fs::rename(&temporary, path) {
         if let Err(removal) = fs::remove_file(&temporary) {

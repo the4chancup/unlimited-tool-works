@@ -179,8 +179,13 @@ pub enum ActionEffect {
     OpenFolder(PathBuf),
     /// Open the help window at a target.
     OpenHelp(HelpTarget),
-    /// Make another tool the active view.
+    /// Make another tool the active view. The notice leaves once that tool is shown, since its
+    /// button has nothing left to do.
     SwitchTool(String),
+    /// Make a tool the active view and have it open what the notice is about
+    /// ([`StudioTool::notice_followed`](crate::StudioTool::notice_followed)). The notice stays
+    /// while the tool is shown, since its button still has that to open.
+    ShowInTool(String),
     /// Open the update offer's Details dialog: the shell's own action, as
     /// `FixPesPath` is (the release it shows is the shell's state, so no tool
     /// has a reason to publish it).

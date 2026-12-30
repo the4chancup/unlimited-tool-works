@@ -125,6 +125,13 @@ pub trait StudioTool {
     /// Default: no-op.
     fn open_file(&mut self, _path: &Path, _ctx: &ToolContext) {}
 
+    /// Opens what the tool's own notice is about, whose [`ActionEffect::ShowInTool`] button was
+    /// clicked. The shell has already made this tool the active view. What the notice said may no
+    /// longer hold. Default: no-op.
+    ///
+    /// [`ActionEffect::ShowInTool`]: crate::ActionEffect::ShowInTool
+    fn notice_followed(&mut self) {}
+
     /// What the tool is doing in the background, for the status bar and the window title.
     /// Default: nothing.
     fn activity(&self) -> Option<ToolActivity> {

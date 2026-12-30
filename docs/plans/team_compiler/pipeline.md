@@ -178,8 +178,10 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   Results show as a warning badge beside the Compile button, its tooltip giving the reason and
   the remedy. The button stays enabled, since the user may close PES during the compile.
 - **A game folder that needs administrator rights**: the click that would write there asks for
-  them. Windows' permission prompt opens before anything is read, because a compile done first
-  would be lost to the restart. On Yes the app restarts as administrator, and the new window
+  them. Windows' permission prompt opens before the compile reads anything, because one done first
+  would be lost to the restart. Only the question about changes made in PES comes before it, with what
+  the member chooses there to bring into the exports, which stays written whatever the prompt's
+  answer (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"). On Yes the app restarts as administrator, and the new window
   carries on with the click. There is no **Relaunch as administrator** button: nobody restarts
   the app for its own sake, so it would only be a second thing to click before Compile.
 
@@ -205,8 +207,9 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   The game alone is started through the prompt, and the window stays as it is, when a tool would
   hold the close (unsaved work, a run in flight), since starting a game should neither lose that
   work nor ask about it. The same goes for a quick compile about to close its window, which has
-  nothing to relaunch for. A prompt that is declined or fails starts nothing, leaves the window
-  open and is a line in the log.
+  nothing to relaunch for, and after a compile that reported `savefile_edits_overwritten`, because a
+  restart would take that Warning away before anyone read it. A prompt that is declined or fails starts
+  nothing, leaves the window open and is a line in the log.
 - **The savefile in the live preflight**: the live check of the destinations ("Destination
   writability preflight", above) opens the savefile too, as a compile does before it reads any
   export, so a save of another version or a damaged one (`savefile_invalid`) shows before Compile

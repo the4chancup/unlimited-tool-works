@@ -576,6 +576,25 @@ fn update_toml_takes_only_the_key_s_own_commented_line() {
 }
 
 #[test]
+fn update_toml_creates_a_table_after_the_comments_that_end_the_file() {
+    for (text, updated) in [
+        (
+            "[appearance.physique]\nneck_length = 2\n# arm_length = 0  # a\n",
+            "[appearance.physique]\nneck_length = 2\n# arm_length = 0  # a\n\n\
+             [appearance.strip]\nsleeves = \"long\"\n",
+        ),
+        // The file lacks the table that holds it too.
+        (
+            "name = \"folder\"\n# shirt_name = \"A\"\n",
+            "name = \"folder\"\n# shirt_name = \"A\"\n\n\
+             [appearance]\n\n[appearance.strip]\nsleeves = \"long\"\n",
+        ),
+    ] {
+        assert_eq!(with_long_sleeves(text), updated);
+    }
+}
+
+#[test]
 fn update_toml_keeps_an_inline_table_inline() {
     let mut document: DocumentMut = "appearance = { skin_color = \"light\" }\n"
         .parse()
@@ -588,6 +607,58 @@ fn update_toml_keeps_an_inline_table_inline() {
     let parsed = PlayerSettings::parse(&text).expect("the updated document parses");
     assert_eq!(parsed.appearance.skin_color, Some(1));
     assert_eq!(parsed.appearance.strip.sleeves, Some(2));
+}
+
+#[test]
+fn an_ingame_face_file_is_updated_in_place() {
+    let update = |text: &str, face: &str| {
+        let mut document: DocumentMut = text.parse().expect("document parses");
+        let face = IngameFaceSettings::parse(face).expect("the face parses");
+        face.update_toml(&mut document).expect("update");
+        document.to_string()
+    };
+    for (text, face, updated) in [
+        // The keys at the top level and in a table, each with its comment.
+        (
+            "# mine\niris_color = \"blue\"  # as in the art\n[face]\njawline = 1  # wide\nchin_width = 2\n\
+             [hair]\nlength = 1  # short\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n[hair]\nlength = 5\n",
+            "# mine\niris_color = \"green\"  # as in the art\n[face]\njawline = -3  # wide\nchin_width = 2\n\
+             [hair]\nlength = 5  # short\n",
+        ),
+        // On the lines that show them unset.
+        (
+            "# iris_color = \"black\"  # a\n[face]\n# jawline = 0  # b\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n",
+            "iris_color = \"green\"  # a\n[face]\njawline = -3  # b\n",
+        ),
+        // In a file without them.
+        (
+            "[hair]\nlength = 5\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n",
+            "iris_color = \"green\"\n[hair]\nlength = 5\n\n[face]\njawline = -3\n",
+        ),
+        ("", "[face]\njawline = -3\n", "[face]\njawline = -3\n"),
+        ("[face]\njawline = 1\n", "", "[face]\njawline = 1\n"),
+        // In a file that ends with unset keys, which stay in their table.
+        (
+            "[face]\njawline = 1\n# chin_width = 0  # c\n",
+            "iris_color = \"green\"\n[hair]\nlength = 5\n",
+            "iris_color = \"green\"\n[face]\njawline = 1\n# chin_width = 0  # c\n\n[hair]\nlength = 5\n",
+        ),
+        (
+            "[face]\njawline = 1\n# chin_width = 0",
+            "[face]\njawline = -3\n",
+            "[face]\njawline = -3\n# chin_width = 0",
+        ),
+        (
+            "[face]\njawline = 1\n# chin_width = 0",
+            "[hair]\nlength = 5\n",
+            "[face]\njawline = 1\n# chin_width = 0\n\n[hair]\nlength = 5\n",
+        ),
+    ] {
+        assert_eq!(update(text, face), updated, "{text:?} with {face:?}");
+    }
 }
 
 #[test]

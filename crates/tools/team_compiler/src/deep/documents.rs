@@ -253,11 +253,69 @@ pub(crate) fn version_clamped(
         .collect()
 }
 
+/// A player's settings as a compile reads them: his `settings.toml` joined with his
+/// `ingame_face.toml`'s keys.
+#[derive(Default)]
+pub(crate) struct JoinedSettings {
+    /// The keys of both files, those of a refused one left out: the other's still give his name
+    /// and his findings. `None` for a folder with neither file.
+    pub(crate) settings: Option<PlayerSettings>,
+    /// Whether one of the files was refused, which holds back from the patch his whole look and
+    /// every ID those keys would resolve.
+    pub(crate) refused: bool,
+    /// The findings on the files and their values.
+    pub(super) findings: Vec<ContentFinding>,
+}
+
+/// `player`'s settings, narrowed to `version`. The parser bounds a value to the key's widest range,
+/// and the compile target's own is narrower. Each value past it resets to the key's default here,
+/// one finding apiece, so `check` and `compile` report alike and planning sees the row's values.
+pub(crate) fn joined_settings(
+    content: &ContentSource,
+    player: &PlayerFolder,
+    version: PesVersion,
+) -> JoinedSettings {
+    if player.settings.is_none() && player.ingame_face.is_none() {
+        return JoinedSettings::default();
+    }
+    let mut findings = Vec::new();
+    let mut settings = match player_settings(content, player) {
+        Ok(settings) => settings.unwrap_or_default(),
+        Err(finding) => {
+            findings.push(finding);
+            PlayerSettings::default()
+        }
+    };
+    match player_ingame_face(content, player) {
+        Ok(face) => settings.set_ingame_face(face.unwrap_or_default()),
+        Err(finding) => findings.push(finding),
+    }
+    let refused = !findings.is_empty();
+    for reset in settings.narrow_to(version) {
+        findings.push(ContentFinding {
+            code: Code::SettingsValueOutOfRange.as_str(),
+            scope: IssueScope::Folder(player.path.clone()),
+            context: vec![
+                ("key", reset.key),
+                ("value", reset.value),
+                ("range", reset.range),
+            ],
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
+        });
+    }
+    JoinedSettings {
+        settings: Some(settings),
+        refused,
+        findings,
+    }
+}
+
 /// `player`'s `settings.toml` parsed; `None` when it has none. `settings_toml_invalid` when
 /// it is not UTF-8 or `PlayerSettings::parse` refuses: the file alone is dropped, the
 /// folder's models still compile, and his whole look is held back from the patch, the save
 /// keeping his record's.
-pub(super) fn player_settings(
+fn player_settings(
     content: &ContentSource,
     player: &PlayerFolder,
 ) -> Result<Option<PlayerSettings>, ContentFinding> {
@@ -280,7 +338,7 @@ pub(super) fn player_settings(
 /// still marking the in-game face, and its keys are ignored; his whole look is held back
 /// from the patch, `settings.toml`'s keys and the IDs they would resolve too; a
 /// `write_names` export still takes his name from them.
-pub(super) fn player_ingame_face(
+fn player_ingame_face(
     content: &ContentSource,
     player: &PlayerFolder,
 ) -> Result<Option<IngameFaceSettings>, ContentFinding> {

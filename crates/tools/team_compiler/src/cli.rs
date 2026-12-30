@@ -302,14 +302,9 @@ pub(crate) fn run(
             let settings = read_settings(&ctx.tool_settings(TOOL_ID), &common)?;
             let (layout, refs) = compile_settings(&settings, &mode)?;
             let exports_root = prepare_exports_root(&args.source, &common, ctx.paths())?;
-            // A configured savefile path resolves beside the executable the way the
-            // output folder does (`auto` runs no discovery here: the run resolves it).
             let paths = RunPaths {
                 output_folder: output_folder(ctx)?,
-                savefile_path: match &settings.savefile_path {
-                    SavefilePath::Auto => SavefilePath::Auto,
-                    SavefilePath::Path(path) => SavefilePath::Path(ctx.paths().exe_dir.join(path)),
-                },
+                savefile_path: savefile_path(ctx)?,
                 game: RunningGame {
                     probe: running,
                     edit_mode: match question {
@@ -412,6 +407,17 @@ pub(crate) fn download_folder(common: &CommonSettings) -> Result<PathBuf, CliErr
 pub(crate) fn output_folder(ctx: &ToolContext) -> Result<PathBuf, CliError> {
     let settings = read_settings(&ctx.tool_settings(TOOL_ID), &ctx.common())?;
     Ok(ctx.paths().exe_dir.join(&settings.output_folder_path))
+}
+
+/// The save a compile updates: the settings read as [`output_folder`] reads them, a configured
+/// `savefile_path` resolved beside the executable the way the output folder is. `auto` runs no
+/// discovery here (`compile::locate_save` does).
+pub(crate) fn savefile_path(ctx: &ToolContext) -> Result<SavefilePath, CliError> {
+    let settings = read_settings(&ctx.tool_settings(TOOL_ID), &ctx.common())?;
+    Ok(match settings.savefile_path {
+        SavefilePath::Auto => SavefilePath::Auto,
+        SavefilePath::Path(path) => SavefilePath::Path(ctx.paths().exe_dir.join(path)),
+    })
 }
 
 /// A run's outcome as the exit code: its worst finding's, or `ABORTED` with the error when the

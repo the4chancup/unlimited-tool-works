@@ -21,7 +21,6 @@ use pes_savefile::model::{
 };
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::schema::ingame_face::IngameFaceField;
-use pes_savefile::schema::limits::motion_top;
 use pes_savefile::schema::{player_max_value, schema_for};
 use pes_savefile::settings_toml::{Kind, SettingKey};
 use pes_version::PesVersion;
@@ -55,33 +54,6 @@ pub(super) const MOTION_LABEL: &str = "Motion";
 pub(super) const BASE_COPY_LABEL: &str = "Base copy";
 /// `edit_flags`' copy-from id number.
 pub(super) const COPY_FROM_ID_LABEL: &str = "Copy from ID";
-/// The strip grid's boots id number.
-pub(super) const BOOTS_ID_LABEL: &str = "Boots ID";
-/// The strip grid's gloves id number.
-pub(super) const GLOVES_ID_LABEL: &str = "Gloves ID";
-/// The strip grid's shirttail-out checkbox.
-pub(super) const SHIRTTAIL_OUT_LABEL: &str = "Shirttail out";
-/// The strip grid's ankle-taping checkbox.
-pub(super) const ANKLE_TAPING_LABEL: &str = "Ankle taping";
-/// The strip grid's wrist taping combo.
-pub(super) const WRIST_TAPING_LABEL: &str = "Wrist taping";
-/// The strip grid's left wrist-tape colour dropdown.
-pub(super) const WRIST_TAPE_LEFT_LABEL: &str = "Wrist tape left";
-/// The strip grid's right wrist-tape colour dropdown.
-pub(super) const WRIST_TAPE_RIGHT_LABEL: &str = "Wrist tape right";
-/// The strip grid's spectacles combo.
-pub(super) const SPECTACLES_LABEL: &str = "Spectacles";
-/// The strip grid's spectacles colour dropdown.
-pub(super) const SPECTACLES_COLOR_LABEL: &str = "Spectacles color";
-/// The strip grid's gloves colour dropdown.
-pub(super) const GLOVES_COLOR_LABEL: &str = "Gloves color";
-/// The strip grid's outfielder-gloves dropdown.
-pub(super) const OUTFIELDER_GLOVES_LABEL: &str = "Outfielder gloves";
-/// The outfielder-gloves dropdown's two readings — `gloves == 0` and any
-/// non-zero — in the combo's pick order.
-pub(super) const GLOVES_OPTIONS: [&str; 2] = ["Off", "Worn in winter"];
-/// The dribbling motion's number.
-pub(super) const DRIBBLING_MOTION_LABEL: &str = "Dribbling motion";
 /// The Presentation group's title.
 const PRESENTATION_LABEL: &str = "Presentation";
 /// The star box's note.
@@ -653,15 +625,16 @@ fn physique_grid(
                 .min_row_height(PHYSIQUE_ROW_H)
                 .spacing(egui::vec2(2.0 * f32::from(padding), 0.0))
                 .show(ui, |ui| {
-                    for (index, (label, key, get, set)) in PHYSIQUE.iter().enumerate() {
+                    for (index, (key, get, set)) in PHYSIQUE.iter().enumerate() {
                         let Kind::Signed { limit } = key.spec().kind else {
                             unreachable!("the physique keys are Signed");
                         };
                         let limit = i32::from(limit);
                         let stored = get(appearance);
                         let mut shown = i32::from(stored) - limit;
-                        ui.label(*label);
-                        let wheel_id = ui.scope_id().with(*label);
+                        let label = key.label();
+                        ui.label(&*label);
+                        let wheel_id = ui.scope_id().with(&*label);
                         let response =
                             number_arrows(ui, &mut shown, -limit..=limit, |ui, value| {
                                 slider(ui, value, -limit..=limit, PHYSIQUE_RAIL_W, wheel_id)
@@ -692,7 +665,7 @@ enum StripCell {
     BootsId,
     /// The same for the gloves ID, with the any-player hover.
     GlovesId,
-    /// A `STRIP_ENUMS` entry (`label`, `SettingKey`, `get`, `set`).
+    /// A `STRIP_ENUMS` entry (`SettingKey`, `get`, `set`).
     Enum(&'static fields::AppearanceField),
     /// The wrist taping dropdown.
     WristTaping,
@@ -746,21 +719,22 @@ const STRIP_ORDER: [[StripCell; 3]; 5] = [
     ],
 ];
 
-/// `cell`'s label, drawn in its `LABEL_W` slot.
-fn cell_label(cell: StripCell) -> &'static str {
+/// The settings key `cell` edits, whose label is drawn in its `LABEL_W`
+/// slot.
+fn cell_key(cell: StripCell) -> SettingKey {
     match cell {
-        StripCell::BootsId => BOOTS_ID_LABEL,
-        StripCell::GlovesId => GLOVES_ID_LABEL,
-        StripCell::Enum(&(label, ..)) => label,
-        StripCell::WristTaping => WRIST_TAPING_LABEL,
-        StripCell::WristTapeLeft => WRIST_TAPE_LEFT_LABEL,
-        StripCell::WristTapeRight => WRIST_TAPE_RIGHT_LABEL,
-        StripCell::OutfielderGloves => OUTFIELDER_GLOVES_LABEL,
-        StripCell::GlovesColor => GLOVES_COLOR_LABEL,
-        StripCell::AnkleTaping => ANKLE_TAPING_LABEL,
-        StripCell::Spectacles => SPECTACLES_LABEL,
-        StripCell::SpectaclesColor => SPECTACLES_COLOR_LABEL,
-        StripCell::ShirttailOut => SHIRTTAIL_OUT_LABEL,
+        StripCell::BootsId => SettingKey::BootsId,
+        StripCell::GlovesId => SettingKey::GlovesId,
+        StripCell::Enum(&(key, ..)) => key,
+        StripCell::WristTaping => SettingKey::WristTaping,
+        StripCell::WristTapeLeft => SettingKey::WristTapeColorLeft,
+        StripCell::WristTapeRight => SettingKey::WristTapeColorRight,
+        StripCell::OutfielderGloves => SettingKey::Gloves,
+        StripCell::GlovesColor => SettingKey::GlovesColor,
+        StripCell::AnkleTaping => SettingKey::AnkleTaping,
+        StripCell::Spectacles => SettingKey::Spectacles,
+        StripCell::SpectaclesColor => SettingKey::SpectaclesColor,
+        StripCell::ShirttailOut => SettingKey::Untucked,
     }
 }
 
@@ -840,7 +814,7 @@ fn strip_cell(
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
             ui.set_min_size(egui::vec2(LABEL_W, STRIP_ROW_H));
-            ui.label(cell_label(cell));
+            ui.label(cell_key(cell).label());
         },
     );
     ui.add_space(LABEL_FIELD_GAP);
@@ -861,6 +835,7 @@ fn strip_field(
     appearance: &PlayerAppearance,
     cell: StripCell,
 ) {
+    let key = cell_key(cell);
     match cell {
         StripCell::BootsId => {
             id_box(
@@ -891,12 +866,12 @@ fn strip_field(
                 "Any player can wear gloves, not only goalkeepers; 0 means normal hands.",
             );
         }
-        StripCell::Enum(&(label, key, get, set)) => {
+        StripCell::Enum(&(_, get, set)) => {
             combo_box(
                 ui,
                 session,
                 player_id,
-                label,
+                key,
                 &combo_options(key),
                 get(appearance),
                 move |player, shown| {
@@ -908,8 +883,8 @@ fn strip_field(
             ui,
             session,
             player_id,
-            WRIST_TAPING_LABEL,
-            &combo_options(SettingKey::WristTaping),
+            key,
+            &combo_options(key),
             appearance.wrist_taping,
             |player, shown| {
                 player.appearance.wrist_taping = shown;
@@ -919,8 +894,8 @@ fn strip_field(
             ui,
             session,
             player_id,
-            WRIST_TAPE_LEFT_LABEL,
-            &combo_options(SettingKey::WristTapeColorLeft),
+            key,
+            &combo_options(key),
             appearance.wrist_tape_color_left,
             |player, shown| {
                 player.appearance.wrist_tape_color_left = shown;
@@ -930,8 +905,8 @@ fn strip_field(
             ui,
             session,
             player_id,
-            WRIST_TAPE_RIGHT_LABEL,
-            &combo_options(SettingKey::WristTapeColorRight),
+            key,
+            &combo_options(key),
             appearance.wrist_tape_color_right,
             |player, shown| {
                 player.appearance.wrist_tape_color_right = shown;
@@ -943,8 +918,8 @@ fn strip_field(
                 ui,
                 session,
                 player_id,
-                OUTFIELDER_GLOVES_LABEL,
-                &GLOVES_OPTIONS.map(str::to_owned),
+                key,
+                &[0, 1].map(|stored| key.value_words(version, stored)),
                 u8::from(gloves != 0),
                 |player, shown| {
                     player
@@ -961,8 +936,8 @@ fn strip_field(
                 ui,
                 session,
                 player_id,
-                GLOVES_COLOR_LABEL,
-                &combo_options(SettingKey::GlovesColor),
+                key,
+                &combo_options(key),
                 stored,
                 |player, shown| {
                     player
@@ -989,8 +964,8 @@ fn strip_field(
             ui,
             session,
             player_id,
-            SPECTACLES_LABEL,
-            &combo_options(SettingKey::Spectacles),
+            key,
+            &combo_options(key),
             appearance.spectacles_style,
             |player, shown| {
                 player.appearance.spectacles_style = shown;
@@ -1001,8 +976,8 @@ fn strip_field(
                 ui,
                 session,
                 player_id,
-                SPECTACLES_COLOR_LABEL,
-                &combo_options(SettingKey::SpectaclesColor),
+                key,
+                &combo_options(key),
                 appearance.spectacles_color,
                 |player, shown| {
                     player.appearance.spectacles_color = shown;
@@ -1085,6 +1060,7 @@ fn motion_grid(
             // The dribbling motion sits between the kicks and the celebrations
             // (the draft's fourth row's last cell); a version without it draws
             // a disabled `-` with the `PES NN+` tooltip.
+            let dribbling_label = SettingKey::Dribbling.label();
             match motion.dribbling {
                 Some(stored) => {
                     // Shown from 1, as the motions beside it are.
@@ -1092,7 +1068,7 @@ fn motion_grid(
                         ui,
                         session,
                         player_id,
-                        DRIBBLING_MOTION_LABEL,
+                        dribbling_label,
                         stored + 1,
                         dribbling_range(),
                         |player, shown| {
@@ -1103,7 +1079,7 @@ fn motion_grid(
                 None => {
                     gated_label(
                         ui,
-                        DRIBBLING_MOTION_LABEL,
+                        &dribbling_label,
                         gating_tooltip(PlayerField::DribblingMotion),
                     );
                     gated_number(ui, gating_tooltip(PlayerField::DribblingMotion));
@@ -1141,7 +1117,7 @@ fn motion_number(
     field: &MotionField,
     motion: &PlayerMotion,
 ) {
-    let top = motion_top(version, field.field).expect("a motion field has a top");
+    let top = field.top(version);
     let stored = (field.get)(motion);
     let (shown, range) = if field.one_based {
         (stored + 1, 1..=top + 1)
@@ -1154,7 +1130,7 @@ fn motion_number(
         ui,
         session,
         player_id,
-        field.label,
+        field.key.label(),
         shown,
         range,
         move |player, shown| {
@@ -1189,7 +1165,7 @@ fn randomize(
         egui::Id::unique(("appearance randomize", player_id)).value(),
         |player| {
             for field in MOTIONS {
-                let top = motion_top(version, field.field).expect("a motion field has a top");
+                let top = field.top(version);
                 let shown_top = if field.one_based { top + 1 } else { top };
                 let drawn = draw(shown_top);
                 (field.set)(
@@ -1223,7 +1199,7 @@ fn colour_rows(
                     .expect("a colour palette's is a face field");
                 let palette = palette(version, key);
                 let stored = face(appearance, field);
-                ui.label(palette.label);
+                ui.label(key.label());
                 // A scope, not a horizontal: a horizontal claims the whole
                 // remaining width as its frame, and the grid's last column
                 // would carry it to the pane's edge. `add_space` adds to
@@ -1277,16 +1253,15 @@ fn gated_checkbox(ui: &mut egui::Ui, label: &'static str, tooltip: String) {
     .on_disabled_hover_text(tooltip);
 }
 
-/// A strip cell's `ComboBox`, `FIELD_W` wide, `options` its rows' labels
-/// in pick order (`combo_options`' for a `SettingKey`, `GLOVES_OPTIONS`' for
-/// the outfielder gloves); `stored` the held index, its number shown when
-/// past the list. A pick, or a wheel notch stepping through the rows,
-/// writes `set`.
+/// The `ComboBox` of `key`'s strip cell, `FIELD_W` wide, `options` its
+/// rows' labels in pick order (`combo_options`', or the outfielder gloves'
+/// two words); `stored` the held index, its number shown when past the
+/// list. A pick, or a wheel notch stepping through the rows, writes `set`.
 fn combo_box(
     ui: &mut egui::Ui,
     session: &mut Session,
     player_id: u32,
-    label: &'static str,
+    key: SettingKey,
     options: &[String],
     stored: u8,
     set: impl FnOnce(&mut PlayerEntry, u8),
@@ -1297,7 +1272,7 @@ fn combo_box(
         .cloned()
         .unwrap_or_else(|| stored.to_string());
     let index = |at: usize| u8::try_from(at).expect("the options fit a u8");
-    let combo = egui::ComboBox::from_id_salt(("appearance", label))
+    let combo = egui::ComboBox::from_id_salt(("appearance", key.label()))
         .selected_text(selected)
         .width(FIELD_W)
         .show_ui(ui, |ui| {
@@ -1332,12 +1307,13 @@ fn palette_row(
     // list, which starts at 0, so its entry at a drawn index is that stored
     // value's name.
     let names = combo_options(palette.key);
-    ui.push_id(("appearance palette", palette.label), |ui| {
+    let label = palette.key.label();
+    ui.push_id(("appearance palette", &*label), |ui| {
         let item_gap = ui.spacing().item_spacing.x;
         ui.spacing_mut().item_spacing.x = SWATCH_GAP;
         for index in palette.first..=palette.top {
             let name = &names[usize::from(index)];
-            let widget_label = format!("{} {name}", palette.label);
+            let widget_label = format!("{label} {name}");
             let response = swatch(
                 ui,
                 palette.colors[usize::from(index)],

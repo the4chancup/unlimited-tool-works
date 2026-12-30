@@ -15,7 +15,7 @@ use super::*;
 use crate::testing::tool_context_with_requests;
 use crate::view::picks::picked_exports;
 
-const COMPILE_ONLY: &str = "Compile only this export";
+pub(super) const COMPILE_ONLY: &str = "Compile only this export";
 
 /// The folder export of /co/ beside the sandbox's /egg/, `EGG`.
 pub(super) const CO: &str = "co Midcup Map";
@@ -26,17 +26,21 @@ pub(super) fn add_co(root: &Path) {
     add_player(root, CO, "03 - B");
 }
 
-/// The frame after a right-click on a row's label reading `label`, its menu open. The label is
-/// the leftmost node with that text: the title of an open detail window can read the same.
-fn label_menu(scene: &mut ToolScene, label: &str) -> Vec<accesskit::Node> {
-    let nodes = scene.frame(Vec::new());
-    let at = nodes
+/// The centre of a row's label reading `label`. It is the leftmost node with that text: the title
+/// of an open detail window can read the same.
+pub(super) fn label_at(nodes: &[accesskit::Node], label: &str) -> egui::Pos2 {
+    nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && node.value() == Some(label))
         .map(centre)
         .min_by(|a, b| a.x.total_cmp(&b.x))
-        .unwrap_or_else(|| panic!("no label {label:?}"));
-    let nodes = scene.right_click(at);
+        .unwrap_or_else(|| panic!("no label {label:?}"))
+}
+
+/// The frame after a right-click on a row's label reading `label`, its menu open.
+fn label_menu(scene: &mut ToolScene, label: &str) -> Vec<accesskit::Node> {
+    let nodes = scene.frame(Vec::new());
+    let nodes = scene.right_click(label_at(&nodes, label));
     assert!(labeled(&nodes, COMPILE_ONLY), "{label}: its menu");
     nodes
 }
@@ -162,6 +166,7 @@ fn check_entry(
     let ran = scene.tool.run_log.is_running();
     if !enabled {
         scene.click_labeled(&nodes, COMPILE_ONLY);
+        answer_click(&mut scene.tool, &scene.ctx);
         assert_eq!(scene.tool.run_log.is_running(), ran, "{what}: no compile");
     }
     scene.frame(vec![key(egui::Key::Escape)]);
@@ -265,6 +270,7 @@ fn the_picked_export_is_kept_by_the_restart_and_by_its_refusal() {
     scene.tool.detail.elevation_needed = true;
     let nodes = label_menu(&mut scene, "/co/");
     scene.click_labeled(&nodes, COMPILE_ONLY);
+    answer_click(&mut scene.tool, &scene.ctx);
     let export = root.join("exports").join(CO).display().to_string();
     assert_eq!(
         shell_asks(&requests),
@@ -293,8 +299,8 @@ fn the_picked_export_is_kept_by_the_restart_and_by_its_refusal() {
 }
 
 /// The Compile button's menu entries that show and hide the compile column.
-const SHOW: &str = "Show the compile column";
-const HIDE: &str = "Hide the compile column";
+pub(super) const SHOW: &str = "Show the compile column";
+pub(super) const HIDE: &str = "Hide the compile column";
 const NONE_TICKED: &str = "No export is ticked";
 
 /// The disabled folder export of /a/.
@@ -307,7 +313,10 @@ fn add_off(root: &Path) {
 }
 
 /// The compile column's box on the row labelled `label`, if it has one.
-fn tick_box<'a>(nodes: &'a [accesskit::Node], label: &str) -> Option<&'a accesskit::Node> {
+pub(super) fn tick_box<'a>(
+    nodes: &'a [accesskit::Node],
+    label: &str,
+) -> Option<&'a accesskit::Node> {
     let line = cell_rect(nodes, label).y_range();
     nodes
         .iter()
@@ -452,6 +461,7 @@ fn a_compile_names_its_exports_only_while_one_is_unticked_and_then_those_with_no
         scene.tool.detail.elevation_needed = true;
         let nodes = scene.frame(Vec::new());
         scene.click_labeled(&nodes, "Compile");
+        answer_click(&mut scene.tool, &scene.ctx);
         assert!(!scene.tool.run_log.is_running(), "{what}: only asked");
         shell_asks(&requests).0
     };
@@ -589,12 +599,12 @@ fn no_box_ticked_disables_the_button_after_the_mode_s_own_reasons() {
         (vec![off], false, CompileState::Off(UNSERVED_TIP)),
     ] {
         let ticks: Vec<Option<bool>> = rows.iter().map(|row| row.tick).collect();
-        let state = compile_state(&log, Mode::Sideload, served, &rows);
+        let state = compile_state(&log, Mode::Sideload, served, &rows, false);
         assert_eq!(state, expected, "{ticks:?}, served: {served}");
     }
     let (_release, until) = unbounded();
     let compiling = RunLog::in_flight(until);
-    let state = compile_state(&compiling, Mode::Sideload, true, &[row(Some(false))]);
+    let state = compile_state(&compiling, Mode::Sideload, true, &[row(Some(false))], false);
     assert_eq!(state, CompileState::Cancel, "none ticked, compiling");
 }
 

@@ -76,6 +76,8 @@ pub(super) struct Calls {
     pub(super) holds: AtomicUsize,
     /// The files `open_file` was handed, in order.
     opened: Mutex<Vec<PathBuf>>,
+    /// How often the shell called `notice_followed`.
+    follows: AtomicUsize,
     /// What `restart_refused` was told, in order.
     pub(super) refusals: Mutex<Vec<RestartRefusal>>,
     /// The `Ui::max_rect` the last `view` ran against: where the tool's view sits
@@ -140,6 +142,10 @@ impl Calls {
     /// The files `open_file` was handed so far.
     pub(super) fn opened(&self) -> Vec<PathBuf> {
         self.opened.lock().unwrap().clone()
+    }
+    /// How often `notice_followed` ran.
+    pub(super) fn follows(&self) -> usize {
+        self.follows.load(Ordering::SeqCst)
     }
     /// What `restart_refused` was told so far.
     pub(super) fn refusals(&self) -> Vec<RestartRefusal> {
@@ -246,6 +252,9 @@ impl StudioTool for StubTool {
     }
     fn open_file(&mut self, path: &Path, _ctx: &ToolContext) {
         self.calls.opened.lock().unwrap().push(path.to_owned());
+    }
+    fn notice_followed(&mut self) {
+        self.calls.follows.fetch_add(1, Ordering::SeqCst);
     }
     fn settings_view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
         ui.label(format!("{} settings body", self.label));

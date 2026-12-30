@@ -334,7 +334,7 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
     let temp = sandbox("view_check_refused_then_good");
     let (ctx, settings, _requests) = tool_context_with_settings(temp.path(), PesVersion::Pes21);
     let exports = settings.lock().unwrap().common.exports_folder_path.clone();
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let check = tool.run_log.texts();
@@ -434,7 +434,7 @@ fn a_missing_exports_folder_is_checked_once_it_is_there() {
     let missing = temp.path().join("cup/exports");
     let setting = format!("exports_folder_path = '{}'\n", missing.display());
     let ctx = tool_context(temp.path(), &setting);
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let refused = tool.run_log.texts();
@@ -482,7 +482,7 @@ fn a_check_refused_with_its_exports_folder_there_waits_for_a_change_in_it() {
     write_teams_list(temp.path(), "714\t/egg/\n");
     let ctx = tool_context(temp.path(), "");
     // The exports folder's watch alone, since the list's sees it corrected too.
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     tool.live_check = LiveCheck::new(|watched, ctx| match watched {
         Watched::Exports(_) => watch_inputs(watched, ctx),
         Watched::TeamsList(_) => None,
@@ -512,7 +512,7 @@ const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 
 /// A tool whose checks watch the exports folder and the teams list, as the program's do.
 pub(super) fn watching_tool() -> Tool {
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     tool.live_check = LiveCheck::new(watch_inputs);
     tool
 }
@@ -972,7 +972,7 @@ fn a_check_of_an_unchanged_folder_keeps_every_row_and_wakes_the_window() {
     let root = temp.path();
     let ctx = tool_context(root, "");
     let asked = asked_frames(&ctx);
-    let mut tool = Tool::new();
+    let mut tool = tool_without_edit_search();
     let mut window = Headless::new();
     unseen_break(root, &mut tool, &ctx, &mut window);
     let rows = tool.live_check.rows().to_vec();
@@ -1120,7 +1120,7 @@ fn an_installed_kit_the_compile_cannot_change_is_a_warning_on_its_team_s_row() {
     install_pes(root);
     // The installed bin holds no kit config, for the full-body values to go into.
     let configs = uniparam::UniformParameter::new().write();
-    install_bin(root, crate::paths::UNIFORM_PARAMETER, &configs);
+    install_file(root, crate::paths::UNIFORM_PARAMETER, &configs);
     list_teams(root);
     for name in PAIR {
         add_rostered(root, name);
@@ -1226,7 +1226,7 @@ fn one_check_of_every_export(tool: &mut Tool, before: u64, whose: &str) {
 }
 
 /// Changes a setting of the tool's that its check reads.
-fn change_a_setting(ctx: &ToolContext) {
+pub(super) fn change_a_setting(ctx: &ToolContext) {
     let mut table = ctx.tool_settings(TOOL_ID);
     let changed = table.insert(
         "strict_file_type_check".to_owned(),

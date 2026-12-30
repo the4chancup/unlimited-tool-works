@@ -23921,6 +23921,19 @@ Why it needed a ruling: before 1.0 nothing is kept for old files. Here no code i
 Tried the same day with the released 0.0.2 on a PES 2017 save: its file gives back the same team in today's build, and 0.0.2 refuses today's file, whose rivals it doesn't know.
 Plan: `plans/pes_savefile/operations.md`, where it says how the formats change until 1.0.
 
+## 2026-12-30 — team_compiler — Each click on Compile looks for changes made in PES again
+Decision (lead): a click on Compile, but for a test output, starts a search for changes made in PES and is answered when that search ends. It also takes the place of the compile that
+`quick_compile.bat` asked for, while that one still waits for the first check. This replaces believing the last search as long as neither the save nor the compile record had changed since.
+Why: the search reads more than those two. Members can change an export and click Compile at once, and with `savefile_path = auto` another account's save can become the one that is compiled into. The compile then wrote over a change with
+no question. Searching takes about a third of a second on a PES 2021 save, and next to nothing when no compile has written it.
+Not chosen: watching the exports and every save that `auto` could pick as well. That is more to keep right, and the system tells of a change slightly after the write anyway.
+Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-18 and 58.
+
+## 2026-12-30 — team_compiler — A quick compile that wrote over changes made in PES keeps its window open
+Decision (lead): with "Close after quick compile" on, the window still closes after a run with no error, whatever its Warnings, but for `savefile_edits_overwritten`: after that one it stays open.
+Why: a compile that starts by itself asks nobody before it writes over changes made in PES, so this Warning alone tells of them, and the window closed before anyone could read it. The next compile
+doesn't report those changes again, and replaces the save's `.bak`, which held them. Other Warnings come back at each compile until their cause is mended, so the rule stays as it was for them.
+Plan: `spec/team_compiler/settings.md`, the row `quick_compile_close_on_success`; TC-GUI-18.
 ## 2026-12-29 — save_editor — The Squad table's columns keep their widths from team to team
 Decision (the maintainer): names are as wide in the Squad table as in the player list, and the playing style's column is as wide as the longest name across all versions.
 The lead added the same for the shirt number, the nation, the height and the weight, whose columns now fit three digits. The columns of held cards still follow the team's own cards, because their number does too.
@@ -23956,3 +23969,36 @@ Plan: `spec/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `spec/save_editor/a
 Decision (lead): a running compile doesn't lock the sidebar's version selector. The plan named it as an example of what does, but no tool was ever built to report it, and only the match tracker will.
 Why: a run reads its settings once, as it starts, so another version picked meanwhile changes neither what it writes nor the game it starts at its end. A lock would keep the member from the other tools' versions for minutes, for nothing.
 Plan: `plans/core/gui.md`, the version selector; `spec/team_compiler/pipeline.md`, "Run PES".
+Plan: `plans/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `plans/save_editor/acceptance.md`.
+
+## 2026-12-30 — team_compiler — Bring into the exports looks for the changes again before it writes
+Decision (lead): the click on Bring into the exports, and on the two buttons of Compile's question that compile, starts a search and is answered when that ends. When it finds other changes than those listed,
+nothing is written or compiled, and the window shows the new ones.
+Why: the window reads a changed export again only once its check of the exports has ended. That check runs at the start and after every compile, for minutes over a cup's folder. Until then the list can be out of date, and Bring wrote over a value that
+the member had just changed in the export, or into the folder that a changed `players.txt` gives to another player.
+Not chosen: comparing each file's value with the listed one as it is written. That covers the first case alone.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53.
+
+## 2026-12-30 — team_compiler — A quick compile waits for the open table of players changed in PES, and a changed list says so
+Decision (lead): a compile that `quick_compile.bat` asked for doesn't start while the table is open. It starts once the member has closed the table, or once what they brought has been checked. When a file that they brought a change to can't be written, it doesn't start.
+Why: it started at the end of the window's first check, whatever was open. So it closed the table that the member was reading, forgot a click on Bring into the exports, and wrote over the very changes listed.
+Not chosen: a click on Bring drops the queued compile, as a click on Compile does. Compile asks for the same thing as the queued one, while after Bring the member still expects it.
+Decision (lead): when a click finds another list than the one shown, the table and Compile's question say so, and a notice tells when there is nothing left to bring. The sentence over the table says that the next compile will write over the changes.
+Why: the new list can look the same at its top, so in the built window the click seemed to do nothing. An agent that saw the table for the first time didn't know what happens to the changes without a tick.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53, 58 and 60.
+
+## 2026-12-30 — team_compiler — Bring in and compile never compiles over a list that has changed, and a click takes no other while it waits
+Decision (lead): when none of the changes found by the click's search can be kept any more, Compile without them compiles, while Bring in and compile only closes the question and says that the list has just changed. After a click on Bring into the exports, a quick compile that waits for the table is
+dropped when nothing is left to list.
+Why: a search finds nothing both when the export already holds the change and when the save or the player's file couldn't be read. In the second case the compile wrote over what the member had just asked to keep.
+Not chosen: a search that tells the two apart. It would add a second kind of answer to every search, for a case that one more click on Compile settles.
+Decision (lead): the table of changed players and Compile's question stay open when a search that no click started finds other changes. The table shows the new list and says that it has changed, and closes only when nothing is left to list. The question stays as it was, since each of its answers searches again.
+Why: the question disappeared without a word while the member was reading it. The table closed, and closing it started the quick compile that was waiting for it, which wrote over the changes.
+Decision (lead): while a click waits for its search, Compile and the buttons that bring or compile are greyed, and Compile's tooltip says "Looking for changes made in PES first". The search takes one to three seconds for each `.7z` export with a changed player.
+Decision (lead): "Update PES 2021's save?" tells members who changed players in Edit mode, and left it after the compile started, to click Skip, then compile again in the same window. It names no button, because
+the compile may be one of a single export, and Compile would then take every ticked one.
+Why: the game writes those changes when Edit mode is left, which comes after the search that Compile makes, so nothing had asked about them. It makes no difference whether they were made before the click or after it.
+Not chosen: a second search before the save is written. Its question would stop the run halfway. Nor other words for the players whose look no compile has written into that save yet, such as those of a new team. The advice fails for them: nothing is recorded of them, so the second click asks nothing about them
+and its compile writes over their changes. Their first compile can't ask about any earlier change either.
+Decision (lead): a game that needs administrator rights is started alone, with no restart of the app, after a compile that wrote over changes made in PES, whether that compile starts it or Launch PES does. The restart closed the window before its Warning could be read.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; `plans/team_compiler/gui.md`; TC-GUI-18, 38, 39, 53, 54, 58 and 60.

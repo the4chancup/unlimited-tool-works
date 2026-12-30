@@ -735,7 +735,7 @@ Each item kind stays in the bar for its lifetime:
 |---|---|
 | `ShellCondition` | While the condition holds; disappears by itself |
 | `ToolActivity` | While the tool reports it |
-| `Notice` | A few seconds; with an action, until clicked or dismissed, or until the tool the action shows is opened another way (one that shows the tool already open is not drawn). Older notices are not kept: an event worth keeping is also a finding in a log |
+| `Notice` | A few seconds; with an action, until clicked or dismissed, or until the tool the action shows is opened another way (one that shows the tool already open is not drawn, unless its button also opens something inside that tool). Older notices are not kept: an event worth keeping is also a finding in a log |
 
 `update_available` carries a Details action, and its text `Update available: v<version>` is in
 the link blue and opens Details too, as the toolbar's unsaved-changes label opens its list: an
@@ -1862,6 +1862,10 @@ ST-BAR-03   GIVEN a tool publishing a Notice with an action
                  left, and a notice of 100 characters with an action THEN its whole text is
                  drawn; GIVEN one longer than the bar holds THEN its text ends in an ellipsis
                  inside the middle slot and its tooltip is the whole text
+ST-BAR-10   GIVEN a tool's notice whose action opens something inside that tool
+            WHEN the status bar is drawn with that tool shown, or with another
+            THEN the notice stands in both cases, and its action shows the tool, which opens what
+                 the notice is about
 ST-BAR-04   GIVEN four notices published in turn, one of each kind (Success, Info, Warning,
                  Error)
             WHEN the status bar is drawn after each

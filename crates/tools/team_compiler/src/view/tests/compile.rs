@@ -142,6 +142,7 @@ fn a_compile_click_through_the_tool_starts_a_run() {
     let target = centre(button(&nodes, "Compile"));
     window.frame(press(target), |ui| tool.view(ui, &ctx));
     window.frame(release(target), |ui| tool.view(ui, &ctx));
+    answer_click(&mut tool, &ctx);
     assert!(tool.run_log.is_running());
     poll_until_done(|| {
         tool.tick(&ctx);
@@ -186,6 +187,7 @@ fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
         "premise: the button reads Compile"
     );
     window.frame(release(target), |ui| tool.view(ui, &ctx));
+    answer_click(&mut tool, &ctx);
     assert!(
         !tool.run_log.is_running(),
         "a press on Cancel released on Compile started a run"
@@ -214,6 +216,7 @@ fn a_cancel_through_the_tool_stops_its_compile() {
     let target = centre(button(&nodes, "Compile"));
     window.frame(press(target), |ui| tool.view(ui, &ctx));
     window.frame(release(target), |ui| tool.view(ui, &ctx));
+    answer_click(&mut tool, &ctx);
     assert!(
         tool.run_log.is_running(),
         "premise: the click started a compile"

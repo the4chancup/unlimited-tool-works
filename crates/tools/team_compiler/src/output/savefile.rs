@@ -7,19 +7,23 @@
 //! (`pes_savefile::discovery::is_game_save`, the shape discovery finds under
 //! Documents\KONAMI), unless the member said to write it ([`EditMode`]): the game can write
 //! the save it holds over the file when the member leaves Edit mode, so a write made with it
-//! closed stands. Every outcome is a finding.
+//! closed stands. Every outcome is a finding. Each save written is taken into the output
+//! folder's `compile_record.toml` (`output/compile_record.rs`).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use pes_savefile::EditFile;
 use pes_savefile::discovery::SavefileCandidate;
-use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchSkip};
+use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchSkip, PatchSummary};
+use pes_savefile::model::names::display_name;
 use pes_version::PesVersion;
 use studio_core::{Disposition, RunningPes, Scope};
 
 use crate::events::RunEvents;
 use crate::messages::{Code, tool_message};
+use crate::output::{compile_record, patch};
 use crate::save_question::SaveQuestion;
 use crate::settings::SavefilePath;
 
@@ -106,7 +110,7 @@ pub(crate) struct SavefileFailure {
 
 /// The save at `path`, or `savefile_invalid`: it cannot be read, or its version is not
 /// `version`.
-fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
+pub(crate) fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
     let invalid = |(key, value)| SavefileFailure {
         code: Code::SavefileInvalid,
         context: vec![("path", path.display().to_string()), (key, value)],
@@ -151,22 +155,72 @@ fn report_detected(events: &mut RunEvents, located: &Located) {
     }
 }
 
-/// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
+/// The ids of the teams a player was written for, as `savefile_written` lists them. A team the
+/// save holds whose every patch player it lacks is not one (cup player ids are team id x 100 +
+/// slot).
+fn written_teams(summary: &PatchSummary) -> String {
+    summary
+        .applied_teams
+        .iter()
+        .filter(|team| {
+            summary
+                .applied_players
+                .iter()
+                .any(|player| player / 100 == **team)
+        })
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// How many players `savefile_edits_overwritten` names before it counts the rest: putting
+/// another save at the same path makes every player look edited.
+const NAMED_PLAYERS: usize = 10;
+
+/// `players`, by id with the names a save has for them, as `savefile_edits_overwritten` lists
+/// them: `Snuffy (71405), 71406 and 2 more`. Colour codes are left out of the names, and a player
+/// whose name is empty without them is his id alone.
+fn players_text(players: &BTreeMap<u32, String>) -> String {
+    let named: Vec<String> = players
+        .iter()
+        .take(NAMED_PLAYERS)
+        .map(|(id, name)| {
+            let name = display_name(name);
+            if name.is_empty() {
+                id.to_string()
+            } else {
+                format!("{name} ({id})")
+            }
+        })
+        .collect();
+    let mut text = named.join(", ");
+    if players.len() > NAMED_PLAYERS {
+        text.push_str(&format!(" and {} more", players.len() - NAMED_PLAYERS));
+    }
+    text
+}
+
+/// Applies `patch` (the `aesthetics_patch.toml` the run just wrote to `output_folder`) to the
 /// save `located` names, reporting every outcome as a `Keep` finding but the two the caller
-/// emits: no save is the warning `savefile_missing`, a save skipped while the target's game
-/// runs and the save is that game's own, unless `edit_mode` says to write it, a patch team or
-/// player the save lacks a per-item error
-/// with the rest applied (a save holding none of the patch's players is not rewritten), and
-/// the save written,
-/// its previous file kept as `.bak`, the info `savefile_written`. An unreadable or
-/// wrong-version save is `Err`(`savefile_invalid`) and a failed `apply` or write
-/// `Err`(`savefile_write_failed`), neither emitted here.
+/// emits:
+///
+/// - no save is the warning `savefile_missing`;
+/// - a save skipped is `savefile_skipped_pes_running`: the target's game runs, the save is that
+///   game's own and `edit_mode` does not say to write it;
+/// - a patch team or player the save lacks is a per-item error, with the rest applied (a save
+///   holding none of the patch's players is not rewritten);
+/// - the save written, its previous file kept as `.bak`, is the info `savefile_written`. It is
+///   then taken into the compile record ([`compile_record::update`]), and the players who lost
+///   an edit there, if any, are the warning `savefile_edits_overwritten`.
+///
+/// An unreadable or wrong-version save is `Err`(`savefile_invalid`) and a failed `apply` or
+/// write `Err`(`savefile_write_failed`), neither emitted here.
 pub(crate) fn update(
     events: &mut RunEvents,
     located: Located,
     running: &[RunningPes],
     edit_mode: &EditMode,
-    patch_path: &Path,
+    output_folder: &Path,
     patch: &AestheticsPatch,
 ) -> Result<(), SavefileFailure> {
     let report = |events: &mut RunEvents, code: Code, context: Vec<(&'static str, String)>| {
@@ -174,7 +228,10 @@ pub(crate) fn update(
     };
     let path = match &located {
         Located::Missing(configured) => {
-            let mut context = vec![("patch", patch_path.display().to_string())];
+            let mut context = vec![(
+                "patch",
+                output_folder.join(patch::FILE_NAME).display().to_string(),
+            )];
             if let Some(path) = configured {
                 context.push(("path", path.display().to_string()));
             }
@@ -203,19 +260,15 @@ pub(crate) fn update(
             return Ok(());
         }
     }
-    let mut file = open(&path, patch.pes_version)?;
-    let summary = match patch.apply(&mut file) {
-        Ok(summary) => summary,
-        Err(error) => {
-            return Err(SavefileFailure {
-                code: Code::SavefileWriteFailed,
-                context: vec![
-                    ("path", path.display().to_string()),
-                    ("error", format!("{error:#}")),
-                ],
-            });
-        }
+    let write_failed = |error: String| SavefileFailure {
+        code: Code::SavefileWriteFailed,
+        context: vec![("path", path.display().to_string()), ("error", error)],
     };
+    let mut file = open(&path, patch.pes_version)?;
+    let before = file.clone();
+    let summary = patch
+        .apply(&mut file)
+        .map_err(|error| write_failed(format!("{error:#}")))?;
     for skip in &summary.skipped {
         match skip {
             PatchSkip::TeamNotInSave { team } => report(
@@ -235,43 +288,30 @@ pub(crate) fn update(
     if summary.applied_players.is_empty() {
         return Ok(());
     }
-    // The teams a player was written for: a team the save holds whose every patch player
-    // it lacks is not one (cup player ids are team id x 100 + slot).
-    let written_teams: Vec<String> = summary
-        .applied_teams
-        .iter()
-        .filter(|team| {
-            summary
-                .applied_players
-                .iter()
-                .any(|player| player / 100 == **team)
-        })
-        .map(u32::to_string)
-        .collect();
-    match file.save(&path) {
-        Ok(()) => report(
-            events,
-            Code::SavefileWritten,
-            vec![
-                ("path", path.display().to_string()),
-                ("teams", written_teams.join(", ")),
-            ],
-        ),
-        Err(error) => {
-            return Err(SavefileFailure {
-                code: Code::SavefileWriteFailed,
-                context: vec![
-                    ("path", path.display().to_string()),
-                    ("error", format!("{error:#}")),
-                ],
-            });
-        }
+    file.save(&path)
+        .map_err(|error| write_failed(format!("{error:#}")))?;
+    report(
+        events,
+        Code::SavefileWritten,
+        vec![
+            ("path", path.display().to_string()),
+            ("teams", written_teams(&summary)),
+        ],
+    );
+    let written = &summary.applied_players;
+    let lost = compile_record::update(output_folder, &path, patch, written, &before, &file);
+    if !lost.is_empty() {
+        let context = vec![
+            ("players", players_text(&lost)),
+            ("backup", format!("{}.bak", path.display())),
+        ];
+        report(events, Code::SavefileEditsOverwritten, context);
     }
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::collections::BTreeMap;
     use std::fs;
     use std::time::SystemTime;
@@ -294,8 +334,9 @@ mod tests {
         }
     }
 
-    /// A Fox patch holding no teams, for a call that must not reach the save's contents.
-    fn empty_patch() -> AestheticsPatch {
+    /// A PES 2021 patch holding no teams: enough for a call that must not reach the save's
+    /// contents, and what the tests' other patches are made from.
+    pub(crate) fn empty_patch() -> AestheticsPatch {
         AestheticsPatch {
             pes_version: PesVersion::Pes21,
             tool_version: "test".to_owned(),
@@ -307,7 +348,9 @@ mod tests {
     }
 
     /// The code and context pairs `rx` collected.
-    fn messages(rx: &Receiver<PipelineEventEnvelope>) -> Vec<(String, Vec<(String, String)>)> {
+    pub(crate) fn messages(
+        rx: &Receiver<PipelineEventEnvelope>,
+    ) -> Vec<(String, Vec<(String, String)>)> {
         rx.try_iter()
             .filter_map(|envelope| match envelope.event {
                 PipelineEvent::Message(message) => {
@@ -496,7 +539,7 @@ mod tests {
                 Located::Configured(save.clone()),
                 &running,
                 &EditMode::Ask(question),
-                &root.join("aesthetics_patch.toml"),
+                &root,
                 &look_patch(),
             )
             .unwrap();
@@ -531,7 +574,7 @@ mod tests {
             Located::Configured(save.clone()),
             &[],
             &EditMode::Ask(question),
-            &root.join("aesthetics_patch.toml"),
+            &root,
             &look_patch(),
         )
         .unwrap();
@@ -549,7 +592,7 @@ mod tests {
             Located::Configured(save.clone()),
             &running,
             &EditMode::Unsaid,
-            &root.join("aesthetics_patch.toml"),
+            &root,
             &empty_patch(),
         )
         .unwrap();
@@ -585,7 +628,7 @@ mod tests {
             },
             &running,
             &EditMode::Unsaid,
-            &root.join("aesthetics_patch.toml"),
+            &root,
             &empty_patch(),
         )
         .unwrap();
@@ -621,7 +664,7 @@ mod tests {
             Located::Configured(save.clone()),
             &running,
             &EditMode::Closed,
-            &root.join("aesthetics_patch.toml"),
+            &root,
             &patch,
         )
         .unwrap();
@@ -666,7 +709,7 @@ mod tests {
             Located::Configured(save.clone()),
             &[],
             &EditMode::Unsaid,
-            &temp.path().join("aesthetics_patch.toml"),
+            temp.path(),
             &patch,
         )
         .unwrap();
@@ -690,27 +733,12 @@ mod tests {
         let free = (1..).find(|id| file.player(*id).is_none()).unwrap();
         file.player_mut(71405).unwrap().id = free;
         fs::write(&save, file.to_bytes(&[7; 320]).unwrap()).unwrap();
-        let slot_05 = || {
-            BTreeMap::from([(
-                5,
-                PatchPlayer {
-                    name: None,
-                    shirt_name: None,
-                    boots_id: None,
-                    gloves_id: None,
-                    base_copy_id: None,
-                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
-                },
-            )])
-        };
-        let mut patch = empty_patch();
-        for (id, name) in [(714, "/co/"), (792, "/egg/")] {
-            patch.teams.push(PatchTeam {
-                id,
-                name: name.to_owned(),
-                players: slot_05(),
-            });
-        }
+        let mut patch = look_patch();
+        patch.teams.push(PatchTeam {
+            id: 792,
+            name: "/egg/".to_owned(),
+            players: patch.teams[0].players.clone(),
+        });
         let (mut events, rx) = run_events(false);
 
         update(
@@ -718,7 +746,7 @@ mod tests {
             Located::Configured(save.clone()),
             &[],
             &EditMode::Unsaid,
-            &temp.path().join("aesthetics_patch.toml"),
+            temp.path(),
             &patch,
         )
         .unwrap();
@@ -748,22 +776,7 @@ mod tests {
         file.player_mut(71405).unwrap().id = free;
         fs::write(&save, file.to_bytes(&[7; 320]).unwrap()).unwrap();
         let before = fs::read(&save).unwrap();
-        let mut patch = empty_patch();
-        patch.teams.push(PatchTeam {
-            id: 714,
-            name: "/co/".to_owned(),
-            players: BTreeMap::from([(
-                5,
-                PatchPlayer {
-                    name: None,
-                    shirt_name: None,
-                    boots_id: None,
-                    gloves_id: None,
-                    base_copy_id: None,
-                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
-                },
-            )]),
-        });
+        let patch = look_patch();
         let (mut events, rx) = run_events(false);
 
         update(
@@ -771,7 +784,7 @@ mod tests {
             Located::Configured(save.clone()),
             &[],
             &EditMode::Unsaid,
-            &temp.path().join("aesthetics_patch.toml"),
+            temp.path(),
             &patch,
         )
         .unwrap();

@@ -149,6 +149,7 @@ fn the_outdated_list_brings_the_button_whose_dialog_upgrades_it() {
 
     // The next Compile passes the preflight.
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    answer_click(&mut tool, &ctx);
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -757,10 +758,9 @@ fn no_button_after_a_run_whose_preflight_found_nothing() {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
-    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    finish_check(&mut tool, &ctx);
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    let nodes = first_check(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    answer_click(&mut tool, &ctx);
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()

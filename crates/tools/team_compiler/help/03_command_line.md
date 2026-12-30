@@ -54,6 +54,10 @@ had is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDI
 window's log says so in a line that ends in **Apply in Save editor**. Click it, open your save in
 the Save editor if none is open, click **Apply**, then click **Save** in the File menu.
 
+`compile_record.toml`, in the output folder, notes what your compiles left in your save, so that the
+next one can warn you when it writes over something changed there since, in PES's Edit mode for
+example. You can leave that file alone.
+
 While that PES version is running and the savefile is its own save (`EDIT00000000`, `EDIT.bin` on
 PES 2015, in its folder under `Documents\KONAMI`), close its Edit mode and add
 `--edit-mode-closed`: leaving Edit mode can write the game's own copy over the

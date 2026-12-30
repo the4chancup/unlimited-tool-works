@@ -31,6 +31,11 @@ impl Picks {
         self.version
     }
 
+    /// The keys of the unticked rows, those of rows that are gone or have no box now included.
+    pub(super) fn unticked(&self) -> &BTreeSet<String> {
+        &self.unticked
+    }
+
     /// Shows the column, or hides it, which ticks every row again.
     pub(crate) fn toggle_column(&mut self) {
         self.shown = !self.shown;
