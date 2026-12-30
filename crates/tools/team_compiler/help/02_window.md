@@ -2,21 +2,21 @@
 
 The team's name has the messages about the whole export, its logo and its shared folders.
 
-The strip at the foot of a kit's cell is its icon in the game's menus, in the kit's two colors. For a
-kit without a `colors.txt`, it shows after a compile.
+The strip at the foot of a kit's cell is its icon in the game's menus, in the kit's two colors. For
+kits without a `colors.txt`, it shows after a compile.
 
-Point at a cell to see its messages. A click keeps their window open while you fix something, and
-Esc closes it. A double-click opens the cell's folder, or shows where the export's `.zip` or `.7z` is.
+Point at a cell to see its messages. Clicking it keeps their window open while you fix something, and
+Esc closes it. Double-clicking it opens its folder, or shows where the export's `.zip` or `.7z` is.
 
 When someone else made the export, click its team's name, then **Copy messages**, and send them
 what you copied.
 
 **After a compile**
 
-- A red cell was compiled, but its errors may have left some files out.
-- In a cell with only a red outline, a whole model or folder was left out.
+- Red cells were compiled, but their errors may have left some files out.
+- In cells with only a red outline, a whole model or folder was left out.
 
-The cell's messages say what is missing.
+The cells' messages say what is missing.
 
 **Compiling only some exports**
 
@@ -80,5 +80,5 @@ The game reads them only through FoxDen (PES 2018 to 2021) or Sider (PES 2017). 
 
 **Sizes**
 
-A player's size includes the shared models he wears, and a kit's includes the files it takes from
+Players' sizes include the shared models they wear, and kits' sizes the files they take from
 `Kits/all`.

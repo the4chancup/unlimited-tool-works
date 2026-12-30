@@ -39,7 +39,7 @@ it only prints what it would do:
   of them when one is missing;
 - replace the list, keeping yours as `DpFileList.bin.bak`.
 
-A CPK the official list has no place for is named, and the game no longer loads it.
+CPKs that the official list has no place for are named, and the game no longer loads them.
 
 **The aesthetics patch and your save**
 
@@ -61,8 +61,8 @@ example. You can leave that file alone.
 While that PES version is running and the savefile is its own save (`EDIT00000000`, `EDIT.bin` on
 PES 2015, in its folder under `Documents\KONAMI`), close its Edit mode and add
 `--edit-mode-closed`: leaving Edit mode can write the game's own copy over the
-save. The next time you open Edit mode it reads the new save, with no need to restart the game. A
-savefile at any other path is written without the flag.
+save. The next time you open Edit mode it reads the new save, with no need to restart the game.
+Savefiles at any other path are written without the flag.
 
 **Settings**
 

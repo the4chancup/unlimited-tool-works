@@ -487,7 +487,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "migration_clean",
         Severity::Info,
-        r#"The upgrade of this export is clean: no finding is an Error, and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."#,
+        r#"The upgrade of this export is clean: no finding is an Error, and nothing was left out that shows in game. Leftovers, `.ftex` files whose `.dds` is kept and models hidden far away do not count."#,
         r#"The upgraded export is written."#,
     ),
     (
@@ -608,7 +608,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "model_far_dropped",
         Severity::Warning,
         r#"A model whose every vertex sits more than 5000 units from the origin, which is how old exports hid a template's default face, hair or glove, by moving the whole model out of view."#,
-        r#"It is not written (the compiler would refuse it), but the run stays clean. A boots or gloves folder left with no model hides the boots or hands."#,
+        r#"It is not written (the compiler would refuse it), but the run stays clean. Boots and gloves folders left with no model hide the boots or hands."#,
     ),
     (
         "antiblur_dropped",

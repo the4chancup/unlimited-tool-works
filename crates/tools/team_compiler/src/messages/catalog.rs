@@ -55,7 +55,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "duplicate_aesthetics_export",
         CatalogSeverity::Error,
-        r#"Two or more exports resolve to the same team. An export already left out does not count."#,
+        r#"Two or more exports resolve to the same team. Exports already left out do not count."#,
         r#"None of them is compiled, but the other teams still are. Remove the one that should not be used, or disable it with a `NO_USE` file."#,
     ),
     (
@@ -73,7 +73,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_config_generated",
         CatalogSeverity::Info,
-        r#"A kit has no `config.toml` and no installed one to keep. A `Full` export never keeps an installed config, and a `Midcup` export keeps the installed one wherever the slot has one it can read."#,
+        r#"A kit has no `config.toml` and no installed one to keep. `Full` exports never keep an installed config, and `Midcup` exports keep the installed one wherever the slot has one that can be read."#,
         r#"The template config, which carries the FPC values, is written for the kit."#,
     ),
     (
@@ -115,7 +115,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_placeholder",
         CatalogSeverity::Info,
-        r#"A `Full` export's kit has no `kit` texture, its own or `all/`'s (an empty kit folder included). A `Midcup` kit without a `kit` texture keeps the installed textures."#,
+        r#"A `Full` export's kit has no `kit` texture, its own or `all/`'s (an empty kit folder included). `Midcup` kits without a `kit` texture keep the installed textures."#,
         r#"The bundled checkerboard stands in as its main texture, with the template config unless one is supplied. Its menu colors come from its `colors.txt`, or are magenta and black without a usable one (`kit_colors_missing`)."#,
     ),
     (
@@ -127,13 +127,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_colors_derived",
         CatalogSeverity::Info,
-        r#"A `Full` export's kit has no `colors.txt`, or one with fewer than two valid colors. A `Midcup` kit without a usable `colors.txt` is not reported and keeps its installed colors."#,
+        r#"A `Full` export's kit has no `colors.txt`, or one with fewer than two valid colors. `Midcup` kits without a usable `colors.txt` are not reported and keep their installed colors."#,
         r#"The kit's menu colors are taken from its main texture."#,
     ),
     (
         "kit_colors_missing",
         CatalogSeverity::Warning,
-        r#"A `Full` export's kit has no usable `colors.txt`, and its main texture is missing or shows a transparent shirt. A placeholder kit without a `colors.txt` is always such a kit."#,
+        r#"A `Full` export's kit has no usable `colors.txt`, and its main texture is missing or shows a transparent shirt. Placeholder kits without a `colors.txt` are always such kits."#,
         r#"Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt`, or a `kit` texture if it has none."#,
     ),
     (
@@ -193,7 +193,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "link_combined",
         CatalogSeverity::Info,
-        r#"A player's link builds the shared folder's models into his own. A face link always does, and a boots or gloves link does when he has models for the same part (on PES 2015 to 2017, only in a folder with `ingame_face.toml` or a `.copy` link)."#,
+        r#"A player's link builds the shared folder's models into his own. Face links always do, and boots and gloves links do when he has models for the same part (on PES 2015 to 2017, only in a folder with `ingame_face.toml` or a `.copy` link)."#,
         r#"Nothing to do."#,
     ),
     (
@@ -259,7 +259,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "fpc_gloves_checkbox_winter_gloves",
         CatalogSeverity::Warning,
-        r#"The gloves checkbox is on with gloves ID 0 (the ID `settings.toml` resolves to), on any player, whatever the FPC marker. A `Midcup` player keeping his installed row is not checked."#,
+        r#"The gloves checkbox is on with gloves ID 0 (the ID `settings.toml` resolves to), on any player, whatever the FPC marker. `Midcup` players who keep their installed row are not checked."#,
         r#"It is written as authored, so the player wears winter gloves in winter conditions."#,
     ),
     (
@@ -302,7 +302,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "merge_material_conflict",
         CatalogSeverity::Error,
         r#"Models merged into one define a material of the same name differently. In PES 2018 to 2021 this happens between `.fmdl` files only, since the materials of `.model` files are renamed instead."#,
-        r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree."#,
+        r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. Shared folders are left out whole. Treat the folder as broken until the materials agree."#,
     ),
     (
         "skl_merge_conflict",
@@ -344,7 +344,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "kit_variant_model_left_out",
         CatalogSeverity::Warning,
         r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit. On PES 2018 to 2021 that is everywhere, and on PES 2015 to 2017 it is in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link. On PES 2018 to 2021 the files can also be in `Common/`, where a `.common` link or the `face.xml` of the folder names them as `pants_kitN`."#,
-        r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted."#,
+        r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. Variants made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) are converted."#,
     ),
     (
         "kit_variant_mtl_differs",
@@ -385,7 +385,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "mtl_texture_not_found",
         CatalogSeverity::Warning,
-        r#"A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. A `Faces/` folder can leave a texture to the players who link it, if every one of them has it."#,
+        r#"A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. `Faces/` folders can leave a texture to the players who link them, if every one of those players has it."#,
         r#"The folder is still built, because the game still loads a face with a missing texture. Check the player in the game."#,
     ),
     (
@@ -398,7 +398,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "mtl_common_path_invalid",
         CatalogSeverity::Error,
         r#"A `.mtl` names a texture by a path into the common folder that starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."#,
-        r#"The `.mtl`'s folder is left out. A `Common/` `.mtl` is left out alone on PES 2015 to 2017, while on PES 2018 to 2021 every folder that uses it is left out instead. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export."#,
+        r#"The `.mtl`'s folder is left out. `.mtl` files in `Common/` are left out alone on PES 2015 to 2017, while on PES 2018 to 2021 the folders that use them are left out instead. Write the team's Common as `team_common_folder/`. Exports upgraded before 0.0.2 need upgrading again, from the original old exports."#,
     ),
     (
         "xml_root_tag_invalid",
@@ -434,7 +434,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "xml_common_path_invalid",
         CatalogSeverity::Error,
         r#"A `path` or `material` of a member's `face.xml` goes into the common folder but starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."#,
-        r#"The folder is left out. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export."#,
+        r#"The folder is left out. Write the team's Common as `team_common_folder/`. Exports upgraded before 0.0.2 need upgrading again, from the original old exports."#,
     ),
     (
         "xml_oral_prefix_missing",
@@ -529,7 +529,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_not_pow2",
         CatalogSeverity::Error,
-        r#"On PES 2018 to 2021, neither the width nor the height of a texture is a power of two (256, 512, 1024), unless it is a `.dds` or `.ftex` that has no mip levels and gets none from a `_mip` file or a `_mips_alpha` list. A portrait needs both, on every version."#,
+        r#"On PES 2018 to 2021, neither the width nor the height of a texture is a power of two (256, 512, 1024), unless it is a `.dds` or `.ftex` that has no mip levels and gets none from a `_mip` file or a `_mips_alpha` list. Portraits need both, on every version."#,
         r#"It is left out, as for `texture_too_small`."#,
     ),
     (
@@ -697,14 +697,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_gltf_unsupported",
         CatalogSeverity::Error,
-        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet. `compile` reports one with no model of its name in the game's own format beside it, and ignores one with such a model beside it. A `Collars/` glTF is reported even beside a model of its name, and it is the only one `check` reports."#,
+        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet. `compile` reports one with no model of its name in the game's own format beside it, and ignores one with such a model beside it. glTF files in `Collars/` are reported even beside a model of their name, and they are the only ones `check` reports."#,
         r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format; a `Collars/` glTF is reported even beside the converted model, so move the glTF out of `Collars/`."#,
     ),
     (
         "model_conversion_failed",
         CatalogSeverity::Error,
         r#"A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."#,
-        r#"In a player's folder, that part (face, boots or gloves) is left out, but the other parts still build. A shared folder is left out whole. In `Common/`, on PES 2015 to 2017, the other models and `.mtl` files of the same folder are left out with it. All this happens even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar."#,
+        r#"In a player's folder, that part (face, boots or gloves) is left out, but the other parts still build. Shared folders are left out whole. In `Common/`, on PES 2015 to 2017, the other models and `.mtl` files of the same folder are left out with it. All this happens even with `pass_through` on. Collar files are left out alone, so the kits wear the game's own collar."#,
     ),
     (
         "vertex_too_far_from_origin",
@@ -740,7 +740,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "fmdl_texture_kit_path",
         CatalogSeverity::Warning,
         r#"In PES 2018 to 2021, a texture path a mesh names points into the game's kit texture folder (`/Assets/pes16/model/character/uniform/texture/`), where the modded exe swaps those files per match, so the model would not show the kit it names."#,
-        r#"Kept with the path unchanged. A part that should follow the kit uses a `team_kit` or `kitN` texture instead."#,
+        r#"Kept with the path unchanged. Parts that should follow the kit use a `team_kit` or `kitN` texture instead."#,
     ),
     (
         "fmdl_common_path_invalid",
@@ -884,7 +884,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "savefile_team_missing",
         CatalogSeverity::Error,
         r#"A team the patch covers is not in the save."#,
-        r#"That team's entries are not applied, but the rest are. A save holding none of the patch's players is not rewritten."#,
+        r#"That team's entries are not applied, but the rest are. Saves holding none of the patch's players are not rewritten."#,
     ),
     (
         "savefile_player_missing",
@@ -895,7 +895,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "deploy_skipped_by_flag",
         CatalogSeverity::Info,
-        r#"`--no-deploy` was given, so the CPK was left in the output folder instead of being installed. A compile that writes several CPKs shows one line for each."#,
+        r#"`--no-deploy` was given, so the CPK was left in the output folder instead of being installed. Compiles that write several CPKs show one line for each."#,
         r#"The save step is skipped."#,
     ),
     (
@@ -1217,7 +1217,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_material_undefined",
         CatalogSeverity::Warning,
-        r#"The `.mtl` of a `.model` does not define a material that the model uses. A material used only by meshes with no face, or too small to see (under a millimetre), is not reported."#,
+        r#"The `.mtl` of a `.model` does not define a material that the model uses. Materials used only by meshes with no face, or too small to see (under a millimetre), are not reported."#,
         r#"The model is compiled. The game shows that material as the player's kit when the model's type is `shirt`, `collar`, `uniform` or `uniform_sub`, and usually as plain white otherwise. The type is the one that `face.xml` gives the model or, without a `face.xml`, the one its name ends with. For another look, define the material in the `.mtl`."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.
@@ -1243,7 +1243,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "players_txt_invalid",
         CatalogSeverity::Error,
         r#"`players.txt` is not valid UTF-8, or it has no valid line in a referee export."#,
-        r#"The export is not compiled. An empty team roster stays valid for a kit-only export."#,
+        r#"The export is not compiled. Empty team rosters stay valid for kit-only exports."#,
     ),
     (
         "refs_txt_ignored",
@@ -1255,7 +1255,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "source_read_failed",
         CatalogSeverity::Error,
         r#"A file of the export could not be read when it was needed."#,
-        r#"An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out."#,
+        r#"An optional root file that cannot be read is left out. Portraits, logos, collars and referee markers that cannot be read are left out alone, while files that their folder cannot do without take the folder with them. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out."#,
     ),
     (
         "export_empty",
