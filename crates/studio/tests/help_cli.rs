@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use studio_core::EXE_NAME;
+use studio_core::{EXE_NAME, version_label};
 
 fn studio(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_utw"))
@@ -265,20 +265,7 @@ fn no_member_visible_text_names_4cc_studio() {
 fn version_prints_the_name_and_the_status_bar_s_version() {
     let output = studio(&["--version"]);
     assert_eq!(output.status.code(), Some(0), "stderr: {}", stderr(&output));
-    // The status bar's one-liner: the version, the release stage while there is
-    // one, ` (debug)` for a debug build — which the test binary is.
-    let build = if cfg!(debug_assertions) {
-        " (debug)"
-    } else {
-        ""
-    };
-    assert_eq!(
-        stdout(&output),
-        format!(
-            "{EXE_NAME} v{} pre-alpha{build}\n",
-            env!("CARGO_PKG_VERSION")
-        )
-    );
+    assert_eq!(stdout(&output), format!("{EXE_NAME} {}\n", version_label()));
 }
 
 #[test]
