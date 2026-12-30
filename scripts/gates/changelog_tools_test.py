@@ -1,5 +1,7 @@
 """Tests for `changelog_tools.py`: python scripts/gates/temp_alias.py scripts/gates/changelog_tools_test.py"""
 
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -57,17 +59,22 @@ class WrongGaps(unittest.TestCase):
             self.assertEqual(changelog_tools.wrong_gaps(text), expected, (first, second))
 
     def test_the_check_fails_on_a_wrong_gap_alone(self):
-        for changelog, outcome in [
-            (CHANGELOG, 0),
-            (CHANGELOG.replace("\n\n\n## [0.0.1]", "\n\n## [0.0.1]"), 1),
+        for changelog, outcome, said in [
+            (CHANGELOG, 0, ""),
+            (
+                CHANGELOG.replace("\n\n\n## [0.0.1]", "\n\n## [0.0.1]"),
+                1,
+                "CHANGELOG.md:16: blank lines above this version: 1, and there must be 2\n",
+            ),
         ]:
             with (
+                contextlib.redirect_stdout(io.StringIO()) as out,
                 tempfile.TemporaryDirectory() as folder,
                 mock.patch.object(changelog_tools, "ROOT", Path(folder)),
                 mock.patch.object(changelog_tools, "UNPRESENTED", ()),
             ):
                 (Path(folder) / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
-                self.assertEqual(changelog_tools.main(), outcome)
+                self.assertEqual((changelog_tools.main(), out.getvalue()), (outcome, said))
 
 
 class UnreleasedLength(unittest.TestCase):

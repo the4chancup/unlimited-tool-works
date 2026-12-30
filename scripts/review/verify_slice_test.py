@@ -102,19 +102,20 @@ class VerifySlice(unittest.TestCase):
         self.assertNotIn("running 382 tests", out)
 
     def test_a_failed_tests_name_and_message_above_the_tail_are_printed(self):
-        failures = ("failures:\n\n---- view::a_row stdout ----\n\n"
-                    "thread 'view::a_row' panicked at src/view.rs:9:5:\nleft: 1\n\n"
-                    "failures:\n    view::a_row\n\n"
-                    "test result: FAILED. 381 passed; 1 failed\n")
+        def failures(test, result):
+            return (f"failures:\n\n---- {test} stdout ----\n\nthread '{test}' panicked at src/view.rs:9:5:\nleft: 1\n\n"
+                    f"failures:\n    {test}\n\ntest result: FAILED. {result}\n")
+
+        unit, cli = failures("view::a_row", "381 passed; 1 failed"), failures("cli::a_save", "70 passed; 1 failed")
 
         class FailingRunner(FakeRunner):
             def __call__(self, command, **kwargs):
                 filler = "".join(f"noise {n}\n" for n in range(verify_slice.TAIL + 1))
-                output = "test view::a_row ... FAILED\n\n" + failures + filler
+                output = "test view::a_row ... FAILED\n\n" + unit + "running 71 tests\n" + cli + filler
                 return subprocess.CompletedProcess(command, 101, stdout=output)
 
         _, out = run(FailingRunner())
-        self.assertIn(failures + "noise 1\n", out)
+        self.assertIn(unit + cli + "noise 1\n", out)
         self.assertNotIn("noise 0", out)
 
     def test_a_failed_step_fails_the_command(self):

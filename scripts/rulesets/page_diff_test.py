@@ -15,9 +15,9 @@ PITCH = "A team can only at most field on the pitch two golds and three silvers.
 TOUCH = "S02: Double Touch"
 
 
-def page(*rules: str) -> str:
+def page(*rules: str, heading: str = "Height Rules") -> str:
     """A page as the wiki gives it: its headings listed first, then the section and the next one."""
-    return "\n".join(["Contents", "Height Rules", "Other", "", "Height Rules", *rules, "Other", "The end."])
+    return "\n".join(["Contents", heading, "Other", "", heading, *rules, "Other", "The end."])
 
 
 class PageDiff(unittest.TestCase):
@@ -26,11 +26,11 @@ class PageDiff(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
-    def run_on(self, cup: str, base: str, *, end: str = "Other") -> subprocess.CompletedProcess:
+    def run_on(self, cup: str, base: str, *, end: str = "Other", base_start: str = "Height Rules") -> subprocess.CompletedProcess:
         for name, text in (("cup.txt", cup), ("base.txt", base)):
             (self.root / name).write_bytes(text.encode("utf-8"))
         return subprocess.run(
-            [sys.executable, "-B", str(SCRIPT), "cup.txt", "Height Rules", end, "base.txt", "Height Rules", "Other"],
+            [sys.executable, "-B", str(SCRIPT), "cup.txt", "Height Rules", end, "base.txt", base_start, "Other"],
             capture_output=True, encoding="utf-8", timeout=120, check=False, cwd=self.root)
 
     def found(self, cup: str, base: str) -> list[str]:
@@ -57,6 +57,12 @@ class PageDiff(unittest.TestCase):
         cup = page(SQUAD, CARD).replace("The end.", PITCH)
         base = page(f"  {SQUAD}", "", CARD.replace(" ", "\t")).replace("Contents", TOUCH)
         self.assertEqual(self.found(cup, base), [])
+
+    def test_the_count_leaves_out_the_headings_whose_names_may_differ(self):
+        done = self.run_on(page(SQUAD, CARD, PITCH), page(SQUAD, heading="Player  Heights"), base_start="Player Heights ")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertEqual(done.stdout.splitlines()[0], "3 lines of the page and 1 of its base read, 2 differences")
+        self.assertNotIn("Heights", done.stdout)
 
     def test_a_heading_the_page_lacks_is_named_and_nothing_compared(self):
         for cup, end, missing in ((page(SQUAD), "Trick Cards", "no line `Trick Cards` after its last `Height Rules`"),

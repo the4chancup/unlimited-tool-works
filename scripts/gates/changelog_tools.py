@@ -26,7 +26,8 @@ anyone to read. Past the limit, an entry is grouped with those about the same th
 `BLANK_LINES` is how many blank lines stand between one version's section and the next, in the
 whole file, so that a reader who scrolls sees where each version starts.
 
-Exit 1 when anything is listed or the section is too long, 0 otherwise.
+Exit 1 when anything is listed, the section is too long or two versions stand too close or too far
+apart, 0 otherwise.
 """
 
 import re
@@ -108,8 +109,8 @@ def main() -> int:
     gaps = wrong_gaps(changelog)
     for number, blank in gaps:
         print(
-            f"CHANGELOG.md:{number}: blank lines above this version: {blank}, where "
-            f"{BLANK_LINES} belong between two versions"
+            f"CHANGELOG.md:{number}: blank lines above this version: {blank}, and there must "
+            f"be {BLANK_LINES}"
         )
     return 1 if found or length > MOST_LINES or gaps else 0
 

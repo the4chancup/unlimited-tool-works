@@ -2,9 +2,10 @@
 
     python scripts/rulesets/page_diff.py PAGE START END BASE BASE_START BASE_END
 
-PAGE and BASE are the two pages' texts, each saved to a file. Of each, the lines from START up to
-END, which is left out, are read. Both are whole lines of the page, its headings as a rule. Where
-START stands more than once, the last one counts, since a wiki page lists its headings first.
+PAGE is a file with the text of the cup's page, and BASE one with the text of the page it was
+copied from. START and END are the lines just before and just after the page's rules, usually two of
+its headings, each given whole. BASE_START and BASE_END are the same for the other page. Where START
+stands more than once, the last one counts, since a wiki page lists its headings first.
 
 Prints, under a count, each line that the other page lacks word for word:
 
@@ -25,12 +26,13 @@ ALIKE = 0.6
 def rules(path: str, start: str, end: str) -> list[str]:
     text = Path(path).read_text(encoding="utf-8-sig")
     lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    start, end = " ".join(start.split()), " ".join(end.split())
     if start not in lines:
         raise ValueError(f"{path} has no line `{start}`")
-    first = len(lines) - 1 - lines[::-1].index(start)
-    if end not in lines[first + 1:]:
+    first = len(lines) - lines[::-1].index(start)
+    if end not in lines[first:]:
         raise ValueError(f"{path} has no line `{end}` after its last `{start}`")
-    return lines[first:lines.index(end, first + 1)]
+    return lines[first:lines.index(end, first)]
 
 
 def merged(old: str, new: str) -> str:
