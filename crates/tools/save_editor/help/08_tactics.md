@@ -6,7 +6,7 @@ active ruleset.
 
 **Dragging a player**
 
-A dragged player takes the position the game's own editor would give him there,
+The player you drag takes the position the game's own editor would give him there,
 which can depend on his ratings: the spot offers up to two positions and he takes
 the one he rates higher at. The pitch stays lit only where he is rated A or B.
 
@@ -15,7 +15,7 @@ positions in the formation on screen alone: the preset's other two formations an
 theirs. The goalkeeper's place can't be taken this way. To swap two starters everywhere, drag one's
 row onto the other's in the list under the pitch instead.
 
-A bench player dropped on a starter takes his place and every job he held (set
+Bench players dropped on a starter take his place and every job he held (set
 pieces, joining the attack, instruction targets). The captain stays who he was.
 
 **Moving a player a step at a time**
@@ -30,7 +30,7 @@ so (the Ruleset editor's **Illegal formations allowed (Whack Patch)** box; 4cc
 Autumn 26, Tag Team Cup 7 and Divegrass Before Christmas 7 among the built-in
 rulesets). While such a ruleset is active:
 
-- a dragged player keeps his own position wherever you let go;
+- the player you drag keeps his own position wherever you let go;
 - he can stand on any row, the goalkeeper's area included;
 - dropped on another starter he lands there, beside or on him, and nothing is
   traded;

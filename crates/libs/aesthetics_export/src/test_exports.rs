@@ -1,4 +1,4 @@
-//! Clean aesthetics exports for tests. A test gives an export only the files it is about, and
+//! Clean aesthetics exports for tests. Tests give an export only the files they are about, and
 //! `missing` adds what the export still lacks to pass the structure checks, one rule per
 //! `Requirement`. A test of one of those checks turns its requirement off with
 //! `TestExport::without`. The module owns no I/O: it yields (path, bytes) pairs, which a listing

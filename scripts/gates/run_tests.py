@@ -21,7 +21,7 @@ alone run none.
 The doc-tests run whenever any binary does.
 
 A test still running at the per-test limit stops its binary, which then fails
-(`limit_seconds`; CONTRIBUTING.md "A test fails, it never hangs").
+(`limit_seconds`; CONTRIBUTING.md "Tests fail, they never hang").
 """
 
 import json
@@ -235,7 +235,7 @@ def run(binary: Binary, pkgs: dict[str, Package], wrapper: list[str],
         output = "".join(lines)
     return 1, time.monotonic() - start, (
         f"{output}run_tests: stopped: {', '.join(over)} ran past {limit} s "
-        f"(CONTRIBUTING.md \"A test fails, it never hangs\")\n")
+        f"(CONTRIBUTING.md \"Tests fail, they never hang\")\n")
 
 
 def main(argv: list[str]) -> int:

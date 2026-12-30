@@ -44,9 +44,9 @@ Team Note entry or `error=` for why a file does not read.
 - `config_taken`: a second config of one kit, different in content; `other=`
   names the one kept. Keep one of the two.
 - `config_undecodable`: the file does not read as a kit config (`error=` says
-  why). Replace it or remove it. A kit left with no config still gets its folder
-  if the Team Note lists it or, in a `Midcup` export, if `Kit Textures/` has a
-  texture for it. Otherwise the upgraded export leaves that kit out.
+  why). Replace it or remove it. Kits left with no config still get their folder
+  if the Team Note lists them or, in a `Midcup` export, if `Kit Textures/` has a
+  texture for them. Otherwise the upgraded export leaves those kits out.
 - `kit_entry_past_ninth`: a player kit entry of the Team Note past the ninth
   (`line=` the entry): there is no kit number for it. Remove it, or mark it
   `gk:` when it was meant as the goalkeeper's.

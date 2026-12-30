@@ -178,7 +178,7 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   a legacy tool's output, may name that tool; a literal an existing file carries (a `Tvers`
   string a parity test must reproduce); and the provenance line of a committed fixture in its
   `README.md`.
-- **A comment stands on its own.** Comments are plain sentences a maintainer understands on one
+- **Comments stand on their own.** Comments are plain sentences a maintainer understands on one
   reading without opening another file: what the item is, or why the code is shaped this way.
   They never cite a plan (`plans/…`, "the core plan", "Phase 8"), `DECISIONS.md` or a decision's
   date, the worklog or the log, a step (`0.0.1m2`, `5.6e`), a review round or concern (`S4a-2`,
@@ -327,7 +327,7 @@ colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds
-or asserts how long a step took ("A test fails, it never hangs" below), and `just
+or asserts how long a step took ("Tests fail, they never hang" below), and `just
 draft-save-layout`, which fails when the drafts' table of where each version keeps its save
 (`docs/prototypes/save_layout.js`: the game folder, whether an account folder comes first, the
 file name) differs from `pes_savefile::save_layout`'s, or when another draft spells a save
@@ -510,7 +510,7 @@ Requirements:
   kept minimal so cloning stays fast: the smallest file that exercises the code path, one per
   format variant rather than one per team, an FPK or FMDL rather than the CPK that held it, reuse
   before adding. Copy a small sample needed by several crates; ask before duplicating a large one.
-- **A test gives an export only the files it is about, and `test_exports` adds the rest.**
+- **Tests give an export only the files they are about, and `test_exports` adds the rest.**
   `aesthetics_export::test_exports::missing` lists what an export still lacks to pass the
   checks every export must pass: some content (`export_empty`), a `Full` team's logo
   (`logo_missing`) and, from PES 2017, every team export's portraits (`portrait_missing`).
@@ -530,7 +530,7 @@ Requirements:
   value before the write), and that their setup changed what it meant to change. Where a
   fixture's value coincides, a skipped write passes the test: a review once found a test that
   swapped two roster slots without moving the player it patched.
-- **A test fails, it never hangs.** Loops that wait for a condition (frames until a state
+- **Tests fail, they never hang.** Loops that wait for a condition (frames until a state
   shows, Ctrl+Z until the undo stack is empty) have a bound and panic past it, naming what
   never happened. Broken code then fails in seconds; unbounded, it spins until the mutation
   run's timeout: one such helper once hung ten mutants for 17 minutes each. Bounds on a wait

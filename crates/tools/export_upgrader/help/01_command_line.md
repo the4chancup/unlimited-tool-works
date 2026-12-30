@@ -1,4 +1,4 @@
-The Export upgrader migrates an export in the old (AET) layout to the new
+The Export upgrader migrates exports in the old (AET) layout to the new
 format the Compiler reads. Its command runs from a terminal opened in the
 folder that holds `UTW.exe`.
 
@@ -9,14 +9,14 @@ UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --l
 
 `upgrade` takes one or more old exports, each a folder, a `.zip` or a `.7z`.
 `--all <DIR>` adds every export in the folder DIR. The original exports are never
-modified, and an upgrade writes a complete new export or nothing.
+modified, and each upgrade writes a complete new export or nothing.
 
 **Who wears which boots and gloves**
 
-A team export takes `--savefile`, naming the save (`EDIT00000000`, `EDIT.bin`
+Team exports take `--savefile`, naming the save (`EDIT00000000`, `EDIT.bin`
 on PES 2015) that says which player wears which boots and gloves, or `--loose`
-to guess the wearer of each boots or gloves folder from its ID alone. A referee export (a name whose
-first word is `refs`) takes neither.
+to guess the wearer of each boots or gloves folder from its ID alone. Referee exports (their name's
+first word is `refs`) take neither.
 
 With `--loose` each boots or gloves folder goes to the player at its ID's
 position in the team's old block of 25 IDs (`k0128` is player 03 of the 126
@@ -34,9 +34,9 @@ already have a tag there keep it, and any others that hold `midcup` or `addition
 `--coverage full` or `--coverage midcup` sets the tag, unless the name already has
 the other one after the team's name.
 
-Check the tag (`coverage_tag_chosen` reports it): an export that was only a mid-cup
-update gets `Full` when its name says neither, and a `Full` export without kits
-compiles placeholder ones in place of the team's installed kits.
+Check the tag (`coverage_tag_chosen` reports it): exports that were only a mid-cup
+update get `Full` when their name says neither, and `Full` exports without kits
+compile placeholder ones in place of the team's installed kits.
 
 **Exit codes**
 

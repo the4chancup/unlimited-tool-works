@@ -14,7 +14,7 @@ import psutil
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from process_tree import kill_tree, stat_fields  # noqa: E402
 
-# CONTRIBUTING.md "A test fails, it never hangs": one bound for every wait on another process.
+# CONTRIBUTING.md "Tests fail, they never hang": one bound for every wait on another process.
 BOUND = 120
 
 # Every fixture process ignores SIGTERM, so only a kill that cannot be caught ends it, and

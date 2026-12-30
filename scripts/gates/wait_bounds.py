@@ -2,7 +2,7 @@
 
     python scripts/gates/wait_bounds.py
 
-`CONTRIBUTING.md` "A test fails, it never hangs": a bound on a wait for another thread or
+`CONTRIBUTING.md` "Tests fail, they never hang": a bound on a wait for another thread or
 process only stops a hang, never measures speed, so it is the same 120 seconds everywhere,
 and a tighter one fails under a loaded full-suite run. This script reads every tracked
 `*_test.py` under `scripts/` and prints `path:line: what` for each of:
@@ -46,7 +46,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# `CONTRIBUTING.md` "A test fails, it never hangs".
+# `CONTRIBUTING.md` "Tests fail, they never hang".
 BOUND = 120
 
 # Calls whose `timeout=` bounds a wait on another thread or process.
@@ -207,7 +207,7 @@ def main() -> int:
             total += 1
             print(f"{path}:{number}: {what}")
     print(f"script tests' waits bounded by other than {BOUND} seconds, or steps timed: {total}"
-          " (CONTRIBUTING.md \"A test fails, it never hangs\")")
+          " (CONTRIBUTING.md \"Tests fail, they never hang\")")
     return 1 if total else 0
 
 
