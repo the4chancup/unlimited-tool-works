@@ -43,11 +43,11 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A collar converted for PES 2019, which shows colours that aren't the kit's (`collar19`), and the review of its fix (`S1collar19`).
+- No item. The checkpoint over the merges of 2026-12-30 runs, and what its mutation run leaves comes next.
 
 **Started, paused**
 
-- What people read, reworded in the plural (`plurals`): the Compiler's part is next.
+- A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
@@ -4367,20 +4367,12 @@ and no phase closes with one outstanding.
       A cup's files load after Upgrade DpFileList, on a copy of the install's `download` with its older list of 29 CPKs: a player whose model is in a renamed CPK shows it, and so does the kit of the CPK in the last slot.
       Defensive and Counter Target show OFF when the goalkeeper is their target. `collar19/look` had the control: in the second preset, where an outfield player is their target, both show their names. The game hides the other presets while `switch_preset_tactics` is off.
       A converted `.model` collar has the right shape in the right place, and wrong colours: `collar19`
-      - [~] **collar19** for 0.1.0: on PES 2019 a `.model` collar that the Compiler converted shows red and black over a kit that has neither. `stock_collar_fox_materials` (`processing/conversion.rs`) gives it the material of PES 2021's own collars for every game from 2018 to 2021
-        (technique `pes3DDF_Collar_NC`, one texture, `uni_pattern`), while PES 2019's own have `pes3DDF_Collar` with five textures. No export at hand holds a collar.
-        Every collar of the four games' own was read (`.tmp/lead/collar19/census2.txt`): the games go in pairs, PES 2018 with 2019 and PES 2020 with 2021. The fix, on `sk/collar19`, gives a converted collar the set of its game's pair
-        (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). A member's own `.fmdl` collar goes out as it is, so one made for PES 2021 should show the same fault on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
-        - [x] **collar19/look** 2026-12-30, the second look on PES 2019, with the fixed program (`.tmp/lead/ingame_collar19/run/findings.md`; the lead saw the pictures): the red is gone, and the collar is plain black. So the game's materials are not the whole cause.
-          PES 2017's collar 50, converted, differs from PES 2019's own collar 50 in two more things (`.tmp/lead/collar19/vertices_50.txt`, `streams.txt`). All of PES 2019's own but 914 to 916 have vertex colours, greys that darken the folds, with alpha 0 on `uni_shirts`; ours has none.
-          And the second UV map lies elsewhere in the picture: 0.125 higher on `uni_collar` in many of them. PES 2018's own have no vertex colours, and PES 2021 drew a converted collar right without them (Phase 4's looks, 2026-10-10)
-        - [x] **collar19/look2** 2026-12-30, the third look on PES 2019, five collars on one kit (`.tmp/lead/ingame_collar19b/run/findings.md`; the lead saw the pictures). Ours with white vertex colours shows the kit's blue, and PES 2019's own collar 50 without its colours is as black as ours was:
-          the missing vertex colours are the cause. With the second UV map moved to PES 2019's place, some false creases go too. PES 2021's own collar 50, as it is, comes out red and black. The fix is on `sk/collar19` (`ac9c54736`): white vertex colours for PES 2019, a flat normal map for PES 2018 and 2019, its checks passed
-        - [x] **collar19/look3** 2026-12-30, the last look on PES 2019 (`.tmp/lead/ingame_collar19c/run/findings.md`; the lead saw the pictures): the collar that the finished program writes shows the kit's blue, with nothing red or black, and `collar19/edge`'s line. PES 2019's own collar 50 looks the same
-          under number 13, so the picture that the game has for each collar number (`collar_050_alp.ftex`) doesn't change a collar put under another number
+      - [/] **collar19** 2026-12-30 (merge `6f32ae68c`), for 0.1.0: a `.model` collar converted for PES 2019 showed red and black over a kit that has neither. Each game's own collars now give the materials, and PES 2019's get white vertex colours, without which it draws a collar black
+        (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). In three looks on PES 2019, whose findings are in `.tmp/lead/ingame_collar19{,b,c}/run/`, the finished program's collar showed the kit's colours. PES 2018 and 2020 were not looked at.
+        A member's own `.fmdl` collar goes out as it is, and PES 2021's own shows red and black on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
+        - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
+        - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23)
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
-        - [~] **S1collar19** (started 2026-12-30 19:00) the free review round, over both commits of `sk/collar19`
-        - [ ] **collar19/merge** [after S1collar19] merge `sk/collar19`. It changes what the Compiler writes to a CPK (tier 1), so a paid round follows
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
@@ -6227,12 +6219,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **oldnames** 2026-12-30 (`e4240deca`, merge `3d46415a0`), what still handled our own old formats is out, since nothing is kept before 1.0: tests of Team TOML and `settings.toml` that named retired keys. The one exception is the
     maintainer's (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing. The Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`) stays, because the name is not ours: Red's exports have
     had it since Red introduced it (`Engines/python/lib/portraits_move.py`), and members used to them may still write it
-  - [/] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
+  - [x] **plurals** 2026-12-30 the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
     - [x] the help topics 2026-12-30 (`29c962953`, merge `10a96f271`): all but three, which open branches change
     - [x] 2026-12-30, with this line's commit: the Save editor's `01_command_line.md` and its messages. All but one of the messages were right as they are, since each speaks of the one file or player that its line is about
-    - [ ] the Compiler's `02_window.md` and `03_command_line.md` and its messages, then the other tools' messages
+    - [x] **pluralscomp** 2026-12-30 (`98094c23e`): the Compiler's `02_window.md` and `03_command_line.md`, about twenty of its messages, and two of the Export upgrader's. The Ruleset editor's hold no such line
   - [x] **ruleplurals** 2026-12-30, the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
