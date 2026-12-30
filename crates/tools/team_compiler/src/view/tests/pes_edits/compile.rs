@@ -297,8 +297,9 @@ fn a_refused_file_starts_no_run_and_the_others_are_written_and_checked() {
     let mut bench = Bench::started(&scene);
     bench.click(COMPILE);
     let broken = "[appearance.motion]\nfree_kick = \n";
-    scene.write(&format!("{SNUFFY}/settings.toml"), broken);
-    bench.click(BRING_AND);
+    bench.click_and(BRING_AND, || {
+        scene.write(&format!("{SNUFFY}/settings.toml"), broken);
+    });
     assert!(!bench.runs() && !bench.shows_table());
     assert_eq!(settings_of(&scene, SNUFFY), broken);
     assert_eq!(settings_of(&scene, GOKU), free_kick(6));
@@ -398,6 +399,52 @@ fn a_change_made_just_before_the_click_is_asked_about() {
     bench.search_again();
     scene.write(&settings, &free_kick(2));
     asked(&mut bench, "in the export, which held the save's value too");
+}
+
+#[test]
+fn an_answer_over_changes_that_are_others_by_then_asks_again() {
+    let settings = format!("{SNUFFY}/settings.toml");
+    for (answer, name) in [
+        (WITHOUT, "view_asks_again_without"),
+        (BRING_AND, "view_asks_again_bring"),
+    ] {
+        let scene = one_change(name);
+        let mut bench = Bench::started(&scene);
+        bench.compile_only("/co/");
+        scene.write(&settings, &free_kick(4));
+        bench.click_unanswered(answer);
+        assert!(!bench.runs() && bench.shows(KEEP), "{answer}: held");
+        answer_click(&mut bench.tool, &scene.ctx);
+        assert!(!bench.runs(), "{answer}");
+        assert!(bench.shows(KEEP), "{answer}: asked again");
+        let both = [
+            "/co/ 05 - Snuffy",
+            "[ ] Free kick motion",
+            "4",
+            "5",
+            "changed in both",
+        ];
+        assert_eq!(bench.table(), both, "{answer}");
+        assert_eq!(scene.read(&settings), free_kick(4), "{answer}");
+
+        // Cancel takes the answer back.
+        bench.click_unanswered(WITHOUT);
+        bench.click_unanswered(CANCEL);
+        answer_click(&mut bench.tool, &scene.ctx);
+        assert!(!bench.runs() && !bench.shows_table(), "{answer}: cancelled");
+
+        // With nothing left to ask about, the compile that was clicked starts.
+        bench.compile_only("/co/");
+        assert!(bench.shows(KEEP), "{answer}: premise");
+        scene.write(&settings, &free_kick(5));
+        bench.click("Free kick motion");
+        bench.need_rights();
+        bench.click(answer);
+        assert!(!bench.shows_table(), "{answer}");
+        let co = scene.exports().join("co Midcup Spring");
+        let expected = format!("resume compile --export {}", co.display());
+        assert_eq!(bench.restarts(), [expected], "{answer}");
+    }
 }
 
 #[test]
@@ -554,11 +601,12 @@ fn the_question_comes_before_the_rights_and_the_files_are_written_before_they_ar
     // A request to the shell wakes the window before the call that sends it returns.
     let at_each_wake = Arc::new(Mutex::new(Vec::new()));
     let (texts, settings) = (Arc::clone(&at_each_wake), scene.exports().join(SNUFFY));
-    scene.ctx.set_wake(move |_| {
-        let text = fs::read_to_string(settings.join("settings.toml")).unwrap();
-        texts.lock().unwrap().push(text);
+    bench.click_and(BRING_AND, || {
+        scene.ctx.set_wake(move |_| {
+            let text = fs::read_to_string(settings.join("settings.toml")).unwrap();
+            texts.lock().unwrap().push(text);
+        });
     });
-    bench.click(BRING_AND);
     let at_the_request = at_each_wake.lock().unwrap()[0].clone();
     assert_eq!(at_the_request, free_kick(5));
     assert_eq!(bench.restarts(), ["resume compile"]);

@@ -392,6 +392,8 @@ fn a_base_copy_s_boots_are_held_against_the_pair_the_last_compile_gave() {
             ],
             "{version:?}"
         );
+        // Another ID than 0 is his own.
+        assert!(players[0].edits[0].value.is_ok(), "{version:?}: a box");
     }
 }
 

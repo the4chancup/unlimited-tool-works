@@ -136,7 +136,8 @@ impl SavedValue {
 /// Why an edit cannot be brought into the export, so that its row has no box.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NoBox {
-    /// The export is an archive, which the player's line says for all of his edits.
+    /// The export is an archive, and nothing else keeps the edit from being brought. The player's
+    /// line says it.
     Archive,
     /// One of the folder's settings files was refused.
     RefusedFile,
@@ -654,11 +655,17 @@ fn overwritten(
     keys.into_iter()
         .zip(no_boxes)
         .filter_map(|(key, no_box)| {
+            let export = value_words(&next, key, version)?;
+            let mut words = value_words(save, key, version)?;
+            if matches!(key, PatchKey::Name | PatchKey::ShirtName) && words == export {
+                // Names are shown without their colour codes, so those are all that differ.
+                words.push_str(" (other colors)");
+            }
             Some(Edit {
                 key,
                 setting: setting_name(key),
-                export: value_words(&next, key, version)?,
-                save: value_words(save, key, version)?,
+                export,
+                save: words,
                 value: match no_box {
                     Some(no_box) => Err(no_box),
                     None => Ok(SavedValue::of(save, key)?),
@@ -698,14 +705,9 @@ fn no_boxes(
     let refused = checked.settings_refused.contains(&player.path);
     keys.iter()
         .map(|key| {
-            if is_archive(checked) {
-                return Some(NoBox::Archive);
-            }
-            if refused {
-                return Some(NoBox::RefusedFile);
-            }
             let no_face_file = player.ingame_face.is_none();
-            match key {
+            let no_box = match key {
+                _ if refused => Some(NoBox::RefusedFile),
                 PatchKey::Appearance(key) if key.is_ingame_face() && no_face_file => {
                     Some(NoBox::NoIngameFace)
                 }
@@ -717,7 +719,9 @@ fn no_boxes(
                     let marker = player.fpc.filter(|_| !changed_without_marker.contains(key));
                     Some(marker.map_or(NoBox::OutOfRange, NoBox::Marker))
                 }
-            }
+            };
+            // Told last: unpacking the archive helps only where nothing else is in the way.
+            no_box.or_else(|| is_archive(checked).then_some(NoBox::Archive))
         })
         .collect()
 }

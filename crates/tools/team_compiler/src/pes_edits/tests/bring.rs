@@ -210,6 +210,9 @@ fn a_star_rating_keeps_its_minus_and_the_next_compile_the_rating() {
 fn two_players_of_one_folder_each_bring_a_setting_into_its_file() {
     let scene = shared_folder("pes_edits_bring_shared", &free_kick(2));
     scene.edit(71406, kicks(5));
+    // The other player counts before he is changed too.
+    assert_eq!(scene.players()[0].shared_with, [8]);
+    assert_eq!(boxes(&scene), ["06 Free kick motion: [ ]"]);
     scene.edit(71408, |player| player.motion.corner_kick = 3);
     let players = scene.players();
     let shared_with: Vec<&[u8]> = players
@@ -378,6 +381,56 @@ fn a_name_is_brought_with_its_colour_codes() {
     scene.compile();
     let player = scene.player(71405);
     assert_eq!((&*player.name, &*player.shirt_name), (coloured, "SNAFFY"));
+
+    // Changed in their colours alone, the names read the same on both sides.
+    scene.edit(71405, |player| {
+        player.name = "\x11c00FF00FFSnaffy".to_owned();
+        player.shirt_name = "\x11c00FF00FFSNAFFY".to_owned();
+    });
+    assert_eq!(
+        scene.found(),
+        [
+            "/co/ 05 - Snuffy: Name Snaffy -> Snaffy (other colors)",
+            "/co/ 05 - Snuffy: Shirt name SNAFFY -> SNAFFY (other colors)",
+        ]
+    );
+}
+
+// The face that he wears is another player's, so whether it shows the kit isn't known.
+#[test]
+fn a_star_rating_of_0_that_a_copy_link_keeps_is_brought() {
+    let settings = snuffy("settings.toml");
+    let rating = |stars: u8| format!("[appearance.presentation]\nstar_rating = {stars}\n");
+    let scene = Scene::compiled(
+        "pes_edits_bring_copy_stars",
+        &[
+            (&settings, &rating(0)),
+            (&snuffy("fpc_on"), ""),
+            (&snuffy("7511.copy"), ""),
+        ],
+    );
+    assert_eq!(scene.player(71405).stats.star, Some(0), "premise");
+    scene.edit(71405, |player| player.stats.star = Some(5));
+    assert_eq!(boxes(&scene), ["05 Star rating: [x]"]);
+    bring_all(&scene);
+    scene.compile();
+    assert_eq!(scene.player(71405).stats.star, Some(5));
+}
+
+#[test]
+fn a_file_whose_folder_takes_no_new_one_is_refused_by_its_own_name() {
+    let settings = snuffy("settings.toml");
+    let scene = Scene::compiled("pes_edits_bring_no_room", &[(&settings, &free_kick(2))]);
+    scene.edit(71405, kicks(5));
+    let players = scene.players();
+    let path = players[0].files.as_ref().unwrap().settings.clone();
+    // A folder in the way of the file that would take its place.
+    fs::create_dir(crate::paths::temporary_beside(&path)).unwrap();
+    let refused = bring_some(&players, |_, _| true).refused;
+    let reason = format!("/co/ 05 - Snuffy: cannot write {}: ", path.display());
+    assert_eq!(refused.len(), 1);
+    assert!(refused[0].starts_with(&reason), "{refused:?}");
+    assert_eq!(scene.read(&settings), free_kick(2));
 }
 
 #[test]

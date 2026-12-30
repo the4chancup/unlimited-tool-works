@@ -70,7 +70,16 @@ impl<'a> Bench<'a> {
         answer_click(&mut self.tool, &self.scene.ctx);
     }
 
-    /// `click`, which leaves a compile that it asked for waiting for its search.
+    /// `click`, with `meanwhile` done between the end of the search that the click waited for and
+    /// what the click then does.
+    pub(super) fn click_and(&mut self, label: &str, meanwhile: impl FnOnce()) {
+        self.click_unanswered(label);
+        finish_search(&mut self.tool, &self.scene.ctx);
+        meanwhile();
+        self.tool.answer_held_click(&self.scene.ctx);
+    }
+
+    /// `click`, which leaves the click waiting for the search it started.
     pub(super) fn click_unanswered(&mut self, label: &str) {
         let nodes = self.frame();
         let ctx = &self.scene.ctx;
@@ -192,6 +201,12 @@ fn a_face_needs_its_file_and_a_change_made_in_both_starts_unticked() {
     assert_eq!(bench.table()[5..], kick("x"));
     assert!(bench.can_bring());
     // The ticks stay while the list does.
+    assert_eq!(bench.search_again(), Vec::<String>::new());
+    assert_eq!(
+        bench.table()[5..],
+        kick("x"),
+        "the same changes found again"
+    );
     bench.click("Cancel");
     assert_eq!(bench.open()[5..], kick("x"));
     bench.click(BRING_INTO);
@@ -237,6 +252,11 @@ fn a_face_needs_its_file_and_a_change_made_in_both_starts_unticked() {
     bench.click(BRING_INTO);
     assert_eq!(scene.read(face), file("violet", 3));
     assert!(!no_settings.exists());
+    assert_eq!(
+        bench.search(),
+        ["PES edits of 1 player brought into the exports"],
+        "two changes of one player"
+    );
 }
 
 // TC-GUI-55
@@ -284,6 +304,11 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
     scene.edit(70207, kicks(2));
     bench.search_again();
     assert!(!bench.has_button());
+    // The notice is then the one way in, at the next start too.
+    let mut tool = Tool::new();
+    searched(&mut tool, &scene.ctx);
+    assert_eq!(notices(&scene.requests), [notice(ONE_PLAYER)]);
+    bench.tool = tool;
     bench.tool.notice_followed();
     let sleeves = [
         "/co/ 05 - Snuffy",
@@ -293,6 +318,87 @@ fn a_table_with_no_box_says_so_and_has_close_alone() {
         "set by his fpc_on",
     ];
     assert_eq!(bench.table(), sleeves);
+}
+
+#[test]
+fn an_archive_is_the_reason_only_where_unpacking_it_gives_a_box() {
+    let scene = Scene::compiled(
+        "view_bring_archive",
+        &[
+            (&format!("{SNUFFY}/settings.toml"), &free_kick(2)),
+            (&format!("{SNUFFY}/fpc_on"), ""),
+        ],
+    );
+    let folder = scene.exports().join("co Midcup Spring");
+    zip_folder(&folder, &scene.exports().join("co Midcup Spring.zip"));
+    fs::remove_dir_all(folder).unwrap();
+    scene.edit(71405, |player| {
+        kicks(5)(player);
+        player.appearance.sleeves = 1;
+    });
+    let mut bench = Bench::started(&scene);
+    let sleeves = ["Sleeves", "Long", "Short", "set by his fpc_on"];
+    let lines = bench.open();
+    assert_eq!(lines[0], "/co/ 05 - Snuffy  In an archive: unpack it first");
+    assert_eq!(lines[1..5], sleeves);
+    assert_eq!(lines[5..], ["Free kick motion", "2", "5"]);
+    bench.click("Close");
+
+    scene.edit(71405, kicks(2));
+    bench.search_again();
+    assert!(!bench.has_button(), "unpacking gives nothing");
+    bench.tool.notice_followed();
+    let lines = bench.table();
+    assert_eq!(lines[0], "/co/ 05 - Snuffy");
+    assert_eq!(lines[1..], sleeves);
+}
+
+// Nothing tells the tool of either change: the test's searches watch no file, and no check runs.
+// TC-GUI-53
+#[test]
+fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
+    let settings = format!("{SNUFFY}/settings.toml");
+    let scene = Scene::compiled("view_bring_just_before", &[(&settings, &free_kick(2))]);
+    scene.edit(71405, kicks(5));
+    let mut bench = Bench::started(&scene);
+    bench.open();
+    scene.write(&settings, &free_kick(4));
+    bench.click_unanswered(BRING_INTO);
+    assert!(bench.shows(TITLE), "the table stays while the click waits");
+    assert_eq!(scene.read(&settings), free_kick(4));
+    answer_click(&mut bench.tool, &scene.ctx);
+    let both = [
+        "/co/ 05 - Snuffy",
+        "[ ] Free kick motion",
+        "4",
+        "5",
+        "changed in both",
+    ];
+    assert_eq!(bench.table(), both, "in the export");
+    assert_eq!(scene.read(&settings), free_kick(4));
+    assert_eq!(bench.search(), Vec::<String>::new(), "no notice");
+
+    // Cancel takes the click back, whether the changes are the same by then or not.
+    bench.click("Free kick motion");
+    let taken_back = |bench: &mut Bench, what: &str| {
+        bench.click_unanswered(BRING_INTO);
+        bench.click_unanswered("Cancel");
+        answer_click(&mut bench.tool, &scene.ctx);
+        assert!(!bench.shows(TITLE), "{what}");
+        assert_eq!(scene.read(&settings), free_kick(4), "{what}");
+    };
+    taken_back(&mut bench, "the same");
+    assert_eq!(bench.open()[1], "[x] Free kick motion", "premise");
+    scene.edit(71405, kicks(6));
+    taken_back(&mut bench, "others");
+
+    bench.open();
+    bench.click("Free kick motion");
+    scene.edit(71405, kicks(2));
+    scene.write(&settings, &free_kick(2));
+    bench.click(BRING_INTO);
+    assert!(!bench.shows(TITLE), "nobody is changed any more");
+    assert_eq!(scene.read(&settings), free_kick(2));
 }
 
 /// Writes the files of `folder` into the archive `zip`, at their paths in it.
@@ -369,6 +475,17 @@ fn ticking_one_player_of_a_folder_unticks_another_value_of_the_same_setting() {
         ["PES edits of 1 player brought into the exports"]
     );
     assert!(!bench.has_button(), "the other player's is the same value");
+
+    // Another setting of the folder keeps its tick.
+    scene.edit(71406, kicks(3));
+    scene.edit(71408, |player| player.motion.corner_kick = 3);
+    bench.search_again();
+    bench.open();
+    bench.click_box("Free kick motion", 0);
+    bench.click("Corner kick motion");
+    let mut boxes = bench.table();
+    boxes.retain(|text| text.starts_with('['));
+    assert_eq!(boxes, ["[x] Free kick motion", "[x] Corner kick motion"]);
 }
 
 // TC-GUI-57
@@ -454,6 +571,19 @@ fn what_was_not_brought_stays_listed_and_only_a_new_change_gives_a_notice() {
     scene.edit(70207, |player| player.motion.corner_kick = 3);
     assert_eq!(bench.search_again(), [ONE_PLAYER]);
     assert!(!bench.shows(TITLE), "another list closes the table");
+
+    // One of a player's two changes.
+    bench.open();
+    bench.click("Free kick motion");
+    bench.click(BRING_INTO);
+    let goku = "a Midcup Spring/Players/07 - Goku/settings.toml";
+    let corner_alone = format!("{}corner_kick = 4\n", free_kick(2));
+    assert_eq!(scene.read(goku), corner_alone);
+    bench.search();
+    assert_eq!(
+        bench.open(),
+        ["/a/ 07 - Goku", "[x] Free kick motion", "2", "5"]
+    );
 }
 
 #[test]
@@ -506,10 +636,11 @@ fn a_file_that_cannot_be_written_is_refused_by_name_and_no_success_is_told() {
         }
         let mut bench = Bench::started(&scene);
         bench.open();
-        for path in &files[..number] {
-            scene.write(path, broken);
-        }
-        bench.click(BRING_INTO);
+        bench.click_and(BRING_INTO, || {
+            for path in &files[..number] {
+                scene.write(path, broken);
+            }
+        });
         let refusal = format!("{reason}{more}");
         let nodes = bench.frame();
         assert!(!shows_text(&nodes, TITLE));

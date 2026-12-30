@@ -601,9 +601,11 @@ fn an_ingame_face_file_is_updated_in_place() {
     for (text, face, updated) in [
         // The keys at the top level and in a table, each with its comment.
         (
-            "# mine\niris_color = \"blue\"  # as in the art\n[face]\njawline = 1  # wide\nchin_width = 2\n",
-            "iris_color = \"green\"\n[face]\njawline = -3\n",
-            "# mine\niris_color = \"green\"  # as in the art\n[face]\njawline = -3  # wide\nchin_width = 2\n",
+            "# mine\niris_color = \"blue\"  # as in the art\n[face]\njawline = 1  # wide\nchin_width = 2\n\
+             [hair]\nlength = 1  # short\n",
+            "iris_color = \"green\"\n[face]\njawline = -3\n[hair]\nlength = 5\n",
+            "# mine\niris_color = \"green\"  # as in the art\n[face]\njawline = -3  # wide\nchin_width = 2\n\
+             [hair]\nlength = 5  # short\n",
         ),
         // On the lines that show them unset.
         (
@@ -619,6 +621,22 @@ fn an_ingame_face_file_is_updated_in_place() {
         ),
         ("", "[face]\njawline = -3\n", "[face]\njawline = -3\n"),
         ("[face]\njawline = 1\n", "", "[face]\njawline = 1\n"),
+        // In a file that ends with unset keys, which stay in their table.
+        (
+            "[face]\njawline = 1\n# chin_width = 0  # c\n",
+            "iris_color = \"green\"\n[hair]\nlength = 5\n",
+            "iris_color = \"green\"\n[face]\njawline = 1\n# chin_width = 0  # c\n\n[hair]\nlength = 5\n",
+        ),
+        (
+            "[face]\njawline = 1\n# chin_width = 0",
+            "[face]\njawline = -3\n",
+            "[face]\njawline = -3\n# chin_width = 0",
+        ),
+        (
+            "[face]\njawline = 1\n# chin_width = 0",
+            "[hair]\nlength = 5\n",
+            "[face]\njawline = 1\n# chin_width = 0\n\n[hair]\nlength = 5\n",
+        ),
     ] {
         assert_eq!(update(text, face), updated, "{text:?} with {face:?}");
     }

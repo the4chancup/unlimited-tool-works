@@ -69,12 +69,13 @@ struct Columns {
 }
 
 impl PesEdits {
-    /// Takes what a search found.
-    pub(crate) fn replace(&mut self, found: Vec<PlayerEdits>) {
-        if found != self.found {
-            self.found = found;
-            self.list_players();
+    /// Takes what a search found. Returns whether the table lists other edits now, which closes it.
+    pub(crate) fn replace(&mut self, found: Vec<PlayerEdits>) -> bool {
+        if found == self.found {
+            return false;
         }
+        self.found = found;
+        self.list_players()
     }
 
     /// Every player that the last search found, those of the unticked exports included.
@@ -91,16 +92,22 @@ impl PesEdits {
     }
 
     /// Lists the players found but for those left out. A list that changed closes the table, and
-    /// its ticks go.
-    fn list_players(&mut self) {
+    /// its ticks go. Returns whether it did.
+    fn list_players(&mut self) -> bool {
         let found = self.found.iter();
         let listed = found.filter(|player| !self.unticked.contains(&player.row));
         let players: Vec<PlayerEdits> = listed.cloned().collect();
         if players == self.table.players {
-            return;
+            return false;
         }
         self.table = EditsTable::new(players);
         self.open = false;
+        true
+    }
+
+    /// Whether the table is open.
+    pub(crate) fn is_open(&self) -> bool {
+        self.open
     }
 
     /// Opens the table, when there is anything to list.
@@ -417,7 +424,8 @@ fn player_line(ui: &mut egui::Ui, player: &PlayerEdits) {
 
 /// What a player's line says after his name.
 fn player_note(player: &PlayerEdits) -> Option<String> {
-    if player.files.is_none() {
+    let mut values = player.edits.iter().map(|edit| &edit.value);
+    if values.any(|value| *value == Err(NoBox::Archive)) {
         return Some("In an archive: unpack it first".to_owned());
     }
     // The words are about bringing his edits, so they need one that can be brought.

@@ -23928,6 +23928,7 @@ Why: the search reads more than those two. Members can change an export and clic
 no question. Searching takes about a third of a second on a PES 2021 save, and next to nothing when no compile has written it.
 Not chosen: watching the exports and every save that `auto` could pick as well. That is more to keep right, and the system tells of a change slightly after the write anyway.
 Plan: `plans/aesthetics_export/settings_toml.md`, "A compile asks first"; TC-GUI-18 and 58.
+
 ## 2026-12-30 — team_compiler — A quick compile that wrote over changes made in PES keeps its window open
 Decision (lead): with "Close after quick compile" on, the window still closes after a run with no error, whatever its Warnings, but for `savefile_edits_overwritten`: after that one it stays open.
 Why: a compile that starts by itself asks nobody before it writes over changes made in PES, so this Warning alone tells of them, and the window closed before anyone could read it. The next compile
@@ -23963,3 +23964,11 @@ Why: the maintainer asked for it, mainly to import a cup's tactics. Real folders
 every manager's file the same kind of name, so a rule on names would miss files, and a flat folder could not hold them all. Picking one of two files for a team by its date or its name would sometimes
 bring in the wrong tactics with nobody noticing.
 Plan: `plans/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `plans/save_editor/acceptance.md`.
+
+## 2026-12-30 — team_compiler — Bring into the exports looks for the changes again before it writes
+Decision (lead): the click on Bring into the exports, and on the two buttons of Compile's question that compile, starts a search and is answered when that ends. When it finds other changes than those listed,
+nothing is written or compiled, and the window shows the new ones.
+Why: the window reads a changed export again only once its check of the exports has ended. That check runs at the start and after every compile, for minutes over a cup's folder. Until then the list can be out of date, and Bring wrote over a value that
+the member had just changed in the export, or into the folder that a changed `players.txt` gives to another player.
+Not chosen: comparing each file's value with the listed one as it is written. That covers the first case alone.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53.

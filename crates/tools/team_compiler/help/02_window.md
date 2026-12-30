@@ -35,10 +35,11 @@ with `.bak` added to its name.
 
 **Changes made in PES**
 
-When you change players in PES's Edit mode, the next compile writes the values of their exports over
-your changes. **Bring in PES edits** stands beside Compile while you can still keep any of them:
-click it to compare each changed setting in the export and in PES. To keep changes, tick them and
-click **Bring into the exports**, which writes them into the players' `settings.toml` and
+When you change players in PES's Edit mode, the next compile writes over the changes that their
+exports have another value for. A notice says how many players have such changes, and its **Show**
+lists them, with each setting's value in the export and in PES. While you can still keep any of
+them, **Bring in PES edits** stands beside Compile and opens the same list. To keep changes, tick
+them and click **Bring into the exports**, which writes them into the players' `settings.toml` and
 `ingame_face.toml`.
 
 **Compile** first lists the changes that it would write over, when you can still keep any of them.

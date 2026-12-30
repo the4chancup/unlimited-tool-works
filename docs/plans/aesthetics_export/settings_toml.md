@@ -116,6 +116,14 @@ into the export's files, so that the member needn't copy them by hand.
   comments: the motions and the appearance keys into `settings.toml`, the face, hair and iris
   keys into `ingame_face.toml`.
 
+  The click first searches again, as a click on Compile does (below). When that finds other changes than
+  those listed, nothing is written, and the table shows the new ones, or closes when there are none. The
+  window learns of a changed export only once its check of the exports has ended, which can take
+  minutes, so what is listed can be out of date for as long.
+
+  Names are shown without their colour codes. When only those differ, the value in PES reads "Snuffy
+  (other colors)".
+
   Some changes can't be brought. They have no box, and the table says why:
   - the boots or gloves ID of a player whose models give him one, and any ID that isn't one of the
     game's stock models (0 to 100), since `settings.toml` takes no other;
@@ -132,8 +140,8 @@ into the export's files, so that the member needn't copy them by hand.
     next compile would write the setting's default instead;
   - every change of a player whose `settings.toml` or `ingame_face.toml` has an error, until it is
     corrected;
-  - every change of an export that is an archive, since Studio writes into none. The table says to
-    unpack it.
+  - every other change of an export that is an archive, since Studio writes into none. The table says to
+    unpack it, but only for a player with a change that would then have a box.
 
   When no change in the table can be brought, its sentence says so, and Close is its only button. The
   blue button stands only while one of the changes could still be kept, with its box or by unpacking an
@@ -160,9 +168,12 @@ into the export's files, so that the member needn't copy them by hand.
   - A test output writes no save, so it doesn't ask. An autorun has nobody to ask, so it compiles,
     and the Warning `savefile_edits_overwritten` names the players.
   - Each click waits for a search of its own, which takes well under a second. The last one found what
-    the save and the exports held then, and a member may have changed either just before the click. A
-    click also takes the place of the compile that `quick_compile.bat` asked for, while that one still
-    waits for the first check: it would start over the open question.
+    the save and the exports held then, and a member may have changed either since. A click also takes
+    the place of the compile that `quick_compile.bat` asked for, while that one still waits for the
+    first check: it would start over the open question.
+  - The question's two buttons that compile search again too. When they find other changes than those
+    listed, the question is asked again over the new ones, or the compile starts at once when none of
+    them could be kept.
   - When a ticked change can't be written into its file, no compile starts, because it would write
     over the very change that the member chose to keep. The error names the file, as it does for
     **Bring into the exports**.

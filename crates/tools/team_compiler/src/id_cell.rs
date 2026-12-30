@@ -153,7 +153,7 @@ pub(crate) fn test_write(path: Option<&Path>) -> anyhow::Result<()> {
         if let Err(removal) = fs::remove_file(&temporary) {
             log::debug!("{}: kept: {removal}", temporary.display());
         }
-        return Err(error).with_context(|| format!("cannot write {}", temporary.display()));
+        return Err(error).with_context(|| format!("cannot write {}", path.display()));
     }
     fs::remove_file(&temporary).with_context(|| format!("cannot remove {}", temporary.display()))
 }

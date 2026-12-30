@@ -846,7 +846,10 @@ TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder has no
            THEN the first row has no box and says that the file is missing, the second starts unticked
                 and says "changed in both", and Bring into the exports is disabled until it is ticked;
                 GIVEN instead an ingame_face.toml in the first player's folder THEN his row starts
-                ticked, and Bring into the exports writes the jawline there with its comments kept
+                ticked, and Bring into the exports writes the jawline there with its comments kept;
+                GIVEN a free kick listed and ticked, and that player's settings.toml changed since,
+                WHEN Bring into the exports is clicked THEN nothing is written, and his row says
+                "changed in both" and is no longer ticked
 TC-GUI-54  GIVEN an edit found for a player of one of two exports
            WHEN Compile is clicked
            THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the

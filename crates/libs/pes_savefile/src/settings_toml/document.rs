@@ -957,7 +957,7 @@ impl IngameFaceSettings {
 /// `document`, whose appearance table is at the dotted path `root`
 /// ("appearance" in a `settings.toml`, "" in an `ingame_face.toml`). A value
 /// takes the place of the one there or of the key's commented line, whose
-/// comments stay; a table the document lacks is created.
+/// comments stay; a table the document lacks is created at its end.
 fn set_values(
     document: &mut DocumentMut,
     root: &str,
@@ -980,11 +980,19 @@ fn set_values(
         .map(|(table, name, _)| (table.as_str(), *name))
         .collect();
     uncomment(document, &unset)?;
+    // The comments that end the document belong to its last table, the unset keys of that one among
+    // them. The document would write them after a table created here, so they go before it.
+    let mut ending = document.trailing().as_str().unwrap_or_default().to_owned();
+    if ending.trim().is_empty() {
+        ending.clear();
+    } else {
+        document.set_trailing("");
+    }
     for (table, name, value) in values {
         let table = if table.is_empty() {
             document.as_item_mut()
         } else {
-            table_at(document, &table)?
+            table_at(document, &table, &mut ending)?
         };
         let item = &mut table[name];
         let decor = item.as_value().map(|old| old.decor().clone());
@@ -993,15 +1001,20 @@ fn set_values(
             *new.decor_mut() = decor;
         }
     }
+    if !ending.is_empty() {
+        document.set_trailing(ending);
+    }
     Ok(())
 }
 
 /// The table item at `table_path` ("appearance.strip"), created as a
-/// standard table where the document lacks it; a position holding a
-/// non-table is `WrongType` naming the walked path.
+/// standard table where the document lacks it, after the comments in `ending`,
+/// which it then empties; a position holding a non-table is `WrongType` naming
+/// the walked path.
 fn table_at<'a>(
     document: &'a mut DocumentMut,
     table_path: &str,
+    ending: &mut String,
 ) -> Result<&'a mut Item, SettingsError> {
     let mut item = document.as_item_mut();
     let mut path = String::new();
@@ -1013,7 +1026,13 @@ fn table_at<'a>(
         let child = match item {
             Item::Table(table) => {
                 if !table.contains_key(segment) {
-                    table.insert(segment, Item::Table(toml_edit::Table::new()));
+                    let mut created = toml_edit::Table::new();
+                    if !ending.is_empty() {
+                        let comments = std::mem::take(ending);
+                        let prefix = format!("{}\n\n", comments.trim_end());
+                        created.decor_mut().set_prefix(prefix);
+                    }
+                    table.insert(segment, Item::Table(created));
                 }
                 table.get_mut(segment).expect("just inserted")
             }
