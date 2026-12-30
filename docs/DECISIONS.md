@@ -24002,3 +24002,15 @@ Not chosen: a second search before the save is written. Its question would stop 
 and its compile writes over their changes. Their first compile can't ask about any earlier change either.
 Decision (lead): a game that needs administrator rights is started alone, with no restart of the app, after a compile that wrote over changes made in PES, whether that compile starts it or Launch PES does. The restart closed the window before its Warning could be read.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; `plans/team_compiler/gui.md`; TC-GUI-18, 38, 39, 53, 54, 58 and 60.
+
+## 2026-12-30 — team_compiler — a `.model` collar converted for a Fox game takes that game's own collar materials
+Decision: supersedes 2026-10-10's one set for PES 18-21. A converted collar gets the materials of its
+game's own collars, which are the same on PES 18 and 19, and on PES 20 and 21. Two things differ
+from the games' own: for PES 18 and 19 the normal map is the flat `dummy_nrm.tga`, and for PES 19
+every vertex becomes white.
+Why: with PES 21's set, PES 19 showed the collar red and black over a blue and white kit. With its own
+set it was plain black, because PES 17's collars have no vertex colours. The games' own normal map
+showed the creases of another part, since PES 17's second UV map is laid out otherwise, and how far
+it would have to move differs from collar to collar. PES 18 and 20 were not looked at in the game:
+their sets rest on what their own collars hold.
+Plan: `docs/spec/team_compiler/pipeline.md`, the bullet on collars.
