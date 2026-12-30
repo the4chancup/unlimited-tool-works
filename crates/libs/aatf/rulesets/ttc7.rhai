@@ -68,7 +68,7 @@ const RULESET = #{
         #{ label: "The lowest height is 155cm", when: #{ height_max: 154 },
            then: #{ forbid: "make him 155cm or taller" } },
         #{ label: "Manlets", when: #{ brackets: ["manlet"] },
-           then: #{ cards: 1, weak_foot: #{ usage: 4, accuracy: 4 } } },
+           then: #{ cards: 1, free: #{ com: 1 }, weak_foot: #{ usage: 4, accuracy: 4 } } },
         #{ label: "Outfield manlets",
            when: #{ tiers: ["gold", "silver", "regular"], brackets: ["manlet"] },
            then: #{ a_positions: 1 } },

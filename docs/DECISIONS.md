@@ -23934,3 +23934,11 @@ Decision (the maintainer): when the window is long enough to show all the player
 Why: all the players usually fit, and the wheel then did nothing without Shift, while the columns never all fit in the default window.
 How: the table's area scrolls in one direction alone while its rows fit, and egui then gives the wheel to that direction. The room that the bar under the table takes is counted, or the last row could stay half hidden with no way to reach it.
 Plan: `plans/save_editor/editing_ui.md`, "The wheel" in the Squad screen's section; SE-GUI-127.
+
+## 2026-12-30 — aatf — Tag Team Cup 7 gives players at 175 cm or below a skill card and a COM style more
+Decision (the cup's organizer, through the maintainer): players at 175 cm or below may hold one more skill card and one more COM style, where
+the ruleset gave one more card of either kind. Medals may have less Injury Resistance than their 3 and 2, as the ruleset has it. It goes out in 0.0.4, with nothing else
+that changes the program (the maintainer).
+Why: the page says it twice, "one additional card" in its list and "1 additional skill and COM card" in its table, and the ruleset followed the list, whose words are the
+4cc's own. So 0.0.3, which the cup's page links as its checker, reports legal players, and the cup's exports are due on 2027-01-03.
+Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules".

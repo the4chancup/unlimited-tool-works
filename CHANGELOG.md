@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixes
+
+- **Save editor and Ruleset editor**: the Tag Team Cup 7 ruleset now gives players at 175 cm or
+  below one extra skill card and one extra COM style.
+
+
 ## [0.0.3] - 2026-12-29
 
 ### Important
