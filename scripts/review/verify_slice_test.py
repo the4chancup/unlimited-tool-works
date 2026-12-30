@@ -101,6 +101,22 @@ class VerifySlice(unittest.TestCase):
         self.assertIn("test result: ok. 3 passed; 0 failed\n", out)
         self.assertNotIn("running 382 tests", out)
 
+    def test_a_failed_tests_name_and_message_above_the_tail_are_printed(self):
+        failures = ("failures:\n\n---- view::a_row stdout ----\n\n"
+                    "thread 'view::a_row' panicked at src/view.rs:9:5:\nleft: 1\n\n"
+                    "failures:\n    view::a_row\n\n"
+                    "test result: FAILED. 381 passed; 1 failed\n")
+
+        class FailingRunner(FakeRunner):
+            def __call__(self, command, **kwargs):
+                filler = "".join(f"noise {n}\n" for n in range(verify_slice.TAIL + 1))
+                output = "test view::a_row ... FAILED\n\n" + failures + filler
+                return subprocess.CompletedProcess(command, 101, stdout=output)
+
+        _, out = run(FailingRunner())
+        self.assertIn(failures + "noise 1\n", out)
+        self.assertNotIn("noise 0", out)
+
     def test_a_failed_step_fails_the_command(self):
         log = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(log):

@@ -10,8 +10,8 @@ slice's wrong versions, each of which has to fail its test.
 
 It first stages the worktree's files (`git add -A`), as the lead does before touching a
 sidekick's tree: the text gates read only tracked files, and a sidekick adds none. Every step
-runs even after one fails. Each prints every `test result:` line above its last lines, then
-those lines and its exit code (the wrong versions' step prints whole, a line for each); the run ends with a
+runs even after one fails. Each prints what libtest says of its failed tests and every `test result:`
+line, then its last lines and its exit code (the wrong versions' step prints whole, a line for each); the run ends with a
 line naming the failed steps, and exits 1 when any failed. The steps build in the worktree's own
 target folder (an inherited `CARGO_TARGET_DIR` is dropped, since a folder shared with another
 tree can serve its stale builds), each cargo step capped at four jobs.
@@ -57,10 +57,13 @@ def run(worktree, packages, perturb=None, runner=subprocess.run):
                         stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         lines = result.stdout.splitlines()
         tail = len(lines) if name == WRONG_VERSIONS else TAIL
-        # `cargo test` prints a result line per test binary, the unit tests' first: above the
-        # tail, it would leave only the last binaries' counts to read.
+        # `cargo test` prints each test binary's failures and result line, the unit tests' first:
+        # above the tail, they would leave only the last binary's to read.
+        failures = False
         for line in lines[:-tail]:
-            if line.startswith("test result:"):
+            result_line = line.startswith("test result:")
+            failures = (failures or line == "failures:") and not result_line
+            if failures or result_line:
                 print(line)
         for line in lines[-tail:]:
             print(line)
