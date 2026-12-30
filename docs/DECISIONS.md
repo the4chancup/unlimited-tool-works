@@ -23942,3 +23942,12 @@ that changes the program (the maintainer).
 Why: the page says it twice, "one additional card" in its list and "1 additional skill and COM card" in its table, and the ruleset followed the list, whose words are the
 4cc's own. So 0.0.3, which the cup's page links as its checker, reports legal players, and the cup's exports are due on 2027-01-03.
 Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules".
+
+## 2026-12-30 — save_editor — a command imports a folder of Texports into a save
+Decision: `import-texports <folder> --base <save> --out <save> [--gameplan]`, for release 0.1.0. It reads the folder with its subfolders,
+tells a Texport by its content and not by its name, and imports each one onto the team that the file names: whole, or with `--gameplan` the tactics alone.
+When several files name one team, none of them is imported. Problems with one file leave out that file, are errors (exit 1), and do not stop the others.
+Why: the maintainer asked for it, mainly to import a cup's tactics. Real folders hold renamed files (`TEXPORT00000000 maydave o`), and PES 2015 to 2017 give
+every manager's file the same kind of name, so a rule on names would miss files, and a flat folder could not hold them all. Picking one of two files for a team by its date or its name would sometimes
+bring in the wrong tactics with nobody noticing.
+Plan: `plans/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `plans/save_editor/acceptance.md`.
