@@ -343,8 +343,9 @@ Top to bottom:
    the opened selector, so the list always shows the full names; the rail's own list, with two
    digits, would differ with how soon the press came after the hover.
 
-   Changing it is blocked with a tooltip while any tool reports a `version_change_blocker` (e.g.
-   a running compilation, or the match tracker holding live memory addresses).
+   Changing it is blocked with a tooltip while any tool reports a `version_change_blocker` (the
+   match tracker holding live memory addresses). A running compile doesn't block it, because a run
+   reads its settings once, as it starts.
    - **Live exe check**: the selector is colored against the exe actually present in the resolved
      `pes_folder_path`, **red** when the folder exists but holds a `PES20XX.exe` of a *different*
      version (wrong selection or wrong path), **amber** when the folder is missing or holds no PES

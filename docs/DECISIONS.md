@@ -23951,3 +23951,8 @@ Why: the maintainer asked for it, mainly to import a cup's tactics. Real folders
 every manager's file the same kind of name, so a rule on names would miss files, and a flat folder could not hold them all. Picking one of two files for a team by its date or its name would sometimes
 bring in the wrong tactics with nobody noticing.
 Plan: `spec/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `spec/save_editor/acceptance.md`.
+
+## 2026-12-30 — core — the PES version can be changed while a compile runs
+Decision (lead): a running compile doesn't lock the sidebar's version selector. The plan named it as an example of what does, but no tool was ever built to report it, and only the match tracker will.
+Why: a run reads its settings once, as it starts, so another version picked meanwhile changes neither what it writes nor the game it starts at its end. A lock would keep the member from the other tools' versions for minutes, for nothing.
+Plan: `plans/core/gui.md`, the version selector; `spec/team_compiler/pipeline.md`, "Run PES".
