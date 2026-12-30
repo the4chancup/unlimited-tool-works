@@ -11,9 +11,10 @@ use pes_savefile::interchange::texport::Texport;
 use pes_savefile::pes17_texport;
 
 use crate::session::import_sections::{Sections, keep_sections};
-use crate::test_support::{cli_stdout, journal_bundle, steps_with, zip_entry};
+use crate::test_support::sent_texport::{file_bytes, sent, texport};
+use crate::test_support::{cli_stdout, journal_bundle, scratch, steps_with, zip_entry};
 use crate::view::appearance::OWNERSHIP_TIP;
-use crate::view::interchange::LIST_HEIGHT;
+use crate::view::interchange::{LIST_HEIGHT, stage};
 
 use super::*;
 
@@ -1345,6 +1346,60 @@ fn a_file_that_differs_only_in_an_unread_target_byte_changes_nothing() {
             "{test}: nothing is left unsaved"
         );
     }
+}
+
+// The command line's `import-texports` leaves the team as this window's
+// import does, the save's own byte kept where an instruction has no target.
+#[test]
+fn a_texport_imported_by_the_command_leaves_the_team_the_window_leaves() {
+    let dir = scratch("interchange_command_unread");
+    let (edit, out) = (dir.join("EDIT00000000"), dir.join("OUT"));
+    std::fs::write(&edit, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let before = EditFile::load(&edit).unwrap();
+    let target_byte = |file: &EditFile| {
+        let preset = &file.team(THREE).unwrap().tactics.presets[0];
+        let first = preset.defence_instructions.as_ref().unwrap()[0];
+        assert_eq!(first.instruction, 0, "premise: Off, which has no target");
+        first.player
+    };
+    let mut sent = sent(PesVersion::Pes21, THREE, "/3/ B");
+    let preset = &mut sent.team_mut(THREE).unwrap().tactics.presets[0];
+    preset.defence_instructions.as_mut().unwrap()[0].player = 255;
+    assert_eq!((target_byte(&before), target_byte(&sent)), (0, 255));
+    let bytes = file_bytes(&texport(&sent, THREE));
+    let folder = dir.join("sent");
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("3.ted"), &bytes).unwrap();
+
+    let path = |path: &Path| path.to_str().unwrap().to_owned();
+    let (folder, edit, out_arg) = (path(&folder), path(&edit), path(&out));
+    cli_stdout(
+        &dir,
+        &[
+            "import-texports",
+            &folder,
+            "--base",
+            &edit,
+            "--out",
+            &out_arg,
+        ],
+    );
+
+    let document = Texport::from_bytes(&bytes, None)
+        .unwrap()
+        .to_team_toml()
+        .unwrap();
+    let team = before.team(THREE).unwrap();
+    let all = Sections {
+        stats: true,
+        aesthetics: true,
+        gameplan: true,
+    };
+    let staged = stage(&before, team, team, &document, all).unwrap();
+    assert!(staged.changes, "premise: the file changes the team");
+    let after = EditFile::load(&out).unwrap();
+    assert_eq!(after.team(THREE), Some(&staged.team));
+    assert_eq!(target_byte(&after), 0, "the save's own byte");
 }
 
 // A file the save's version stores whole carries no notes, so the panel

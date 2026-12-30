@@ -10,6 +10,7 @@ mod check_aatf;
 mod diff;
 mod export_teams_list;
 mod export_toml;
+mod import_texports;
 mod import_toml;
 mod unpack_session;
 

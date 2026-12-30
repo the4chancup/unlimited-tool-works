@@ -13,6 +13,7 @@ use crate::codec::{
     write_player, write_roster, write_tactics, write_team,
 };
 use crate::container::{ContainerError, SaveContainer};
+use crate::model::names::display_name;
 use crate::model::player::PlayerEntry;
 use crate::model::team::TeamEntry;
 use crate::schema::{COACH_RECORD_SIZE, SectionLayout, VersionSchema, schema_for};
@@ -437,27 +438,43 @@ impl EditFile {
     /// since a repro bundle holds the save as it is.
     #[cfg(not(target_arch = "wasm32"))]
     fn check_managers(&self) -> Result<(), SaveError> {
-        use crate::model::names::display_name;
+        for (index, team) in self.teams.iter().enumerate() {
+            self.check_manager_among(team, self.teams[..index].iter())?;
+        }
+        Ok(())
+    }
+
+    /// Whether the save can take the manager of `team`, the entry of one of its teams before
+    /// it is written back: `NoManager` when no coach record of the save has the manager's id,
+    /// `SharedManager` when another team has the same manager. PES 2015 and 2016 store no
+    /// manager id, so every team passes there.
+    pub fn check_team_manager(&self, team: &TeamEntry) -> Result<(), SaveError> {
+        self.check_manager_among(team, self.teams.iter().filter(|other| other.id != team.id))
+    }
+
+    /// `team`'s manager id names a coach record, and no team of `others` has the same id.
+    fn check_manager_among<'a>(
+        &self,
+        team: &TeamEntry,
+        mut others: impl Iterator<Item = &'a TeamEntry>,
+    ) -> Result<(), SaveError> {
+        let Some(manager) = team.manager_id else {
+            return Ok(());
+        };
         // Two teams can have one name, and a name can hold colour codes.
         let label = |team: &TeamEntry| format!("{} {}", team.id, display_name(&team.name));
-        let mut teams = HashMap::new();
-        for team in &self.teams {
-            let Some(manager) = team.manager_id else {
-                continue;
-            };
-            if self.coach_record(manager).is_none() {
-                return Err(SaveError::NoManager {
-                    team: label(team),
-                    manager,
-                });
-            }
-            if let Some(first) = teams.insert(manager, team) {
-                return Err(SaveError::SharedManager {
-                    first: label(first),
-                    second: label(team),
-                    manager,
-                });
-            }
+        if self.coach_record(manager).is_none() {
+            return Err(SaveError::NoManager {
+                team: label(team),
+                manager,
+            });
+        }
+        if let Some(first) = others.find(|other| other.manager_id == Some(manager)) {
+            return Err(SaveError::SharedManager {
+                first: label(first),
+                second: label(team),
+                manager,
+            });
         }
         Ok(())
     }
@@ -1212,5 +1229,38 @@ mod tests {
         file.save(&path).expect("the swapped managers save");
         let back = EditFile::load(&path).expect("the save reopens");
         assert_eq!(back.teams(), file.teams());
+    }
+
+    /// One team's entry, not yet in the save, is checked against the other teams of the
+    /// save, whichever side of it they are on, and never against its own entry there. PES
+    /// 2015 and 2016 store no manager id, so there is nothing to refuse.
+    #[test]
+    fn a_teams_new_manager_is_checked_against_the_other_teams() {
+        let (file, _bytes) = open(PesVersion::Pes17);
+        let refusal = |id: u32, manager: u32| {
+            let mut team = file.team(id).expect("the team").clone();
+            team.manager_id = Some(manager);
+            let refused = file.check_team_manager(&team).err();
+            refused.map(|error| error.to_string())
+        };
+        assert_eq!(refusal(702, 702), None, "its own manager");
+        assert_eq!(
+            refusal(702, 701).as_deref(),
+            Some("701 /3/ and 702 /a/ have the same Manager ID, 701: give each team its own")
+        );
+        assert_eq!(
+            refusal(702, 703).as_deref(),
+            Some("703 /aco/ and 702 /a/ have the same Manager ID, 703: give each team its own")
+        );
+        assert_eq!(
+            refusal(702, 999_999).as_deref(),
+            Some("702 /a/ has Manager ID 999999, which no manager in the save has")
+        );
+        for version in [PesVersion::Pes15, PesVersion::Pes16] {
+            let (file, _bytes) = open(version);
+            let team = &file.teams()[0];
+            assert_eq!(team.manager_id, None, "premise: {version:?} stores none");
+            file.check_team_manager(team).expect("nothing to refuse");
+        }
     }
 }

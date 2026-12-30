@@ -152,6 +152,8 @@ UTW save-editor export-toml ./EDIT00000000 --team 701 -o ./aaa.toml   # single-t
 UTW save-editor export-toml ./EDIT00000000 --all-teams --out-dir ./teams
 UTW save-editor import-toml ./aaa.toml --base ./EDIT00000000 --out ./EDIT_new   # patch the base save
 UTW save-editor apply-patch ./aesthetics_patch.toml --base ./EDIT00000000 --out ./EDIT_new   # the compiler's patch
+UTW save-editor import-texports ./tactics --base ./EDIT00000000 --out ./EDIT_new              # every team file of the folder
+UTW save-editor import-texports ./tactics --base ./EDIT00000000 --out ./EDIT_new --gameplan   # the tactics alone
 UTW save-editor diff ./a_save ./b_save [--aesthetics | --gameplay] [--json]
 UTW save-editor check-aatf ./EDIT00000000 [--teams 701,705-710] [--rules ./vgl27.4ccrules | --rules dbc7]
 UTW save-editor export-teams-list ./EDIT00000000 [--yes]     # merge the save's team names/IDs into data/teams_list.txt
@@ -161,7 +163,7 @@ Rules every command shares:
 
 - **Exit codes**, the Compiler's meanings:
   - 0 done;
-  - 1 done with an error reported (a patch's team the save lacks, an AATF error);
+  - 1 done with an error reported (a patch's team the save lacks, a Texport left out, an AATF error);
   - 2 refused before anything was written (a bad argument, a version mismatch, an unreadable
     file, a team or player the save lacks, a manager that another team has or the save lacks);
   - 3 a write failed (what was already written stands).
@@ -226,6 +228,42 @@ The commands:
 
   The read-only lock is a GUI guard; a CLI command that writes aesthetics (an `import-toml`
   whose file holds aesthetics) is explicit by nature and is not gated.
+- `import-texports` takes a folder, `--base <EDIT>` and `--out <EDIT>`, and brings in the Texports that a cup's managers sent, all at
+  once. The organizer would otherwise import them one by one, in the window or in the game.
+  - **The folder is read with its subfolders, at any depth, and files are told by what they hold.** PES 2015 to 2017 give every Texport the same
+    kind of name (`TEXPORT00000000`), so the files of several managers fit in one folder only when they are renamed or kept in a
+    subfolder each. Real folders hold names such as `TEXPORT00000000 maydave o`, which no rule on names would find.
+  - **Each file goes onto the team whose ID it holds**, as the game's own import does. The window imports onto the selected team
+    instead, because there the member has one file in hand.
+  - **What is taken** is the whole file, its team name included, as in the game, or with `--gameplan` only what the window's Gameplan box takes. A
+    cup that patches its teams' looks and stats another way wants the tactics alone. The other boxes get no flag, since nobody has
+    asked to import a folder without its tactics.
+  - **The import is the window's**, so that both leave the same save. That takes in its choice of boxes, and the step it makes after
+    reading the file: where neither the file nor the save gives an instruction a target, the save keeps its own byte there.
+  - **Files of another PES version are converted**, with the notes that `import-toml` prints. Each note names its file, since one
+    run reads many.
+  - **Files are named by their path from the folder given**, in every line that is printed, because files in different subfolders can
+    have the same name.
+  - **Problems with one file leave out that file alone.** The other teams are written, and the exit code is 1:
+    - the save has no such team, however many files name it;
+    - two or more files name the same team of the save. None of them is imported, because only the organizer knows which one counts;
+    - the file is damaged;
+    - the file, or a subfolder, cannot be opened. Whatever its name, nobody can tell what it holds. Links to folders
+      count as such, and aren't followed: one that leads back to a folder above it would never end;
+    - the save cannot take one of its values: a manager that another team has or that the save lacks, for example. Files are
+      imported in the order of their team IDs, each checked against the save as the ones before it left it. With `--gameplan` the
+      manager is not read, so such a file goes in;
+    - the file is no Texport although its name says so: it ends in `.ted` or starts with `TEXPORT`, whatever the case. That is
+      how a file cut short, or one still zipped, shows.
+  - **Other files that are no Texport get a warning** and leave the exit code at 0: folders hold readmes, screenshots and saves too.
+  - **Folders where no file is a Texport, or is named as one,** are refused (exit 2) in one sentence that takes the place of the warnings,
+    and nothing is written. So is a path that is no folder. Folders whose only Texports cannot be read are not refused: each file
+    gets its error, and the exit code is 1.
+
+  Once the save is written, it prints one line for each team imported, in the order of their IDs and with its file, then the notes, then
+  the files left out, those with a warning among them. Notes and files left out are in the order of the files' paths. As with
+  `apply-patch`, when no team was imported and `--out` is `--base`, the save is not written again, so its `.bak` stays the previous
+  backup.
 - `diff` prints the comparator's report to stdout, replacing the Midcupping compare scripts:
   the cup teams' players paired by id, each changed field as old → new, then the players only in one save
   (human-readable by default, `--json` for tooling). `--aesthetics` and `--gameplay` keep one
@@ -277,7 +315,7 @@ The commands:
   since the list holds a name once and the save, not the list, is where the clash is fixed.
 
 AATF quick actions (`apply_tier`), the FPC toggle, the two Generate actions (`settings.toml`
-and in-game face), Texport and the legacy imports have no command: they are GUI actions (Phase 8), and generation's batch form is
+and in-game face), the export of a Texport and the legacy imports have no command: they are GUI actions (Phase 8), and generation's batch form is
 the Export upgrader's (Phase 6).
 
 ---
@@ -288,7 +326,8 @@ Every finding a command reports is a `Message` carrying one of these codes; an `
 makes the command's exit code 1.
 
 The catalog is `crates/tools/save_editor/src/messages.rs`, whose order this table keeps. The
-console prints the code with its context fields (the parenthesized names).
+console prints the code with its context fields (the parenthesized names). `import-texports`, which reads many files, puts a
+`file` field before the others of each import note.
 
 All findings are run-wide and kept: a command works on one save, and a finding that drops
 something says so with its own code.
@@ -296,14 +335,19 @@ something says so with its own code.
 | Code | Severity | When | Effect |
 |------|----------|------|--------|
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
-| `import_key_not_in_version` | Warning | `import-toml`: in a team file of another version, a key the save's version does not store, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
-| `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store, an instruction or a playing style it lacks; written as off, a playing style as None (`path`, `label`) | warns and goes on |
-| `import_value_capped` | Warning | `import-toml`: a shirt number above the save's version's highest, or, in a team file of another version, a face type above its cap, a motion above its last, or a skin colour it lacks; written as `to` (`path`, `from`, `to`) | warns and goes on |
-| `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
-| `import_text_cropped` | Warning | `import-toml`: a name or shirt name longer than the save's field; cut to it at whole characters and colour codes (`path`; `cropped`, the cut text as the game shows it, colour codes left out) | warns and goes on |
+| `import_key_not_in_version` | Warning | an import: in a team file of another version, a key the save's version does not store, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
+| `import_value_not_encodable` | Warning | an import: a value the save's version cannot store, an instruction or a playing style it lacks; written as off, a playing style as None (`path`, `label`) | warns and goes on |
+| `import_value_capped` | Warning | an import: a shirt number above the save's version's highest, or, in a team file of another version, a face type above its cap, a motion above its last, or a skin colour it lacks; written as `to` (`path`, `from`, `to`) | warns and goes on |
+| `import_slot_empty` | Warning | an import: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
+| `import_text_cropped` | Warning | an import: a name or shirt name longer than the save's field; cut to it at whole characters and colour codes (`path`; `cropped`, the cut text as the game shows it, colour codes left out) | warns and goes on |
 | `patch_team_applied` | Info | `apply-patch`: the save holds the team and at least one of its patch players was written (`team`); a team whose players the save all lacks is not listed | informational; goes on |
 | `patch_team_not_in_save` | Error | `apply-patch`: the save has no team with this id; its players were not looked at (`team`) | the rest is written (a save holding none of the patch's players is not rewritten in place); exit 1 |
 | `patch_player_not_in_save` | Error | `apply-patch`: the save has no player with this id (`player`) | the rest is written (a save holding none of the patch's players is not rewritten in place); exit 1 |
+| `texport_imported` | Info | `import-texports`: the file was imported onto its team (`team`, `file`) | informational; goes on |
+| `texport_team_not_in_save` | Error | `import-texports`: the save has no team with the file's ID (`team`, `file`) | the file is left out, the rest is written (a save with no team imported is not rewritten in place); exit 1 |
+| `texport_team_twice` | Error | `import-texports`: several files name one team, and none of them is imported (`team`, `files`) | as above |
+| `texport_not_imported` | Error | `import-texports`: the file cannot be opened, is named as a Texport and cannot be read as one, or cannot be written into this save (`file`, `error`) | as above |
+| `texport_other_file` | Warning | `import-texports`: a file that is no Texport (`file`) | passed over; goes on |
 | `player_diff` | Info | `diff`: one field of a player in both saves, old to new (`player`, `field`, `old`, `new`) | the report's rows; differences are the output, exit 0 |
 | `player_only_in` | Info | `diff`: a player in one save alone (`player`, `save`: `first` or `second`) | informational; goes on |
 | `teams_list_added` | Info | `export-teams-list`: a team in the save that the list lacked, appended or put into a placeholder's slot (`team`, `name`) | merged; written only with `--yes` |

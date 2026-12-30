@@ -23950,4 +23950,4 @@ When several files name one team, none of them is imported. Problems with one fi
 Why: the maintainer asked for it, mainly to import a cup's tactics. Real folders hold renamed files (`TEXPORT00000000 maydave o`), and PES 2015 to 2017 give
 every manager's file the same kind of name, so a rule on names would miss files, and a flat folder could not hold them all. Picking one of two files for a team by its date or its name would sometimes
 bring in the wrong tactics with nobody noticing.
-Plan: `plans/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `plans/save_editor/acceptance.md`.
+Plan: `spec/save_editor/README.md` "CLI"; SE-TED-01 to 10 in `spec/save_editor/acceptance.md`.

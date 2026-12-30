@@ -185,6 +185,14 @@ why = """\
 """
 
 [[test]]
+file = "crates/tools/save_editor/src/texports.rs"
+name = "a_file_that_cannot_be_opened_is_an_error_whatever_its_name"
+why = """\
+    its `#[cfg(windows)]` block holds a file open so that it cannot be read, and its other block makes \
+    one that cannot be read on Linux\
+"""
+
+[[test]]
 file = "crates/studio/src/tests.rs"
 name = "the_draft_help_file_is_the_builds_help"
 why = """\

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use pes_savefile::EditFile;
 
 pub(crate) mod cup_save;
+pub(crate) mod sent_texport;
 
 /// A fresh, empty scratch folder for `test` under the test binary's build folder
 /// (`target/<profile>/save_editor_tests/<test>`): per checkout, so a mutation run's copy

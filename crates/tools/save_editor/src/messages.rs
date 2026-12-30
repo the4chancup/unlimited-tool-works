@@ -26,19 +26,19 @@ pub(crate) const TOOL_ID: &str = "save-editor";
 pub(crate) enum Code {
     /// `export-toml` wrote one team's file (`team`, `path`).
     TeamExported,
-    /// `import-toml`: a key of the team file dropped for the save's version (`path`; `CATALOG`
+    /// An import: a key of the team file dropped for the save's version (`path`; `CATALOG`
     /// says when).
     ImportKeyNotInVersion,
-    /// `import-toml`: a value of the team file that the save's version cannot store (`path`,
+    /// An import: a value of the team file that the save's version cannot store (`path`,
     /// `label`; `CATALOG` says which, and what is written).
     ImportValueNotEncodable,
-    /// `import-toml`: a shirt number above the save's version's highest, or, in a team file of
+    /// An import: a shirt number above the save's version's highest, or, in a team file of
     /// another version, a face type above its cap, a motion above its last, or a skin colour
     /// it lacks (`SettingKey::version_kind`); written as `to` (`path`, `from`, `to`).
     ImportValueCapped,
-    /// `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`).
+    /// An import: a `[players.NN]` whose roster slot is empty; skipped (`slot`).
     ImportSlotEmpty,
-    /// `import-toml`: a name or shirt name longer than the save's field; cropped to it
+    /// An import: a name or shirt name longer than the save's field; cropped to it
     /// (`path`, `cropped`).
     ImportTextCropped,
     /// `apply-patch`: the save holds the team and at least one of its patch players was
@@ -49,6 +49,19 @@ pub(crate) enum Code {
     PatchTeamNotInSave,
     /// `apply-patch`: the save has no player with this id (`player`).
     PatchPlayerNotInSave,
+    /// `import-texports`: the file was imported onto the team whose id it holds (`team`,
+    /// `file`).
+    TexportImported,
+    /// `import-texports`: the save has no team with the file's id (`team`, `file`).
+    TexportTeamNotInSave,
+    /// `import-texports`: several files hold one team of the save, and none of them is
+    /// imported (`team`, `files`).
+    TexportTeamTwice,
+    /// `import-texports`: the file cannot be opened, is named as a Texport and cannot be read
+    /// as one, or holds something the save cannot take (`file`, `error`).
+    TexportNotImported,
+    /// `import-texports`: a file that is no Texport, passed over (`file`).
+    TexportOtherFile,
     /// `diff`: one field of a player in both saves, old to new (`player`, `field`, `old`,
     /// `new`).
     PlayerDiff,
@@ -132,6 +145,11 @@ impl Code {
             Code::PatchTeamApplied => "patch_team_applied",
             Code::PatchTeamNotInSave => "patch_team_not_in_save",
             Code::PatchPlayerNotInSave => "patch_player_not_in_save",
+            Code::TexportImported => "texport_imported",
+            Code::TexportTeamNotInSave => "texport_team_not_in_save",
+            Code::TexportTeamTwice => "texport_team_twice",
+            Code::TexportNotImported => "texport_not_imported",
+            Code::TexportOtherFile => "texport_other_file",
             Code::PlayerDiff => "player_diff",
             Code::PlayerOnlyIn => "player_only_in",
             Code::TeamsListAdded => "teams_list_added",
@@ -158,6 +176,7 @@ impl Code {
             // Differences and marks are `diff`'s output, not errors: exit 0.
             Code::TeamExported
             | Code::PatchTeamApplied
+            | Code::TexportImported
             | Code::PlayerDiff
             | Code::PlayerOnlyIn
             | Code::TeamsListAdded
@@ -168,19 +187,24 @@ impl Code {
             | Code::FpcTapingShowsPieces => Severity::Info,
             // A value the save did not take as written, or a record the game does not read:
             // worth knowing, not a failure. A cross-version import converts, with a list of
-            // warnings.
+            // warnings. A file that is no Texport is passed over the same way.
             Code::ImportKeyNotInVersion
             | Code::ImportValueNotEncodable
             | Code::ImportValueCapped
             | Code::ImportSlotEmpty
             | Code::ImportTextCropped
+            | Code::TexportOtherFile
             | Code::AatfRulesetGone
             | Code::FpcGlovesCheckboxWinterGloves => Severity::Warning,
             // A skipped team or player is an error and the rest is written, if any applied
-            // (`apply-patch` exits 1); so is a dropped teams-list change and a list that cannot be written
+            // (`apply-patch` exits 1); so is a Texport left out (`import-texports` exits 1), a
+            // dropped teams-list change and a list that cannot be written
             // (`export-teams-list` exits 1).
             Code::PatchTeamNotInSave
             | Code::PatchPlayerNotInSave
+            | Code::TexportTeamNotInSave
+            | Code::TexportTeamTwice
+            | Code::TexportNotImported
             | Code::TeamsListUnresolved
             | Code::TeamsListNameDuplicate
             | Code::TeamsListReadOnly
@@ -204,6 +228,11 @@ impl Code {
         Code::PatchTeamApplied,
         Code::PatchTeamNotInSave,
         Code::PatchPlayerNotInSave,
+        Code::TexportImported,
+        Code::TexportTeamNotInSave,
+        Code::TexportTeamTwice,
+        Code::TexportNotImported,
+        Code::TexportOtherFile,
         Code::PlayerDiff,
         Code::PlayerOnlyIn,
         Code::TeamsListAdded,
@@ -271,6 +300,31 @@ const CATALOG: &[(Code, &str, &str)] = &[
         Code::PatchPlayerNotInSave,
         r#"`apply-patch` could not find a player with this id in the save."#,
         r#"The rest is written, and the command exits 1. When `--out` is the same file as `--base` and the save holds none of the patch's players, the save is left as it was."#,
+    ),
+    (
+        Code::TexportImported,
+        r#"`import-texports` imported the file onto the team it was exported from."#,
+        r#"Nothing to do."#,
+    ),
+    (
+        Code::TexportTeamNotInSave,
+        r#"The file is of a team that the save does not have."#,
+        r#"The file is left out, the other teams are written, and the command exits 1. When `--out` is the same file as `--base` and no team was imported, the save is left as it was."#,
+    ),
+    (
+        Code::TexportTeamTwice,
+        r#"Several files in the folder are of the same team."#,
+        r#"None of them is imported, and the command exits 1. Leave in the folder only the one that counts, and run the command again."#,
+    ),
+    (
+        Code::TexportNotImported,
+        r#"The file could not be opened, or is named as a Texport but is damaged or still zipped, or holds something that the save cannot take, such as a manager that another team has."#,
+        r#"The file is left out, the other teams are written, and the command exits 1. The line says what is wrong."#,
+    ),
+    (
+        Code::TexportOtherFile,
+        r#"The folder holds a file that is not a Texport, such as a readme or a save."#,
+        r#"It is passed over, and the rest is imported."#,
     ),
     (
         Code::PlayerDiff,
@@ -383,6 +437,7 @@ fn catalog_severity(code: Code) -> &'static str {
 }
 
 /// The message for one import note: what the import did not apply as written, and why.
+/// `import-texports`, which reads many files, puts a `file` field before the others.
 pub(crate) fn import_note(note: &ImportNote) -> Message {
     match note {
         ImportNote::NotInThisVersion { path } => {

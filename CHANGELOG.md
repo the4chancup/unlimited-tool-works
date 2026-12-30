@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Useful
+
+- **Save editor**: added a command, `import-texports`, that imports a folder of Texports into a
+  save, each onto the team it was exported from. It can also import their tactics alone.
+
+
 ## [0.0.4] - 2026-12-30
 
 ### Fixes

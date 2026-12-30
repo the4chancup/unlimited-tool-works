@@ -8944,7 +8944,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] **tedimport** for Release 0.1.0 (the maintainer, 2026-12-29, for a cup's tactics): a Save editor command that imports a whole folder of Texports (`.ted`) into a save, each onto the team it
   names, with a choice of the tactics alone. Until now Texports are imported in the window only, one at a time (`spec/save_editor/README.md` "CLI", its last paragraph, which changes with it).
   It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
-  - [x] **tedplan** 2026-12-30, the plan's section (`plans/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
+  - [x] **tedplan** 2026-12-30, the plan's section (now `spec/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
   - [x] **S1tedplan** 2026-12-30 (`c8232b1b4`), the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
   - [~] **tedcmd** the command, its messages and its help, written by a sidekick on the branch `sk/tedcmd` → verify: SE-TED-01 to 10
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
