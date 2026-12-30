@@ -44,19 +44,20 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - For 0.1.0: a Save editor command that imports a cup's folder of tactics (`tedcmd`).
+- What people and agents read, reworded in the plural (`plurals`, `ruleplurals`), and tests that still named our own retired keys (`oldnames`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
 **Started, paused**
 
+- The move to version 0.9.14 of the development cycle (`BONSAI0914`).
 - Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
-- What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the tests for three mutants, and the converge, both carried on toward 0.1.0.
+- What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
 - For 0.1.0, on branches: what each compile records of the save (`8.23b`), built, with the fixes of its paid review to make; the names of the look's settings that the Save editor
   and the Compiler share (`8.23c1`), the players changed in PES found and listed (`8.23c2`), and their changes brought into the exports (`8.23c3`, its paid review owed).
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
-- The rules that agents read, reworded in the plural (`ruleplurals`): all but three titles.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -5729,8 +5730,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whose steps to keep an edit also put back older values of the export, and do nothing for settings that the Compiler decides. All are ruled since 2026-12-30: fourteen accepted, seven of
         them tests, each confirmed by a wrong version that nothing caught (`.tmp/lead/rulings_a1compilerecord.md`). The fixes are written, in the worktree `4cc-studio-temp/compilerecord` (`sk/compilerecord`).
         A quick compile that raises the Warning now keeps its window open. Left: their checks with the wrong versions (`.tmp/lead/perturb_crfixes.py`), the help's copy for the drafts, the commit, and the merges up to 8.23c4's branch
-      - [ ] **S1crfixes** [after A1compilerecord] a free round over those fixes (tier 1)
-      - [ ] **A2compilerecord** [after S1crfixes] its second paid round, over those fixes alone
+      - [ ] **A2compilerecord** [after 8.23c4] its second paid round, over those fixes alone. No free round goes before it, since the fixes change nothing in what is written to a save, an export or a CPK (`FEWREV`).
+        It is read together with 8.23c4's paid round, `A1compileasks`: both are about the Warning and the question that take care of the same changes, and together they stay small
     - [ ] **8.23c** the comparison and the notice (at start, on the
       views opening, before a compile, on the save's change); each player's folder looked up in the exports as they are, so that a
       renamed one is found; and the table that brings the edits into the exports, drawn in the drafts on 2026-12-29 (`bringEdits`) → verify: TC-GUI-52 to 59, over a fixture save edited as
@@ -6234,18 +6235,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `DragValue` steps by its drag speed, 0.25). Done 2026-11-02 as `091c725b`, on `f1e`
   - [x] **readme003** 2026-12-30, the root `README.md` written anew on the maintainer's word ("Feel free to rewrite the readme entirely"): how to get the program, what works now, what comes next and how
     to build it, in place of the list of phases. It holds no count that every week makes wrong, such as the number of tests. 0.1.0 changes what it says of the Compiler and of the Export upgrader
-  - [ ] **oldnames** [after cut003] what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, whose cases then use keys that never
-    were, and the Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`), once it is seen whether exports in Red's format have that name too. The one exception is the maintainer's
-    (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing
-  - [ ] **plurals** [after cut003] the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
+  - [~] **oldnames** what still handles our own old formats goes out, since nothing is kept before 1.0: three tests of Team TOML and `settings.toml` that name retired keys, on the branch `sk/oldnames`. The one exception is the
+    maintainer's (DECISIONS, 2026-12-29): Team TOML files with numbers keep importing. The Compiler's check for the in-game face marker's old name (`ingame_face_marker_renamed`) stays, because the name is not ours: Red's exports have
+    had it since Red introduced it (`Engines/python/lib/portraits_move.py`), and members used to them may still write it
+  - [~] **plurals** the help topics and the messages say what holds for every file or player in the singular ("A file that still holds a number is refused"), which no
     person writes. The maintainer, 2026-12-29: such sentences go in the plural ("Files that still hold a number are refused"). The rule is in `~/.claude/rules/shakespeare.md`, third
     reading, and 0.0.3's changelog follows it. A rough search finds about 75 such lines in the help topics and 230 in the messages, some of which are right as they are
-  - [/] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
+    - [~] the help topics, on the branch `sk/plurals`: all but three, which open branches change
+    - [ ] [after 8.23c4 and tedcmd] the Compiler's `02_window.md` and `03_command_line.md` and the Save editor's `01_command_line.md`, then the messages
+  - [~] **ruleplurals** the rules that agents read are written in the same singular style, and agents write the way their rules do. The maintainer, 2026-12-29: rewrite them too, at middle
     priority. Each rule keeps every condition it has: the old and the new text are compared section by section, as they were for `shakespeare.md`
     - [x] `docs/CONTRIBUTING.md` and `AGENTS.md` 2026-12-29
     - [x] the `helium` skill and the general rules `delegation.md`, `process.md`, `scripts-and-git.md`, `autonomy.md` and `test-data.md`: 2026-12-29, merged and installed by Bonsai's lead.
       The title of `helium`'s M5 stays "A test must fail for its reason", since the prevention log and its script know the maxim by it
-    - [ ] [after cut003] three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
+    - [~] on the branch `sk/plurals`, three titles of `docs/CONTRIBUTING.md` that code comments, settings files and gate scripts quote: "A comment stands on its own", "A test fails, it never hangs" and
       "A test gives an export only the files it is about", each changed with its quotes
   - [ ] 8.29 the text pass: every line a member reads reread against CONTRIBUTING's "That text
     flows naturally" (the maintainer, 2026-10-25; DECISIONS "Text a member reads flows
@@ -12954,7 +12957,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       their tests (`survivors1229sq`). `main` was pushed up to the cut the same day, then the tag `v0.0.3` on it
     - The release workflow ended on 2026-12-30 at 00:17 with a draft (`gh run view 52631623145`), and CI passed on the pushed main. The draft has both bundles and their sums, which match, and the changelog's section as its
       notes. The Windows bundle has the same files as the third candidate, and its program says 0.0.3 (`.tmp/lead/check_draft003.py`); the Linux one was not run. The maintainer published it on 2026-12-30 at 00:24. The VTL12 organizer is theirs to tell
-    - [/] **survivors1229sq** written in the worktree `4cc-studio-temp/sqtests` (`sk/sqtests`), not run yet: a test for each of two; the third (`>` as `>=` on the width) changes nothing, since a table exactly as wide as its view has no columns to scroll. Those three, for 0.1.0, all in the Squad table: which columns get room for three digits (`squad/columns.rs`, `room_for`), and whether the table scrolls when its content is exactly as wide or as
+    - [x] **survivors1229sq** 2026-12-30 (`61f6d5ad1`, merge `24ef29690`), a test for each of two; the third (`>` as `>=` on the width) changes nothing, since a table exactly as wide as its view has no columns to scroll, and is left out of the runs. The three were all in the Squad table: which columns get room for three digits (`squad/columns.rs`, `room_for`), and whether the table scrolls when its content is exactly as wide or as
       high as its view (`squad/grid.rs`, `scroll_cells`, two of them)
     - [x] **survivors1229b** 2026-12-29 (`a7eecfec2`, merge `f59975a1d`), those three, all in the code that tells a touchpad's sideways swipe over a control from a turn up or down that drifts sideways. The test of that drift now fails on two of them: it starts later, since it
       used to end before its clock had reached half a second, and its turn begins exactly as far sideways as up. The third changes nothing that anyone could notice, and is left out of the runs with its reason. The 783 tests of `studio_core` and clippy pass (`.tmp/lead/survivors1229b_checks.log`)
@@ -13719,6 +13722,7 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [/] **BONSAI0914** the move to version 0.9.14 of the cycle: holds typed during a pipeline's gates are no longer lost, and each hold and release says who asked for it. Both lanes of the mutation driver are held for the restart it takes
 - [x] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Both lanes of the mutation driver
   were restarted on it the same day
 - [x] **BONSAI0910** 2026-12-28, the move to version 0.9.10 of the cycle, with this line's commit: both lanes of the mutation driver restarted on it, and
