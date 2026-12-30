@@ -43,12 +43,12 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`).
 - For 0.1.0, on branches: the Compiler finds the players changed in PES's Edit mode and lists them, brings the changes into the
   exports, and asks before a compile writes over them (`8.23c4`, whose free review is being answered, `asksfix`).
 
 **Started, paused**
 
+- Release 0.0.4, which corrects Tag Team Cup 7's ruleset (`cut004`), and the steps that keep such a mistake out of the next ruleset (`rulesetprep`).
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the tests for three mutants, and the converge, both carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
@@ -8944,8 +8944,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   names, with a choice of the tactics alone. Until now Texports are imported in the window only, one at a time (`spec/save_editor/README.md` "CLI", its last paragraph, which changes with it).
   It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
   - [x] **tedplan** 2026-12-30, the plan's section (`plans/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
-  - [ ] **S1tedplan** [after tedplan] the scenarios' free round, before any code
-  - [ ] **tedcmd** [after S1tedplan] the command, its messages and its help
+  - [x] **S1tedplan** 2026-12-30, the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
+  - [ ] **tedcmd** the command, its messages and its help. Its brief names a check of one team's manager that `pes_savefile` has to make public
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
@@ -12905,9 +12905,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **vtl12fcheck** 2026-12-30, the VTL12 Friendlies' ruleset checked again on the maintainer's word: both live pages read sentence by sentence, then 448 players made from the page alone, 120 of them legal, run through the
     published 0.0.3 (`.tmp/lead/vtl12f_page_cases.py`). Each is judged as the page says. The name colours are compared as VTLEditor compares them, so a code in capitals is refused by both. The league page's
     export rules on support settings and on man marking (its Section 4) stay unchecked, since the Friendlies' page takes its "stat rules only" (the maintainer: keep the ruleset as it is)
-  - [~] **cut004** release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. The maintainer edited its changelog section and approved it. Cut in `74468101c`, which
-    passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. Left: the draft that GitHub builds is checked, both cups' page cases run on
-    its program, and the maintainer publishes it
+  - [/] **cut004** release 0.0.4, on the maintainer's yes of 2026-12-30: the manlet cards of Tag Team Cup 7 and nothing else of the program. The maintainer edited its changelog section and approved it. Cut in `74468101c`, which
+    passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. The draft
+    that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
+    bundle was not run. Left: the maintainer publishes it
   - [/] **rulesetprep** [after cut004] how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Written on the branch `sk/rulesetprep` (`590faab09`), its test passed on Windows and Linux, nine wrong versions red. It merges after the cut
     - [/] **changeloggap** [after cut004] on the maintainer's word of 2026-12-30: `just changelog` fails when other than two blank lines stand between two versions, as 0.0.4's section first did. Committed on the same branch, its tests passed on Windows and Linux, six wrong versions red (`d695369cd`)
