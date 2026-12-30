@@ -1053,17 +1053,6 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
         // central panel (the band sits above it).
         file_menu::welcome_panel(capped, view);
     } else {
-        // A group is on only while its first entry is the selected row
-        // (`group_on`): one whose selection moved another way is emptied
-        // here once a frame, before the list draws, so a pick of that
-        // row later does not revive it.
-        if view
-            .group
-            .first()
-            .is_some_and(|&(team_id, slot)| view.selected != Some(Selection::Player(team_id, slot)))
-        {
-            view.group.clear();
-        }
         if view.squad {
             // The Squad screen's head keeps the capped view's span and
             // its table takes the panes' (the draft's `.squad-scroll`
@@ -1409,11 +1398,10 @@ fn toolbar(
     // PageDown and PageUp move the list's selection from any field, so
     // they are not held off while a widget has the keyboard: team row to
     // team row while the list holds two or more, else seven rows at a
-    // time. A held pointer button holds them off, and so does the
-    // frame it is released on, where a click completes: the drag or press
-    // in flight would finish on the next player. On Squad the table takes
+    // time. A held pointer button holds them off: the drag or press in
+    // flight would finish on the next player. On Squad the table takes
     // the two keys itself.
-    let gesture = ui.input(|input| input.pointer.any_down() || input.pointer.any_released());
+    let gesture = ui.input(|input| input.pointer.any_down());
     let page_step = if modal_up || gesture || view.squad {
         None
     } else {
