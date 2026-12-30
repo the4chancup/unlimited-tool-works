@@ -801,6 +801,12 @@ description = "in to_toml: emit_appearance arg 5: false becomes true | removed: 
 why = "ingame_face.toml's writer: the flag is read for the star rating alone (emit_appearance), a key that file does not hold (holds, IngameFace)"
 
 [[exclude]]
+path = "crates/libs/pes_savefile/src/settings_toml/words.rs"
+kind = "bool"
+description = "in file_words: toml_form arg 3: false becomes true | removed: false"
+why = "a value past the key's range reads as its plain number either way: toml_form refuses it and file_number gives the number, or toml_form gives that number itself; the same words for every key and every stored byte"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/processing/texture.rs"
 kind = "bool"
 description = "in keep_made_size: dds_convert::vram_size arg 3: false becomes true | removed: false"
