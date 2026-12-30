@@ -696,6 +696,10 @@ exclude_re = [
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in Placed<'_>::in_view",
     "save_editor/src/view/squad/headings\\.rs:\\d+:(24|26): replace > with >= in column_headings",
     "save_editor/src/view/squad/headings\\.rs:\\d+:44: replace < with <= in column_headings",
+    # save_editor: the Squad table's room for the bar under its columns. At equality the table is
+    # exactly as wide as its view, so it has no columns to scroll, whichever way the wheel then
+    # turns. Pinned by column: the rows' own check, below it, stays measured.
+    "save_editor/src/view/squad/grid\\.rs:\\d+:28: replace > with >= in scroll_cells",
     # save_editor: a held card's text neither wraps nor is cut (`TextWrapMode::Extend`), so the
     # right edge of its room changes nothing.
     "save_editor/src/view/squad/grid\\.rs:\\d+:59: replace - with [+/] in cells",
