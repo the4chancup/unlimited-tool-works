@@ -694,9 +694,8 @@ fn tool_without_edit_search() -> Tool {
     tool
 }
 
-/// Lets the search for players changed in PES end, so that a click on Compile is answered at once
-/// and not held. The grid's check stays where it is, since no tick runs. For a
-/// [`tool_without_edit_search`] it would never end.
+/// Lets the search for players changed in PES end. The grid's check stays where it is, since no tick
+/// runs. For a [`tool_without_edit_search`] it would never end.
 fn finish_search(tool: &mut Tool, ctx: &ToolContext) {
     poll_until_done(|| {
         tool.follow_edits(ctx, Instant::now());
@@ -706,27 +705,15 @@ fn finish_search(tool: &mut Tool, ctx: &ToolContext) {
 
 /// Answers the click on Compile that `tool` holds, if any, once the search it started has ended.
 fn answer_click(tool: &mut Tool, ctx: &ToolContext) {
-    if tool.held_click.is_some() {
+    if tool.detail.held_click.is_some() {
         finish_search(tool, ctx);
         tool.answer_held_click(ctx);
     }
 }
 
-/// The view's first frames: the check the window opens with ended and its search for players
-/// changed in PES too, and the frame after's nodes, the state the check left (the log's lines, the
-/// toolbar's buttons).
+/// The view's first frames: the check the window opens with ended, and the frame after's nodes, the
+/// state the check left (the log's lines, the toolbar's buttons).
 fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec<accesskit::Node> {
-    window.frame(Vec::new(), |ui| tool.view(ui, ctx));
-    finish_search(tool, ctx);
-    first_check_alone(tool, ctx, window)
-}
-
-/// `first_check` for a [`tool_without_edit_search`]: the search still goes.
-fn first_check_alone(
-    tool: &mut Tool,
-    ctx: &ToolContext,
-    window: &mut Headless,
-) -> Vec<accesskit::Node> {
     // The first frame starts the grid's check.
     window.frame(Vec::new(), |ui| tool.view(ui, ctx));
     finish_check(tool, ctx);

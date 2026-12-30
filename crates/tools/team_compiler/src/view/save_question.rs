@@ -15,6 +15,11 @@ pub(super) fn show(ui: &egui::Ui, version: PesVersion) -> Option<bool> {
             "If the game's Edit mode is open, leave it first: the game reads the save when \
              Edit mode opens.",
         );
+        modal_sentence_gap(ui);
+        ui.label(
+            "If you changed players there since you clicked Compile, click Skip and compile \
+             again: this update may write over those changes.",
+        );
         // Laid out from the right, so Update save ends the row.
         modal_buttons(ui, |ui| {
             (

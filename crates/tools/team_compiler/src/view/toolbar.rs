@@ -218,12 +218,24 @@ pub(crate) enum CompileState {
 /// runtime exists for the selected PES version) and the grid's `rows`, whose boxes may all be
 /// unticked: what the toolbar draws, what greys a row's Compile only this export, and what a
 /// `--gui` launch's compile checks before it starts as a click would.
-pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool, rows: &[Row]) -> CompileState {
+///
+/// While a click `waits` for the search it started, no other is taken: it would start that search
+/// again, which can take seconds over `.7z` exports.
+pub(crate) fn compile_state(
+    log: &RunLog,
+    mode: Mode,
+    served: bool,
+    rows: &[Row],
+    waits: bool,
+) -> CompileState {
     if log.can_cancel() {
         return CompileState::Cancel;
     }
     if log.is_running() {
         return CompileState::Running;
+    }
+    if waits {
+        return CompileState::Off("Looking for changes made in PES first");
     }
     // A Normal-mode run's preflight would stop it before anything is
     // compiled, so the outdated list is why the installing mode is off; the
@@ -376,7 +388,8 @@ pub(crate) fn show(
                 let mode = &mut detail.mode;
                 let mut intent = None;
                 let arrow = split_arrow(ui, !running, "Compile options");
-                let state = compile_state(log, *mode, served, rows);
+                let waits = detail.held_click.is_some();
+                let state = compile_state(log, *mode, served, rows, waits);
                 let label = match state {
                     CompileState::Cancel => "Cancel",
                     CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {

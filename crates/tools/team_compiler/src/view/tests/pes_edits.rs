@@ -69,11 +69,18 @@ const TICK: &str =
     "The next compile will write over these changes. Tick the ones to bring into the exports:";
 const NONE: &str =
     "The next compile will write over these changes. None can be brought into the exports:";
+/// `TICK` while a quick compile waits for the table to close.
+const TICK_WAITING: &str = "A quick compile is waiting. It will start once you close this, and \
+                            write over these changes. Tick the ones to bring into the exports:";
 /// The two sentences of a compile's question, in the same order.
 const KEEP: &str = "This compile would write over these changes. Tick the ones to keep:";
 const LOSE: &str = "This compile would write over these changes:";
 /// What either dialog says over its sentence once a click found another list.
 const CHANGED: &str = "The list has just changed, so nothing was done. Check it again.";
+/// What the table says when its list changed with no click.
+const CHANGED_ALONE: &str = "The list has just changed. Check it again.";
+/// The notice for a click that asked to bring in changes of a list that is gone.
+const GONE: &str = "The list of PES edits has just changed, so nothing was done";
 /// The button that writes the ticked changes, in the table and in a compile's question.
 const BRING_INTO: &str = "Bring into the exports";
 const BRING_AND: &str = "Bring in and compile";
@@ -84,7 +91,7 @@ const WITHOUT: &str = "Compile without them";
 fn cells(nodes: &[accesskit::Node]) -> Vec<(egui::Rect, String)> {
     let above = nodes
         .iter()
-        .find(|node| matches!(node.value(), Some(TICK | NONE | KEEP | LOSE)))
+        .find(|node| matches!(node.value(), Some(TICK | TICK_WAITING | NONE | KEEP | LOSE)))
         .and_then(node_rect)
         .expect("the table's sentence");
     let right = ["Close", BRING_INTO, BRING_AND, WITHOUT]
@@ -204,7 +211,12 @@ fn the_button_stands_while_there_are_edits_and_opens_the_table() {
     tool.start_check(ctx, Reach::Changed);
     searched(&mut tool, ctx);
     let nodes = settled_frame(&mut window, &mut tool, ctx);
-    assert!(!shows_text(&nodes, TITLE), "another list closes the table");
+    let kick = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "5"];
+    assert_eq!(
+        self::table(&nodes)[3..],
+        kick,
+        "it stays open on the new list"
+    );
     assert!(labeled(&nodes, BUTTON));
 }
 

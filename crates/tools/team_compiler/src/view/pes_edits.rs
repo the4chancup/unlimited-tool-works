@@ -57,9 +57,30 @@ pub(crate) struct EditsTable {
     /// Whether the table opened since it was last drawn: its list then starts at the top, not where
     /// it was scrolled to before.
     from_top: bool,
-    /// Whether it took the place of the list that the member's last click was about. The click then
-    /// did nothing, and the dialog says so, since the new list can look the same at its top.
-    pub(crate) list_changed: bool,
+    /// How it took the place of another list under the member's eyes, which the dialog says, since the
+    /// new list can look the same at its top. `None` for one that they opened.
+    pub(crate) list_changed: Option<ListChanged>,
+}
+
+/// When the list of an open table changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ListChanged {
+    /// By itself, while the member read it.
+    Meanwhile,
+    /// As they clicked: the click was about the other list, and did nothing.
+    AtClick,
+}
+
+impl ListChanged {
+    /// The line over the dialog's sentence.
+    fn words(self) -> &'static str {
+        match self {
+            ListChanged::Meanwhile => "The list has just changed. Check it again.",
+            ListChanged::AtClick => {
+                "The list has just changed, so nothing was done. Check it again."
+            }
+        }
+    }
 }
 
 /// Where each column starts and ends, from the left of the list.
@@ -117,7 +138,7 @@ impl PesEdits {
     pub(crate) fn open(&mut self) {
         self.open = !self.table.players.is_empty();
         self.table.from_top = true;
-        self.table.list_changed = false;
+        self.table.list_changed = None;
     }
 
     /// Closes the table. Its ticks stay for when it opens again on the same list.
@@ -148,24 +169,33 @@ impl PesEdits {
         }
     }
 
-    /// Draws the table while it is open. Returns whether Bring into the exports was clicked.
-    pub(super) fn show(&mut self, ui: &egui::Ui) -> bool {
+    /// Draws the table while it is open. Returns whether Bring into the exports was clicked, which it
+    /// can't be while a click `waits` for its search. `compile_queued` is whether a compile starts
+    /// once the table has closed.
+    pub(super) fn show(&mut self, ui: &egui::Ui, waits: bool, compile_queued: bool) -> bool {
         if !self.open {
             return false;
         }
         let any_box = self.table.any_box();
-        let sentence = if any_box {
-            "The next compile will write over these changes. Tick the ones to bring into the exports:"
+        let fate = if compile_queued {
+            "A quick compile is waiting. It will start once you close this, and write over these \
+             changes."
         } else {
-            "The next compile will write over these changes. None can be brought into the exports:"
+            "The next compile will write over these changes."
         };
+        let offer = if any_box {
+            "Tick the ones to bring into the exports:"
+        } else {
+            "None can be brought into the exports:"
+        };
+        let sentence = format!("{fate} {offer}");
         let id = egui::Id::unique("compiler_pes_edits");
-        let response = self.table.show(ui, id, sentence, |ui, any_ticked| {
+        let response = self.table.show(ui, id, &sentence, |ui, any_ticked| {
             if !any_box {
                 return (false, ui.button("Close").clicked());
             }
             let bring = egui::Button::new("Bring into the exports");
-            let bring = add_enabled(ui, any_ticked, bring);
+            let bring = add_enabled(ui, any_ticked && !waits, bring);
             (bring.clicked(), ui.button("Cancel").clicked())
         });
         let (bring, close) = response.inner;
@@ -193,7 +223,7 @@ impl EditsTable {
             ticked: places.collect(),
             columns: None,
             from_top: true,
-            list_changed: false,
+            list_changed: None,
             players,
         }
     }
@@ -244,9 +274,8 @@ impl EditsTable {
     ) -> egui::ModalResponse<R> {
         modal(ui.ctx(), id, "Players changed in PES", |ui| {
             ui.set_width(WIDTH);
-            if self.list_changed {
-                let text = "The list has just changed, so nothing was done. Check it again.";
-                ui.colored_label(ui.visuals().warn_fg_color, text);
+            if let Some(changed) = self.list_changed {
+                ui.colored_label(ui.visuals().warn_fg_color, changed.words());
                 modal_sentence_gap(ui);
             }
             ui.label(sentence);

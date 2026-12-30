@@ -87,7 +87,8 @@ into the export's files, so that the member needn't copy them by hand.
   It never does so while one of its own compiles runs, because a compile writes the save first and
   the record after it, and between the two every player would look edited. Each time it opens the save itself, on a
   background thread. That takes well under a second, so the record keeps no fingerprint to tell
-  whether the save changed.
+  whether the save changed. It then reads the exports of the teams with a changed player. That takes about as
+  little for folders and `.zip` files, but one to three seconds for each `.7z`, which has to be unpacked whole.
 
   The players' folders are looked up by player ID in the exports as they are now. The record doesn't
   hold them, so folders and exports renamed since the compile are still found. Players whom no
@@ -121,9 +122,12 @@ into the export's files, so that the member needn't copy them by hand.
   The click first searches again, as a click on Compile does (below). When that finds other changes than
   those listed, nothing is written, and the table shows the new ones. It says that its list has just
   changed, because the new one can look the same at its top. When there are none, it closes, and a
-  notice says that none are left. The
+  notice says that the list has just changed, so nothing was done. The
   window learns of a changed export only once its check of the exports has ended, which can take
   minutes, so what is listed can be out of date for as long.
+
+  An open table whose list changes with no click stays open too, on the new list, and says that it has just
+  changed. We don't close it, because a quick compile may be waiting for that (below).
 
   Names are shown without their colour codes. When only those differ, the value in PES reads "Snuffy
   (other colors)".
@@ -173,19 +177,29 @@ into the export's files, so that the member needn't copy them by hand.
     and the Warning `savefile_edits_overwritten` names the players. One that `quick_compile.bat`
     asked for doesn't start while the table is open, though: it waits until the member has brought
     the changes or closed the table, or it would write over the changes that they are reading about.
-    When a file can't be written then, it doesn't start at all, for the same reason as below.
-  - Each click waits for a search of its own, which takes well under a second. The last one found what
-    the save and the exports held then, and a member may have changed either since. A click also takes
+    The table says that it waits, since closing it starts that compile. When a file can't be written
+    then, or the changes to bring are gone from the list, it doesn't start at all, for the same reasons as below.
+  - Each click waits for a search of its own. The last one found what
+    the save and the exports held then, and a member may have changed either since. While it waits,
+    Compile is greyed, its tooltip saying what it waits for, and so are the buttons of the table and of the question, but for Cancel. A
+    second click would start the search again. A click also takes
     the place of the compile that `quick_compile.bat` asked for, while that one still waits for the
     first check: it would start over the open question.
   - The question's two buttons that compile search again too. When they find other changes than those
-    listed, the question is asked again over the new ones and says that the list has just changed, or
-    the compile starts at once when none of them could be kept.
+    listed, the question is asked again over the new ones and says that the list has just changed.
+    When none of the new ones could be kept, **Compile without them** compiles at once, while after **Bring in and
+    compile** the question closes, nothing is compiled, and a notice says that the list has just changed. A list is
+    also empty when the save or a player's file couldn't be read, so an empty one doesn't show that the
+    changes to bring are safe.
+  - What a search finds with no click leaves the open question as it is, since each answer searches again.
   - When a ticked change can't be written into its file, no compile starts, because it would write
     over the very change that the member chose to keep. The error names the file, as it does for
     **Bring into the exports**.
   - The question comes before Windows' own one about administrator rights, because the app that
     restarts with them compiles by itself, and nobody is asked then.
+  - The game may write the save again during the compile, when the member leaves Edit mode to have the save
+    updated. The question about the save says how to keep what they changed there
+    (`plans/team_compiler/gui.md` "A save the compile did not update is one click away").
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
   while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").

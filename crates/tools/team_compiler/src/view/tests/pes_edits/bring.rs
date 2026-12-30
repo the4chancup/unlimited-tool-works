@@ -367,6 +367,7 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
     bench.click_unanswered(BRING_INTO);
     assert!(bench.shows(TITLE), "the table stays while the click waits");
     assert!(!bench.shows(CHANGED), "not known yet");
+    assert!(!bench.can_bring(), "the click is taken");
     assert_eq!(scene.read(&settings), free_kick(4));
     answer_click(&mut bench.tool, &scene.ctx);
     let both = [
@@ -403,8 +404,7 @@ fn a_change_made_just_before_the_click_is_shown_and_nothing_is_written() {
     bench.search();
     bench.click(BRING_INTO);
     assert!(!bench.shows(TITLE), "nobody is changed any more");
-    let none_left = "No PES edits are left to bring into the exports";
-    assert_eq!(bench.search(), [none_left]);
+    assert_eq!(bench.search(), [GONE]);
     assert_eq!(scene.read(&settings), free_kick(2));
 }
 
@@ -604,10 +604,9 @@ fn what_was_not_brought_stays_listed_and_only_a_new_change_gives_a_notice() {
     );
     scene.edit(70207, |player| player.motion.corner_kick = 3);
     assert_eq!(bench.search_again(), [ONE_PLAYER]);
-    assert!(!bench.shows(TITLE), "another list closes the table");
+    assert!(bench.shows(CHANGED_ALONE) && !bench.shows(CHANGED));
 
     // One of a player's two changes.
-    bench.open();
     bench.click("Free kick motion");
     bench.click(BRING_INTO);
     let goku = "a Midcup Spring/Players/07 - Goku/settings.toml";

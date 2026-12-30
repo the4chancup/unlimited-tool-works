@@ -16,6 +16,18 @@ pub(crate) struct CompileClick {
     pub(crate) exports: Vec<PathBuf>,
 }
 
+/// A click that is answered once the search for players changed in PES that it started has ended.
+pub(crate) enum HeldClick {
+    /// On Compile, or on a row's Compile only this export.
+    Compile(CompileClick),
+    /// On Compile without them, in the question that a click on Compile opened.
+    CompileWithoutThem,
+    /// On Bring in and compile, in the same question.
+    BringInAndCompile,
+    /// On Bring into the exports, in the table that the button beside Compile opens.
+    Bring,
+}
+
 /// The open question.
 pub(crate) struct CompileQuestion {
     /// The click that waits for the answer.
@@ -35,8 +47,9 @@ pub(crate) enum Answer {
 }
 
 impl CompileQuestion {
-    /// Draws the question. The answer once one is given.
-    pub(super) fn show(&mut self, ui: &egui::Ui) -> Option<Answer> {
+    /// Draws the question. The answer once one is given. While a click `waits` for its search, Cancel
+    /// alone can be clicked.
+    pub(super) fn show(&mut self, ui: &egui::Ui, waits: bool) -> Option<Answer> {
         let any_box = self.table.any_box();
         let sentence = if any_box {
             "This compile would write over these changes. Tick the ones to keep:"
@@ -46,9 +59,10 @@ impl CompileQuestion {
         let id = egui::Id::unique("compiler_compile_question");
         // Laid out from the right, so Bring in and compile ends the row.
         let response = self.table.show(ui, id, sentence, |ui, any_ticked| {
-            let bring = any_box
-                && add_enabled(ui, any_ticked, egui::Button::new("Bring in and compile")).clicked();
-            let without = ui.button("Compile without them").clicked();
+            let bring = egui::Button::new("Bring in and compile");
+            let bring = any_box && add_enabled(ui, any_ticked && !waits, bring).clicked();
+            let without = egui::Button::new("Compile without them");
+            let without = add_enabled(ui, !waits, without).clicked();
             let cancel = ui.button("Cancel").clicked();
             if bring {
                 Some(Answer::BringInAndCompile)

@@ -178,8 +178,10 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   Results show as a warning badge beside the Compile button, its tooltip giving the reason and
   the remedy. The button stays enabled, since the user may close PES during the compile.
 - **A game folder that needs administrator rights**: the click that would write there asks for
-  them. Windows' permission prompt opens before anything is read, because a compile done first
-  would be lost to the restart. On Yes the app restarts as administrator, and the new window
+  them. Windows' permission prompt opens before the compile reads anything, because one done first
+  would be lost to the restart. Only the question about changes made in PES comes before it, with what
+  the member chooses there to bring into the exports, which stays written whatever the prompt's
+  answer (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export"). On Yes the app restarts as administrator, and the new window
   carries on with the click. There is no **Relaunch as administrator** button: nobody restarts
   the app for its own sake, so it would only be a second thing to click before Compile.
 

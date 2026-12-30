@@ -78,7 +78,7 @@ use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
 use crate::view::{
     Answer, CompileClick, CompileQuestion, CompileState, DpflDialog, EditsTable, GridDetail,
-    Intent, SettingsForm,
+    HeldClick, Intent, ListChanged, SettingsForm,
 };
 
 /// The least time between two reads of the running-PES probe into `detail.running_versions`, so
@@ -103,22 +103,6 @@ struct ShownRows {
     /// compile column's versions, the sort they were ordered by, and the unit the
     /// size orders compared in.
     built_from: (u64, u64, u64, u64, Sort, Unit),
-}
-
-/// A click that is answered once the search for players changed in PES that it started has ended.
-enum HeldClick {
-    /// On Compile, or on a row's Compile only this export. With `list_changed`, its question was open
-    /// and was answered over other changes than those found since, so it is asked again.
-    Compile {
-        click: CompileClick,
-        list_changed: bool,
-    },
-    /// On Compile without them, in the question that a click on Compile opened.
-    CompileWithoutThem,
-    /// On Bring in and compile, in the same question.
-    BringInAndCompile,
-    /// On Bring into the exports, in the table that the button beside Compile opens.
-    Bring,
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
@@ -147,8 +131,6 @@ pub struct Tool {
     /// The edits that the last search found, all of which a notice was given for: by player ID, each
     /// edit's key and the save's value.
     noticed_edits: BTreeMap<u32, Vec<(PatchKey, String)>>,
-    /// The last click that waits for the search for players changed in PES that it started.
-    held_click: Option<HeldClick>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
     /// What a `UTW --gui compiler` launch asked this window to start with.
@@ -200,7 +182,6 @@ impl Tool {
             edit_search: EditSearch::new(edits_watch()),
             searched_settings: None,
             noticed_edits: BTreeMap::new(),
-            held_click: None,
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
             asked: None,
@@ -215,8 +196,8 @@ impl Tool {
     }
 
     /// Carries out a queued autorun through the click's own path (`ask_or_start`), called
-    /// while no check of the grid runs. A compile waits for the open table of the changes made in
-    /// PES to close, since it would write over them. Then the Compile button takes its mode
+    /// while no check of the grid runs. A compile that writes the save waits for the open table of the
+    /// changes made in PES to close, since it would write over them. Then the Compile button takes its mode
     /// first; when the button would not take a click in that mode
     /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
     /// says why. A compile with no exports of its own takes those the compile column picks,
@@ -225,7 +206,7 @@ impl Tool {
         let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
-        if matches!(asked, Asked::Compile { .. }) && self.detail.pes_edits.is_open() {
+        if self.save_compile_queued() && self.detail.pes_edits.is_open() {
             return;
         }
         let mut asked = asked.clone();
@@ -242,38 +223,44 @@ impl Tool {
         self.ask_or_start(ctx, asked);
     }
 
-    /// Whether the Compile button would take a click in `mode` now ([`view::compile_state`]).
+    /// Whether the queued autorun is a compile that writes the save.
+    fn save_compile_queued(&self) -> bool {
+        matches!(
+            self.autorun,
+            Autorun::Queued(Asked::Compile {
+                mode: cli::Mode::Normal | cli::Mode::Sideload,
+                ..
+            })
+        )
+    }
+
+    /// Whether the Compile button would take a click in `mode` now ([`view::compile_state`]), but
+    /// for a click that waits, which is the one asked about.
     fn takes_compile(&mut self, ctx: &ToolContext, mode: cli::Mode) -> bool {
         // Drawn last in the frame before, the shown rows may lack a check's last steps.
         self.refresh_rows();
         let rows = &self.shown_rows.rows;
         let served = cli::sideload_served(ctx.common().pes_version);
-        view::compile_state(&self.run_log, mode, served, rows) == CompileState::Enabled
+        view::compile_state(&self.run_log, mode, served, rows, false) == CompileState::Enabled
     }
 
     /// Holds `click` ([`Tool::hold`]), but for a test output's, which writes no save, so it never
     /// waits and is never asked about. The click takes the place of a quick compile still queued,
     /// which would start over the question.
     fn compile_clicked(&mut self, ctx: &ToolContext, click: CompileClick) {
-        self.drop_queued_compile();
+        if matches!(self.autorun, Autorun::Queued(Asked::Compile { .. })) {
+            self.autorun = Autorun::Idle;
+        }
         match click.mode {
             cli::Mode::Test => self.compile(ctx, click),
-            cli::Mode::Normal | cli::Mode::Sideload => {
-                let list_changed = false;
-                self.hold(
-                    ctx,
-                    HeldClick::Compile {
-                        click,
-                        list_changed,
-                    },
-                );
-            }
+            cli::Mode::Normal | cli::Mode::Sideload => self.hold(ctx, HeldClick::Compile(click)),
         }
     }
 
-    /// Drops a quick compile that has not started yet.
-    fn drop_queued_compile(&mut self) {
-        if matches!(self.autorun, Autorun::Queued(Asked::Compile { .. })) {
+    /// Drops a quick compile that has not started yet, when it would write over a change that the
+    /// member asked to keep and that was not brought into its export.
+    fn drop_save_compile(&mut self) {
+        if self.save_compile_queued() {
             self.autorun = Autorun::Idle;
         }
     }
@@ -283,23 +270,20 @@ impl Tool {
     /// the grid's check runs, which can take minutes.
     fn hold(&mut self, ctx: &ToolContext, click: HeldClick) {
         self.start_edit_search(ctx);
-        self.held_click = Some(click);
+        self.detail.held_click = Some(click);
     }
 
-    /// Answers the held click once the search it started has ended, as if it were made then. When
-    /// that search found other edits than the click was about, `edits_found` has shown them in their
-    /// place, and nothing is written.
+    /// Answers the held click once the search it started has ended, as if it were made then. A click
+    /// on Bring into the exports is gone by then when that search found other edits than those it was
+    /// about (`edits_found`).
     fn answer_held_click(&mut self, ctx: &ToolContext) {
         if self.edit_search.is_running() {
             return;
         }
-        match self.held_click.take() {
-            Some(HeldClick::Compile {
-                click,
-                list_changed,
-            }) => {
+        match self.detail.held_click.take() {
+            Some(HeldClick::Compile(click)) => {
                 if self.takes_compile(ctx, click.mode) {
-                    self.ask_or_compile(ctx, click, list_changed);
+                    self.ask_or_compile(ctx, click);
                 }
             }
             Some(HeldClick::CompileWithoutThem) => self.compile_answered(ctx, false),
@@ -311,10 +295,9 @@ impl Tool {
     }
 
     /// Opens the question over the changes made in PES that the compile of `click` would write over,
-    /// when one of them can still be kept; compiles otherwise. `list_changed` is the held click's.
-    fn ask_or_compile(&mut self, ctx: &ToolContext, click: CompileClick, list_changed: bool) {
-        let mut table = EditsTable::new(self.edits_in(&click.exports));
-        table.list_changed = list_changed;
+    /// when one of them can still be kept; compiles otherwise.
+    fn ask_or_compile(&mut self, ctx: &ToolContext, click: CompileClick) {
+        let table = EditsTable::new(self.edits_in(&click.exports));
         if table.can_keep_any() {
             self.detail.pes_edits.close();
             self.detail.compile_question = Some(CompileQuestion { click, table });
@@ -359,12 +342,30 @@ impl Tool {
     /// Closes the question that a click on Compile opened and compiles, the ticked edits brought into
     /// the exports first with `bring`. When the Compile button no longer takes the click, nothing is
     /// written or started.
+    ///
+    /// Over other edits than those found since, the question is asked again instead. With none that
+    /// can be kept among those, there is nothing to ask: the compile starts, but not with `bring`,
+    /// since a search finds nothing either when the save or the export could not be read, and the
+    /// compile would write over what the member asked to keep.
     fn compile_answered(&mut self, ctx: &ToolContext, bring: bool) {
         let Some(CompileQuestion { click, table }) = self.detail.compile_question.take() else {
             return;
         };
         if !self.takes_compile(ctx, click.mode) {
             return;
+        }
+        let found = self.edits_in(&click.exports);
+        if found != table.players() {
+            let mut table = EditsTable::new(found);
+            if table.can_keep_any() {
+                table.list_changed = Some(ListChanged::AtClick);
+                self.detail.compile_question = Some(CompileQuestion { click, table });
+                return;
+            }
+            if bring {
+                notice_list_changed(ctx);
+                return;
+            }
         }
         if bring {
             self.bring_and_compile(ctx, click, &table);
@@ -487,7 +488,7 @@ impl Tool {
     /// question.
     fn forget_edits(&mut self) {
         self.detail.pes_edits.replace(Vec::new());
-        self.held_click = None;
+        self.detail.held_click = None;
         self.detail.compile_question = None;
     }
 
@@ -534,11 +535,11 @@ impl Tool {
 
     /// Hands `players`, those a search found, to the window, and says in the status bar how many
     /// they are when one of their edits was not there at the search before. The notice's Show opens
-    /// their table (`notice_followed`). A question open over other edits than those found now
-    /// closes. When one of its answers was held, the click on Compile is held again in its place, so
-    /// that it asks about the new ones. In the same way, a table over other edits than those found now
-    /// opens again on the new ones when Bring into the exports was held, or a notice says that there
-    /// are none.
+    /// their table (`notice_followed`). A table open over other edits than those found now shows the
+    /// new ones, and a click on its Bring into the exports is dropped. With nothing to show, a notice
+    /// tells of that click, and a quick compile that would follow it is dropped too, for the reason
+    /// that `compile_answered` gives. A question stays as the member reads it, since each of its
+    /// answers searches again.
     fn edits_found(&mut self, ctx: &ToolContext, players: Vec<PlayerEdits>) {
         let edits: BTreeMap<u32, Vec<(PatchKey, String)>> = players
             .iter()
@@ -548,28 +549,21 @@ impl Tool {
                 (player.id, edits.collect())
             })
             .collect();
-        let brings = matches!(self.held_click, Some(HeldClick::Bring));
-        let brings = brings && self.detail.pes_edits.is_open();
-        if self.detail.pes_edits.replace(players) && brings {
-            self.held_click = None;
+        let was_open = self.detail.pes_edits.is_open();
+        if self.detail.pes_edits.replace(players) && was_open {
+            let brings = matches!(self.detail.held_click, Some(HeldClick::Bring));
             self.detail.pes_edits.open();
-            self.detail.pes_edits.table.list_changed = true;
-            if !self.detail.pes_edits.is_open() {
-                ctx.notify(Notice {
-                    text: "No PES edits are left to bring into the exports".to_owned(),
-                    kind: NoticeKind::Info,
-                    action: None,
-                });
-            }
-        }
-        if let Some(question) = self.detail.compile_question.take() {
-            if self.edits_in(&question.click.exports) == question.table.players() {
-                self.detail.compile_question = Some(question);
-            } else if self.held_click.is_some() {
-                self.held_click = Some(HeldClick::Compile {
-                    click: question.click,
-                    list_changed: true,
-                });
+            self.detail.pes_edits.table.list_changed = Some(if brings {
+                ListChanged::AtClick
+            } else {
+                ListChanged::Meanwhile
+            });
+            if brings {
+                self.detail.held_click = None;
+                if !self.detail.pes_edits.is_open() {
+                    self.drop_save_compile();
+                    notice_list_changed(ctx);
+                }
             }
         }
         let told = |player: &u32, edit| {
@@ -600,7 +594,7 @@ impl Tool {
 
     /// Writes the ticked edits into the exports, which are then checked again. The files that could
     /// not be written are refused ([`Tool::refuse`]), and a quick compile still queued is dropped
-    /// then: it would write over a change that the member chose to keep.
+    /// then (`drop_save_compile`).
     fn bring_edits(&mut self, ctx: &ToolContext) {
         let table = &self.detail.pes_edits.table;
         let (rows, refusal) = write_ticked(table);
@@ -613,7 +607,7 @@ impl Tool {
                 action: None,
             }),
             Some(refusal) => {
-                self.drop_queued_compile();
+                self.drop_save_compile();
                 self.refuse(ctx, &refusal);
             }
         }
@@ -811,12 +805,13 @@ impl Tool {
     ///
     /// Windows refuses an exe that runs only as administrator with
     /// `ERROR_ELEVATION_REQUIRED`. The app then asks to restart with the rights, and the new
-    /// window starts the game, so later starts prompt for nothing. A window that is `closing`
-    /// has no later start: there the game alone is started through the prompt.
-    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, closing: bool) -> bool {
+    /// window starts the game, so later starts prompt for nothing. With `game_alone` the game alone
+    /// is started through the prompt: a window about to close has no later start, and one whose log
+    /// tells of changes that were written over would lose it.
+    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, game_alone: bool) -> bool {
         match (self.launcher)(&exe_of(game)) {
             Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
-                if closing {
+                if game_alone {
                     return self.launch_alone(ctx, game);
                 }
                 self.ask_restart(ctx, Asked::Game(game.version));
@@ -962,6 +957,16 @@ impl Tool {
         self.refresh_rows();
         &self.shown_rows.rows
     }
+}
+
+/// Says that a click which asked to bring edits into the exports did nothing, when no list is left
+/// to say it over.
+fn notice_list_changed(ctx: &ToolContext) {
+    ctx.notify(Notice {
+        text: "The list of PES edits has just changed, so nothing was done".to_owned(),
+        kind: NoticeKind::Info,
+        action: None,
+    });
 }
 
 /// Writes the edits ticked in `table` into the exports. Returns the grid rows of the exports
@@ -1203,6 +1208,7 @@ impl StudioTool for Tool {
         self.run_log
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
+        self.detail.compile_queued = self.save_compile_queued();
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
         let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
         for refusal in self.detail.exports_drop.take(ctx, &dropped, Ok(folder)) {
@@ -1412,7 +1418,8 @@ impl StudioTool for Tool {
                 // or started it since.
                 self.read_running(now);
                 if !self.detail.running_versions.contains(&game.version) {
-                    closing &= self.launch_pes(ctx, &game, closing);
+                    let game_alone = closing || self.run_log.edits_overwritten();
+                    closing &= self.launch_pes(ctx, &game, game_alone);
                 }
             }
             if closing {

@@ -641,7 +641,8 @@ TC-GUI-16  GIVEN the destination not writable (the game running, or elevation ne
                 needed and not for the game running; GIVEN the test mode THEN no badge shows
 TC-GUI-38  GIVEN a game folder that needs administrator rights, and the app running without them
            WHEN Compile or Compile for sideloading is clicked
-           THEN Windows' permission prompt opens before any export is read; WHEN it is accepted
+           THEN Windows' permission prompt opens before the compile starts, and only TC-GUI-54's
+                question may come before it; WHEN it is accepted
                 THEN the window closes and a new one, running as administrator, starts that
                 compile by itself, its Compile button in that compile's mode from the first
                 frame, and stays open when it ends, even with
@@ -658,8 +659,9 @@ TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the ap
                 closes and a new one, running as administrator, starts the game, and a later
                 start from it prompts for nothing; WHEN another PES version was selected
                 meanwhile THEN the game started is still the one asked for, and none when that
-                version already runs; GIVEN a tool holding unsaved work or a run in flight, or a
-                quick compile about to close its window THEN the prompt is for the game alone
+                version already runs; GIVEN a tool holding unsaved work or a run in flight, a
+                quick compile about to close its window, or a compile that reported
+                savefile_edits_overwritten THEN the prompt is for the game alone
                 and the app is not restarted; WHEN any of these prompts is declined THEN
                 nothing starts, the window stays open and the log's last line is an Error; WHEN
                 the start fails for any reason but the missing rights THEN no prompt opens and
@@ -691,7 +693,8 @@ TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's,
-                unless Compile was clicked before then, whose compile takes its place;
+                unless Compile was clicked before then, whose compile takes its place, or the table
+                of players changed in PES is open (TC-GUI-60);
                 GIVEN quick_compile_close_on_success set THEN the window closes when the run
                 ends with no Error-level finding, nothing skipped for errors, no
                 savefile_edits_overwritten and no Cancel clicked, as any close
@@ -851,7 +854,8 @@ TC-GUI-53  GIVEN the savefile's jawline changed for a player whose folder has no
                 WHEN Bring into the exports is clicked THEN nothing is written, his row says
                 "changed in both" and is no longer ticked, and the table says that its list has just
                 changed; GIVEN instead no change left by then, THEN the table closes and a notice
-                says that no PES edits are left to bring
+                says that the list has just changed; GIVEN the list changes with no click, THEN the
+                table stays open on the new one and says so
 TC-GUI-54  GIVEN an edit found for a player of one of two exports
            WHEN Compile is clicked
            THEN the table opens and no run starts; WHEN Compile without them is clicked THEN the
@@ -861,9 +865,11 @@ TC-GUI-54  GIVEN an edit found for a player of one of two exports
                 starts with no table; GIVEN instead the savefile's sleeves alone changed, for a player
                 with fpc_on, WHEN Compile is clicked THEN the compile runs with no table and reports
                 savefile_edits_overwritten; GIVEN instead the edited player's settings.toml broken
-                while the table is open, WHEN Bring in and compile is clicked THEN an error names the
-                file and no run starts; GIVEN instead his export as a .zip, THEN the table has no
-                box, and Cancel and Compile without them are its only buttons
+                while the table is open, WHEN Bring in and compile is clicked THEN no run starts and a
+                notice says that the list has just changed; GIVEN instead a settings.toml that can't be
+                changed once the click is answered THEN an error names the file and no run starts;
+                GIVEN instead his export as a .zip, THEN the table has no box, and Cancel and Compile
+                without them are its only buttons
 TC-GUI-55  GIVEN the savefile's sleeves changed for a player with fpc_on, and a free kick for a player
                 of a .zip export
            WHEN the table opens
@@ -886,20 +892,25 @@ TC-GUI-57  GIVEN free kicks changed in the savefile for a player of each of two 
 TC-GUI-58  GIVEN the window open, and a player's free kick just changed in the savefile, or just
                  changed in his export, which held the savefile's value until then
            WHEN Compile is clicked before the window has looked at either again
-           THEN no run starts until it has, and the table then opens with that change; WHEN his
-                settings.toml changes again and an answer that compiles is clicked THEN no run
-                starts, and the table shows the new values and says that its list has just changed
+           THEN no run starts until it has, Compile greyed meanwhile, and the table then opens with
+                that change; WHEN his settings.toml gets a third value and an answer that compiles is
+                clicked THEN no run starts, and the table shows the new values and says that its list
+                has just changed; WHEN his settings.toml gets the savefile's value instead THEN Compile
+                without them starts the compile, and Bring in and compile starts none
 TC-GUI-59  GIVEN an edit found for a player, and a game folder that needs administrator rights
            WHEN Compile is clicked
            THEN the table opens and nothing asks for the rights; WHEN Compile without them is clicked
                 THEN the restart as administrator is asked for
 TC-GUI-60  GIVEN a window that quick_compile.bat opened, and the table of players changed in PES open in it
            WHEN the first check ends
-           THEN no run starts and the table stays; WHEN Bring into the exports is clicked THEN the export
+           THEN no run starts, and the table stays and says that a compile starts once it is closed;
+                WHEN Bring into the exports is clicked THEN the export
                 holds the savefile's value and the compile starts after that, reporting nothing
                 overwritten; GIVEN instead Cancel THEN the compile starts and reports
                 savefile_edits_overwritten; GIVEN instead the player's settings.toml broken by then,
-                WHEN Bring into the exports is clicked THEN an error names the file and no run starts
+                WHEN Bring into the exports is clicked THEN no run starts, then or once the table is
+                gone; GIVEN instead another change of his in the savefile meanwhile THEN the table lists
+                it and still no run starts; GIVEN a launch for a test output THEN it waits for no table
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

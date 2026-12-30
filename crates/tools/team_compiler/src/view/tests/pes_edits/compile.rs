@@ -16,6 +16,8 @@ const TEST_OUTPUT: &str = "Test output";
 const CANCEL: &str = "Cancel";
 /// Player 07 of the tests' `/a/` export.
 const GOKU: &str = "a Midcup Spring/Players/07 - Goku";
+/// A `settings.toml` with an error.
+const BROKEN: &str = "[appearance.motion]\nfree_kick = \n";
 /// The table's lines for Snuffy's free kick changed from 2 to 5.
 const SNUFFY_S_KICK: [&str; 4] = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "5"];
 
@@ -79,6 +81,13 @@ impl Bench<'_> {
         self.hold_search()
     }
 
+    /// Whether each of the question's buttons can be clicked: Cancel, Compile without them, Bring
+    /// in and compile.
+    fn takes_answers(&mut self) -> [bool; 3] {
+        let nodes = self.frame();
+        [CANCEL, WITHOUT, BRING_AND].map(|label| !button(&nodes, label).is_disabled())
+    }
+
     /// Puts in flight a search that ends once what this returns is called, with the players it is
     /// given.
     fn hold_search(&mut self) -> impl FnOnce(Vec<PlayerEdits>) + use<> {
@@ -98,7 +107,7 @@ impl Bench<'_> {
         self.tool.detail.elevation_needed = true;
     }
 
-    /// The arguments of each restart asked for since the last call.
+    /// The arguments of each restart asked for since the last call, the other requests dropped.
     fn restarts(&self) -> Vec<String> {
         shell_asks(&self.scene.requests).0
     }
@@ -177,6 +186,33 @@ fn bring_in_and_compile_writes_the_ticked_change_and_its_run_is_the_only_answer(
     assert_eq!(bench.search(), ["Compiled 2 exports"]);
 }
 
+// The button's table has the opposite boxes ticked.
+// TC-GUI-54
+#[test]
+fn bring_in_and_compile_writes_what_its_own_table_has_ticked() {
+    let scene = one_change("view_asks_own_ticks");
+    scene.edit(70207, kicks(6));
+    let mut bench = Bench::started(&scene);
+    bench.open();
+    bench.click_box("Free kick motion", 0);
+    bench.click(CANCEL);
+    bench.click(COMPILE);
+    bench.click_box("Free kick motion", 1);
+    bench.click(BRING_AND);
+    assert_eq!(settings_of(&scene, GOKU), free_kick(6));
+    assert_eq!(settings_of(&scene, SNUFFY), free_kick(2));
+    bench.end_run();
+    let texts = bench.tool.run_log.texts();
+    let lost: Vec<&String> = texts
+        .iter()
+        .filter(|text| text.contains("savefile_edits_overwritten"))
+        .collect();
+    let [lost] = lost[..] else {
+        panic!("{texts:?}");
+    };
+    assert!(lost.contains("71405") && !lost.contains("70207"), "{lost}");
+}
+
 #[test]
 fn both_answers_compile_the_exports_that_were_clicked_in_the_clicked_mode() {
     let kick = free_kick(2);
@@ -252,18 +288,65 @@ fn a_test_output_and_an_autorun_ask_nothing() {
     assert!(bench.reports_changes_lost());
 }
 
-/// The window that a quick compile opened over `scene`, its table open and its first check ended.
-fn quick_compile_waiting(scene: &Scene) -> Bench<'_> {
+/// The window that `UTW --gui compiler compile` with `args` opened over `scene`, its table open and
+/// its first check ended.
+fn autorun_under_the_table<'a>(scene: &'a Scene, args: &[&str]) -> Bench<'a> {
     let mut bench = Bench::started(scene);
     bench.open();
-    let args = gui_matches(&["compile"]);
+    let args = gui_matches(&[&["compile"], args].concat());
     bench.tool.gui_run(&args, &scene.ctx).unwrap();
     bench.tool.start_check(&scene.ctx, Reach::Changed);
     finish_check(&mut bench.tool, &scene.ctx);
+    bench
+}
+
+/// `autorun_under_the_table` for a quick compile, which waits.
+fn quick_compile_waiting(scene: &Scene) -> Bench<'_> {
+    let mut bench = autorun_under_the_table(scene, &[]);
     finish_search(&mut bench.tool, &scene.ctx);
     bench.tool.tick(&scene.ctx);
-    assert!(!bench.runs() && bench.shows(TICK), "it waits");
+    assert!(!bench.runs() && bench.shows(TICK_WAITING), "it waits");
     bench
+}
+
+// TC-GUI-60
+#[test]
+fn a_test_output_s_autorun_waits_for_no_table() {
+    let scene = one_change("view_quick_test_output");
+    let bench = autorun_under_the_table(&scene, &["--mode", "test"]);
+    assert!(bench.runs());
+}
+
+// TC-GUI-60
+#[test]
+fn a_table_whose_list_changes_stays_open_and_the_quick_compile_goes_on_waiting() {
+    let scene = one_change("view_quick_waits_changed");
+    let mut bench = quick_compile_waiting(&scene);
+    scene.edit(71405, kicks(6));
+    bench.search_again();
+    assert!(!bench.runs());
+    let changed = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "6"];
+    assert_eq!(bench.table(), changed);
+    assert!(bench.shows(CHANGED_ALONE) && !bench.shows(CHANGED));
+
+    // With nothing left to list, it has nothing to wait for.
+    scene.edit(71405, kicks(2));
+    bench.search_again();
+    assert!(bench.runs() && !bench.shows_table());
+}
+
+// The file is broken before the click, so the search no longer finds his change.
+// TC-GUI-60
+#[test]
+fn a_quick_compile_that_waits_never_starts_once_the_changes_to_bring_are_gone() {
+    let scene = one_change("view_quick_waits_gone");
+    let mut bench = quick_compile_waiting(&scene);
+    bench.search();
+    scene.write(&format!("{SNUFFY}/settings.toml"), BROKEN);
+    bench.click(BRING_INTO);
+    assert_eq!(bench.search(), [GONE]);
+    bench.tool.tick(&scene.ctx);
+    assert!(!bench.runs() && !bench.shows_table());
 }
 
 // TC-GUI-60
@@ -281,6 +364,8 @@ fn a_quick_compile_waits_while_the_table_is_open() {
             bench.tool.tick(&scene.ctx);
             !bench.runs()
         });
+        let checks = bench.tool.live_check.is_running();
+        assert!(!checks, "{answer}: what was written is checked first");
         assert!(!bench.shows_table(), "{answer}");
         let kick = if kept { 5 } else { 2 };
         assert_eq!(settings_of(&scene, SNUFFY), free_kick(kick), "{answer}");
@@ -295,9 +380,8 @@ fn a_quick_compile_that_waits_never_starts_once_a_file_is_refused() {
     let scene = one_change("view_quick_waits_refused");
     scene.edit(70207, kicks(6));
     let mut bench = quick_compile_waiting(&scene);
-    let broken = "[appearance.motion]\nfree_kick = \n";
     bench.click_and(BRING_INTO, || {
-        scene.write(&format!("{SNUFFY}/settings.toml"), broken);
+        scene.write(&format!("{SNUFFY}/settings.toml"), BROKEN);
     });
     assert_eq!(settings_of(&scene, GOKU), free_kick(6), "premise: written");
     finish_check(&mut bench.tool, &scene.ctx);
@@ -309,22 +393,34 @@ fn a_quick_compile_that_waits_never_starts_once_a_file_is_refused() {
 #[test]
 fn a_click_during_a_quick_compile_s_first_check_takes_its_place_and_asks() {
     let scene = one_change("view_asks_quick");
-    let mut bench = Bench {
-        scene: &scene,
-        tool: Tool::new(),
-        window: Headless::new(),
-    };
-    let args = gui_matches(&["compile"]);
-    bench.tool.gui_run(&args, &scene.ctx).unwrap();
-    let (release_check, until_check) = unbounded();
-    bench.tool.live_check = LiveCheck::in_flight(until_check, Vec::new());
-    bench.click(COMPILE);
-    assert_eq!(bench.table(), SNUFFY_S_KICK);
-
-    release_check.send(()).unwrap();
-    finish_check(&mut bench.tool, &scene.ctx);
-    assert!(!bench.runs(), "the check's end starts no compile");
-    assert_eq!(bench.table(), SNUFFY_S_KICK, "the question stays");
+    let found = Bench::started(&scene).found();
+    for asked_first in [true, false] {
+        let mut bench = Bench {
+            scene: &scene,
+            tool: Tool::new(),
+            window: Headless::new(),
+        };
+        let args = gui_matches(&["compile"]);
+        bench.tool.gui_run(&args, &scene.ctx).unwrap();
+        let (release_check, until_check) = unbounded();
+        bench.tool.live_check = LiveCheck::in_flight(until_check, Vec::new());
+        let end = bench.hold(COMPILE);
+        if asked_first {
+            end(found.clone());
+            answer_click(&mut bench.tool, &scene.ctx);
+            assert_eq!(bench.table(), SNUFFY_S_KICK);
+            release_check.send(()).unwrap();
+            finish_check(&mut bench.tool, &scene.ctx);
+        } else {
+            release_check.send(()).unwrap();
+            finish_check(&mut bench.tool, &scene.ctx);
+            assert!(!bench.runs() && !bench.shows_table(), "it still waits");
+            end(found.clone());
+            answer_click(&mut bench.tool, &scene.ctx);
+        }
+        assert!(!bench.runs(), "the check's end starts no compile");
+        assert_eq!(bench.table(), SNUFFY_S_KICK, "asked first: {asked_first}");
+    }
 }
 
 // TC-GUI-54
@@ -349,12 +445,11 @@ fn a_refused_file_starts_no_run_and_the_others_are_written_and_checked() {
     scene.edit(70207, kicks(6));
     let mut bench = Bench::started(&scene);
     bench.click(COMPILE);
-    let broken = "[appearance.motion]\nfree_kick = \n";
     bench.click_and(BRING_AND, || {
-        scene.write(&format!("{SNUFFY}/settings.toml"), broken);
+        scene.write(&format!("{SNUFFY}/settings.toml"), BROKEN);
     });
     assert!(!bench.runs() && !bench.shows_table());
-    assert_eq!(settings_of(&scene, SNUFFY), broken);
+    assert_eq!(settings_of(&scene, SNUFFY), BROKEN);
     assert_eq!(settings_of(&scene, GOKU), free_kick(6));
     let Checking::Rows(rows) = bench.tool.live_check.checking(false) else {
         panic!("the export written is not checked");
@@ -468,7 +563,10 @@ fn an_answer_over_changes_that_are_others_by_then_asks_again() {
         scene.write(&settings, &free_kick(4));
         bench.click_unanswered(answer);
         assert!(!bench.runs() && bench.shows(KEEP), "{answer}: held");
+        let taken = bench.takes_answers();
+        assert_eq!(taken, [true, false, false], "{answer}: Cancel alone");
         answer_click(&mut bench.tool, &scene.ctx);
+        assert_eq!(bench.takes_answers(), [true, true, false], "{answer}");
         assert!(!bench.runs(), "{answer}");
         assert!(bench.shows(KEEP), "{answer}: asked again");
         assert!(bench.shows(CHANGED), "{answer}");
@@ -488,18 +586,51 @@ fn an_answer_over_changes_that_are_others_by_then_asks_again() {
         answer_click(&mut bench.tool, &scene.ctx);
         assert!(!bench.runs() && !bench.shows_table(), "{answer}: cancelled");
 
-        // With nothing left to ask about, the compile that was clicked starts.
         bench.compile_only("/co/");
         assert!(bench.shows(KEEP), "{answer}: premise");
         assert!(!bench.shows(CHANGED), "{answer}: a new click");
-        scene.write(&settings, &free_kick(5));
-        bench.click("Free kick motion");
-        bench.need_rights();
-        bench.click(answer);
-        assert!(!bench.shows_table(), "{answer}");
-        let co = scene.exports().join("co Midcup Spring");
-        let expected = format!("resume compile --export {}", co.display());
-        assert_eq!(bench.restarts(), [expected], "{answer}");
+        bench.click(CANCEL);
+    }
+}
+
+// Whether the change is gone from the list (the export holds it by now, or his file can't be read) or
+// is there with no box, the compile starts only for a member who asked to keep nothing.
+// TC-GUI-54, TC-GUI-58
+#[test]
+fn an_answer_with_nothing_left_to_keep_compiles_unless_it_was_to_bring_changes_in() {
+    let settings = format!("{SNUFFY}/settings.toml");
+    let marker = format!("{SNUFFY}/fpc_on");
+    let since: [(&str, &str, String); 3] = [
+        ("held", &settings, free_kick(5)),
+        ("broken", &settings, BROKEN.to_owned()),
+        ("no box", &marker, String::new()),
+    ];
+    for (at, (what, file, text)) in since.iter().enumerate() {
+        for (answer, compiles) in [(WITHOUT, true), (BRING_AND, false)] {
+            let scene = two_exports(&format!("view_asks_gone_{at}_{compiles}"));
+            scene.edit(71405, |player| match *what {
+                "no box" => player.appearance.sleeves = 0,
+                _ => kicks(5)(player),
+            });
+            let mut bench = Bench::started(&scene);
+            bench.compile_only("/co/");
+            assert!(bench.shows(KEEP), "{what}, {answer}: premise");
+            scene.write(file, text);
+            bench.need_rights();
+            bench.click(answer);
+            assert!(!bench.runs() && !bench.shows_table(), "{what}, {answer}");
+            let (mut asks_to_compile, mut says_gone) = (false, false);
+            for request in scene.requests.try_iter() {
+                match request {
+                    ShellRequest::RestartElevated { .. } => asks_to_compile = true,
+                    ShellRequest::Notify(notice) => says_gone |= notice.text == GONE,
+                    _ => {}
+                }
+            }
+            let done = (asks_to_compile, says_gone);
+            assert_eq!(done, (compiles, !compiles), "{what}, {answer}");
+            assert_eq!(&scene.read(file), text, "{what}, {answer}");
+        }
     }
 }
 
@@ -548,33 +679,49 @@ fn a_click_waits_for_its_own_search_and_is_answered_by_what_that_one_finds() {
 }
 
 #[test]
-fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
+fn a_held_click_takes_no_other_and_keeps_its_mode() {
+    let scene = one_change("view_asks_one_click");
+    let mut bench = Bench::started(&scene);
+    bench.need_rights();
+    let found = bench.found();
+    let waiting = "Looking for changes made in PES first";
+    let greyed = |bench: &mut Bench, label: &str| {
+        let nodes = bench.frame();
+        let main = button(&nodes, label);
+        assert!(main.is_disabled(), "{label}");
+        let (tool, ctx) = (&mut bench.tool, &scene.ctx);
+        tooltip_is(&mut bench.window, main, waiting, |window, events| {
+            window.frame(events, |ui| tool.view(ui, ctx)).1
+        });
+    };
+    for answer in [None, Some(WITHOUT)] {
+        bench.tool.detail.mode = Mode::Sideload;
+        let end = bench.hold(SIDELOAD);
+        greyed(&mut bench, SIDELOAD);
+        // The arrow's menu picks a mode for the next click.
+        bench.tool.detail.mode = Mode::Normal;
+        greyed(&mut bench, COMPILE);
+        end(if answer.is_some() {
+            found.clone()
+        } else {
+            Vec::new()
+        });
+        answer_click(&mut bench.tool, &scene.ctx);
+        if let Some(answer) = answer {
+            assert_eq!(bench.table(), SNUFFY_S_KICK);
+            bench.click(answer);
+        }
+        assert_eq!(bench.restarts(), ["resume sideload"], "{answer:?}");
+        bench.search_again();
+    }
+}
+
+#[test]
+fn a_held_click_gives_way_to_a_changed_setting_and_a_run() {
     let scene = one_change("view_asks_dropped");
     let mut bench = Bench::started(&scene);
 
-    // A second click that is held too.
-    drop(bench.hold(COMPILE));
-    bench.tool.detail.mode = Mode::Sideload;
-    let end = bench.hold(SIDELOAD);
-    bench.need_rights();
-    end(Vec::new());
-    bench.tool.tick(&scene.ctx);
-    assert_eq!(bench.restarts(), ["resume sideload"]);
-    bench.search_again();
-
-    // A second click that never waits.
-    bench.tool.detail.mode = Mode::Normal;
-    let end = bench.hold(COMPILE);
-    bench.tool.detail.mode = Mode::Test;
-    bench.click(TEST_OUTPUT);
-    assert!(bench.runs());
-    end(Vec::new());
-    bench.runs_once("Compiled 2 exports");
-    let (mode, _) = bench.tool.run_log.ended_compile().expect("a compile ended");
-    assert_eq!(mode, Mode::Test);
-
     // A changed setting.
-    bench.tool.detail.mode = Mode::Normal;
     let end = bench.hold(COMPILE);
     change_a_setting(&scene.ctx);
     bench.tool.tick(&scene.ctx);
@@ -595,7 +742,7 @@ fn a_held_click_gives_way_to_another_click_a_changed_setting_and_a_run() {
 }
 
 #[test]
-fn the_question_stays_over_the_same_changes_alone() {
+fn a_search_leaves_the_question_as_the_member_reads_it() {
     let scene = one_change("view_asks_closes");
     let mut bench = Bench::started(&scene);
     let unticked = ["/co/ 05 - Snuffy", "[ ] Free kick motion", "2", "5"];
@@ -619,9 +766,15 @@ fn the_question_stays_over_the_same_changes_alone() {
         assert!(!bench.runs(), "{what}: no run");
     };
     bench.compile_only("/co/");
+    bench.click("Free kick motion");
     scene.edit(71405, kicks(7));
     bench.search_again();
-    closed(&mut bench, "another change");
+    assert_eq!(bench.table(), unticked, "another change of the same player");
+    bench.click(WITHOUT);
+    let seven = ["/co/ 05 - Snuffy", "[x] Free kick motion", "2", "7"];
+    assert_eq!(bench.table(), seven, "the answer looks again");
+    assert!(bench.shows(CHANGED));
+    bench.click(CANCEL);
 
     bench.compile_only("/co/");
     assert!(bench.shows_table(), "premise");
@@ -654,16 +807,21 @@ fn the_question_comes_before_the_rights_and_the_files_are_written_before_they_ar
     assert!(!bench.runs() && !bench.shows_table());
 
     bench.click(COMPILE);
-    // A request to the shell wakes the window before the call that sends it returns.
-    let at_each_wake = Arc::new(Mutex::new(Vec::new()));
-    let (texts, settings) = (Arc::clone(&at_each_wake), scene.exports().join(SNUFFY));
+    // A request to the shell wakes the window before the call that sends it returns. The search's
+    // thread wakes it too, whenever it gets there.
+    let since_the_request = Arc::new(Mutex::new(Vec::new()));
+    let (texts, settings) = (Arc::clone(&since_the_request), scene.exports().join(SNUFFY));
+    let requests = scene.requests.clone();
     bench.click_and(BRING_AND, || {
+        assert!(requests.is_empty(), "premise: nothing asked yet");
         scene.ctx.set_wake(move |_| {
-            let text = fs::read_to_string(settings.join("settings.toml")).unwrap();
-            texts.lock().unwrap().push(text);
+            if !requests.is_empty() {
+                let text = fs::read_to_string(settings.join("settings.toml")).unwrap();
+                texts.lock().unwrap().push(text);
+            }
         });
     });
-    let at_the_request = at_each_wake.lock().unwrap()[0].clone();
+    let at_the_request = since_the_request.lock().unwrap()[0].clone();
     assert_eq!(at_the_request, free_kick(5));
     assert_eq!(bench.restarts(), ["resume compile"]);
     assert!(!bench.runs());

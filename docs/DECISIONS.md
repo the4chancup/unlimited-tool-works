@@ -23980,3 +23980,17 @@ Not chosen: a click on Bring drops the queued compile, as a click on Compile doe
 Decision (lead): when a click finds another list than the one shown, the table and Compile's question say so, and a notice tells when there is nothing left to bring. The sentence over the table says that the next compile will write over the changes.
 Why: the new list can look the same at its top, so in the built window the click seemed to do nothing. An agent that saw the table for the first time didn't know what happens to the changes without a tick.
 Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; TC-GUI-53, 58 and 60.
+
+## 2026-12-30 — team_compiler — Bring in and compile never compiles over a list that has changed, and a click takes no other while it waits
+Decision (lead): when none of the changes found by the click's search can be kept any more, Compile without them compiles, while Bring in and compile only closes the question and says that the list has just changed. A quick compile that waits for the table is
+dropped in the same case, after a click on Bring into the exports.
+Why: a search finds nothing both when the export already holds the change and when the save or the player's file couldn't be read. In the second case the compile wrote over what the member had just asked to keep.
+Not chosen: a search that tells the two apart. It would add a second kind of answer to every search, for a case that one more click on Compile settles.
+Decision (lead): the table of changed players and Compile's question stay open when a search that no click started finds other changes. The table shows the new list and says that it has changed. The question stays as it was, since each of its answers searches again.
+Why: the question disappeared without a word while the member was reading it. The table closed, and closing it started the quick compile that was waiting for it, which wrote over the changes.
+Decision (lead): while a click waits for its search, Compile and the buttons that bring or compile are greyed, and Compile's tooltip says "Looking for changes made in PES first". The search takes one to three seconds for each `.7z` export with a changed player.
+Decision (lead): "Update PES 2021's save?" tells members who changed players in Edit mode since they clicked Compile to click Skip and compile again.
+Why: the game writes those changes when Edit mode is left, which comes after the search that Compile makes, so nothing had asked about them.
+Not chosen: a second search before the save is written. Its question would stop the run halfway.
+Decision (lead): a game that needs administrator rights is started alone, with no restart of the app, after a compile that wrote over changes made in PES. The restart closed the window before its Warning could be read.
+Plan: `plans/aesthetics_export/settings_toml.md`, "Into the export from one table" and "A compile asks first"; `plans/team_compiler/gui.md`; TC-GUI-18, 38, 39, 53, 54, 58 and 60.

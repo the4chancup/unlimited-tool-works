@@ -439,8 +439,15 @@ impl GameScene {
     /// A compile for PES 2021 brought to a clean end, a quick one when `quick`, with PES 2019
     /// selected while it ran. Returns the log's last line.
     fn end_compile(&mut self, quick: bool) -> String {
+        self.end_compile_with(quick, None)
+    }
+
+    /// `end_compile`, the run reporting `finding` when given.
+    fn end_compile_with(&mut self, quick: bool, finding: Option<Message>) -> String {
         let (release, until) = unbounded();
         self.tool.run_log = RunLog::in_flight(until).for_game(&self.ctx);
+        let events = finding.into_iter().map(studio_core::PipelineEvent::Message);
+        self.tool.run_log.append_test_events(events);
         if quick {
             self.tool.autorun = Autorun::Running;
         }
@@ -500,6 +507,18 @@ fn a_quick_compile_about_to_close_starts_the_game_alone_and_stays_open_when_it_f
         let asks = shell_asks(&scene.requests);
         assert_eq!(asks, (Vec::new(), !declined), "{name}: only the close");
     }
+}
+
+// A restart would take the Warning away unread.
+// TC-GUI-39
+#[test]
+fn a_compile_that_wrote_over_edits_made_in_pes_starts_the_game_alone() {
+    let name = "view_rights_alone_overwritten";
+    let mut scene = game_scene(name, RUN_AND_CLOSE, NEEDS_RIGHTS, false);
+    let lost = finding("savefile_edits_overwritten", Severity::Warning);
+    assert_eq!(scene.end_compile_with(true, Some(lost)), FINISHED);
+    assert_eq!(scene.prompted(), [pes21_exe()]);
+    assert_eq!(shell_asks(&scene.requests), (Vec::new(), false));
 }
 
 // TC-GUI-39

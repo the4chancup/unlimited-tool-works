@@ -40,9 +40,9 @@ use crate::row_actions::export_path;
 use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
-pub(crate) use compile_question::{Answer, CompileClick, CompileQuestion};
-pub(crate) use pes_edits::EditsTable;
+pub(crate) use compile_question::{Answer, CompileClick, CompileQuestion, HeldClick};
 use pes_edits::PesEdits;
+pub(crate) use pes_edits::{EditsTable, ListChanged};
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label, skipped};
 pub(crate) use upgrade_dpfl::DpflDialog;
@@ -198,6 +198,10 @@ pub(crate) struct GridDetail {
     /// The question of a click on Compile that would write over changes made in PES, while it is
     /// open. The table of `pes_edits` is closed meanwhile.
     pub(crate) compile_question: Option<CompileQuestion>,
+    /// The click that waits for a search for players changed in PES.
+    pub(crate) held_click: Option<HeldClick>,
+    /// Whether a quick compile that writes the save starts once the table of `pes_edits` has closed.
+    pub(crate) compile_queued: bool,
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
@@ -245,6 +249,8 @@ impl GridDetail {
             dpfl_dialog: None,
             pes_edits: PesEdits::default(),
             compile_question: None,
+            held_click: None,
+            compile_queued: false,
             run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
@@ -344,7 +350,8 @@ pub(crate) fn show(
     let pictures = &mut detail.pictures;
     let mode = detail.mode;
     let served = sideload_served(ctx.common().pes_version);
-    let state = compile_state(log, mode, served, rows);
+    let waits = detail.held_click.is_some();
+    let state = compile_state(log, mode, served, rows, waits);
     let mut sources = Sources {
         catalog: &detail.catalog,
         pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
@@ -424,11 +431,11 @@ pub(crate) fn show(
             }
         }
     }
-    if detail.pes_edits.show(ui) {
+    if detail.pes_edits.show(ui, waits, detail.compile_queued) {
         intent = Some(Intent::BringEdits);
     }
     if let Some(question) = detail.compile_question.as_mut()
-        && let Some(answer) = question.show(ui)
+        && let Some(answer) = question.show(ui, waits)
     {
         intent = Some(Intent::AnswerCompile(answer));
     }

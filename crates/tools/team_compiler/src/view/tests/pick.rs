@@ -599,12 +599,12 @@ fn no_box_ticked_disables_the_button_after_the_mode_s_own_reasons() {
         (vec![off], false, CompileState::Off(UNSERVED_TIP)),
     ] {
         let ticks: Vec<Option<bool>> = rows.iter().map(|row| row.tick).collect();
-        let state = compile_state(&log, Mode::Sideload, served, &rows);
+        let state = compile_state(&log, Mode::Sideload, served, &rows, false);
         assert_eq!(state, expected, "{ticks:?}, served: {served}");
     }
     let (_release, until) = unbounded();
     let compiling = RunLog::in_flight(until);
-    let state = compile_state(&compiling, Mode::Sideload, true, &[row(Some(false))]);
+    let state = compile_state(&compiling, Mode::Sideload, true, &[row(Some(false))], false);
     assert_eq!(state, CompileState::Cancel, "none ticked, compiling");
 }
 

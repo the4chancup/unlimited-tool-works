@@ -44,7 +44,10 @@ them and click **Bring into the exports**, which writes them into the players' `
 
 **Compile** first lists the changes that it would write over, when you can still keep any of them.
 Tick the ones to keep and click **Bring in and compile**, or click **Compile without them**.
-Compiles started by `quick_compile.bat` never ask, but they don't start while the list is open.
+Looking for the changes takes a few seconds when the changed players' exports are `.7z` files.
+
+Compiles started by `quick_compile.bat` write over the changes without asking. While you have the
+list open they wait, and they start once you close it.
 
 Two kinds of changes start unticked: settings that you changed in the export too since the last
 compile, marked "changed in both", and those of players who share their folder with others, who
