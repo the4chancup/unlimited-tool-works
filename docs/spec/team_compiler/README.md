@@ -2033,24 +2033,26 @@ TC-XML-30  GIVEN slot 05 holding hat.model, a hat.mtl defining none of its mater
            WHEN the export is compiled for PES 21
            THEN the face is hat.model with cloth.mtl's materials, whose texture is in the team's
                 Common output; GIVEN instead cloth.mtl and its texture in Common/sub/, and the
-                face.xml naming it there, THEN the same; GIVEN instead a hat.mtl defining them
-                all and a cloth.mtl that is no material set THEN mtl_broken names
-                Common/cloth.mtl, model_mtl_not_found names hat.model, and his folder is dropped
+                face.xml naming it there, THEN the same, and no finding names either file; GIVEN
+                instead a hat.mtl defining them all and a cloth.mtl that is no material set THEN
+                mtl_broken names Common/cloth.mtl, model_mtl_not_found names hat.model, and his
+                folder is dropped
 TC-XML-31  GIVEN slot 05 holding pants_kitF.model, pants_kit2.model, a .mtl of each one's name, and a
            face.xml naming ./pants_kitN.model with ./pants_kitN.mtl
            WHEN the export is compiled for PES 21
            THEN the face is pants_kitF.model with pants_kitF.mtl's materials, and
                 kit_variant_model_left_out is reported; GIVEN instead a face.xml naming
-                ./boots/oral_boots_*.model with ./boots/boots.mtl, beside another boots.mtl
-                directly in the folder THEN his boots are that model with boots/boots.mtl's
-                materials
+                ./boots/oral_boots_*.model with ./boots/leather.mtl, beside boots/boots.mtl and a
+                leather.mtl directly in the folder THEN his boots are that model with
+                boots/leather.mtl's materials
 TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_kit3.model, and slot 05
            holding face_high.model, face_high.mtl, parts.mtl and a face.xml naming
            ./face_high.model with ./face_high.mtl and
            team_common_folder/oral_parts_kitN_win32.model with ./parts.mtl
            WHEN the export is compiled for PES 17
            THEN no xml_model_not_found is reported, the packed face.xml keeps that entry's
-                kitN name, and the team's Common output holds the two variants and no kit 1's;
+                kitN name, his face holds parts.mtl, and the team's Common output holds the two
+                variants and no kit 1's;
                 WHEN it is compiled for PES 21 THEN his fcl_hair.fmdl holds parts_kit2.model's
                 mesh with parts.mtl's material, not parts_kit3.model's, and
                 kit_variant_model_left_out is reported on his folder, naming parts_kitN.model

@@ -221,6 +221,11 @@ Rules:
   - its model's type is one of clothes: `shirt`, `collar`, `uniform` (`uniform_sub` on PES 2015),
     `pants_nocloth`, `pants_sub` or `sleeve_sub`.
 
+  Not all of this was seen in the game. PES 2017 drew the kit over a named picture on models typed
+  `shirt` and `uniform`, and drew it on shorts that name none. That it does the same on collars, for the
+  shader `Sleeve` and the type `sleeve_sub`, and over a picture that shorts name, is inferred from a
+  cup's exports.
+
   On a model of another type, such as `parts`, the material shows the picture it names, or plain
   grey without one. PES 2018 to 2021 never draw the kit by themselves, so where both hold, the
   conversion gives the material the stand-in `dummy_kit` as its colour picture, in place of any

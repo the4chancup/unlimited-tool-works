@@ -1323,8 +1323,20 @@ fn an_entry_that_names_a_kit_s_set_in_common_finds_it_and_the_set_is_not_complet
 
     let entries = compile_pes17(&sandbox, export, &findings);
 
+    let face = slot_05_face(&entries);
     assert_eq!(
-        ordered_entries(&slot_05_face(&entries)["face.xml"]),
+        names(&face),
+        ["face.xml", "face_high.model", "face_high.mtl", "parts.mtl"]
+    );
+    let parts = pes_model::format::mtl::MaterialSet::read(&face["parts.mtl"]).unwrap();
+    let defined: Vec<&str> = parts
+        .materials
+        .iter()
+        .map(|material| material.name.as_str())
+        .collect();
+    assert_eq!(defined, ["cloth"]);
+    assert_eq!(
+        ordered_entries(&face["face.xml"]),
         owned_entries(&[
             ("face_neck", "./face_high.model", "./face_high.mtl"),
             (

@@ -117,7 +117,8 @@ impl UndefinedLook {
 /// Whether PES 2015 to 2017 draw the picture of the kit the player wears on a material with the
 /// shader `shader`, on a model that a `face.xml` types `xml_type`: the shader is one of the game's
 /// own uniform (`uniform.mtl`), and the type one of clothes. The game then ignores the colour
-/// picture that the material names, if any.
+/// picture that the material names, if any (`spec/model_format.md` "Kit-dependent assets", which
+/// says what of this was seen).
 pub(crate) fn is_drawn_as_kit(shader: &str, xml_type: &str) -> bool {
     // Not `UndefinedLook`'s types: what the game draws on shorts whose material no `.mtl` defines
     // is not known.
