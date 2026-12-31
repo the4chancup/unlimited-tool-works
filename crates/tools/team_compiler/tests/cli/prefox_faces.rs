@@ -66,7 +66,7 @@ pub(crate) fn materials_with_texture(path: &str) -> Vec<u8> {
 
 /// The card-head template's material set naming two textures: its one path replaced by `first`,
 /// and a `NormalMap` sampler added after it naming `second`, both as written.
-fn materials_with_textures(first: &str, second: &str) -> Vec<u8> {
+pub(crate) fn materials_with_textures(first: &str, second: &str) -> Vec<u8> {
     String::from_utf8(materials_with_texture(first))
         .unwrap()
         .replacen(

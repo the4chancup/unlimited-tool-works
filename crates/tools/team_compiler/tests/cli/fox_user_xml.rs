@@ -16,7 +16,7 @@ use crate::prefox_faces::{
     card_materials, card_model, materials_naming, pre_fox_fixture, small_dds,
 };
 use crate::prefox_user_xml::{FACE_HIGH, IDENTIFIED, face_xml, write_common_kit_set, write_folder};
-use crate::{clean_model, findings_of};
+use crate::{clean_model, clean_model_naming_in, findings_of};
 
 /// The export every test compiles.
 const EXPORT: &str = "co Midcup Xml";
@@ -657,10 +657,26 @@ fn on_pes_21_a_model_without_bones_typed_head_stands_on_the_head() {
     let (code, findings, entries) = compiled(&sandbox);
 
     assert_eq!(code, 0, "{findings:#?}");
-    for (slot, stem, xml_type, _, expected) in cases {
+    for (slot, stem, xml_type, source, expected) in cases {
         let package = fpk::FpkFile::read(face_of(&entries, slot)).unwrap();
         let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
         let model = Model::from_file(&file).unwrap();
+        let source = pes_model::format::PreFoxModel::read(source).unwrap();
+        let source = pes_model::model::Model::from_file(&source).unwrap();
+        assert_eq!(model.meshes.len(), source.meshes.len(), "slot {slot}");
+        if expected == on_the_head {
+            for mesh in &model.meshes {
+                let indices = mesh.vertices.bone_indices.as_ref().unwrap();
+                let weights = mesh.vertices.bone_weights.as_ref().unwrap();
+                let bound = indices.iter().zip(weights).all(|(indices, weights)| {
+                    indices.iter().zip(weights).any(|(&bone, &weight)| {
+                        weight > 0
+                            && model.bones[mesh.bone_group[usize::from(bone)]].name == "sk_head"
+                    })
+                });
+                assert!(bound, "slot {slot}");
+            }
+        }
         let stands = corners(
             model
                 .meshes
@@ -711,6 +727,8 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
         // PES 2015's name for `uniform`, and the type of a face's own model.
         (15, "hat", Some("uniform_sub"), &kit),
         (16, "hat", Some("face_neck"), &white),
+        // A type on which a kit's shader shows the kit, but a missing material does not.
+        (17, "hat", Some("pants_sub"), &white),
     ];
     for (slot, stem, xml_type, _) in cases {
         let player = format!("Players/{slot:02} - A");
@@ -760,7 +778,7 @@ fn on_pes_21_a_missing_material_is_the_kit_for_the_types_that_wear_it_and_white_
         .iter()
         .filter(|line| !line.starts_with("Info"))
         .collect();
-    assert_eq!(reported.len(), 12, "{findings:#?}");
+    assert_eq!(reported.len(), 13, "{findings:#?}");
     assert!(
         reported
             .iter()
@@ -853,6 +871,10 @@ fn on_pes_21_a_kit_s_shader_on_clothes_shows_the_kit_and_any_other_material_its_
             colour, expected,
             "slot {slot}, {shader} typed {xml_type}, naming a picture: {coloured}"
         );
+        if !coloured {
+            let normal = textures.get("NormalMap_Tex_NRM");
+            assert_eq!(normal, Some(&own_skin(slot)), "slot {slot}");
+        }
     }
 }
 
@@ -985,7 +1007,7 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
         (
             9,
             [
-                "model/character/face/common/Face_Eyelash.dds",
+                "model/character/face/common/Face_Eyelash",
                 "model/character/body/skin_nrm.dds",
                 "common_folder/specular.dds",
             ],
@@ -993,6 +1015,20 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
                 game("face_eyelash_alp.dds"),
                 game("dummy_nrm.dds"),
                 game("dummy_srm.dds"),
+            ],
+        ),
+        // The kit stand-ins, which the games' modded programs replace.
+        (
+            10,
+            [
+                "./skin.dds",
+                "common_folder/team_kit_nrm.dds",
+                "common_folder/team_kit_srm.dds",
+            ],
+            [
+                format!("{COMMON}skin.dds").replace("/714/", "/714/10 - A/"),
+                "model/character/uniform/common/dummy_kit_nrm.dds".to_owned(),
+                "model/character/uniform/common/dummy_kit_srm.dds".to_owned(),
             ],
         ),
     ];
@@ -1023,6 +1059,13 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
             face_xml(&[entry]).as_bytes(),
         );
     }
+    // A member's own FMDL keeps what it names.
+    let kept = "model/character/body/skin_nrm.dds";
+    write(
+        &sandbox,
+        "Players/11 - A/cap.fmdl",
+        &clean_model_naming_in("dummy_nrm.dds", "skin_nrm.dds", "model/character/body/"),
+    );
 
     let (code, findings, entries) = compiled(&sandbox);
 
@@ -1036,6 +1079,15 @@ fn on_pes_21_the_older_games_own_pictures_give_way_to_the_newer_ones_and_the_exp
             "slot {slot}"
         );
     }
+    let normals: Vec<String> = face_model(&entries, 11)
+        .materials
+        .iter()
+        .filter_map(|material| sampler_textures(material).remove("NormalMap_Tex_NRM"))
+        .collect();
+    assert!(
+        !normals.is_empty() && normals.iter().all(|normal| normal == kept),
+        "slot 11: {normals:?}"
+    );
 }
 
 // TC-XML-31

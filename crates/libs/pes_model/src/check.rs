@@ -8,8 +8,10 @@
 //! Rules, in firing order:
 //!
 //! - `model_mesh_over_bone_limit` / `model_mesh_over_vertex_limit` /
-//!   `model_mesh_over_face_limit` (Error): the mesh exceeds a hard `.model`
-//!   limit; the game cannot load it. `ops::split::encode` is the fix.
+//!   `model_mesh_over_face_limit` (Error): the mesh exceeds a `.model`
+//!   limit. The game cannot load a mesh over the bone or the vertex limit,
+//!   while PES 2017 has been seen to draw one over the face limit.
+//!   `ops::split::encode` is the fix for all three.
 //! - `model_vertex_far_from_origin` (Error): a vertex more than 5000 units
 //!   from the origin; the game lags for the whole matchday.
 //! - `model_face_index_out_of_range` (Error): a face of any LOD level
@@ -159,8 +161,7 @@ pub fn check(model: &Model) -> Vec<Finding> {
         used_materials.insert(mesh.material);
         let subject = Subject::Mesh(index);
 
-        // The game cannot load a mesh over a hard limit; splitting with
-        // `ops::split::encode` is the fix.
+        // Splitting with `ops::split::encode` is the fix for all three limits.
         if mesh.bone_group.len() > BONE_LIMIT_HARD {
             findings.push(finding(
                 "model_mesh_over_bone_limit",

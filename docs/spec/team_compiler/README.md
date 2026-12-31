@@ -1574,7 +1574,13 @@ TC-MOD-114 GIVEN slot 05 holding body.model with body.mtl and hat.model with hat
                 GIVEN instead of body.model a body.fmdl that defines "card" its
                 own way THEN hat.model's is "card_2" all the same; GIVEN instead two bodies with
                 their hands, each a .model with a .mtl defining one name its own way THEN his
-                glove_l.fmdl and glove_r.fmdl hold the two materials too
+                glove_l.fmdl and glove_r.fmdl hold the two materials too, each hand drawn with
+                that of its body; GIVEN instead hat.model with a second material, on a mesh past
+                the face limit THEN every piece of that mesh is drawn with that second material;
+                GIVEN instead both .mtl files naming one colour picture, and each a different normal
+                map of the older games' own THEN both meshes are drawn with "card"; GIVEN instead
+                two shirts whose .mtl files differ in alphatest alone THEN both are drawn with
+                "card", and only the mesh of the one with alphatest 1 is transparent
 TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso), a boots
                  model and a glove, and no face
            WHEN it is compiled for PES 21 and for PES 17
@@ -2067,8 +2073,9 @@ TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face
            THEN his fcl_hair.fmdl holds legs.model's mesh with parts.mtl's material; GIVEN also the
                 empty link legs.model.common in his folder THEN it holds that mesh once
 TC-XML-34  GIVEN players holding a .model on a material its .mtl does not define: hat.model that a
-           face.xml types shirt, collar, uniform, uniform_sub, head or face_neck, or in a folder with
-           no xml, and body_uniform.model that a face.xml types parts, or in a folder with no xml; and
+           face.xml types shirt, collar, uniform, uniform_sub, pants_sub, head or face_neck, or in a
+           folder with no xml, and body_uniform.model that a face.xml types parts, or in a folder with
+           no xml; and
            Common/legs.model with such a Common/legs.mtl, which the face.xml of two players types
            shirt, one of the two with no
            material attribute, and which another player links with legs.model.common
@@ -2085,12 +2092,13 @@ TC-XML-35  GIVEN slots 05 and 06 each holding face_high.model, face_high.mtl, ha
            WHEN the export is compiled for PES 21
            THEN slot 05's face holds his hair and no face_high.model, which xml_level_lod names; slot
                 06's holds both, and nothing of legs.model
-TC-XML-36  GIVEN players each holding one .model: without bones, typed head by a face.xml or, with no
-           xml, by its name hat_model_type_head.model; without bones, that name typed parts by a
-           face.xml, or hat.model with no xml; and with bones, typed head by a face.xml
+TC-XML-36  GIVEN players each holding one .model: of two meshes and without bones, typed head by a
+           face.xml or, with no xml, by its name hat_model_type_head.model; the same model under that
+           name, typed parts by a face.xml, or named hat.model with no xml; and one with bones, typed
+           head by a face.xml
            WHEN the export is compiled for PES 21
-           THEN the first two stand on the head and are bound to its bone sk_head, their vertices read
-                in that bone's frame; the two others without bones stand where their vertices are,
+           THEN the first two stand on the head, every vertex of both meshes bound to its bone sk_head and
+                read in that bone's frame; the two others without bones stand where their vertices are,
                 bound to no head; and the one with bones stands where they hold it
 TC-XML-37  GIVEN players each holding cap.model with a .mtl of two materials, alike but for their
            names, which a face.xml types: some on a kit's shader and a type of clothes, namely
@@ -2098,12 +2106,13 @@ TC-XML-37  GIVEN players each holding cap.model with a .mtl of two materials, al
            Uniform typed uniform, and Sleeve typed uniform and sleeve_sub, each once with no
            DiffuseMap and once with ./skin.dds as its DiffuseMap; two on Shirt_NB
            typed parts, one on Basic_C typed shirt and two on Skin_New typed parts, the first of each
-           two with no DiffuseMap, the second with ./skin.dds, and the Basic_C one with none
+           two with no DiffuseMap, the second with ./skin.dds, and the Basic_C one with none. Those with
+           no DiffuseMap name ./skin.dds as their NormalMap
            WHEN the export is compiled for PES 21
            THEN the colour picture of all on a kit's shader and a type of clothes is the kit stand-in
                 dummy_kit in the team's Common folder; a Shirt_NB one typed parts has none, or his own
                 skin.dds; the Basic_C one has none; and a Skin_New one has the game's
-                skin_color_1_bsm, or his own skin.dds;
+                skin_color_1_bsm, or his own skin.dds; and each NormalMap is still his own skin.dds;
            GIVEN instead one player whose face.xml pairs two models with one .mtl, whose one material is
                 on Shirt_NB with ./skin.dds, the first typed shirt and the second parts, THEN the first
                 shows dummy_kit and the second his own skin.dds
@@ -2115,12 +2124,15 @@ TC-XML-38  GIVEN players each holding cap.model with a .mtl of two materials on 
                 three; slot 07's name the game's model/character/body/skin_bsm_1.dds as its
                 DiffuseMap and cloth.dds of the export's Common/ as the two others, in either spelling;
                 slot 08's name his own skin.dds as its DiffuseMap, and a skin.dds of the game's as
-                the two others; and slot 09's name what slot 05's do, the first spelled
-                Face_Eyelash.dds
+                the two others; slot 09's name what slot 05's do, the first spelled
+                Face_Eyelash, with no extension; and slot 10's name his own skin.dds as their
+                DiffuseMap, and common_folder/team_kit_nrm.dds and common_folder/team_kit_srm.dds as
+                the two others; and slot 11 holding an .fmdl that names slot 05's NormalMap
            WHEN the export is compiled for PES 21
            THEN slot 05's materials and slot 09's name the game's face_eyelash_alp, dummy_nrm and
                 dummy_srm; slot 06's his own skin.dds three times; slot 07's the skin as written and
-                the team's cloth.dds twice; and slot 08's his own skin.dds three times
+                the team's cloth.dds twice; slot 08's his own skin.dds three times; slot 10's his own
+                skin.dds, dummy_kit_nrm and dummy_kit_srm; and slot 11's what it named
 ```
 
 **Kits**
@@ -2576,6 +2588,23 @@ TC-CMN-34  GIVEN a Common/boots.mtl that does not parse, linked by slot 05's
 TC-CMN-35  GIVEN Common/spare.fmdl and Common/spare.skl, which no link names
            WHEN the export is compiled for PES 21
            THEN nothing is built from them and no finding reports them unused
+TC-CMN-39  GIVEN Common/ holding boots.model, legs.model and materials.mtl, its only .mtl; slot 05
+           holding boots.model.common and linking the shared face Round; and Faces/Round/ holding
+           legs.model.common
+           WHEN the export is compiled for PES 21
+           THEN his boots and his face are both in the CPK, each drawn with the material of
+                Common/materials.mtl, and no Error is reported
+TC-CMN-40  GIVEN slot 05 holding hat.model, legs.model.common and materials.mtl, his only .mtl,
+           whose one material names ./skin.dds; Common/ holding legs.model and skin.dds; and no
+           skin.dds of his own
+           WHEN the export is checked, then compiled for PES 21
+           THEN mtl_texture_not_found (W) names ./skin.dds once on slot 05, for the hat, and the legs
+                are drawn with Common/'s skin.dds; GIVEN instead the hat drawn with another
+                material, which names his own cloth.dds, and a third that no mesh uses, which names
+                ./skin.dds, THEN no texture finding is reported;
+                GIVEN instead a second linked model in another subfolder of Common/, which has no
+                skin.dds, and a material for each of the three that names ./skin.dds, THEN the
+                finding names the hat's material and that model's
 TC-CMN-38  GIVEN Collars/collar_12.model
            WHEN the export is compiled for PES 19
            THEN the CPK holds collar_012.fmdl with the materials of PES 19's own collars but for a

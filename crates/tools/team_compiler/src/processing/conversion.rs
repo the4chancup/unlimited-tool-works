@@ -612,8 +612,9 @@ pub(super) fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
 /// Error. A far vertex is
 /// `vertex_too_far_from_origin`, naming the model and how many vertices are far, summed over
 /// the model as the deep pass sums a source's (`deep::summed`); any other Error is
-/// `model_conversion_failed` with the rule's code as the error: the source passed that check,
-/// so the conversion made the model the game cannot load. A Warning or an Info is not
+/// `model_conversion_failed` with the rule's code as the error: the converted form has to
+/// pass, whatever the source was held to (a `.model` converted for PES 18-21, and an FMDL
+/// converted for PES 15-17, are not held to the mesh limits). A Warning or an Info is not
 /// reported. Either failure drops what the task makes (`processing::dropped_unit`),
 /// `pass_through` or not, since a failed task commits nothing.
 fn target_form_failure(name: &str, fired: Vec<Fired>) -> Result<(), TaskFailure> {

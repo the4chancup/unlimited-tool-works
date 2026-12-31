@@ -16,6 +16,7 @@ use crate::compile::{
     tracer_kit, tracer_player_file,
 };
 use crate::conversion::{HOME_714_05, card_of, compiled_for, fmdl_faces, model_faces_fox_winding};
+use crate::fox_user_xml::{card_binding, set_defining};
 use crate::models::{body_skl, face_package, package_names};
 use crate::patch::read_patch;
 use crate::prefox_faces::{
@@ -3920,4 +3921,139 @@ fn pass_through_keeps_no_file_whose_kit_or_common_path_it_refuses() {
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+// TC-CMN-39
+#[test]
+fn a_common_mtl_that_two_sources_link_models_of_is_read_for_each_package() {
+    let sandbox = Sandbox::new("cmn_mtl_two_sources");
+    let export = "exports/co Midcup Card";
+    let player = format!("{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/boots.model.common"), b"");
+    sandbox.write(&format!("{player}/Round.face"), b"");
+    sandbox.write(&format!("{export}/Faces/Round/legs.model.common"), b"");
+    for model in ["boots", "legs"] {
+        sandbox.write(&format!("{export}/Common/{model}.model"), &card_model());
+    }
+    sandbox.write(&format!("{export}/Common/materials.mtl"), &card_materials());
+    sandbox.write(&format!("{export}/Common/skin.dds"), &small_dds());
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", "co Midcup Card");
+
+    assert!(
+        lines.iter().all(|line| !line.starts_with("Error")),
+        "{lines:#?}"
+    );
+    assert_eq!(code, 0, "{lines:#?}");
+    for (package, model) in [(BOOTS_05, "boots.fmdl"), (FACE_05, "fcl_hair.fmdl")] {
+        let package = fpk::FpkFile::read(&entries[package]).unwrap();
+        let directories = texture_directories(package.get(model).unwrap(), "skin.dds");
+        assert_eq!(directories, [COMMON_DIRECTORY], "{model}");
+    }
+}
+
+// TC-CMN-40
+#[test]
+fn a_player_s_mtl_shared_with_a_common_model_looks_in_common_for_that_model_s_materials_alone() {
+    let export = "co Midcup Card";
+    // The card head's material set, `card` naming `skin`, with a material for each pair of
+    // `others`: its name and the texture it names.
+    let materials = |others: &[(&str, &str)]| {
+        let mut set = MaterialSet::read(&card_materials()).unwrap();
+        for (name, texture) in others {
+            let other = MaterialSet::read(&set_defining(name, texture)).unwrap();
+            set.materials.extend(other.materials);
+        }
+        set.write()
+    };
+    let warning = |materials: &str| {
+        format!(
+            "Warning mtl_texture_not_found [Keep] at Players/05 - A \
+             (file=materials.mtl, texture=./skin.dds, materials={materials})"
+        )
+    };
+    let jessie = "/Assets/pes16/model/character/common/714/jessie/sourceimages/";
+    // Each case's files of the player and of `Common/`, its texture finding, and the Common
+    // directory a linked model's `skin` is in.
+    let cases = [
+        (
+            "one_material",
+            vec![
+                ("hat.model", card_model()),
+                ("legs.model.common", Vec::new()),
+                ("materials.mtl", card_materials()),
+            ],
+            vec![("legs.model", card_model()), ("skin.dds", small_dds())],
+            Some(warning("card")),
+            COMMON_DIRECTORY,
+        ),
+        // No mesh uses `spare`.
+        (
+            "a_material_each",
+            vec![
+                ("hat.model", card_binding("hat")),
+                ("legs.model.common", Vec::new()),
+                (
+                    "materials.mtl",
+                    materials(&[("hat", "cloth"), ("spare", "skin")]),
+                ),
+                ("cloth.dds", small_dds()),
+            ],
+            vec![("legs.model", card_model()), ("skin.dds", small_dds())],
+            None,
+            COMMON_DIRECTORY,
+        ),
+        // Two linked models in two folders of `Common/`, of which one holds the picture.
+        (
+            "two_common_folders",
+            vec![
+                ("hat.model", card_binding("hat")),
+                ("jessie/legs.model.common", Vec::new()),
+                ("other/torso.model.common", Vec::new()),
+                (
+                    "materials.mtl",
+                    materials(&[("hat", "skin"), ("torso", "skin")]),
+                ),
+            ],
+            vec![
+                ("jessie/legs.model", card_model()),
+                ("jessie/skin.dds", small_dds()),
+                ("other/torso.model", card_binding("torso")),
+            ],
+            Some(warning("hat, torso")),
+            jessie,
+        ),
+    ];
+    for (case, player, common, finding, directory) in cases {
+        let sandbox = Sandbox::new(&format!("cmn_shared_mtl_{case}"));
+        for (name, bytes) in player {
+            sandbox.write(&format!("exports/{export}/Players/05 - A/{name}"), &bytes);
+        }
+        for (name, bytes) in common {
+            sandbox.write(&format!("exports/{export}/Common/{name}"), &bytes);
+        }
+        sandbox.complete(&format!("exports/{export}"));
+
+        let checked = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+        let (code, compiled, entries) = compiled_for(&sandbox, 21, "", export);
+
+        let checked = checked.messages();
+        let compiled: Vec<&str> = compiled.iter().map(String::as_str).collect();
+        for lines in [findings_of(&checked, export), compiled.clone()] {
+            let textures: Vec<&str> = lines
+                .into_iter()
+                .filter(|line| line.contains("mtl_texture"))
+                .collect();
+            let expected: Vec<&str> = finding.as_deref().into_iter().collect();
+            assert_eq!(textures, expected, "{case}");
+        }
+        assert_eq!(code, 0, "{case}: {compiled:#?}");
+        let package = face_package(&entries);
+        let merged = package.get("fcl_hair.fmdl").unwrap();
+        let skins = texture_directories(merged, "skin.dds");
+        assert!(
+            skins.iter().any(|skin| skin == directory),
+            "{case}: {skins:?}"
+        );
+    }
 }

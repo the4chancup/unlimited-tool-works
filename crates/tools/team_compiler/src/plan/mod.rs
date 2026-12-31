@@ -860,9 +860,9 @@ impl TaskKind {
     /// gloves' also the folder's hand-split face parts, whose hands they take, with each part's
     /// `.skl`, its bind pose (`ModelFolder::hand_split_skeleton`), a Fox package
     /// converting a `.model` also the `.mtl` files of the model's source (for a Common
-    /// `.model`, the player's and the Common `.mtl` its search found), the Common `.mtl`
-    /// each `.mtl.common` link of the folder stands for and the one a `face.xml` names for a
-    /// model it converts, a pre-Fox package
+    /// `.model`, the `.mtl` planning resolved for it, whichever source lists it), the Common
+    /// `.mtl` each `.mtl.common` link of the folder stands for and the one a `face.xml` names
+    /// for a model it converts, a pre-Fox package
     /// also the skeleton of each FMDL it may convert, and the pre-Fox face the Common `.mtl`
     /// each `.mtl.common` link of the folder stands for, which the conversion pre-check of a
     /// model using it reads; a folder's
@@ -960,13 +960,24 @@ impl TaskKind {
                 } else {
                     Vec::new()
                 };
-                // The Common `.mtl` a `face.xml` names for a model of this package: no link of
-                // the folder need lead to it.
+                // The `.mtl` a model of this package is converted with that the above may miss:
+                // the Common one a `face.xml` names, which no link of the folder need lead to,
+                // and on Fox the one planning resolved for a Common `.model`, which `roles`
+                // lists once, under the first source linking a model that takes it.
                 let named = folder_files(folder, |source, _, file, role| {
                     reads_model(source, file, role)
                 })
                 .into_iter()
-                .filter_map(|model| folder.xml_common_material(&model.path));
+                .flat_map(|model| {
+                    let resolved = match folder.engine {
+                        Engine::Fox => folder.common_material(&model.path),
+                        Engine::PreFox => None,
+                    };
+                    folder
+                        .xml_common_material(&model.path)
+                        .into_iter()
+                        .chain(resolved)
+                });
                 for material in linked.into_iter().chain(named) {
                     if !read.iter().any(|file| file.path == material.path) {
                         read.push(material);

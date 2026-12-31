@@ -884,8 +884,10 @@ fn point_texture(
 
 /// Replaces the pictures of PES 15 to 17's own that `file`, a `.model` converted, still names once
 /// the export's have been looked for (`point_texture`): PES 18 to 21 have no file at those paths.
-/// The eyelashes' has a counterpart there, laid out alike. A normal or specular map has none, since
-/// one of the same name can be drawn for another model, and gives way to the game's neutral one.
+/// The eyelashes' picture, known by its stem in any letter case, has a counterpart there, laid out
+/// alike. A normal or specular map has none, since one of the same name can be drawn for another
+/// model, and gives way to the game's neutral one. A kit stand-in keeps its path: the games' modded
+/// programs replace it.
 fn replace_game_pictures(file: &mut FmdlFile) -> Result<(), FmdlError> {
     let is_pre_fox = |directory: &str| after_prefix(directory, "model/").is_some();
     if !texture_paths(file)?
@@ -897,13 +899,13 @@ fn replace_game_pictures(file: &mut FmdlFile) -> Result<(), FmdlError> {
     let mut model = Model::from_file(file)?;
     for material in &mut model.materials {
         for (sampler, texture) in &mut material.textures {
-            if !is_pre_fox(&texture.directory) {
+            if !is_pre_fox(&texture.directory) || paths::is_old_kit_stand_in(&texture.file_name) {
                 continue;
             }
             let replacement = match sampler.as_str() {
                 "NormalMap_Tex_NRM" => "dummy_nrm.dds",
                 "SpecularMap_Tex_LIN" => "dummy_srm.dds",
-                _ if texture.file_name.eq_ignore_ascii_case("face_eyelash.dds") => {
+                _ if vtree::fold_name(file_stem(&texture.file_name)) == "face_eyelash" => {
                     "face_eyelash_alp.dds"
                 }
                 _ => continue,

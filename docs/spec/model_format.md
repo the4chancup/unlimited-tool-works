@@ -58,7 +58,8 @@ pre-Fox and merged into its Fox slot.
   Any other directory keeps its meaning and the file name is looked up, as before: a game path
   (`/Assets/...` in an FMDL, `model/character/...` in a `.mtl`). A converted `.model` carries
   such a path into its FMDL as written, without a leading `/`, so the `./` is what marks a path
-  below the folder, not a missing `/`.
+  below the folder, not a missing `/`. A few pictures of PES 15 to 17's own get another path there
+  ("Textures").
 - **PNG is the expected norm.** Blender cannot write DDS natively, so glTF-authored models naturally
   carry PNG textures; conversion to the target texture format happens at compile time (see the
   [library crates spec](libs/README.md)).
@@ -458,12 +459,13 @@ are dropped for that engine (`material_texture_unused`, I):
 
 A `.mtl` may also name a picture of PES 15 to 17's own (`model/character/body/skin_nrm.dds`), and
 PES 18 to 21 have no file at that path. When such a model is converted for them, a file of that name
-in the model's own folder is taken, as for any other path. Without one:
+is first looked for from the `.mtl`'s folder, as for any other path. Without one:
 
 - the eyelashes (`face/common/face_eyelash.dds`) become PES 18 to 21's own, `face_eyelash_alp`, which
   is laid out alike;
-- a `NormalMap` or `SpecularMap` becomes the family's default. We don't take PES 18 to 21's file of the
-  same name instead, because it can be drawn for another model, as the skin's and the socks' are;
+- a `NormalMap` or `SpecularMap` becomes the family's default, unless it names the kit stand-in, which
+  the modded exes replace. We don't take PES 18 to 21's file of the same name instead, because it can be
+  drawn for another model, as the skin's and the socks' are;
 - any other picture keeps its path as written.
 
 The one set of **reserved stems** a toml may name without a file behind them is the kit

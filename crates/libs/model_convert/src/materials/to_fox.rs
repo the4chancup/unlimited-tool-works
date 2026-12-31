@@ -385,18 +385,26 @@ mod tests {
                 parameters: vec![],
             })
         };
-        // `transparent` is what an import reads off `alphablend` 0.
-        let mut mat = material(MaterialFamily::Shaded);
-        mat.transparent = Some(false);
-        for (alphatest, alpharef, expected) in [(1, 254, 128), (1, 0, 128), (0, 254, 0)] {
-            mat.prefox = states(alphatest, alpharef);
-            assert_eq!(
-                resolve(&mat).alpha_flags,
-                expected,
-                "alphatest {alphatest}, alpharef {alpharef}"
-            );
+        // `transparent` is what an import reads off `alphablend` 0. The Shaded family's
+        // default flags hold the transparent bit, the Shadeless family's do not.
+        for (family, cut, whole) in [
+            (MaterialFamily::Shadeless, 144, 16),
+            (MaterialFamily::Shaded, 128, 0),
+        ] {
+            let mut mat = material(family);
+            mat.transparent = Some(false);
+            for (alphatest, alpharef, expected) in [(1, 254, cut), (1, 0, cut), (0, 254, whole)] {
+                mat.prefox = states(alphatest, alpharef);
+                assert_eq!(
+                    resolve(&mat).alpha_flags,
+                    expected,
+                    "{family:?}: alphatest {alphatest}, alpharef {alpharef}"
+                );
+            }
         }
         // The other flag stays its own setting's.
+        let mut mat = material(MaterialFamily::Shaded);
+        mat.transparent = Some(false);
         mat.prefox = states(1, 254);
         mat.two_sided = Some(true);
         assert_eq!(resolve(&mat).alpha_flags, 160);
