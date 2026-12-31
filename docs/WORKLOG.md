@@ -44,8 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged with the fixes that its reviews asked for.
-- How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): answered. The check that would have found it becomes a rule (`rule`), and PES 2017 gets it now (`readback17`).
-- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes wait for their free review (`cupmodelsfix`), and the second is ruled and mended.
+- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes (`cupmodelsfix`) are in their free review (`S1cupmodels`), and the second is ruled and mended.
 
 **Started, paused**
 
@@ -4607,12 +4606,11 @@ and no phase closes with one outstanding.
       - [~] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
-          thirty (`.tmp/lead/rulings_a1cupmodels.md`), so another round follows
+          thirty (`.tmp/lead/rulings_a1cupmodels.md`), none of reach (a): no export of the two cups comes out differently. So its loop ends, and its fixes get the free round alone
         - [~] **cupmodelsfix** what it asks for, `a2be22e98` on `sk/cupmodelsfix` (`4cc-studio-temp/ttc7com`), by a sidekick, its checks passed and eight wrong versions red (`.tmp/lead/cupmodelsfix_checks.log`, but for two that it lists as green: one was red once a test was widened, the other once its own test was run). `check` finds the same as before in both cups' exports, for
           PES 2017, 2019 and 2021. It is merged once `S1cupmodels` is ruled. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
           missing from a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that pass on wrong code
-        - [ ] **S1cupmodels** [once the two PES 2017 looks of `readback17` have ended] the free round over those fixes (Tier 1), held because the looks share the free models' limit with it. Its brief is ready (`G:/scratch/4cc-studio-temp/review_statnames/.tmp/s1cupmodels.md`)
-        - [ ] **A2cupmodels** [after S1cupmodels] the second paid round, over the same subject with its fixes
+        - [~] **S1cupmodels** the free round over those fixes (Tier 1), running since 2026-12-31 17:34 (`G:/scratch/4cc-studio-temp/review_statnames/.tmp/s1cupmodels.md`)
         - [x] **A1cupentries** 2026-12-31, a member's `face.xml`, followed for those games: ten accepted of twenty, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1cupentries.md`). The ten rejected need files that no export of the
           two cups has, counted over their 1,524 entries (`.tmp/lead/a1cupentries_census.log`), or do no harm
         - [x] **cupentriesfix** 2026-12-31 (`1248ac6ae`, merge `28e922e85`), what it asks for: four texts, by the lead, and six tests that passed on wrong code, by a sidekick, each seen to fail on it (`4cc-studio-temp/into003/.tmp/cupentriesfix/report.md`). It owes no round (`FEWREV`: tests and texts)
@@ -9063,7 +9061,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `A1cpkcells`
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
       - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
-- [~] **WIDECENTRE** (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
+- [x] **WIDECENTRE** 2026-12-31 (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
   Attacking area reversed, so that teams set to Wide played Centre in the game, although changes
   were tested in the game. The save stores Wide as 0 and Centre as 1, and 0.0.1 read them the
   other way round; `1d4f6c1ed` fixed it for 0.0.2, after the maintainer's own check on PES 2017.
@@ -9073,12 +9071,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - whether today's procedures would catch it, tried on this very mistake: no text asked for it. What does catch it was
     built after 0.0.1, for PES 2019 and then PES 2021, as steps of their own: every value set apart, imported, and read
     back in Edit mode. The first of them, whose expected words were written before the fix, showed Attacking area reversed;
-  - which other values of the save have never been compared with what the game shows: on PES 2017, all but those that a look happened to cover.
-  - [~] **rule** the read-back becomes a rule (`RUNBOOK.md` "Before a tool phase") with a scenario for each supported version.
+  - which other values of the save have never been compared with what the game shows: on PES 2017 they were all but those that a look happened to cover, so it got its read-back. What no screen shows is listed in the specification.
+  - [x] **rule** 2026-12-31, the read-back becomes a rule (`RUNBOOK.md` "Before a tool phase") with a scenario for each supported version.
     SE-GAME-02 manual: checked 2026-12-05 (`.tmp/0_0_2/pes19/rb4/readback.md`), every row as written but for two, mended since: an eyebrow thickness past the game's range, and
-    Counter Target given to the goalkeeper. SE-GAME-03 manual: checked 2026-12-19 (`.tmp/lead/pes21game/rb/run/readback.md` and `rb/tacrun/tactics.md`), 829 values as written and one not, mended since: the white
-    skin, which PES 2021 lacks. Left: the list of the values that no screen shows, from the search's findings
-  - [~] **readback17** SE-GAME-01, PES 2017 read back in the same way (Pending looks), in two runs by SWE-2.1 (`.tmp/lead/rb17/`): the tactics, under way since 2026-12-31 14:26, then the players and the team
+    Counter Target given to the goalkeeper. Its row for the automatic preset change was read from Switch Preset Tactics, another setting, so that value isn't confirmed on PES 2019. SE-GAME-03 manual: checked 2026-12-19 (`.tmp/lead/pes21game/rb/run/readback.md` and `rb/tacrun/tactics.md`), 829 values as written and one not, mended since: the white
+    skin, which PES 2021 lacks. The values that no screen shows are listed in `spec/pes_savefile/verification.md`
+  - [x] **readback17** 2026-12-31, PES 2017 read back in the same way, in two runs by SWE-2.1 (`.tmp/lead/rb17/`). SE-GAME-01 manual: checked 2026-12-31 on 0.0.4
+    (`tacrun/tactics.md`, `run/readback.md`), every value that Edit mode shows as written, Wide and Centre included, but for the White skin: the player is drawn light-skinned, with a black swatch in the menu (Pending looks)
   -> verify: the maintainer gets the cause, a yes or no on today's procedures with its evidence,
   the list of values never compared, and a fix for each gap found
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
@@ -13684,7 +13683,7 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- Every value that the Save editor writes on PES 2017, set apart and read back in Edit mode (SE-GAME-01), before the next release; PES 2017; `WIDECENTRE/readback17`; harness
+- Whether PES 2017 draws the White skin (stored 0) any differently from Light: two players alike but for it, with the next look on that version. If it doesn't, White leaves its list, as on PES 2021. The cups use it (8 players of their exports); PES 2017; `WIDECENTRE/readback17`; harness
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness

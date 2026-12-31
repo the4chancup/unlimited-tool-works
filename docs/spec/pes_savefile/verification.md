@@ -47,6 +47,25 @@ Part of the [Savefile spec](README.md).
   excepted (the record does not carry them). Aesthetics fingerprints must match
   `compare-saves-*.py` output; the appearance block must be the slice
   `transplant-aesthetics-*.py` rewrites.
+- **What the game shows**: the words and numbers we give a save's values are read back from Edit
+  mode on PES 2017, 2019 and 2021 (SE-GAME-01 to 03; the rule is in `RUNBOOK.md` "Before a tool
+  phase"). Edit mode has no row for the values below, so a read-back would not tell us that one of
+  them is wrong:
+
+  | Value | PES versions without a row | What our words rest on |
+  |---|---|---|
+  | Numbers in attack, numbers in defence | 2017, 2019, 2021 | 4ccEditor alone: 1 few, 2 medium, 3 many. SEN:P-AI calls both unused |
+  | Man marking | 2017, 2019, 2021 | The game, in a match: PES 2015's Mark Settings screen, and a team on PES 2021 |
+  | Auto change Preset Tactics | 2019, 2021 | PES 2017, which has a row for it. The row Switch Preset Tactics is another setting |
+  | Star rating | 2019, 2021 | Nothing: written as stored |
+  | Playing attitude | 2021 | Nothing: written as stored |
+  | Stronger hand | 2021 | 4ccEditor alone: 0 right, 1 left |
+  | Dribbling motion | 2021 | The motions beside it, which count from 1 |
+  | Boots and gloves IDs | 2017, 2019, 2021 | The boots and gloves that the player wears in the game |
+  | Short name | 2017, 2019, 2021 | Its place in the record |
+
+  Some rows are greyed out and empty unless another setting allows them, such as a hair's parting,
+  so a read-back can miss those too. Their bits were measured one by one in the game (`model.md`).
 - **Cross-version conversion**: compare against the converters' verified behavior on real team
   data, excluding their documented stale PES20/21 offsets. Assert corrected name and appearance
   fields independently against the target schema; reproducing the known converter corruption is

@@ -380,7 +380,9 @@ Where the ranges come from, so a wrong one can be traced:
   (`spec/aesthetics_export/player_folders.md` "Assigns IDs automatically");
 - the colour, spectacle, sleeve, inner, sock, undershort, shirttail and wrist-taping lists are the
   reference save editor's combo boxes (stored value = list position; wrist taping 1 = right, 2 =
-  left, 3 = both, matching the two taping bits);
+  left, 3 = both, matching the two taping bits). PES 2017's Edit mode has one row for the colour of
+  the wrist tape. It names the right wrist's, even when only the left one is taped, while the player
+  wears each wrist's own colour;
 - the physique numbers are the editor's spin ranges (stored value = number + 7);
 - the motion ranges are its spin ranges per version (1-based ones are stored minus 1,
   celebrations as is);
@@ -412,7 +414,8 @@ the same body and face as Light, while Edit mode's Skin Colour row shows a black
 `"white"` is a skin PES 21 lacks, as `"custom"` is after PES 17, and the Save editor's skin row
 for a PES 21 save draws Light to Black. Writing 0 as authored would ask for a skin the game does
 not draw, and show the member a black swatch for it. PES 18 and 20 keep `"white"` until a look in
-their Edit mode shows otherwise.
+their Edit mode shows otherwise. PES 17 shows the black swatch too, and draws a light-skinned player.
+It keeps `"white"` until a look compares him with one whose skin is `"light"`.
 
 A motion beyond the target's range is not written as authored, because it may not fit its field's
 bits (PES 18's two for `hunching_dribbling`), and one that fits is shown as the list's top and may
