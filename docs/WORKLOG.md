@@ -43,11 +43,11 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged with the fixes that its reviews asked for.
-- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes (`cupmodelsfix`) are in their free review (`S1cupmodels`), and the second is ruled and mended.
+- Nothing at this moment. The third paid review of `cuppaid`, below, comes next.
 
 **Started, paused**
 
+- What the cup's exports asked for (`cupexports`): two of its four paid reviews (`cuppaid`) are ruled and mended.
 - A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
@@ -4373,7 +4373,7 @@ and no phase closes with one outstanding.
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
         - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
-    - [~] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
+    - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
       each Midcup; the repository of its DLC holds none. Both are cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
@@ -4603,14 +4603,14 @@ and no phase closes with one outstanding.
           (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
         - [x] **cupglovesfix** 2026-12-29 (`f3b4356ae`, merge `7cfa6f1bb`), what it asks for: cases that its tests left out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
           a glove), and two sentences of the specification that promised a refusal which only some names meet. The crate's 763 tests and clippy pass, and nine wrong versions are red (`.tmp/lead/cupglovesfix_checks.log`)
-      - [~] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
-        and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
+      - [/] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
+        and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
           thirty (`.tmp/lead/rulings_a1cupmodels.md`), none of reach (a): no export of the two cups comes out differently. So its loop ends, and its fixes get the free round alone
-        - [~] **cupmodelsfix** what it asks for, `a2be22e98` on `sk/cupmodelsfix` (`4cc-studio-temp/ttc7com`), by a sidekick, its checks passed and eight wrong versions red (`.tmp/lead/cupmodelsfix_checks.log`, but for two that it lists as green: one was red once a test was widened, the other once its own test was run). `check` finds the same as before in both cups' exports, for
-          PES 2017, 2019 and 2021. It is merged once `S1cupmodels` is ruled. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
-          missing from a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that pass on wrong code
-        - [~] **S1cupmodels** the free round over those fixes (Tier 1), running since 2026-12-31 17:34 (`G:/scratch/4cc-studio-temp/review_statnames/.tmp/s1cupmodels.md`)
+        - [x] **cupmodelsfix** 2026-12-31 (`a2be22e98`, merge `be2ffeda6`), what it asks for, by a sidekick, eight wrong versions red. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crashed the compile, and a picture that only `Common/` holds was missing from
+          a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that passed on wrong code. `check` finds the same as before in both cups' exports, for PES 2017, 2019 and 2021
+        - [x] **S1cupmodels** 2026-12-31, the free round over those fixes (Tier 1): four causes accepted, none of reach (a), so its loop ends (`.tmp/lead/lowswe_rulings/S1cupmodels_duck_rulings.md`). Fixed in `631d41da8`: three texts with the old rule for a missing texture, and a test that
+          let two bodies trade materials
         - [x] **A1cupentries** 2026-12-31, a member's `face.xml`, followed for those games: ten accepted of twenty, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1cupentries.md`). The ten rejected need files that no export of the
           two cups has, counted over their 1,524 entries (`.tmp/lead/a1cupentries_census.log`), or do no harm
         - [x] **cupentriesfix** 2026-12-31 (`1248ac6ae`, merge `28e922e85`), what it asks for: four texts, by the lead, and six tests that passed on wrong code, by a sidekick, each seen to fail on it (`4cc-studio-temp/into003/.tmp/cupentriesfix/report.md`). It owes no round (`FEWREV`: tests and texts)
@@ -8933,22 +8933,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17). Asked on the questions page, 2026-12-23
     (`universal-export-when`): now, after the patch, or both after 0.1.0
-- [ ] **tedimport** for Release 0.1.0 (the maintainer, 2026-12-29, for a cup's tactics): a Save editor command that imports a whole folder of Texports (`.ted`) into a save, each onto the team it
-  names, with a choice of the tactics alone: `import-texports` (`spec/save_editor/README.md` "CLI"). Until then Texports were imported in the window only, one at a time.
-  It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
-  - [x] **tedplan** 2026-12-30, the plan's section (now `spec/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
-  - [x] **S1tedplan** 2026-12-30 (`c8232b1b4`), the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
-  - [~] **tedcmd** the command, its messages and its help, written by a sidekick (`cc7720c58`) and read by the lead, its 28 wrong versions red → verify: SE-TED-01 to 10. Merged on 2026-12-30 (`ccca8ea9d`). Tier 1, since it writes saves:
-    - [x] **S1tedcmd** 2026-12-30 its free round, in two parts, over the code and over the tests: ten defects accepted, none of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1tedcmd_a_duck_rulings.md` and `_b`). What it found is in the texts and the tests: the help and three
-      messages said that other teams were written, also for a folder with no good file. Fixed in `560a5dedf`, nine wrong versions red
-    - [x] **closedfolder** 2026-12-30, by the lead: a test of a subfolder that can't be opened, for which the command prints an error and goes on. Of the changes on main since 0.0.4, the mutation run found this one mistake that no test
-      would catch: without that error, the teams of such a subfolder would go missing in silence. Four wrong versions red (`.tmp/process/perturb_closedfolder.log`). It owes no round (`FEWREV`: tests alone)
-    - [x] **A1tedcmd** 2026-12-31, its paid round: eleven accepted of twenty (`.tmp/lead/rulings_a1tedcmd.md`), so another follows (`A2tedcmd`)
-    - [x] **tedpaid** 2026-12-31 (`5724a52c1`, merge `6d74edaa6`), what it asks for, nine wrong versions red (`.tmp/lead/tedpaid_verify.log`). A save's own backup given as `--base` was replaced by the write, and is now refused. A Texport whose players stand in the roster in
-      another order than usual gave a player with a look of his own the look of a teammate: one of 82 real files has such players, for PES 2016. The rest is texts and tests
-    - [x] **S1tedpaid** 2026-12-31, the free round over those fixes (Tier 1): eight concerns accepted, two wrong facts and five gaps in the tests, none of reach (a), so its loop ends (`.tmp/lead/lowswe_rulings/s1tedpaid_duck_rulings.md`).
-      Fixed in `b33406f22`, six wrong versions red (`.tmp/lead/tedpaid2_checks.log`)
-    - [ ] **A2tedcmd** the second paid round, over the command with its fixes. Its brief is ready (`G:/scratch/4cc-studio-temp/review_compilein/.tmp/a2tedcmd.md`), and it takes the next free place for a paid review
+- [x] **tedimport** 2026-12-31, for Release 0.1.0 (the maintainer, 2026-12-29, for a cup's tactics): `import-texports`, a Save editor command that imports a whole folder of Texports into a save, each onto the team with
+  its ID, or their tactics alone with `--gameplan` (`spec/save_editor/README.md` "CLI", SE-TED-01 to 10). It is not the tactical patch above, which reads the exports' Team TOMLs in a compile.
+  Merged in `ccca8ea9d`, with its reviews' fixes in `560a5dedf`, `6d74edaa6` and `2041edf50` (the last one's error seen in the built window). Tier 1: its loops ended with `S1tedpaid` (free) and `A2tedcmd` (paid), whose ten
+  accepted concerns change no real file or save. The rulings are in `.tmp/lead/`: `rulings_a1tedcmd.md`, `rulings_a2tedcmd.md`, and `S1tedcmd_a`, `S1tedcmd_b` and `s1tedpaid` in `lowswe_rulings/`
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
