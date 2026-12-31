@@ -37,6 +37,22 @@ SE-CLI-03  GIVEN a running PES of the save's version (the tests' running-PES pro
                 flag
 ```
 
+**Read back in the game.** Each version that a release calls supported has one of these, checked
+before that release (`RUNBOOK.md` "Before a tool phase").
+
+```
+SE-GAME-01 manual  GIVEN a copy of a PES 2017 save, onto which import-toml has written a Team TOML that sets
+                every value of the team, its tactics and four of its players apart from the save's
+           WHEN that save is opened in the game's Edit mode
+           THEN every row that shows one of these values shows it as the file names it
+SE-GAME-02 manual  GIVEN SE-GAME-01's file and save, made for PES 2019
+           WHEN that save is opened in the game's Edit mode
+           THEN every row that shows one of these values shows it as the file names it
+SE-GAME-03 manual  GIVEN SE-GAME-01's file and save, made for PES 2021
+           WHEN that save is opened in the game's Edit mode
+           THEN every row that shows one of these values shows it as the file names it
+```
+
 **Team TOML**
 
 ```

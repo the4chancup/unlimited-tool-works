@@ -357,6 +357,24 @@ the function, never one inferred from the control's name: SE-GUI-08 was written 
 4ccEditor's spinner trades the two players' records between their ids, and the draft built on it
 carried the error two more days, every review checking the draft against the scenario.
 
+**What a save's numbers mean is read off the game's own screens.** A save holds numbers, and we show
+many of them as words: 0 is Wide, 1 is Centre. When two words are swapped, every test still passes,
+because our code writes and reads with the same table, and the game hands the number back unchanged.
+0.0.1 went out with Attacking area reversed in this way. Its words came from a comment in 4ccEditor's
+source, the comment was wrong, and no look in the game had covered that setting. So:
+
+- **Before a release calls a PES version supported, that version is read back whole** (SE-GAME-01 to
+  03): `import-toml` writes a Team TOML that sets every value apart from the save's into a copy of a
+  save, and an in-game run compares each row of Edit mode with the file. The first one, on PES 2019,
+  showed the reversed setting on all three presets.
+- **Slices that add a stored value, move it or change its word** add a line to the worklog's "Pending
+  looks" in their own commit, to read that value back on the supported versions that have it. The
+  release that would first ship the change waits for that look, a 0.x.x release too.
+- **Older tools are compared with each other before their words are taken.** 4ccEditor and SEN:P-AI
+  were written apart, and they disagreed on Attacking area. Tools that agree do not replace the look.
+  They count only for values that no screen shows, which the save's specification lists with what we
+  know of each (`spec/pes_savefile/verification.md`).
+
 **Closing a phase** takes the development cycle's four steps; here each means:
 
 1. **Converge**, against the phase's plan sections and its acceptance IDs. The lead's

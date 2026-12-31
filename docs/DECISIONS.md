@@ -24014,3 +24014,18 @@ showed the creases of another part, since PES 17's second UV map is laid out oth
 it would have to move differs from collar to collar. PES 18 and 20 were not looked at in the game:
 their sets rest on what their own collars hold.
 Plan: `docs/spec/team_compiler/pipeline.md`, the bullet on collars.
+
+## 2026-12-31 — save_editor, process — a PES version is called supported only once its save was read back whole in the game
+Decision: each version that a release calls supported has a scenario checked by hand, SE-GAME-01 to
+03: a Team TOML that sets every value apart is imported into a copy of a save, and each row of Edit
+mode is compared with it. Slices that add a stored value, move it or change its word owe the same
+look for that value, and the release that would first ship the change waits for it, a 0.x.x one too.
+Why: the maintainer asked how 0.0.1 could go out with Attacking area reversed, and whether it could
+happen again. The words came from a wrong comment in 4ccEditor's source, and no test can see such a
+mistake, since our code writes and reads with the same table. Nothing we had written down asked for a
+look in the game. The read-back itself was made twice after 0.0.1, for PES 2019 and PES 2021, and the
+first showed this very mistake. PES 2017 never had one, so it gets it before the next release. We
+don't keep a list of the evidence behind every word instead: one read-back covers them all, and
+only the values that no screen shows need such a list.
+Plan: `docs/RUNBOOK.md` "Before a tool phase"; `docs/spec/save_editor/acceptance.md`, "Read back in the
+game".

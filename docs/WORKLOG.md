@@ -43,9 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged: what its paid review found, being mended (`tedpaid`).
-- How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): the cause is found; a search for other words never compared with the game is running.
-- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is running (`A1cupmodels`).
+- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged: what its paid review found, mended (`tedpaid`) and under review (`S1tedpaid`).
+- How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): answered. The check that would have found it becomes a rule (`rule`), and PES 2017 gets it too.
+- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, and its fixes and the second review are next.
+- What the last whole-crate mutation runs left (`untriaged22`): answered, its four new tests checked and waiting for their merge.
 
 **Started, paused**
 
@@ -4606,7 +4607,12 @@ and no phase closes with one outstanding.
           a glove), and two sentences of the specification that promised a refusal which only some names meet. The crate's 763 tests and clippy pass, and nine wrong versions are red (`.tmp/lead/cupglovesfix_checks.log`)
       - [~] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
-        - [~] **A1cupmodels** how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game
+        - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
+          thirty (`.tmp/lead/rulings_a1cupmodels.md`), so another round follows
+        - [ ] **cupmodelsfix** what it asks for, for a sidekick. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
+          missing from a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that pass on wrong code
+        - [ ] **S1cupmodels** [after cupmodelsfix] the free round over those fixes (Tier 1)
+        - [ ] **A2cupmodels** [after S1cupmodels] the second paid round, over the same subject with its fixes
         - [ ] **A1cupentries** a member's `face.xml`, followed for those games
         - [ ] **A1cupfiles** textures a few bytes short, an archive's names, and gloves folders with skates in them
         - [ ] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`
@@ -8938,9 +8944,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **closedfolder** 2026-12-30, by the lead: a test of a subfolder that can't be opened, for which the command prints an error and goes on. Of the changes on main since 0.0.4, the mutation run found this one mistake that no test
       would catch: without that error, the teams of such a subfolder would go missing in silence. Four wrong versions red (`.tmp/process/perturb_closedfolder.log`). It owes no round (`FEWREV`: tests alone)
     - [x] **A1tedcmd** 2026-12-31, its paid round: eleven accepted of twenty (`.tmp/lead/rulings_a1tedcmd.md`), so another follows (`A2tedcmd`)
-    - [~] **tedpaid** what it asks for, on `sk/tedpaid` (`4cc-studio-temp/into003`), its checks in `.tmp/lead/tedpaid_verify.log`. A save's own backup given as `--base` was replaced by the write, and is now refused. A Texport whose players stand in the roster in
+    - [~] **tedpaid** what it asks for, `5724a52c1` on `sk/tedpaid` (`4cc-studio-temp/into003`), its checks passed and nine wrong versions red (`.tmp/lead/tedpaid_verify.log`); it is merged once `S1tedpaid` is ruled. A save's own backup given as `--base` was replaced by the write, and is now refused. A Texport whose players stand in the roster in
       another order than usual gave a player with a look of his own the look of a teammate: one of 82 real files has such players, for PES 2016. The rest is texts and tests
-    - [ ] **S1tedpaid** [after tedpaid] the free round over those fixes (Tier 1)
+    - [~] **S1tedpaid** the free round over those fixes (Tier 1), running since 2026-12-31 13:34 (`G:/scratch/4cc-studio-temp/review_compilein/.tmp/s1tedpaid.md`)
     - [ ] **A2tedcmd** [after S1tedpaid] the second paid round, over the command with its fixes
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
@@ -9054,15 +9060,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `A1cpkcells`
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
       - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
-- [~] **WIDECENTRE** (the maintainer, 2026-12-30; found so far: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
+- [~] **WIDECENTRE** (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
   Attacking area reversed, so that teams set to Wide played Centre in the game, although changes
   were tested in the game. The save stores Wide as 0 and Centre as 1, and 0.0.1 read them the
   other way round; `1d4f6c1ed` fixed it for 0.0.2, after the maintainer's own check on PES 2017.
   - where the reversed values came from, and what was taken as their proof;
   - which tests, reviews and looks in the game covered the field before `v0.0.1`, and why each
     of them missed it (a test that writes and reads with the same table cannot see a reversal);
-  - whether today's procedures would catch it, tried on this very mistake;
-  - which other values of the save have never been compared with what the game shows.
+  - whether today's procedures would catch it, tried on this very mistake: no text asked for it. What does catch it was
+    built after 0.0.1, for PES 2019 and then PES 2021, as steps of their own: every value set apart, imported, and read
+    back in Edit mode. The first of them, whose expected words were written before the fix, showed Attacking area reversed;
+  - which other values of the save have never been compared with what the game shows: on PES 2017, all but those that a look happened to cover.
+  - [~] **rule** the read-back becomes a rule (`RUNBOOK.md` "Before a tool phase") with a scenario for each supported version.
+    SE-GAME-02 manual: checked 2026-12-05 (`.tmp/0_0_2/pes19/rb4/readback.md`), every row as written but for two, mended since: an eyebrow thickness past the game's range, and
+    Counter Target given to the goalkeeper. SE-GAME-03 manual: checked 2026-12-19 (`.tmp/lead/pes21game/rb/run/readback.md` and `rb/tacrun/tactics.md`), 829 values as written and one not, mended since: the white
+    skin, which PES 2021 lacks. Left: the list of the values that no screen shows, from the search's findings
+  - [ ] **readback17** SE-GAME-01, PES 2017 read back in the same way (Pending looks): PES 2021's two generators made to fit its export, then one run by SWE-2.1 for the players and the team, and one for the tactics
   -> verify: the maintainer gets the cause, a yes or no on today's procedures with its evidence,
   the list of values never compared, and a fix for each gap found
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
@@ -13668,6 +13681,7 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
+- Every value that the Save editor writes on PES 2017, set apart and read back in Edit mode (SE-GAME-01), before the next release; PES 2017; `WIDECENTRE/readback17`; harness
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
@@ -14038,8 +14052,9 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
-  - [ ] **untriaged22** what the runs of the night of 2026-12-30 left in fourteen crates (`tend driver status` names them): 41 lines, about thirty of them loops that a wrong version makes endless, listed in `.tmp/lead/survivors_1231.txt`.
-    Four of pes_savefile's were answered since by `untriaged20` -> verify: each line answered, each crate recorded with `tend mutants_diff --checked <crate>`
+  - [~] **untriaged22** what the runs of the night of 2026-12-30 left in fourteen crates: 41 lines (`.tmp/lead/survivors_1231.txt`), each read in the code. 29 are loops that a wrong version makes endless, four were answered by `untriaged20`, three are code that only the other
+    system compiles, and one can be told apart only on a PC with a Documents folder, so the runs leave it out. The last four get a test each, on `sk/untriaged22` (`G:/scratch/4cc-studio-temp/sk_untriaged15`; checks in `.tmp/lead/untriaged22_verify.log`).
+    Ten crates are recorded as checked -> verify: merged, then `tend mutants_diff --checked` for aesthetics_export, dds_convert, export_upgrader and pes_savefile
   - [x] **untriaged20** 2026-12-31: what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
     two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's part left nothing. The Compiler's are tests nobody had written, most of them of the table of the changes made
     in PES (`380be6048`, `f9b764519`, `7383449b1`, every wrong version red). Merged with `realinputs` (`bd4029ee5`)
