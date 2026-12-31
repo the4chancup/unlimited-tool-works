@@ -385,7 +385,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "mtl_texture_not_found",
         CatalogSeverity::Warning,
-        r#"A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. `Faces/` folders can leave a texture to the players who link them, if every one of those players has it."#,
+        r#"A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. In PES 2018 to 2021, a model linked from `Common/` also finds its textures there without such a path, but the folder's own models don't, even when both use the same `.mtl`. `Faces/` folders can leave a texture to the players who link them, if every one of those players has it."#,
         r#"The folder is still built, because the game still loads a face with a missing texture. Check the player in the game."#,
     ),
     (

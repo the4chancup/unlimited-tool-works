@@ -1577,7 +1577,7 @@ TC-MOD-114 GIVEN slot 05 holding body.model with body.mtl and hat.model with hat
                 glove_l.fmdl and glove_r.fmdl hold the two materials too, each hand drawn with
                 that of its body; GIVEN instead hat.model with a second material, on a mesh past
                 the face limit THEN every piece of that mesh is drawn with that second material;
-                GIVEN instead both .mtl files naming one colour picture, and each another normal
+                GIVEN instead both .mtl files naming one colour picture, and each a different normal
                 map of the older games' own THEN both meshes are drawn with "card"; GIVEN instead
                 two shirts whose .mtl files differ in alphatest alone THEN both are drawn with
                 "card", and only the mesh of the one with alphatest 1 is transparent

@@ -75,10 +75,9 @@ pub(crate) enum Supply {
 /// key, so a `kitN` reference finds a member and a `kitF` path none), and missing
 /// otherwise: it resolves there alone. Whatever directory any other
 /// path spells, it is supplied when its stem, folded, is one a place of `sources.held`
-/// holds: that is the stem the face task points at the folder's textures. Past the folder, a
-/// `./` path and a
-/// bare name (read as `./`) are missing: the face packs no texture the folder does not hold. A
-/// path into the team's uniform Common folder
+/// holds: that is the stem the face task points at the folder's textures. Past those places, a
+/// `./` path and a bare name (read as `./`) are missing. A path into the team's uniform Common
+/// folder
 /// (`team_common_folder/<name>` or `model/character/uniform/common/team_folder/<name>`,
 /// `<name>` a name or a `Common/` subfolder's
 /// `jessie/skin.dds`) is supplied when `Common/` holds the stem at that path

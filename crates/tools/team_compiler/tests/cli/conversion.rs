@@ -2771,11 +2771,30 @@ fn the_gloves_cut_from_two_model_bodies_keep_each_body_s_material() {
         shadeless, materials,
         "premise: the two define it differently"
     );
-    for (name, materials) in [("body", materials), ("legs", shadeless)] {
-        sandbox.write(
-            &format!("{player}/{name}.model"),
-            &hand_split_fixture("body.model"),
-        );
+    // The second body is the first lifted past the strip's own size, so a piece's height says
+    // which body it is cut from.
+    let body = hand_split_fixture("body.model");
+    let legs = edited_model(&body, |model| {
+        for mesh in &mut model.meshes {
+            for position in &mut mesh.vertices.positions {
+                position[1] += 2.0;
+            }
+        }
+    });
+    let heights = |bytes: &[u8]| {
+        model_faces_fox_winding(bytes)
+            .into_iter()
+            .flatten()
+            .map(|vertex| f32::from_bits(vertex[1]))
+    };
+    let body_top = heights(&body).fold(f32::MIN, f32::max);
+    let legs_bottom = heights(&legs).fold(f32::MAX, f32::min);
+    assert!(
+        body_top < legs_bottom,
+        "premise: the two bodies stand apart"
+    );
+    for (name, model, materials) in [("body", &body, materials), ("legs", &legs, shadeless)] {
+        sandbox.write(&format!("{player}/{name}.model"), model);
         sandbox.write(&format!("{player}/{name}.mtl"), materials.as_bytes());
     }
 
@@ -2799,18 +2818,31 @@ fn the_gloves_cut_from_two_model_bodies_keep_each_body_s_material() {
             .map(|material| material.name.as_str())
             .collect();
         assert_eq!(names, ["body_mat", "body_mat_2"], "{model}: {lines:#?}");
-        // The material each mesh uses, with its shader.
-        let used: BTreeSet<(&str, &str)> = merged
+        // Each mesh's body, by where it stands, with the material it is drawn with and that
+        // material's shader.
+        let drawn: BTreeSet<(&str, &str, &str)> = merged
             .meshes
             .iter()
-            .map(|mesh| &merged.materials[mesh.material])
-            .map(|material| (material.name.as_str(), material.shader.as_str()))
+            .map(|mesh| {
+                let positions = &mesh.vertices.positions;
+                let from = if positions.iter().all(|position| position[1] <= body_top) {
+                    "body"
+                } else {
+                    assert!(
+                        positions.iter().all(|position| position[1] >= legs_bottom),
+                        "{model}: a mesh of neither body: {positions:?}"
+                    );
+                    "legs"
+                };
+                let material = &merged.materials[mesh.material];
+                (from, material.name.as_str(), material.shader.as_str())
+            })
             .collect();
         assert_eq!(
-            used,
+            drawn,
             BTreeSet::from([
-                ("body_mat", "fox3ddf_blin"),
-                ("body_mat_2", "fox3dfw_constant_srgb_ndr_solid"),
+                ("body", "body_mat", "fox3ddf_blin"),
+                ("legs", "body_mat_2", "fox3dfw_constant_srgb_ndr_solid"),
             ]),
             "{model}: {lines:#?}"
         );

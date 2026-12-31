@@ -401,7 +401,7 @@ pass-through-eligible, and the logo goes as one unit.
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
 | `mtl_texture_not_found` | W | texture (by stem) used by one of the model's meshes supplied by nobody: resolving nowhere from the `.mtl`'s folder, not at the path below the `.mtl`'s folder a `./textures/skin.dds` names, and for a Common path neither in the export's `Common/` nor in an installed CPK (the lookup of `fmdl_texture_not_found`); for a shared face's `.mtl`, one that any player linking the face lacks (below); on Fox, where one `.mtl` serves models of the folder and linked ones of `Common/`, one that any model using the material lacks, since only the linked ones look in `Common/` too; a Warning because the game plays such a face (the paragraph below). On Fox the same check runs, in the deep pass too, on a `.mtl` a selected `.model` pairs with (`pipeline.md` step 3 "Format conversion"): the file checked is the member's source, the same whatever the target, so the finding is the same; a `.mtl` no selected model pairs with is read by nothing there | folder kept |
-| `mtl_texture_unused_missing` | I | texture referenced only by materials no mesh uses | none |
+| `mtl_texture_unused_missing` | I | as above, but no mesh uses any of the materials that lack the texture | none |
 | `xml_root_tag_invalid` | E | root tag is not `<config>` | folder discarded |
 | `xml_model_type_missing` | E | `<model>` without `type` | folder discarded |
 | `xml_model_path_missing` | E | `<model>` without `path` | folder discarded |
@@ -707,7 +707,8 @@ missing.
 
 Past the folder:
 
-- a `./` or bare path is missing (the face packs no texture the folder does not hold);
+- a `./` or bare path is missing (the face packs no texture the folder does not hold), but on Fox a
+  model linked from `Common/` that takes the folder's `.mtl` also finds the stem there;
 - a path of the Common form `team_common_folder/<path>` or its long form (`<path>` a name, or a
   `Common/` subfolder's `jessie/skin.dds`, at any depth; a `kitN/` directory stands for its set,
   a file of the set supplying it, as in `pipeline.md`) is supplied when `Common/` holds the stem
@@ -720,7 +721,7 @@ Past the folder:
   `dummy_kit_name_old`).
 
 One finding per `.mtl` and distinct path, naming the file, the path as written and the materials
-naming it; a folder an xml Error drops gets none.
+that lack the texture; a folder an xml Error drops gets none.
 
 **The finding is a Warning that keeps the folder**, as `fmdl_texture_not_found` is. The pre-Fox
 tracer's Fumos face names `./face_edithair_specular_roughness.dds` on a mesh-used material,
