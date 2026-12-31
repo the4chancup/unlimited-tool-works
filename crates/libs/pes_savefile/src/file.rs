@@ -499,8 +499,14 @@ impl EditFile {
             std::fs::write(&tmp, bytes)?;
             if path.exists() {
                 // The `.bak` holds the previous version and is overwritten on every
-                // save on purpose: one level of backup.
-                std::fs::copy(path, &bak)?;
+                // save on purpose: one level of backup. Its own failure names it, since `path`
+                // is then not the file at fault: the copy of a read-only save is read-only too,
+                // and stays so once the save is writable again.
+                std::fs::copy(path, &bak).map_err(|error| {
+                    let bak = bak.display();
+                    let message = format!("the old one cannot be copied to {bak} ({error})");
+                    std::io::Error::new(error.kind(), message)
+                })?;
             }
             std::fs::rename(&tmp, path)
         };
@@ -1195,6 +1201,22 @@ mod tests {
             !std::path::Path::new(&tmp).exists(),
             "the .tmp sibling was cleaned up"
         );
+    }
+
+    /// A backup that cannot be written stops the write, and the error names it.
+    #[test]
+    fn a_backup_that_cannot_be_written_is_named_and_leaves_the_save() {
+        let (file, bytes) = open(PesVersion::Pes15);
+        let dir = temp_dir("save_bak_fail");
+        let path = dir.join("EDIT.bin");
+        std::fs::write(&path, &bytes).expect("seed file");
+        let bak = dir.join("EDIT.bin.bak");
+        std::fs::create_dir(&bak).expect("directory in the way");
+
+        let error = file.save(&path).expect_err("the backup fails").to_string();
+        assert!(error.contains(&bak.display().to_string()), "{error}");
+        assert_eq!(std::fs::read(&path).expect("read"), bytes);
+        assert!(!dir.join("EDIT.bin.tmp").exists(), "no .tmp is left");
     }
 
     /// Two teams with one manager, then a team whose manager the save lacks,
