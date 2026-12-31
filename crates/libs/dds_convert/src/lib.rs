@@ -795,18 +795,23 @@ mod tests {
         // 16-bit premultiplied: the channel 128 under alpha 256 is 0x8000
         // straight at 16 bits; reducing to 8 bits first would have zeroed
         // the channel before the divide. The second pixel's half-alpha
-        // bias changes the rounded result by a step.
+        // bias changes the rounded result by a step. The third pixel is
+        // opaque, so it keeps its values, which lie around the first one
+        // that is 1 at 8 bits (129): a larger bias would move them past it.
         let mut bytes = Cursor::new(Vec::new());
         {
             let mut tiff = TiffEncoder::new(&mut bytes).unwrap();
-            let mut image = tiff.new_image::<colortype::RGBA16>(2, 1).unwrap();
+            let mut image = tiff.new_image::<colortype::RGBA16>(3, 1).unwrap();
             image.encoder().write_tag(Tag::ExtraSamples, 1u16).unwrap();
             image
-                .write_data(&[128u16, 64, 192, 256, 1, 3, 5, 6])
+                .write_data(&[128u16, 64, 192, 256, 1, 3, 5, 6, 127, 128, 129, 65535])
                 .unwrap();
         }
         let decoded = decode(&bytes.into_inner(), SourceFormat::Tiff).unwrap();
-        assert_eq!(decoded.mips[0], [128, 64, 191, 1, 43, 128, 213, 0]);
+        assert_eq!(
+            decoded.mips[0],
+            [128, 64, 191, 1, 43, 128, 213, 0, 0, 0, 1, 255]
+        );
     }
 
     #[test]

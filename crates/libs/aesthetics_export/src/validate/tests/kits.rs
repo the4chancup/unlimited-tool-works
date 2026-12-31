@@ -198,7 +198,7 @@ fn a_kit_inherits_only_the_stems_it_lacks() {
     let report = report(
         "egg Midcup",
         &[
-            ("Kits/all/kit_back.dds", 9),
+            ("Kits/all/Kit_Back.dds", 9),
             ("Kits/all/kit_name.dds", 9),
             ("Kits/p2/kit_name.dds", 9),
         ],
