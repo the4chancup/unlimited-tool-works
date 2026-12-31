@@ -1615,7 +1615,7 @@ fn a_midcup_export_holding_only_settings_files_writes_the_cpk_and_patch() {
 // TC-BIN-62
 #[test]
 fn a_settings_value_past_the_target_s_range_writes_the_key_s_default() {
-    let toml = "[appearance.motion]\nhunching_dribbling = 5\ndribbling = 2\n";
+    let toml = "[appearance.motion]\nhunching_dribbling = 5\npenalty_kick = 7\ndribbling = 2\n";
     let face_toml = "[face]\nfacial_hair_type = 20\n[hair]\nstyle = 4\ncolor_red = 40\n";
     for (number, version) in [(18u8, PesVersion::Pes18), (21, PesVersion::Pes21)] {
         let sandbox = Sandbox::new(&format!("bins_ranges_{number}"));
@@ -1635,11 +1635,16 @@ fn a_settings_value_past_the_target_s_range_writes_the_key_s_default() {
         let lines = run.messages();
         assert_eq!(run.exit_code(), 0, "{number}: {lines:#?}");
         if version == PesVersion::Pes18 {
-            let expected = format!(
-                "{export}: Warning settings_value_out_of_range [Keep] at Players/05 - A \
-                 (key=appearance.motion.hunching_dribbling, value=5, range=1 to 3)"
-            );
-            assert!(lines.contains(&expected), "{lines:#?}");
+            for finding in [
+                "key=appearance.motion.hunching_dribbling, value=5, range=1 to 3",
+                "key=appearance.motion.penalty_kick, value=7, range=1 to 4",
+            ] {
+                let expected = format!(
+                    "{export}: Warning settings_value_out_of_range [Keep] at Players/05 - A \
+                     ({finding})"
+                );
+                assert!(lines.contains(&expected), "{lines:#?}");
+            }
             // `dribbling` is a PES 20 and 21 key: dropped on PES 18, no finding names it.
             // PES 18's facial-hair cap is unmeasured, the field's bits:
             // the authored 20 is inside it, so no finding names it either.
@@ -1672,15 +1677,17 @@ fn a_settings_value_past_the_target_s_range_writes_the_key_s_default() {
             Some(if version == PesVersion::Pes18 { 20 } else { 0 }),
             "{number}: the facial hair type"
         );
-        // The patch half: the narrowed hunching and facial hair in
+        // The patch half: the narrowed motions and facial hair in
         // `[appearance]` form, `dribbling` only where the version holds it,
         // the in-game hair carried either way.
         let patch = fs::read_to_string(sandbox.root.join("output/aesthetics_patch.toml")).unwrap();
         if version == PesVersion::Pes18 {
-            assert!(
-                patch.contains("hunching_dribbling = 1"),
-                "{number}: {patch}"
-            );
+            for key in ["hunching_dribbling = 1", "penalty_kick = 1"] {
+                assert!(
+                    patch.lines().any(|line| line == key),
+                    "{number}, {key}: {patch}"
+                );
+            }
             assert!(
                 patch.lines().any(|line| line == "facial_hair_type = 20"),
                 "{number}: {patch}"
@@ -1921,8 +1928,9 @@ fn an_invalid_settings_toml_is_reported_and_gives_no_patch_entry() {
 fn an_fpc_on_player_gets_the_hide_preset_with_the_interference_reported() {
     let sandbox = Sandbox::new("bins_fpc_strip");
     let export = "exports/co Full Fpc";
-    // Slot 05: `fpc_on`; his `sleeves` is the one key the preset sets that he set otherwise.
-    let toml = "[appearance.strip]\nsleeves = \"short\"\ninners = \"normal\"\n\
+    // Slot 05: `fpc_on`; his `sleeves` and `socks` are the keys the preset sets that he set
+    // otherwise.
+    let toml = "[appearance.strip]\nsleeves = \"short\"\nsocks = \"long\"\ninners = \"normal\"\n\
         undershorts = \"short\"\nankle_taping = true\n";
     sandbox.write(&format!("{export}/Players/05 - A/fpc_on"), b"");
     sandbox.write(
@@ -1965,6 +1973,8 @@ fn an_fpc_on_player_gets_the_hide_preset_with_the_interference_reported() {
             [
                 "co Full Fpc: Warning fpc_strip_conflict [Keep] at Players/05 - A \
                  (key=appearance.strip.sleeves)",
+                "co Full Fpc: Warning fpc_strip_conflict [Keep] at Players/05 - A \
+                 (key=appearance.strip.socks)",
                 "co Full Fpc: Warning fpc_inners_break_hiding [Keep] at Players/05 - A ()",
                 "co Full Fpc: Warning fpc_undershorts_break_hiding [Keep] at Players/05 - A ()",
                 "co Full Fpc: Info fpc_taping_shows_pieces [Keep] at Players/05 - A ()",

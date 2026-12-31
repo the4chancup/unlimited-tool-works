@@ -281,11 +281,12 @@ struct SessionRead {
     told: Option<SessionEnd>,
 }
 
-/// The window's session, read frame by frame until the pipe ends: the header makes the
-/// writer under `<data location>/sessions`, each message is written and the closing
-/// message's ending is remembered. A frame before the header, a second header or a failed write is one
-/// Warn line in the slot's log and the reader goes on with the next frame; a frame
-/// that does not decode is one Warn line and ends the reading as the pipe's end does.
+/// The window's session, read frame by frame until the pipe ends: the header, which the
+/// window sends once and before any other frame, makes the writer under `<data
+/// location>/sessions`, each message is written and the closing message's ending is
+/// remembered. A failed write is one Warn line in the slot's log and the reader goes on with
+/// the next frame; a frame that does not decode is one Warn line and ends the reading as the
+/// pipe's end does.
 fn read_session(
     input: &mut impl Read,
     data_dir: &Path,
@@ -314,54 +315,23 @@ fn read_session(
         };
         match frame {
             SessionFrame::Header(header) => {
-                if session.writer.is_some() {
+                session.writer = Some(SessionWriter::new(&data_dir.join("sessions"), header));
+            }
+            SessionFrame::Message(message) => {
+                if let Some(writer) = &mut session.writer
+                    && let Err(error) = writer.write(&message)
+                {
                     append_line(
                         data_dir,
                         &log,
                         home,
                         Level::Warn,
-                        "a second session header arrived; the session keeps the first",
-                    );
-                } else {
-                    session.writer = Some(SessionWriter::new(&data_dir.join("sessions"), header));
-                }
-            }
-            SessionFrame::Message(message) => match &mut session.writer {
-                Some(writer) => {
-                    if let Err(error) = writer.write(&message) {
-                        append_line(
-                            data_dir,
-                            &log,
-                            home,
-                            Level::Warn,
-                            &format!("a session message could not be written: {error:#}"),
-                        );
-                    }
-                }
-                None => append_line(
-                    data_dir,
-                    &log,
-                    home,
-                    Level::Warn,
-                    "a session message arrived before the session's header and was not written",
-                ),
-            },
-            SessionFrame::Closed | SessionFrame::Crashed => {
-                if session.writer.is_none() {
-                    append_line(
-                        data_dir,
-                        &log,
-                        home,
-                        Level::Warn,
-                        "the session's closing message arrived before its header",
+                        &format!("a session message could not be written: {error:#}"),
                     );
                 }
-                session.told = Some(if matches!(frame, SessionFrame::Crashed) {
-                    SessionEnd::Crashed
-                } else {
-                    SessionEnd::Closed
-                });
             }
+            SessionFrame::Closed => session.told = Some(SessionEnd::Closed),
+            SessionFrame::Crashed => session.told = Some(SessionEnd::Crashed),
         }
     }
     session
@@ -1293,108 +1263,25 @@ mod tests {
         }
     }
 
-    // A step before the header is one Warn line in the slot's log and reaches no
-    // folder; the session after the header is written whole, ended `closed`.
+    // A message that cannot be written, here because a file stands where the `sessions` folder
+    // goes, is one Warn line in the slot's log, and the next one is still tried.
     #[test]
-    fn a_message_before_the_header_warns_and_is_dropped() {
-        let dir = TestDir::new("session_early_step");
+    fn each_message_that_cannot_be_written_warns() {
+        let dir = TestDir::new("session_not_written");
         fs::write(dir.path().join(LOG_FILE_NAME), "v\n").unwrap();
-        let mut bytes = Vec::new();
-        write_frame(
-            &mut bytes,
-            &SessionFrame::Message(SessionMessage::Step {
-                seconds: 0.0,
-                tool: "stub".to_owned(),
-                what: "a step before the header".to_owned(),
-                op: None,
-            }),
-        )
-        .unwrap();
-        bytes.extend(session_bytes(&frames(4242), Some(SessionEnd::Closed)));
+        fs::write(dir.path().join("sessions"), "").unwrap();
+        let frames = frames(4242);
+        let bytes = session_bytes(&frames, None);
 
-        let session = read_session(&mut &bytes[..], dir.path(), 1, None);
-        end_session(session, false, dir.path(), 1, None);
+        read_session(&mut &bytes[..], dir.path(), 1, None);
 
         let log = fs::read_to_string(dir.path().join(LOG_FILE_NAME)).unwrap();
-        assert!(
-            log.lines()
-                .any(|line| line.contains("a session message arrived before the session's header")),
-            "{log}"
+        let warnings = log.matches("a session message could not be written: ");
+        assert_eq!(
+            warnings.count(),
+            frames.len() - 1,
+            "all but the header: {log}"
         );
-        let folder = session_folder(&dir);
-        let journal = fs::read_to_string(folder.join("journal.toml")).unwrap();
-        assert!(
-            !journal.contains("a step before the header"),
-            "the step before the header reached the folder: {journal}"
-        );
-        assert_eq!(journal.matches("[[step]]").count(), 1, "{journal}");
-        assert!(journal.contains("how = \"closed\""), "{journal}");
-    }
-
-    // A closing message before any header — `Closed` or `Crashed`, the
-    // warning covers both — is one Warn line in the slot's log, and with
-    // no header there is no writer, so no folder.
-    #[test]
-    fn a_closing_message_before_the_header_warns_and_writes_nothing() {
-        for (closing, name) in [
-            (SessionFrame::Closed, "closed"),
-            (SessionFrame::Crashed, "crashed"),
-        ] {
-            let dir = TestDir::new(&format!("session_early_close_{name}"));
-            fs::write(dir.path().join(LOG_FILE_NAME), "v\n").unwrap();
-            let mut bytes = Vec::new();
-            write_frame(&mut bytes, &closing).unwrap();
-
-            let session = read_session(&mut &bytes[..], dir.path(), 1, None);
-            end_session(session, false, dir.path(), 1, None);
-
-            let log = fs::read_to_string(dir.path().join(LOG_FILE_NAME)).unwrap();
-            assert!(
-                log.lines()
-                    .any(|line| line
-                        .contains("the session's closing message arrived before its header")),
-                "{log}"
-            );
-            assert!(!dir.path().join("sessions").exists(), "a folder was made");
-        }
-    }
-
-    // A second header is one Warn line in the slot's log; the session keeps the
-    // first — the folder is the first header's.
-    #[test]
-    fn a_second_header_warns_and_the_first_stands() {
-        let dir = TestDir::new("session_second_header");
-        fs::write(dir.path().join(LOG_FILE_NAME), "v\n").unwrap();
-        let mut bytes = Vec::new();
-        for frame in [
-            SessionFrame::Header(header(4242)),
-            SessionFrame::Header(header(9999)),
-            SessionFrame::Message(SessionMessage::Step {
-                seconds: 0.5,
-                tool: "stub".to_owned(),
-                what: "a step".to_owned(),
-                op: None,
-            }),
-        ] {
-            write_frame(&mut bytes, &frame).unwrap();
-        }
-
-        let session = read_session(&mut &bytes[..], dir.path(), 1, None);
-        end_session(session, false, dir.path(), 1, None);
-
-        let log = fs::read_to_string(dir.path().join(LOG_FILE_NAME)).unwrap();
-        assert!(
-            log.lines()
-                .any(|line| line.contains("a second session header")),
-            "{log}"
-        );
-        let folder = session_folder(&dir);
-        let journal = fs::read_to_string(folder.join("journal.toml")).unwrap();
-        assert!(
-            journal.contains("pid = 4242"),
-            "the first header stands: {journal}"
-        );
-        assert_eq!(journal.matches("[[step]]").count(), 1, "{journal}");
     }
 
     // A frame that does not decode is one Warn line in the slot's log and ends the

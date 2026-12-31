@@ -541,40 +541,6 @@ mod tests {
     }
 
     #[test]
-    fn reconcile_placeholder_append_loses_to_an_incoming_team() {
-        // The same id incoming as a team and as a placeholder: the team is
-        // added, the placeholder dropped, nothing unresolved.
-        let working = list("ID\tName\n");
-        let incoming = TeamsList::from_parts(
-            vec!["ID".to_owned(), "Name".to_owned()],
-            0,
-            1,
-            vec![
-                Row::Team {
-                    cells: vec!["701".to_owned(), "/xx/".to_owned()],
-                    id: TeamId::new(701).unwrap(),
-                    name: TeamName::new("/xx/").unwrap(),
-                },
-                Row::Placeholder {
-                    cells: vec!["701".to_owned(), "Backup 1".to_owned()],
-                },
-            ],
-        );
-        let (merged, summary) = reconcile(&working, &incoming);
-        assert_eq!(
-            summary.added,
-            [(TeamId::new(701).unwrap(), TeamName::new("xx").unwrap())]
-        );
-        assert!(summary.unresolved.is_empty());
-        assert!(summary.placeholders_added.is_empty());
-        assert!(matches!(
-            merged.rows(),
-            [Row::Team { id, .. }] if *id == TeamId::new(701).unwrap()
-        ));
-        reparses(&merged);
-    }
-
-    #[test]
     fn reconcile_takes_a_placeholder_slot() {
         let working = list("ID\tName\n772\tBackup 1\n");
         let incoming = list("ID\tName\n772\t/new/\n");

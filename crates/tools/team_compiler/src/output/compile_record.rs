@@ -727,6 +727,14 @@ mod tests {
     }
 
     #[test]
+    fn a_record_that_is_not_there_is_an_empty_one_and_one_that_cannot_be_read_is_an_error() {
+        let scene = Scene::new("record_read", PesVersion::Pes21);
+        assert_eq!(read(&scene.record_path()).unwrap(), Record::new());
+        fs::create_dir(scene.record_path()).unwrap();
+        assert!(read(&scene.record_path()).is_err());
+    }
+
+    #[test]
     fn a_record_that_cannot_be_written_leaves_the_compile_as_it_is() {
         let scene = Scene::new("record_not_written", PesVersion::Pes21);
         fs::create_dir(scene.record_path()).unwrap();

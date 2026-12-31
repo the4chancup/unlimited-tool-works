@@ -154,6 +154,22 @@ fn gloves_made_out_of_a_body_model_are_set_by_his_models() {
     assert_eq!(*export, made.to_string());
 }
 
+#[test]
+fn the_last_stock_gloves_are_not_set_by_a_player_s_face_model() {
+    let settings = snuffy("settings.toml");
+    let scene = Scene::compiled(
+        "pes_edits_bring_last_gloves",
+        &[(&settings, "gloves_id = 100\n")],
+    );
+    let model = scene.exports().join(snuffy("face_high.fmdl"));
+    fs::write(model, crate::test_files::clean_model()).unwrap();
+    scene.compile();
+    let kept = scene.player(71405).appearance.gloves_id;
+    assert_eq!(kept, 100, "premise: his model makes none");
+    scene.edit(71405, |player| player.appearance.gloves_id = 45);
+    assert_eq!(boxes(&scene), ["05 Gloves ID: [x]"]);
+}
+
 /// Puts at `path` in the exports folder a model whose hands a compile splits off into gloves.
 fn add_body_model(scene: &Scene, path: &str) {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
@@ -366,6 +382,24 @@ fn a_file_broken_after_the_search_is_left_as_it_is_and_the_others_are_written() 
         ]
     );
     assert_eq!(Vec::from_iter(brought.rows), ["co Midcup Spring"]);
+}
+
+// Saved by an editor that writes an accented letter as one byte. Read as a file that is not there,
+// it would be written over.
+#[test]
+fn a_settings_file_that_is_no_longer_utf_8_is_refused_and_stays() {
+    let settings = snuffy("settings.toml");
+    let scene = Scene::compiled("pes_edits_bring_no_utf8", &[(&settings, &free_kick(2))]);
+    scene.edit(71405, kicks(5));
+    let players = scene.players();
+    let path = scene.exports().join(&settings);
+    let saved = b"# Andr\xe9\n[appearance.motion]\nfree_kick = 2\n";
+    fs::write(&path, saved).unwrap();
+    assert_eq!(
+        bring_some(&players, |_, _| true).refused,
+        ["/co/ 05 - Snuffy: cannot read settings.toml: stream did not contain valid UTF-8"]
+    );
+    assert_eq!(fs::read(&path).unwrap(), saved);
 }
 
 #[test]

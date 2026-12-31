@@ -12,7 +12,7 @@ use super::detail::shared_back_window;
 use super::referee::{REFS, full_window, read_window as referee_window};
 use super::{
     KIT_NOTE, Window, draw_empty, fixture_export, game_save, grid_row, minimal_old_export, open,
-    planned_outputs, read_directly, read_to_end, wear,
+    planned_outputs, read_directly, read_to_end, read_with_a_save, wear,
 };
 use crate::grid_rows::map_of;
 
@@ -406,35 +406,22 @@ fn a_kit_the_note_alone_gives_stands_in_the_note_s_box_when_its_colors_cannot_be
 
 /// Portraits kept in the players' own folders go nowhere of their own.
 #[test]
-fn portraits_with_no_folder_have_a_box_only_for_a_finding() {
-    let w = team_window("files_portraits");
-    let mut row = grid_row(&w, "co Spring").clone();
-    let finding = row.label.messages.first().expect("the tag's line").clone();
-    let RowBody::Lines(lines) = &mut row.body else {
-        panic!("a read export is lines")
-    };
-    let Position::Cell(portraits) = &mut lines[0].groups[1][0] else {
-        panic!("the portraits' cell")
-    };
-    portraits.from.clear();
-    portraits.to = None;
-    portraits.messages.clear();
-    let boxes = |row: &Row| {
-        let map = map_of(row);
-        let reads = |boxes: &[MapBox]| boxes.iter().any(|shown| shown.text == "Portraits/");
-        [reads(&map.old), reads(&map.upgraded)]
-    };
-    let clean = row.clone();
-    let RowBody::Lines(lines) = &mut row.body else {
-        panic!("a read export is lines")
-    };
-    if let Position::Cell(portraits) = &mut lines[0].groups[1][0] {
-        portraits.messages.push(finding);
-    }
-    assert_eq!(
-        [boxes(&clean), boxes(&row)],
-        [[false, false], [false, true]]
+fn portraits_in_the_players_folders_have_no_box() {
+    let mut w = open("files_portraits", PesVersion::Pes21);
+    fixture_export(
+        &w,
+        "co Spring",
+        &[
+            ("Faces/XXX05 - Ann/face_high.fmdl", b"face"),
+            ("Faces/XXX05 - Ann/portrait.dds", b"portrait"),
+        ],
     );
+    read_with_a_save(&mut w);
+    let map = map(&w, "co Spring");
+    assert_eq!(map.old[0].text, "Faces/XXX05 - Ann");
+    for shown in map.old.iter().chain(&map.upgraded) {
+        assert_ne!(shown.text, "Portraits/");
+    }
 }
 
 #[test]

@@ -255,18 +255,16 @@ fn team_file(map: &mut ExportMap, place: Place, cell: &Cell) -> Option<usize> {
     Some(file)
 }
 
-/// The portraits' folder. Portraits kept in the players' own folders need no box, but
-/// for one that holds a finding: it stands on the upgraded side alone.
+/// The portraits' folder. Portraits kept in the players' own folders need no box.
 fn portraits(map: &mut ExportMap, place: Place, cell: &Cell) {
-    let folder = cell.from.first().map(|from| {
-        let text = format!("{from}/");
-        box_of(&mut map.old, &text, MapKind::TeamFiles, place)
-    });
-    if cell.to.is_some() || (folder.is_none() && !cell.messages.is_empty()) {
+    let Some(from) = cell.from.first() else {
+        return;
+    };
+    let text = format!("{from}/");
+    let folder = box_of(&mut map.old, &text, MapKind::TeamFiles, place);
+    if cell.to.is_some() {
         let to = box_of(&mut map.upgraded, "Portraits/", MapKind::TeamFiles, place);
-        if let Some(folder) = folder {
-            line(map, folder, to, false);
-        }
+        line(map, folder, to, false);
     }
 }
 

@@ -17,9 +17,9 @@ const WIDTH: f32 = 460.0;
 /// `max-height:280px`).
 const LIST_HEIGHT: f32 = 280.0;
 /// Where the last column ends, short of the scroll bar.
-const END_X: f32 = 436.0;
+pub(super) const END_X: f32 = 436.0;
 /// The room between two columns.
-const COLUMN_GAP: f32 = 8.0;
+pub(super) const COLUMN_GAP: f32 = 8.0;
 /// The room over a player's line that the other lines don't have (the draft's `.who`).
 const PLAYER_GAP: f32 = 5.0;
 /// The width that a value keeps beside a long note, about eight characters: the note is cut
@@ -407,7 +407,7 @@ impl Columns {
 /// The widths of the four columns, from those that their texts need. Room left over is shared out
 /// in proportion. Short of room, the setting keeps its width, then each value a part of its own,
 /// then the note; what the note leaves goes to the two values, evenly but for one that needs less.
-fn column_widths(setting: f32, export: f32, pes: f32, note: f32) -> [f32; 4] {
+pub(super) fn column_widths(setting: f32, export: f32, pes: f32, note: f32) -> [f32; 4] {
     let room = END_X - 3.0 * COLUMN_GAP;
     let needed = [setting, export, pes, note];
     let sum: f32 = needed.iter().sum();

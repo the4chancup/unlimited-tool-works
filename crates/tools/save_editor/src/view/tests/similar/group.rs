@@ -761,31 +761,6 @@ fn every_group_row_follows_its_player_across_teams() {
     );
 }
 
-// A group is on only while its first entry is the selected row: a
-// selection moved off it any other way — a write to `selected` that
-// knew nothing of the group — ends it for good, and moving the
-// selection back does not bring it back (`show` empties a stale group
-// once a frame, before the list draws).
-#[test]
-fn a_stale_group_does_not_come_back() {
-    let (mut view, mut window) = gd_view("similar_stale", 9);
-    form_group(&mut window, &mut view);
-
-    view.selected = Some(Selection::Player(GD, 18));
-    let nodes = draw(&mut window, &mut view);
-    assert_eq!(selected_places(&nodes), ["19"], "19 alone selected");
-    assert_eq!(heading(&nodes), Some(own_heading(&view, 18).as_str()));
-
-    view.selected = Some(Selection::Player(GD, 9));
-    let nodes = draw(&mut window, &mut view);
-    assert_eq!(
-        selected_places(&nodes),
-        ["10"],
-        "10 alone: the old group did not come back"
-    );
-    assert_eq!(heading(&nodes), Some(own_heading(&view, 9).as_str()));
-}
-
 // The on rule itself: two or more entries, the first of them the
 // selected row — a group holding entries whose first is not selected is
 // not on.

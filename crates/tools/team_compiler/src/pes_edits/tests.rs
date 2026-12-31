@@ -5,6 +5,8 @@
 mod bring;
 
 use std::fs;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Receiver;
 use pes_savefile::EditFile;
@@ -420,6 +422,22 @@ fn the_id_of_a_player_s_own_model_is_the_recorded_one() {
     assert_eq!(scene.found(), edit);
     scene.write(&settings, "boots_id = 12\n");
     assert_eq!(scene.found(), edit);
+}
+
+// Without it the window would show what the search found only at the next move of the mouse.
+#[test]
+fn a_search_s_end_asks_for_a_repaint() {
+    let settings = format!("{SNUFFY}/settings.toml");
+    let scene = Scene::compiled("pes_edits_repaint", &[(&settings, &free_kick(2))]);
+    let asked = Arc::new(AtomicBool::new(false));
+    let seen = asked.clone();
+    scene
+        .ctx
+        .set_wake(move |_| seen.store(true, Ordering::Relaxed));
+    let mut search = EditSearch::new(|_, _| None);
+    search.start(&scene.ctx);
+    poll_until_done(|| !asked.load(Ordering::Relaxed));
+    assert!(search.poll(&scene.ctx).is_some(), "asked before its answer");
 }
 
 #[test]

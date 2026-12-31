@@ -589,6 +589,12 @@ fn update_toml_creates_a_table_after_the_comments_that_end_the_file() {
             "name = \"folder\"\n# shirt_name = \"A\"\n\n\
              [appearance]\n\n[appearance.strip]\nsleeves = \"long\"\n",
         ),
+        // A blank line alone ends the file, and still does.
+        (
+            "[appearance.physique]\nneck_length = 2\n\n",
+            "[appearance.physique]\nneck_length = 2\n\n\
+             [appearance.strip]\nsleeves = \"long\"\n\n",
+        ),
     ] {
         assert_eq!(with_long_sleeves(text), updated);
     }
@@ -688,6 +694,15 @@ fn a_value_the_kind_cannot_represent_is_refused_everywhere() {
     match settings.update_toml(&mut document) {
         Err(SettingsError::OutOfRange { key, .. }) => {
             assert_eq!(key, "appearance.strip.sleeves")
+        }
+        other => panic!("expected OutOfRange, got {other:?}"),
+    }
+    // `ingame_face.toml`'s refuses a value that its field in the save could hold.
+    let mut face = IngameFaceSettings::default();
+    face.face.jaw_height = Some(15);
+    match face.update_toml(&mut DocumentMut::new()) {
+        Err(SettingsError::OutOfRange { value, range, .. }) => {
+            assert_eq!((value, range.as_str()), (8, "-7 to 7"));
         }
         other => panic!("expected OutOfRange, got {other:?}"),
     }

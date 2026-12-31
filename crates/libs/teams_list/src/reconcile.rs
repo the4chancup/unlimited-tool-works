@@ -5,12 +5,12 @@
 //! a name absent from the working teams replaces a working placeholder that
 //! holds the incoming id (the placeholder's other cells survive) or is
 //! appended at the end. An incoming placeholder is appended too when no
-//! working row claims its numeric id and no working placeholder shows the
-//! same raw `Name` cell; it loses to any other claimant of its id.
+//! working row claims its numeric id and no placeholder, working or already
+//! appended, shows the same raw `Name` cell.
 //! Uniqueness is then validated on the merged mapping: while any id is
 //! claimed by more than one row — team or placeholder — the accepted
-//! changes behind the collision are moved to `unresolved` (placeholder
-//! appends are simply dropped) and the rows recomputed.
+//! changes behind the collision are moved to `unresolved` and the rows
+//! recomputed.
 
 use std::collections::BTreeSet;
 
@@ -46,8 +46,6 @@ struct PlaceholderAppend {
     cells: Vec<String>,
     /// Its raw `Name` cell, for `placeholders_added` reporting.
     raw_name: String,
-    /// Its numeric claim, when the `ID` cell parses in range.
-    id: Option<TeamId>,
 }
 
 /// The cells of an appended incoming row in the working list's column
@@ -152,7 +150,6 @@ pub fn reconcile(working: &TeamsList, incoming: &TeamsList) -> (TeamsList, Merge
                 placeholder_appends.push(PlaceholderAppend {
                     cells: appended_cells(working, incoming, cells),
                     raw_name,
-                    id: claim,
                 });
             }
             continue;
@@ -248,12 +245,10 @@ pub fn reconcile(working: &TeamsList, incoming: &TeamsList) -> (TeamsList, Merge
     }
 
     // While an id is claimed by more than one row — team or placeholder —
-    // drop the accepted changes behind the collision. A placeholder append
-    // loses first: its id was unclaimed in the working list, so a duplicate
-    // always comes from an incoming team, which wins like a slot take.
-    // Every remaining duplicate involves a change (the working list's own
-    // claims are unique), so each pass moves at least one and the loop
-    // terminates.
+    // drop the accepted changes behind the collision. Every duplicate
+    // involves a change: each list's own claims are unique, and an appended
+    // placeholder's id was unclaimed in the working list. So each pass moves
+    // at least one and the loop terminates.
     let mut unresolved = Vec::new();
     loop {
         let mut seen = BTreeSet::new();
@@ -268,20 +263,9 @@ pub fn reconcile(working: &TeamsList, incoming: &TeamsList) -> (TeamsList, Merge
         if duplicated.is_empty() {
             break;
         }
-        let append_claims: BTreeSet<TeamId> = placeholder_appends
-            .iter()
-            .filter_map(|append| append.id)
-            .collect();
         let mut dropped = false;
-        placeholder_appends.retain(|append| match append.id {
-            Some(id) if duplicated.contains(&id) => {
-                dropped = true;
-                false
-            }
-            _ => true,
-        });
         changes.retain(|change| {
-            if duplicated.contains(&change.id) && !append_claims.contains(&change.id) {
+            if duplicated.contains(&change.id) {
                 unresolved.push((change.id, change.name.clone()));
                 dropped = true;
                 false
