@@ -492,6 +492,11 @@ fn a_long_list_scrolls_in_the_table_and_a_frame_draws_what_is_in_view() {
             .unwrap(),
     );
     let close = node_rect(button(&nodes, "Cancel")).unwrap();
+    let id = egui::Id::unique("compiler_pes_edits");
+    let dialog = window.ctx.memory(|memory| memory.area_rect(id)).unwrap();
+    let modal = studio_core::widgets::modal_frame(&window.ctx.style_of(window.ctx.theme()));
+    let content = dialog.width() - modal.total_margin().sum().x;
+    assert_eq!(content.round(), 460.0, "the dialog's content");
     let list = close.top() - top.unwrap().bottom();
     // The list's 280, the frame's 4 under it, and the gaps over and under the list.
     assert!((280.0..=304.0).contains(&list), "{list}");

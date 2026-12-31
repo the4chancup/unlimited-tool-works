@@ -854,8 +854,14 @@ fn the_columns_are_as_wide_as_their_texts_need() {
     let note = place("changed in both");
     let share = |start: f32, end: f32, text: egui::Rangef| (end - start) / text.span();
     let in_export = share(export, pes - COLUMN_GAP, place(name));
+    let in_pes = share(pes, note.min - COLUMN_GAP, place(name));
     let in_note = share(note.min, setting + END_X, note);
-    assert!((in_export - in_note).abs() < 0.02, "{in_export}, {in_note}");
+    for (column, share) in [("PES", in_pes), ("the note", in_note)] {
+        assert!(
+            (in_export - share).abs() < 0.02,
+            "{column}: {in_export}, {share}"
+        );
+    }
 
     let (cut, _) = drawn(vec![
         one_edit(71405, "Name", name),

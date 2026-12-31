@@ -228,26 +228,20 @@ why = "bInheritHandle only: a query-limited handle closed before image_path retu
 [[exclude]]
 path = "crates/tools/team_compiler/src/deep/mod.rs"
 kind = "bool"
-description = "in content_findings: pass_through_eligible: false becomes true | removed: false"
-why = "the flag is read only for DropFile/DropFolder findings (issues::pass_through, deep::drops_file); this finding is Keep"
-
-[[exclude]]
-path = "crates/tools/team_compiler/src/deep/mod.rs"
-kind = "bool"
 description = "in mip_level_findings: pass_through_eligible: false becomes true | removed: false"
-why = "as content_findings' above: texture_mip_level_missing is Keep"
+why = "the flag is read only for DropFile/DropFolder findings (issues::pass_through, deep::drops_file); texture_mip_level_missing is Keep"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/deep/mod.rs"
 kind = "bool"
 description = "in alpha_name_findings: pass_through_eligible: false becomes true | removed: false"
-why = "as content_findings' above: texture_mip_level_missing is Keep"
+why = "as mip_level_findings' above: texture_mip_level_missing is Keep"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/deep/documents.rs"
 kind = "bool"
 description = "in joined_settings: pass_through_eligible: false becomes true | removed: false"
-why = "as content_findings' above: settings_value_out_of_range is Keep"
+why = "as mip_level_findings' above: settings_value_out_of_range is Keep"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/pes_edits/bring.rs"
