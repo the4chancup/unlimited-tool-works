@@ -43,9 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged: what its paid review found, mended (`tedpaid`) and under review (`S1tedpaid`).
-- How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): answered. The check that would have found it becomes a rule (`rule`), and PES 2017 gets it too.
-- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes are under way (`cupmodelsfix`), and the second review is next.
+- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged with the fixes that its reviews asked for.
+- How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): answered. The check that would have found it becomes a rule (`rule`), and PES 2017 gets it now (`readback17`).
+- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes wait for their free review (`cupmodelsfix`), and the second is ruled and mended.
 
 **Started, paused**
 
@@ -4608,11 +4608,14 @@ and no phase closes with one outstanding.
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
           thirty (`.tmp/lead/rulings_a1cupmodels.md`), so another round follows
-        - [~] **cupmodelsfix** what it asks for, with a sidekick since 2026-12-31 (`.tmp/lead/brief_cupmodelsfix.md`). A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
+        - [~] **cupmodelsfix** what it asks for, `a2be22e98` on `sk/cupmodelsfix` (`4cc-studio-temp/ttc7com`), by a sidekick, its checks passed and eight wrong versions red (`.tmp/lead/cupmodelsfix_checks.log`, but for two that it lists as green: one was red once a test was widened, the other once its own test was run). `check` finds the same as before in both cups' exports, for
+          PES 2017, 2019 and 2021. It is merged once `S1cupmodels` is ruled. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
           missing from a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that pass on wrong code
-        - [ ] **S1cupmodels** [after cupmodelsfix] the free round over those fixes (Tier 1)
+        - [ ] **S1cupmodels** [once the two PES 2017 looks of `readback17` have ended] the free round over those fixes (Tier 1), held because the looks share the free models' limit with it. Its brief is ready (`G:/scratch/4cc-studio-temp/review_statnames/.tmp/s1cupmodels.md`)
         - [ ] **A2cupmodels** [after S1cupmodels] the second paid round, over the same subject with its fixes
-        - [ ] **A1cupentries** a member's `face.xml`, followed for those games
+        - [x] **A1cupentries** 2026-12-31, a member's `face.xml`, followed for those games: ten accepted of twenty, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1cupentries.md`). The ten rejected need files that no export of the
+          two cups has, counted over their 1,524 entries (`.tmp/lead/a1cupentries_census.log`), or do no harm
+        - [x] **cupentriesfix** 2026-12-31 (`1248ac6ae`, merge `28e922e85`), what it asks for: four texts, by the lead, and six tests that passed on wrong code, by a sidekick, each seen to fail on it (`4cc-studio-temp/into003/.tmp/cupentriesfix/report.md`). It owes no round (`FEWREV`: tests and texts)
         - [ ] **A1cupfiles** textures a few bytes short, an archive's names, and gloves folders with skates in them
         - [ ] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
@@ -8943,10 +8946,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **closedfolder** 2026-12-30, by the lead: a test of a subfolder that can't be opened, for which the command prints an error and goes on. Of the changes on main since 0.0.4, the mutation run found this one mistake that no test
       would catch: without that error, the teams of such a subfolder would go missing in silence. Four wrong versions red (`.tmp/process/perturb_closedfolder.log`). It owes no round (`FEWREV`: tests alone)
     - [x] **A1tedcmd** 2026-12-31, its paid round: eleven accepted of twenty (`.tmp/lead/rulings_a1tedcmd.md`), so another follows (`A2tedcmd`)
-    - [~] **tedpaid** what it asks for, `5724a52c1` on `sk/tedpaid` (`4cc-studio-temp/into003`), its checks passed and nine wrong versions red (`.tmp/lead/tedpaid_verify.log`); it is merged once `S1tedpaid` is ruled. A save's own backup given as `--base` was replaced by the write, and is now refused. A Texport whose players stand in the roster in
+    - [x] **tedpaid** 2026-12-31 (`5724a52c1`, merge `6d74edaa6`), what it asks for, nine wrong versions red (`.tmp/lead/tedpaid_verify.log`). A save's own backup given as `--base` was replaced by the write, and is now refused. A Texport whose players stand in the roster in
       another order than usual gave a player with a look of his own the look of a teammate: one of 82 real files has such players, for PES 2016. The rest is texts and tests
-    - [~] **S1tedpaid** the free round over those fixes (Tier 1), running since 2026-12-31 13:34 (`G:/scratch/4cc-studio-temp/review_compilein/.tmp/s1tedpaid.md`)
-    - [ ] **A2tedcmd** [after S1tedpaid] the second paid round, over the command with its fixes
+    - [x] **S1tedpaid** 2026-12-31, the free round over those fixes (Tier 1): eight concerns accepted, two wrong facts and five gaps in the tests, none of reach (a), so its loop ends (`.tmp/lead/lowswe_rulings/s1tedpaid_duck_rulings.md`).
+      Fixed in `b33406f22`, six wrong versions red (`.tmp/lead/tedpaid2_checks.log`)
+    - [ ] **A2tedcmd** the second paid round, over the command with its fixes. Its brief is ready (`G:/scratch/4cc-studio-temp/review_compilein/.tmp/a2tedcmd.md`), and it takes the next free place for a paid review
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
@@ -9074,7 +9078,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     SE-GAME-02 manual: checked 2026-12-05 (`.tmp/0_0_2/pes19/rb4/readback.md`), every row as written but for two, mended since: an eyebrow thickness past the game's range, and
     Counter Target given to the goalkeeper. SE-GAME-03 manual: checked 2026-12-19 (`.tmp/lead/pes21game/rb/run/readback.md` and `rb/tacrun/tactics.md`), 829 values as written and one not, mended since: the white
     skin, which PES 2021 lacks. Left: the list of the values that no screen shows, from the search's findings
-  - [ ] **readback17** SE-GAME-01, PES 2017 read back in the same way (Pending looks): PES 2021's two generators made to fit its export, then one run by SWE-2.1 for the players and the team, and one for the tactics
+  - [~] **readback17** SE-GAME-01, PES 2017 read back in the same way (Pending looks), in two runs by SWE-2.1 (`.tmp/lead/rb17/`): the tactics, under way since 2026-12-31 14:26, then the players and the team
   -> verify: the maintainer gets the cause, a yes or no on today's procedures with its evidence,
   the list of values never compared, and a fix for each gap found
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
