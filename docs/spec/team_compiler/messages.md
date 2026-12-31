@@ -310,7 +310,8 @@ alone, and the players linking a `Common/` one follow `link_target_dropped`.
 | `fmdl_duplicate_bone_name` | W | Fox: two bones of one name; merges and `.skl` matching get ambiguous | none |
 | `fmdl_weights_not_normalized` | I | Fox: a vertex's weights sum to neither 255 nor 0 | none |
 | `fmdl_material_unused` | I | Fox: a material instance no mesh uses | none |
-| `model_mesh_over_bone_limit`, `model_mesh_over_vertex_limit`, `model_mesh_over_face_limit` | E | pre-Fox: a mesh exceeds a hard `.model` limit; the game cannot load it. Not checked on a `.model` compiled for PES 18 to 21, whose conversion to an FMDL splits the mesh | folder discarded |
+| `model_mesh_over_bone_limit`, `model_mesh_over_vertex_limit` | E | pre-Fox: a mesh exceeds a hard `.model` limit; the game cannot load it. Not checked on a `.model` compiled for PES 18 to 21, whose conversion to an FMDL splits the mesh | folder discarded |
+| `model_mesh_over_face_limit` | E | pre-Fox: a mesh has more than 21,845 faces, the most that the current Blender add-on writes ([library crates spec](../libs/format_crates.md)). PES 2017 has been seen to draw such meshes whole. Like the two above, not checked on a `.model` compiled for PES 18 to 21 | folder discarded |
 | `model_face_index_out_of_range` | E | pre-Fox: a face of any LOD level names a vertex that does not exist | folder discarded |
 | `model_bone_slot_out_of_range` | W | pre-Fox: a weighted bone index points past the mesh's bone group | none |
 | `model_mesh_empty` | W | pre-Fox: a mesh with no faces | none |
@@ -399,7 +400,7 @@ pass-through-eligible, and the logo goes as one unit.
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `mtl_texture_not_found` | W | texture (by stem) used by one of the model's meshes supplied by nobody: resolving nowhere from the `.mtl`'s folder, not at the path below the `.mtl`'s folder a `./textures/skin.dds` names, and for a Common path neither in the export's `Common/` nor in an installed CPK (the lookup of `fmdl_texture_not_found`); for a shared face's `.mtl`, one that any player linking the face lacks (below); a Warning because the game plays such a face (the paragraph below). On Fox the same check runs, in the deep pass too, on a `.mtl` a selected `.model` pairs with (`pipeline.md` step 3 "Format conversion"): the file checked is the member's source, the same whatever the target, so the finding is the same; a `.mtl` no selected model pairs with is read by nothing there | folder kept |
+| `mtl_texture_not_found` | W | texture (by stem) used by one of the model's meshes supplied by nobody: resolving nowhere from the `.mtl`'s folder, not at the path below the `.mtl`'s folder a `./textures/skin.dds` names, and for a Common path neither in the export's `Common/` nor in an installed CPK (the lookup of `fmdl_texture_not_found`); for a shared face's `.mtl`, one that any player linking the face lacks (below); on Fox, where one `.mtl` serves models of the folder and linked ones of `Common/`, one that any model using the material lacks, since only the linked ones look in `Common/` too; a Warning because the game plays such a face (the paragraph below). On Fox the same check runs, in the deep pass too, on a `.mtl` a selected `.model` pairs with (`pipeline.md` step 3 "Format conversion"): the file checked is the member's source, the same whatever the target, so the finding is the same; a `.mtl` no selected model pairs with is read by nothing there | folder kept |
 | `mtl_texture_unused_missing` | I | texture referenced only by materials no mesh uses | none |
 | `xml_root_tag_invalid` | E | root tag is not `<config>` | folder discarded |
 | `xml_model_type_missing` | E | `<model>` without `type` | folder discarded |

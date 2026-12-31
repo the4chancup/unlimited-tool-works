@@ -191,7 +191,7 @@ exclude_re = [
     # difference from 1.0 is k*2^-23 above (nearest: 8388*2^-23 = 0.0009999
     # and 8389*2^-23 = 0.00100005) or k*2^-24 below — neither side lands
     # exactly on the threshold, so `>=` can never fire where `>` does not.
-    "pes_model/src/check\\.rs:248:39: replace > with >=",
+    "pes_model/src/check\\.rs:249:39: replace > with >=",
     # `SectionList::push`'s `bytes.len() + pad4(len)` -> `-` is equivalent.
     # Everything pushed is `SectionBuilder::finish`/`name_section` output:
     # 12-byte TOC plus 4-aligned header, records and blobs — always a

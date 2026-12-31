@@ -222,20 +222,35 @@ pub(super) fn searched_common_mtls<'a>(
         .collect()
 }
 
-/// The names of the materials the meshes of the models `pairings` pair with the `.mtl` at
-/// `mtl` bind: its mesh-used materials. A model that did not parse binds none.
+/// The models `pairings` pair with the `.mtl` at `mtl`: each one's export path with its
+/// materials, in the pairings' order. A model that was dropped or did not parse is left out.
 /// `folder_materials` and `common`'s are the parsed pre-Fox files' (`ContentPass::materials`).
+pub(super) fn paired_models<'a>(
+    pairings: &'a [Pairing<'a>],
+    mtl: &'a ScopePath,
+    folder_materials: &'a BTreeMap<ScopePath, Vec<MaterialRead>>,
+    common: &'a KeptCommon,
+) -> impl Iterator<Item = (&'a ScopePath, &'a [MaterialRead])> {
+    pairings
+        .iter()
+        .filter(move |pairing| pairing.mtl.is_some_and(|paired| &paired.path == mtl))
+        .filter_map(move |pairing| {
+            let model = pairing.model?;
+            let materials = common.materials_of(model, folder_materials)?;
+            Some((model, materials.as_slice()))
+        })
+}
+
+/// The names of the materials the meshes of the models `pairings` pair with the `.mtl` at
+/// `mtl` bind (`paired_models`): its mesh-used materials.
 pub(super) fn used_names<'a>(
-    pairings: &[Pairing],
-    mtl: &ScopePath,
+    pairings: &'a [Pairing<'a>],
+    mtl: &'a ScopePath,
     folder_materials: &'a BTreeMap<ScopePath, Vec<MaterialRead>>,
     common: &'a KeptCommon,
 ) -> BTreeSet<&'a str> {
-    pairings
-        .iter()
-        .filter(|pairing| pairing.mtl.is_some_and(|paired| &paired.path == mtl))
-        .filter_map(|pairing| common.materials_of(pairing.model?, folder_materials))
-        .flatten()
+    paired_models(pairings, mtl, folder_materials, common)
+        .flat_map(|(_, materials)| materials)
         .filter(|material| material.mesh_used)
         .map(|material| material.name.as_str())
         .collect()

@@ -1127,7 +1127,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_mesh_over_face_limit",
         CatalogSeverity::Error,
-        r#"In PES 2015 to 2017, a mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."#,
+        r#"In PES 2015 to 2017, a mesh of a `.model` has more than 21,845 faces, the most that the Compiler accepts."#,
         r#"The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is."#,
     ),
     (
@@ -1218,7 +1218,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "model_material_undefined",
         CatalogSeverity::Warning,
         r#"The `.mtl` of a `.model` does not define a material that the model uses. Materials used only by meshes with no face, or too small to see (under a millimetre), are not reported."#,
-        r#"The model is compiled. The game shows that material as the player's kit when the model's type is `shirt`, `collar`, `uniform` or `uniform_sub`, and usually as plain white otherwise. The type is the one that `face.xml` gives the model or, without a `face.xml`, the one its name ends with. For another look, define the material in the `.mtl`."#,
+        r#"The model is compiled. The game shows that material as the player's kit when the model's type is `shirt`, `collar`, `uniform` or `uniform_sub`, and usually as plain white otherwise. The type is the one that `face.xml` gives the model. Without a `face.xml`, the end of the name gives it: `_shirt` or `_uniform`, or `_model_type_` and any type, as in `cape_model_type_collar.model`. For another look, define the material in the `.mtl`."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.
     (

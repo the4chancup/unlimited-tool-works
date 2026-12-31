@@ -122,7 +122,9 @@ use documents::{colors_findings, face_diff_findings, kit_config_findings};
 use materials::{HeldTextures, held_common, names_export_file, texture_findings};
 pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
 use model::{MESH_LIMIT_CODES, MaterialRead, ModelKind, fired};
-use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
+use pairings::{
+    Pairing, material_finding, paired_models, pairings, searched_common_mtls, used_names,
+};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
 use shown_kit::shows_kit;
 use texture::{SizeRule, signature_extension, texture_finding};
@@ -1056,6 +1058,7 @@ fn common_mtl_findings(common: &[FileDescriptor], passes: &mut [ContentPass], ke
             &used,
             &file.path,
             &[sources],
+            &BTreeMap::new(),
             &IssueScope::File(file.path.clone()),
         ));
     }
@@ -1174,6 +1177,21 @@ impl MtlTextures {
             held: self.held.for_source(source),
             ..self
         }
+    }
+
+    /// What each compile of `textures` looks for the paths of a model folder's `.mtl` at
+    /// `mtl` in (`sources`), `places` holding its places for each.
+    fn held_sources<'a>(
+        textures: &'a [MtlTextures],
+        places: &'a [Vec<&'a TexturePlace>],
+        mtl: &'a ScopePath,
+        kept: &'a KeptCommon,
+    ) -> Vec<TextureSources<'a>> {
+        textures
+            .iter()
+            .zip(places)
+            .map(|(textures, places)| textures.sources(&textures.held, places, mtl, kept))
+            .collect()
     }
 
     /// What `supply` looks for the paths of the `.mtl` at `mtl` in: `held`, `self.held` or
@@ -1303,6 +1321,64 @@ fn claimed_bytes(
         bytes.extend(values);
     }
     Ok(bytes)
+}
+
+/// The texture findings (`materials::texture_findings`) of the `.mtl` `file` of the model
+/// folder at `folder`, whose materials are `read`. `paired` holds the models paired with it,
+/// each with the materials of its meshes and, for a `Common/` model that a link brings in on
+/// PES 2018 to 2021, that model's path; `textures` is what each compile of the `.mtl` finds.
+///
+/// A material that a mesh uses is looked up for every model that uses it: in the folder's
+/// places, and for a linked model in those and then in its own in `Common/`, nearest first
+/// from the model's directory, as its conversion resolves them (`processing::model`'s
+/// `PartTextures::CommonSet`). A material that no mesh uses is looked up in the folder's places
+/// and then, when a linked model is paired, in the first one's in `Common/`.
+fn folder_mtl_findings(
+    folder: &ScopePath,
+    file: &FileDescriptor,
+    read: &[MaterialRead],
+    paired: &[(Option<&ScopePath>, &[MaterialRead])],
+    textures: &[MtlTextures],
+    common: &KeptCommon,
+) -> Vec<ContentFinding> {
+    let places_for = |linked: Option<&ScopePath>| -> Vec<Vec<&TexturePlace>> {
+        textures
+            .iter()
+            .map(|textures| {
+                let mut places = textures.held.of(&file.path);
+                if let Some(model) = linked {
+                    places.extend(textures.common.of(model));
+                }
+                places
+            })
+            .collect()
+    };
+    let unused_places = places_for(paired.iter().find_map(|(linked, _)| *linked));
+    let model_places: Vec<(&[MaterialRead], Vec<Vec<&TexturePlace>>)> = paired
+        .iter()
+        .map(|&(linked, used)| (used, places_for(linked)))
+        .collect();
+    let mut by_material: BTreeMap<&str, Vec<TextureSources>> = BTreeMap::new();
+    for (used, places) in &model_places {
+        for material in used.iter().filter(|material| material.mesh_used) {
+            by_material
+                .entry(&material.name)
+                .or_default()
+                .extend(MtlTextures::held_sources(
+                    textures, places, &file.path, common,
+                ));
+        }
+    }
+    let used = by_material.keys().copied().collect();
+    texture_findings(
+        &relative(&file.path, folder),
+        read,
+        &used,
+        &file.path,
+        &MtlTextures::held_sources(textures, &unused_places, &file.path, common),
+        &by_material,
+        &IssueScope::Folder(folder.clone()),
+    )
 }
 
 /// A model folder as `folder_findings` reads it: a player folder, or a shared face, boots or
@@ -1566,51 +1642,19 @@ fn folder_findings(
             && file.kind == FileKind::Mtl
             && let Some(read) = materials.get(&file.path)
         {
-            let used = used_names(&pairings, &file.path, &materials, common);
-            // A `.mtl` a Common `.model` pairs with on Fox: the task resolves its stems in
-            // the folder, where the `.mtl` set them, then in `Common/`'s nearest first
-            // from the model's own directory (`processing::model`'s `PartTextures::
-            // CommonSet`). On pre-Fox the `.mtl` is packed in the face and resolves in
-            // the folder alone (`prefox_face::face`).
-            let common_model = match engine {
-                Engine::Fox => {
-                    pairings
-                        .iter()
-                        .find_map(|pairing| match (pairing.mtl, pairing.model) {
-                            (Some(mtl), Some(model))
-                                if mtl.path == file.path && is_common_file(model) =>
-                            {
-                                Some(model)
-                            }
-                            _ => None,
-                        })
-                }
-                Engine::PreFox => None,
-            };
-            let places: Vec<Vec<&TexturePlace>> = textures
-                .iter()
-                .map(|textures| {
-                    let mut places = textures.held.of(&file.path);
-                    if let Some(model) = common_model {
-                        places.extend(textures.common.of(model));
-                    }
-                    places
+            let paired = paired_models(&pairings, &file.path, &materials, common)
+                .map(|(model, used)| {
+                    // On pre-Fox the `.mtl` is packed in the face and resolves in the folder
+                    // alone (`prefox_face::face`).
+                    let linked = match engine {
+                        Engine::Fox => Some(model).filter(|model| is_common_file(model)),
+                        Engine::PreFox => None,
+                    };
+                    (linked, used)
                 })
-                .collect();
-            let sources: Vec<TextureSources> = textures
-                .iter()
-                .zip(&places)
-                .map(|(textures, places)| {
-                    textures.sources(&textures.held, places, &file.path, common)
-                })
-                .collect();
-            pass.findings.extend(texture_findings(
-                &relative(&file.path, folder),
-                read,
-                &used,
-                &file.path,
-                &sources,
-                &scope,
+                .collect::<Vec<_>>();
+            pass.findings.extend(folder_mtl_findings(
+                folder, file, read, &paired, textures, common,
             ));
         }
         if let Some((_, outcome)) = xmls.iter().find(|(xml, _)| xml.path == file.path) {
@@ -1654,6 +1698,7 @@ fn folder_findings(
                     &used,
                     &mtl.path,
                     &sources,
+                    &BTreeMap::new(),
                     &scope,
                 ));
             }

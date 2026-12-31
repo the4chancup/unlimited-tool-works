@@ -9,12 +9,13 @@
 //! or whose converted form the game cannot load leaves its package out, the folder's other
 //! packages and its textures standing.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes_settings, tracer_player_file};
+use crate::fox_user_xml::{set_defining, set_on_shader};
 use crate::models::{body_skl, package_names};
 use pes_model::format::mtl::{
     Address, Filter, Material, MaterialEntry, MaterialSet, Sampler, Vector,
@@ -25,8 +26,9 @@ use studio_core::FolderStatus;
 
 use crate::prefox_faces::{
     BOOTS_K0625, CLEAN, card_materials, card_model, common_output, complete_pes17, entries_under,
-    face_cpk, face_folder, materials_naming, nested_entries, ordered_entries, pes17,
-    pre_fox_fixture, sampler_paths, small_dds, write_round_hat, write_slot_05_face,
+    face_cpk, face_folder, materials_naming, materials_with_textures, nested_entries,
+    ordered_entries, pes17, pre_fox_fixture, sampler_paths, small_dds, write_round_hat,
+    write_slot_05_face,
 };
 use crate::prefox_hand_split::hand_split_fixture;
 use crate::textures::texture_fixture;
@@ -980,14 +982,24 @@ fn a_failed_package_of_a_written_folder_reports_done_with_errors_not_error() {
 /// One face more than a mesh may have, in either format.
 const OVER_THE_FACE_LIMIT: usize = 21_846;
 
-/// `faces` over and over, up to `OVER_THE_FACE_LIMIT`.
-fn over_the_face_limit(faces: &[[u16; 3]]) -> Vec<[u16; 3]> {
-    faces
-        .iter()
-        .copied()
-        .cycle()
+/// `OVER_THE_FACE_LIMIT` faces of the vertices at `positions`, no two of them drawing the
+/// same three places, so that each can be told from the others once split.
+fn over_the_face_limit(positions: &[[f32; 3]]) -> Vec<[u16; 3]> {
+    // One vertex of each place, since a face is told by the places it draws.
+    let places: BTreeMap<[u32; 3], u16> = (0..)
+        .zip(positions)
+        .map(|(index, position)| (position.map(f32::to_bits), index))
+        .collect();
+    let vertices: Vec<u16> = places.into_values().collect();
+    let count = vertices.len();
+    let faces: Vec<[u16; 3]> = (0..count)
+        .flat_map(|a| (a + 1..count).map(move |b| (a, b)))
+        .flat_map(|(a, b)| (b + 1..count).map(move |c| [a, b, c]))
+        .map(|corners| corners.map(|corner| vertices[corner]))
         .take(OVER_THE_FACE_LIMIT)
-        .collect()
+        .collect();
+    assert_eq!(faces.len(), OVER_THE_FACE_LIMIT, "{count} places");
+    faces
 }
 
 /// The CPK's entries of the export `export` of `sandbox`, compiled for PES `version`: neither
@@ -1015,13 +1027,58 @@ fn compiled_past_the_limit(
     entries
 }
 
-/// That a converted model's meshes, of `faces` faces each, hold every face of a mesh past the
-/// limit, none of them past it.
-fn assert_split(faces: &[usize]) {
-    assert_eq!(faces.iter().sum::<usize>(), OVER_THE_FACE_LIMIT);
+/// Gives `vertices`, the card head's, three more copies of each, every copy a centimetre
+/// further along x: its own 16 places are too few for that many faces to differ.
+fn add_places(vertices: &mut pes_model::format::MeshVertices) {
+    let own = vertices.positions.len();
+    for offset in [0.01, 0.02, 0.03] {
+        for vertex in 0..own {
+            let [x, y, z] = vertices.positions[vertex];
+            vertices.positions.push([x + offset, y, z]);
+        }
+        for values in [
+            &mut vertices.normals,
+            &mut vertices.tangents,
+            &mut vertices.bitangents,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            values.extend_from_within(..own);
+        }
+        for map in &mut vertices.uvs {
+            map.extend_from_within(..own);
+        }
+        if let Some(colors) = &mut vertices.colors {
+            colors.extend_from_within(..own);
+        }
+        if let Some(indices) = &mut vertices.bone_indices {
+            indices.extend_from_within(..own);
+        }
+        if let Some(weights) = &mut vertices.bone_weights {
+            weights.extend_from_within(..own);
+        }
+    }
+}
+
+/// That a converted model, whose meshes have `meshes` faces each and draw `drawn`, draws every
+/// face of `source`, none of its meshes past the limit. Both face lists are sorted
+/// (`sorted_faces`).
+fn assert_split(meshes: &[usize], drawn: &[Face], source: &[Face]) {
     assert!(
-        faces.iter().all(|&count| count < OVER_THE_FACE_LIMIT),
-        "{faces:?}"
+        source.windows(2).all(|pair| pair[0] != pair[1]),
+        "premise: every face of the source is told from the others"
+    );
+    assert!(
+        meshes.iter().all(|&count| count < OVER_THE_FACE_LIMIT),
+        "{meshes:?}"
+    );
+    // Not `assert_eq!`, whose message would list every face of both.
+    assert!(
+        drawn == source,
+        "{} faces drawn of {}, {meshes:?} a mesh",
+        drawn.len(),
+        source.len()
     );
 }
 
@@ -1031,7 +1088,8 @@ fn a_model_converted_for_pes_21_has_a_mesh_past_the_face_limit_split() {
     let sandbox = Sandbox::new("conversion_over_limit_for_fox");
     let export = "co Midcup Boots";
     let dense = edited_card(|model| {
-        model.meshes[0].faces = over_the_face_limit(&model.meshes[0].faces);
+        add_places(&mut model.meshes[0].vertices);
+        model.meshes[0].faces = over_the_face_limit(&model.meshes[0].vertices.positions);
     });
     write_boots_model(&sandbox, export, &dense);
 
@@ -1040,8 +1098,12 @@ fn a_model_converted_for_pes_21_has_a_mesh_past_the_face_limit_split() {
     let package = fpk::FpkFile::read(&entries[BOOTS_FPK]).unwrap();
     let file = fmdl::FmdlFile::read(package.get("boots.fmdl").unwrap()).unwrap();
     let boots = fmdl::Model::from_file(&file).unwrap();
-    let faces: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
-    assert_split(&faces);
+    let meshes: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_split(
+        &meshes,
+        &fmdl_faces(&entries, BOOTS_FPK, "boots.fmdl"),
+        &model_faces_fox_winding(&dense),
+    );
 }
 
 // TC-CHK-10
@@ -1055,7 +1117,14 @@ fn an_fmdl_converted_for_pes_17_has_a_mesh_past_the_face_limit_split() {
     for group in &mut model.mesh_groups {
         group.meshes.retain(|&mesh| mesh == 0);
     }
-    model.meshes[0].faces = over_the_face_limit(&model.meshes[0].faces);
+    model.meshes[0].faces = over_the_face_limit(&model.meshes[0].vertices.positions);
+    let source = sorted_faces(
+        [(
+            model.meshes[0].vertices.positions.as_slice(),
+            model.meshes[0].faces.as_slice(),
+        )]
+        .into_iter(),
+    );
     let dense = model.to_file().unwrap().write();
     sandbox.write(&format!("{}/boots.fmdl", slot_05(export)), &dense);
 
@@ -1065,8 +1134,8 @@ fn an_fmdl_converted_for_pes_17_has_a_mesh_past_the_face_limit_split() {
     let packed = &face[&format!("{}oral_boots_win32.model", face_folder(5))];
     let file = pes_model::format::PreFoxModel::read(packed).unwrap();
     let boots = pes_model::model::Model::from_file(&file).unwrap();
-    let faces: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
-    assert_split(&faces);
+    let meshes: Vec<usize> = boots.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_split(&meshes, &model_faces_fox_winding(packed), &source);
 }
 
 // TC-MOD-30
@@ -2584,25 +2653,55 @@ fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_mat
     let mut fmdl_card = fmdl::Model::from_file(&fmdl::FmdlFile::read(&hair).unwrap()).unwrap();
     fmdl_card.materials[0].name = "card".to_owned();
     let fmdl_card = fmdl_card.to_file().unwrap().write();
-    for (case, body, hat_folder, hat_texture, card_2) in [
-        ("two_textures", None, "", "hat", Some("hat.dds")),
-        ("one_texture", None, "", "body", None),
+    let home = |below: &str| format!("{HOME_714_05}{below}");
+    let body_colour = home("body.dds");
+    let jessie_colour = HOME_714_05.replace("/sourceimages/", "/jessie/sourceimages/") + "body.dds";
+    // A normal map of the older games' own for the body and another for the hat, both of
+    // which the newer games draw as their neutral one.
+    let older_normal_maps = Some([
+        "model/character/body/skin_nrm.dds",
+        "model/character/uniform/common/socks_nrm.dds",
+    ]);
+    // Each case's body, the hat's folder and picture, the two `.mtl` files' normal maps, and
+    // the colour picture of `card_2` when the hat's material is renamed.
+    for (case, body, hat_folder, hat_texture, normal_maps, card_2) in [
+        ("two_textures", None, "", "hat", None, Some(home("hat.dds"))),
+        ("one_texture", None, "", "body", None, None),
         // One name for two textures, each in the folder of its `.mtl`.
-        ("two_folders", None, "jessie/", "body", Some("body.dds")),
-        ("an_fmdl", Some(&fmdl_card), "", "hat", Some("hat.dds")),
+        (
+            "two_folders",
+            None,
+            "jessie/",
+            "body",
+            None,
+            Some(jessie_colour),
+        ),
+        (
+            "an_fmdl",
+            Some(&fmdl_card),
+            "",
+            "hat",
+            None,
+            Some(home("hat.dds")),
+        ),
+        ("two_normal_maps", None, "", "body", older_normal_maps, None),
     ] {
         let sandbox = Sandbox::new(&format!("conversion_two_cards_{case}"));
         let player = slot_05(export);
+        let materials = |stem: &str, of: usize| match normal_maps {
+            Some(normal_maps) => materials_with_textures(&format!("./{stem}.dds"), normal_maps[of]),
+            None => materials_naming(stem),
+        };
         match body {
             Some(body) => sandbox.write(&format!("{player}/body.fmdl"), body),
             None => {
                 sandbox.write(&format!("{player}/body.model"), &card_model());
-                sandbox.write(&format!("{player}/body.mtl"), &materials_naming("body"));
+                sandbox.write(&format!("{player}/body.mtl"), &materials("body", 0));
             }
         }
         let hat = format!("{player}/{hat_folder}hat");
         sandbox.write(&format!("{hat}.model"), &card_model());
-        sandbox.write(&format!("{hat}.mtl"), &materials_naming(hat_texture));
+        sandbox.write(&format!("{hat}.mtl"), &materials(hat_texture, 1));
         for texture in ["body".to_owned(), format!("{hat_folder}{hat_texture}")] {
             sandbox.write(&format!("{player}/{texture}.dds"), &small_dds());
         }
@@ -2614,30 +2713,50 @@ fn two_parts_whose_mtl_files_define_one_name_differently_each_keep_their_own_mat
             "{case}: {lines:#?}"
         );
         let model = hair_71405(&entries);
-        // Each mesh's material and the first texture it names, the parts in file-name order.
-        let drawn: Vec<(&str, &str)> = model
-            .meshes
-            .iter()
-            .map(|mesh| {
-                let material = &model.materials[mesh.material];
-                (
-                    material.name.as_str(),
-                    material.textures[0].1.file_name.as_str(),
-                )
-            })
-            .collect();
+        // Each mesh's material and the path of its colour picture, the parts in file-name
+        // order.
+        let drawn = drawn_materials(&model);
         let (hat, body) = drawn.split_last().unwrap();
         assert_eq!(
             *hat,
-            card_2.map_or(("card", "body.dds"), |texture| ("card_2", texture)),
+            card_2.map_or(("card", body_colour.clone()), |colour| ("card_2", colour)),
             "{case}: {drawn:?}"
         );
-        assert_eq!(body[0].0, "card", "{case}: {drawn:?}");
-        assert!(
-            body.iter().all(|(name, _)| *name != "card_2"),
-            "{case}: {drawn:?}"
-        );
+        // The FMDL body is the tracer's hair, whose `team_kit` is read as `dummy_kit`.
+        let body_drawn = if case == "an_fmdl" {
+            let kit =
+                "/Assets/pes16/model/character/common/714/sourceimages/dummy_kit.dds".to_owned();
+            let shirt = "/Assets/pes16/model/character/face/real/00000/sourceimages/shirt.dds";
+            vec![
+                ("card", kit),
+                ("shirt", shirt.to_owned()),
+                ("shirt antiblur", shirt.to_owned()),
+            ]
+        } else {
+            vec![("card", body_colour.clone())]
+        };
+        assert_eq!(body, body_drawn, "{case}: {drawn:?}");
     }
+}
+
+/// Each mesh's material name in `model` and the path of the colour picture it names.
+fn drawn_materials(model: &fmdl::Model) -> Vec<(&str, String)> {
+    model
+        .meshes
+        .iter()
+        .map(|mesh| {
+            let material = &model.materials[mesh.material];
+            let (_, colour) = material
+                .textures
+                .iter()
+                .find(|(sampler, _)| sampler == "Base_Tex_SRGB")
+                .unwrap();
+            (
+                material.name.as_str(),
+                format!("{}{}", colour.directory, colour.file_name),
+            )
+        })
+        .collect()
 }
 
 // TC-MOD-114
@@ -2673,14 +2792,133 @@ fn the_gloves_cut_from_two_model_bodies_keep_each_body_s_material() {
             .unwrap_or_else(|| panic!("{package}: {lines:#?}"));
         let package = fpk::FpkFile::read(bytes).unwrap();
         let file = fmdl::FmdlFile::read(package.get(model).unwrap()).unwrap();
-        let names: Vec<String> = fmdl::Model::from_file(&file)
-            .unwrap()
+        let merged = fmdl::Model::from_file(&file).unwrap();
+        let names: Vec<&str> = merged
             .materials
-            .into_iter()
-            .map(|material| material.name)
+            .iter()
+            .map(|material| material.name.as_str())
             .collect();
         assert_eq!(names, ["body_mat", "body_mat_2"], "{model}: {lines:#?}");
+        // The material each mesh uses, with its shader.
+        let used: BTreeSet<(&str, &str)> = merged
+            .meshes
+            .iter()
+            .map(|mesh| &merged.materials[mesh.material])
+            .map(|material| (material.name.as_str(), material.shader.as_str()))
+            .collect();
+        assert_eq!(
+            used,
+            BTreeSet::from([
+                ("body_mat", "fox3ddf_blin"),
+                ("body_mat_2", "fox3dfw_constant_srgb_ndr_solid"),
+            ]),
+            "{model}: {lines:#?}"
+        );
     }
+}
+
+// TC-MOD-114
+#[test]
+fn every_piece_of_a_split_mesh_of_a_renamed_part_keeps_its_material() {
+    let export = "co Midcup Two Cards";
+    let sandbox = Sandbox::new("conversion_split_renamed");
+    let player = slot_05(export);
+    sandbox.write(&format!("{player}/body.model"), &card_model());
+    sandbox.write(&format!("{player}/body.mtl"), &materials_naming("body"));
+    // The hat's second material is named as the body's is, so it is renamed, and its mesh is
+    // the one past the face limit.
+    let hat = edited_card(|model| {
+        model.materials = vec!["brim".to_owned(), "card".to_owned()];
+        let mut dense = model.meshes[0].clone();
+        dense.material = 1;
+        add_places(&mut dense.vertices);
+        dense.faces = over_the_face_limit(&dense.vertices.positions);
+        model.meshes.push(dense);
+    });
+    let mut materials = MaterialSet::read(&set_defining("brim", "brim")).unwrap();
+    let crown = MaterialSet::read(&set_defining("card", "crown")).unwrap();
+    materials.materials.extend(crown.materials);
+    sandbox.write(&format!("{player}/hat.model"), &hat);
+    sandbox.write(&format!("{player}/hat.mtl"), &materials.write());
+    for texture in ["body", "brim", "crown"] {
+        sandbox.write(&format!("{player}/{texture}.dds"), &small_dds());
+    }
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    assert_eq!(code, 0, "{lines:#?}");
+    let model = hair_71405(&entries);
+    let drawn = drawn_materials(&model);
+    let home = |below: &str| format!("{HOME_714_05}{below}");
+    assert_eq!(
+        drawn[..2],
+        [("card", home("body.dds")), ("brim", home("brim.dds"))],
+        "{drawn:?}"
+    );
+    let pieces = &drawn[2..];
+    assert!(
+        pieces.len() > 1
+            && pieces
+                .iter()
+                .all(|piece| *piece == ("card_2", home("crown.dds"))),
+        "{drawn:?}"
+    );
+    let split: usize = model.meshes[2..].iter().map(|mesh| mesh.faces.len()).sum();
+    assert_eq!(split, OVER_THE_FACE_LIMIT);
+}
+
+// TC-MOD-114
+#[test]
+fn two_shirts_that_differ_in_alphatest_share_a_material_and_keep_their_own_transparency() {
+    let export = "co Midcup Two Shirts";
+    let sandbox = Sandbox::new("conversion_two_shirts");
+    let player = slot_05(export);
+    let tested = String::from_utf8(set_on_shader("Shirt_NB", true))
+        .unwrap()
+        .replace(
+            r#"name="alphablend" value="1""#,
+            r#"name="alphablend" value="0""#,
+        );
+    let untested = tested.replace(
+        r#"name="alphatest" value="1""#,
+        r#"name="alphatest" value="0""#,
+    );
+    assert!(
+        tested.contains(r#"name="alphablend" value="0""#) && tested != untested,
+        "premise: the two differ in alphatest alone: {tested}"
+    );
+    // The mesh of the second shirt is told from the first's by its number of faces.
+    let shirts = [
+        ("a_shirt", card_model(), tested),
+        ("b_shirt", card_of(2, "card"), untested),
+    ];
+    for (name, model, materials) in &shirts {
+        sandbox.write(&format!("{player}/{name}.model"), model);
+        sandbox.write(&format!("{player}/{name}.mtl"), materials.as_bytes());
+    }
+    sandbox.write(&format!("{player}/skin.dds"), &small_dds());
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    assert_eq!(code, 0, "{lines:#?}");
+    let model = hair_71405(&entries);
+    let kit = "/Assets/pes16/model/character/common/714/sourceimages/dummy_kit.dds".to_owned();
+    assert_eq!(
+        drawn_materials(&model),
+        [("card", kit.clone()), ("card", kit)]
+    );
+    assert_eq!(model.materials.len(), 1);
+    let faces: Vec<usize> = model.meshes.iter().map(|mesh| mesh.faces.len()).collect();
+    assert_eq!(
+        faces,
+        [&shirts[0].1, &shirts[1].1].map(|shirt| model_faces_fox_winding(shirt).len())
+    );
+    let transparent: Vec<bool> = model
+        .meshes
+        .iter()
+        .map(|mesh| mesh.alpha_flags & 128 != 0)
+        .collect();
+    assert_eq!(transparent, [true, false]);
 }
 
 // TC-MOD-111

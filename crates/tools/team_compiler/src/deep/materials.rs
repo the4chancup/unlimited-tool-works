@@ -10,7 +10,7 @@
 //! known, and the game plays faces with such a miss. One only materials no mesh binds name is
 //! `mtl_texture_unused_missing`, an Info, since the game never loads it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aesthetics_export::{
     ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, SharedKind,
@@ -157,10 +157,12 @@ pub(super) fn names_export_file(value: &str) -> bool {
 
 /// `mtl_texture_not_found` and `mtl_texture_unused_missing` on `scope` for the `.mtl` whose
 /// `materials` are read, which the findings name `name`: one finding per distinct texture path
-/// (compared as written, in the order the `.mtl` first names it) that some of `sources`, each
-/// what one compile of the `.mtl` at `mtl` finds, do not supply,
-/// naming the file, the path as written and the materials naming it, in the `.mtl`'s order.
-/// When one of those materials is among `used`, the names the meshes of the models paired with
+/// (compared as written, in the order the `.mtl` first names it) that a material naming it
+/// lacks, naming the file, the path as written and the materials lacking it, in the `.mtl`'s
+/// order. A material is looked up in its entry of `by_material`, or in `sources` when it has
+/// none. Each of those is what one compile of the `.mtl` at `mtl` finds, and the material lacks
+/// a path that one of them does not supply.
+/// When a material lacking it is among `used`, the names the meshes of the models paired with
 /// the `.mtl` bind, it is `mtl_texture_not_found`, else `mtl_texture_unused_missing`; both keep
 /// what holds the `.mtl`. A Common path naming a folder other than `team_folder`, a
 /// folder after `common_folder/`, or one
@@ -186,6 +188,7 @@ pub(super) fn texture_findings(
     used: &BTreeSet<&str>,
     mtl: &ScopePath,
     sources: &[TextureSources],
+    by_material: &BTreeMap<&str, Vec<TextureSources>>,
     scope: &IssueScope,
 ) -> Vec<ContentFinding> {
     // Each distinct path with the materials naming it, in the order the `.mtl` names them.
@@ -262,13 +265,20 @@ pub(super) fn texture_findings(
                     pass_through_eligible: false,
                 });
             }
-            let supplied = sources
-                .iter()
-                .all(|sources| supply(path, sources) == Supply::Supplied);
-            if !findings.is_empty() || supplied {
+            let lacking: Vec<&str> = naming
+                .into_iter()
+                .filter(|material| {
+                    by_material
+                        .get(material)
+                        .map_or(sources, Vec::as_slice)
+                        .iter()
+                        .any(|sources| supply(path, sources) == Supply::Missing)
+                })
+                .collect();
+            if !findings.is_empty() || lacking.is_empty() {
                 return findings;
             }
-            let code = if naming.iter().any(|material| used.contains(material)) {
+            let code = if lacking.iter().any(|material| used.contains(material)) {
                 Code::MtlTextureNotFound
             } else {
                 Code::MtlTextureUnusedMissing
@@ -279,7 +289,7 @@ pub(super) fn texture_findings(
                 context: vec![
                     ("file", name.to_owned()),
                     ("texture", path.to_owned()),
-                    ("materials", naming.join(", ")),
+                    ("materials", lacking.join(", ")),
                 ],
                 disposition: Disposition::Keep,
                 pass_through_eligible: false,
@@ -854,6 +864,7 @@ mod tests {
             &used.iter().copied().collect(),
             &mtl,
             &[sources],
+            &BTreeMap::new(),
             &scope,
         )
     }
@@ -1037,6 +1048,7 @@ mod tests {
             &BTreeSet::from(["head"]),
             &mtl,
             &[sources],
+            &BTreeMap::new(),
             &scope,
         );
 
@@ -1095,6 +1107,7 @@ mod tests {
             &BTreeSet::from(["head"]),
             &mtl,
             &[sources],
+            &BTreeMap::new(),
             &scope,
         );
 
