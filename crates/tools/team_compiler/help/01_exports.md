@@ -158,13 +158,13 @@ used. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` a
 packed whether or not the xml lists them, because the game loads them by name. The xml names a
 file of the folder as `./body.model`.
 
-PES 2018 to 2021 have no `face.xml`, but the Compiler follows yours for them too: it converts only the
-`.model` files that the xml names, in the folder or in `Common`, each with the `.mtl` that its entry
-names. `hair_high_win32.model` and `hair.mtl` are used here too when the xml doesn't list them. The
-`.fmdl` files of the folder are compiled as they would be without the xml. `hair_d_win32.model` is left
-out, because it is the hair of a player seen from far away, and those versions have no such model.
-Models that the xml lists only at a `level` other than 0 are left out too, because PES 2017 doesn't
-show them up close.
+PES 2018 to 2021 have no `face.xml`, but when the folder has a `.model` to convert, the Compiler
+follows yours for them too: it converts only the `.model` files that the xml names, in the folder or in
+`Common`, each with the `.mtl` that its entry names. `hair_high_win32.model` and `hair.mtl` are used
+here too when the xml doesn't list them. The `.fmdl` files of the folder are compiled as they would be
+without the xml. `hair_d_win32.model` is left out, because it is the hair of a player seen from far
+away, and those versions have no such model. Models that the xml lists only at a `level` other than 0
+are left out too, because PES 2017 doesn't show them up close.
 
 **Kits**
 

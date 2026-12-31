@@ -326,6 +326,10 @@ fn an_entry_s_broken_common_mtl_leaves_the_folder_out_and_no_other_mtl_takes_its
 // TC-XML-30
 #[test]
 fn an_entry_brings_in_the_mtl_of_a_common_subfolder_that_it_names() {
+    let broken = FmdlFile::read(b"not a model").unwrap_err();
+    let dropped = format!(
+        "Error model_broken [DropFolder] at Players/06 - B (file=face_high.fmdl, error={broken})"
+    );
     // Whether or not the link of another player, whose folder is dropped, names the file too.
     for (name, linked) in [
         ("fox_xml_common_mtl_below_linked", true),
@@ -351,16 +355,16 @@ fn an_entry_brings_in_the_mtl_of_a_common_subfolder_that_it_names() {
 
         let (code, findings, entries) = compiled(&sandbox);
 
-        let dropped = findings
-            .iter()
-            .any(|line| line.contains("[DropFolder] at Players/06 - B"));
-        assert_eq!(dropped, linked, "{name}: {findings:?}");
-        assert!(
-            findings
-                .iter()
-                .all(|line| !line.starts_with("Error") || line.contains("06 - B")),
-            "{name}: {findings:?}"
-        );
+        let expected: Vec<&str> = linked
+            .then_some(dropped.as_str())
+            .into_iter()
+            .chain([
+                IDENTIFIED,
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=hat.model)",
+                NO_COLORS,
+            ])
+            .collect();
+        assert_eq!(findings, expected, "{name}");
         assert_eq!(code, u8::from(linked), "{name}");
         let below = "/Assets/pes16/model/character/common/714/sub/sourceimages/skin.dds";
         assert_eq!(
@@ -378,11 +382,12 @@ fn an_entry_brings_in_the_mtl_of_a_common_subfolder_that_it_names() {
 fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
     let sandbox = Sandbox::new("fox_xml_kit_set");
     let player = "Players/05 - A";
-    for (kit, texture) in [("kitF", "plain"), ("kit2", "away")] {
+    // Their numbers of faces tell the two models apart.
+    for (kit, faces, texture) in [("kitF", 2, "plain"), ("kit2", 3, "away")] {
         write(
             &sandbox,
             &format!("{player}/pants_{kit}.model"),
-            &card_model(),
+            &card_of(faces, "card"),
         );
         write(
             &sandbox,
@@ -416,6 +421,11 @@ fn the_compiled_model_of_a_kit_set_takes_the_mtl_of_its_own_token() {
         ]
     );
     assert_eq!(code, 0);
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    assert_eq!(
+        fmdl_faces(&entries, face, "fcl_hair.fmdl"),
+        model_faces_fox_winding(&card_of(2, "card"))
+    );
     assert_eq!(
         converted(
             face_of(&entries, 5),
@@ -1050,10 +1060,10 @@ fn an_entry_into_a_subfolder_names_the_model_and_the_mtl_there() {
         &set_defining("other", "skin"),
     );
     write(&sandbox, &format!("{player}/boots/skin.dds"), &small_dds());
-    // Of the same name, directly in the folder.
+    // Of the name that the entry asks for, but directly in the folder.
     write(
         &sandbox,
-        &format!("{player}/boots.mtl"),
+        &format!("{player}/leather.mtl"),
         &set_defining("other", "skin"),
     );
     write(
@@ -1069,9 +1079,10 @@ fn an_entry_into_a_subfolder_names_the_model_and_the_mtl_there() {
 
     assert_eq!(findings, [IDENTIFIED, NO_COLORS]);
     assert_eq!(code, 0);
+    let below = "/Assets/pes16/model/character/common/714/05 - A/boots/sourceimages/skin.dds";
     assert_eq!(
-        converted(&entries[BOOTS_05], "boots.fmdl", &["skin.dds"]).0,
-        ["card"]
+        converted(&entries[BOOTS_05], "boots.fmdl", &["skin.dds"]),
+        (vec!["card".to_owned()], vec![below.to_owned()])
     );
 }
 
@@ -1254,7 +1265,7 @@ fn on_pes_21_a_model_named_only_at_another_level_is_left_out_and_the_hair_stays(
 #[test]
 fn on_pes_21_the_near_hair_is_compiled_and_the_distant_one_is_not_with_an_xml_or_without() {
     let sandbox = Sandbox::new("fox_xml_hair");
-    for folder in ["05 - A", "06 - B"] {
+    for folder in ["05 - A", "06 - A"] {
         let player = format!("Players/{folder}");
         for (name, bytes) in [
             ("face_high.model", card_model()),
@@ -1290,8 +1301,8 @@ fn on_pes_21_the_near_hair_is_compiled_and_the_distant_one_is_not_with_an_xml_or
         );
         assert_eq!(converted(face, "face_high.fmdl", &[]).0, ["card"], "{slot}");
         assert_eq!(
-            converted(face, "hair_high.fmdl", &[]).0,
-            ["strand"],
+            converted(face, "hair_high.fmdl", &["skin.dds"]),
+            (vec!["strand".to_owned()], vec![own_skin(slot)]),
             "{slot}"
         );
     }

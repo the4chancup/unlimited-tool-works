@@ -497,6 +497,30 @@ mod tests {
     }
 
     #[test]
+    fn a_local_reference_does_not_look_in_the_face_that_the_player_links() {
+        let temp = scratch("follow_linked_face");
+        let mut files = junk(&[
+            "Players/03 - A/hat.model",
+            "Faces/Round/hat.model",
+            "Faces/Round/z.mtl",
+        ]);
+        let naming_z = xml(&[("./hat.model", "./z.mtl")]);
+        files.extend([
+            ("Players/03 - A/Round.face", Vec::new()),
+            ("Players/03 - A/face.xml", naming_z.clone()),
+            ("Players/04 - B/Round.face", Vec::new()),
+            ("Faces/Round/face.xml", naming_z),
+        ]);
+
+        let found = followed("co Midcup Follow", PesVersion::Pes21, temp.path(), &files);
+
+        assert_eq!(
+            lines(&found),
+            ["xml_model_not_found [DropFolder] Players/03 - A"]
+        );
+    }
+
+    #[test]
     fn each_model_takes_its_entry_s_mtl_the_hair_its_own_and_the_rest_are_left_out() {
         let temp = scratch("follow_models");
         let mut files = junk(&[

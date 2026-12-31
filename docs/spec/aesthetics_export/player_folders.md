@@ -528,8 +528,9 @@ with errors for what is known to break and warnings for everything it cannot vou
 ("User-supplied `face.xml`" in the [Compiler
 spec](../team_compiler/README.md)).
 
-Fox has nothing resembling designable model types, so on Fox a type maps to a destination. When the
-Compiler converts a `.model`, the type also says how a material that no `.mtl` defines is shown,
+Fox has nothing resembling designable model types, so on Fox a type maps to a destination. The types
+that a member's own `face.xml` gives are the exception: there a model still goes where its name says.
+When the Compiler converts a `.model`, the type also says how a material that no `.mtl` defines is shown,
 whether the model hangs on the head (`spec/team_compiler/messages.md` "Message catalog" and
 "User-supplied `face.xml`"), and whether a material with a kit's shader shows the kit
 (`spec/model_format.md` "Kit-dependent assets"). glTF models follow the same table: the type lives in
