@@ -698,6 +698,38 @@ fn the_base_copy_own_id_convention() {
     }
 }
 
+/// A team whose first two players trade places in the roster, exported and imported into the
+/// save that has them in order: the slot whose player has a look of his own gives its player
+/// one too, and each slot whose player copies another gives it the same one to copy. On PES 2016
+/// too, whose players have no appearance id.
+#[test]
+fn a_look_of_his_own_stays_his_own_out_of_a_roster_in_another_order() {
+    for version in [PesVersion::Pes16, PesVersion::Pes21] {
+        let (mut save, _) = open(version);
+        for (id, copied) in [(70101, 70101), (70102, 70103), (70103, 70101)] {
+            let player = save.player_mut(id).expect("a player of /3/");
+            player.appearance.base_copy_id = copied;
+        }
+        let mut sent = save.team(701).expect("team 701").clone();
+        assert!(sent.roster_order_breaks().is_empty(), "premise");
+        let (first, second) = sent.roster.split_at_mut(1);
+        std::mem::swap(&mut first[0].player_id, &mut second[0].player_id);
+        let refs: Vec<&PlayerEntry> = save.players().iter().collect();
+        let doc = TeamToml::from_team(version, &sent, &refs).expect("from_team");
+
+        let mut team = save.team(701).expect("team 701").clone();
+        let mut players = save.players().to_vec();
+        doc.apply(version, &mut team, &mut players)
+            .expect("applies");
+        for (id, copied) in [(70101, 70103), (70102, 70102), (70103, 70101)] {
+            let player = players.iter().find(|player| player.id == id);
+            let player = player.expect("a player of /3/");
+            let copies = player.appearance.base_copy_id;
+            assert_eq!(copies, copied, "{version:?}, player {id}");
+        }
+    }
+}
+
 /// (g) Player parse errors.
 #[test]
 fn malformed_player_keys_are_errors() {

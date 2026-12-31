@@ -83,6 +83,37 @@ fn a_write_keeps_the_file_it_replaces_as_bak_also_when_out_is_base() {
     );
 }
 
+// SE-CLI-04
+#[test]
+fn a_base_that_is_the_backup_the_write_would_replace_is_refused() {
+    let sandbox = Sandbox::new("import_from_bak");
+    sandbox.fixture(PesVersion::Pes21, "OUT.bak");
+    sandbox.export("OUT.bak", CO, "co.toml");
+    fs::write(sandbox.path("OUT"), b"the first result").unwrap();
+    let backup = fs::read(sandbox.path("OUT.bak")).unwrap();
+    let backup_stays = || assert!(fs::read(sandbox.path("OUT.bak")).unwrap() == backup);
+
+    fs::create_dir(sandbox.path("sub")).unwrap();
+    for base in ["OUT.bak", "sub/../OUT.bak"] {
+        let run = sandbox.import("co.toml", base, "OUT");
+        run.assert_refused(2, &["OUT.bak"]);
+        assert_eq!(fs::read(sandbox.path("OUT")).unwrap(), b"the first result");
+        backup_stays();
+    }
+
+    fs::remove_file(sandbox.path("OUT")).unwrap();
+    let run = sandbox.import("co.toml", "OUT.bak", "OUT");
+    assert_eq!(run.exit_code(), 0, "no file at OUT, so no backup is made");
+    let result = fs::read(sandbox.path("OUT")).unwrap();
+    backup_stays();
+    assert!(result != backup, "premise: the next backup is another file");
+
+    fs::copy(sandbox.path("OUT.bak"), sandbox.path("copy.bak")).unwrap();
+    let run = sandbox.import("co.toml", "copy.bak", "OUT");
+    assert_eq!(run.exit_code(), 0, "another backup is a base like any save");
+    assert!(fs::read(sandbox.path("OUT.bak")).unwrap() == result);
+}
+
 // SE-TOML-01
 #[test]
 fn a_team_exported_and_imported_back_leaves_the_payload_equal() {

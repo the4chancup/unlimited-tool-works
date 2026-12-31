@@ -1,5 +1,5 @@
-//! `import-texports`: a folder of Texports imported into a save, each onto the team it was
-//! exported from.
+//! `import-texports`: a folder of Texports imported into a save, each onto the team with the
+//! same ID.
 
 use std::fs;
 use std::io::Write;
@@ -7,12 +7,16 @@ use std::path::MAIN_SEPARATOR_STR;
 
 use pes_savefile::EditFile;
 use pes_savefile::interchange::texport::Texport;
+use pes_savefile::model::PlayerEntry;
+use pes_savefile::model::tactics::TeamTactics;
 use pes_savefile::pes17_texport;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_version::PesVersion;
 
 use crate::common::Run;
-use crate::common::sent_texport::{LAST_TEAM, file_bytes, sent, texport, without_last_team};
+use crate::common::sent_texport::{
+    LAST_TEAM, TEST_SALT, file_bytes, sent, texport, without_last_team,
+};
 use crate::{GAME_SAVE, Sandbox, WritingCommand, payload, payload_after};
 
 /// Cup teams of every fixture save: `/3/`, `/a/` and `/co/`.
@@ -374,17 +378,24 @@ fn a_manager_the_save_cannot_take_leaves_the_file_out_but_not_its_tactics() {
 #[test]
 fn files_of_another_version_are_converted_with_notes_that_name_them() {
     let sandbox = Sandbox::new("texports_converted");
-    let save = EditFile::load(&sandbox.fixture(PesVersion::Pes21, "EDIT")).unwrap();
+    let mut save = EditFile::load(&sandbox.fixture(PesVersion::Pes21, "EDIT")).unwrap();
+    let set_facial_hair = |player: &mut PlayerEntry, value| {
+        let face = &mut player.appearance.ingame_face;
+        face.set(IngameFaceField::FacialHairType, value).unwrap();
+    };
+    // Another type than the 0 that the import writes.
+    for id in [CO, HU] {
+        let first = save.team(id).unwrap().roster[0].player_id;
+        set_facial_hair(save.player_mut(first).unwrap(), 7);
+    }
+    fs::write(sandbox.path("EDIT"), save.to_bytes(&TEST_SALT).unwrap()).unwrap();
     // PES 2021's last goal celebration is 162, and its last facial hair type 19.
     let mut hu = Texport::from_bytes(REAL_19, None).unwrap();
     assert_eq!(hu.team().id, HU);
     hu.players_mut()[0].motion.goal_celebration_1 = 200;
+    set_facial_hair(&mut hu.players_mut()[0], 25);
     let mut co = texport(&sent(PesVersion::Pes19, CO, "/co/ B"), CO);
-    co.players_mut()[0]
-        .appearance
-        .ingame_face
-        .set(IngameFaceField::FacialHairType, 25)
-        .unwrap();
+    set_facial_hair(&mut co.players_mut()[0], 25);
     for (file, texport) in [("98hu.ted", &hu), ("late/co.ted", &co)] {
         save.check_team_manager(texport.team())
             .expect("premise: the save has the manager, and no other team has him");
@@ -404,6 +415,10 @@ fn files_of_another_version_are_converted_with_notes_that_name_them() {
                  {look}.motion.goal_celebration_1, from=200, to=162)"
             ),
             format!(
+                "Warning import_value_capped (file=98hu.ted, \
+                 {look}.face.facial_hair_type, from=25, to=0)"
+            ),
+            format!(
                 "Warning import_value_capped (file={}, \
                  {look}.face.facial_hair_type, from=25, to=0)",
                 shown("late/co.ted")
@@ -419,8 +434,10 @@ fn files_of_another_version_are_converted_with_notes_that_name_them() {
     }
     let first = |texport: &Texport| after.player(texport.players()[0].id).unwrap().clone();
     assert_eq!(first(&hu).motion.goal_celebration_1, 162);
-    let face = first(&co).appearance.ingame_face;
-    assert_eq!(face.get(IngameFaceField::FacialHairType).unwrap(), 0);
+    for texport in [&hu, &co] {
+        let face = first(texport).appearance.ingame_face;
+        assert_eq!(face.get(IngameFaceField::FacialHairType).unwrap(), 0);
+    }
 
     let run = sandbox.import_texports("OUT", &["--gameplan"]);
     assert_eq!(run.exit_code(), 0);
@@ -429,6 +446,41 @@ fn files_of_another_version_are_converted_with_notes_that_name_them() {
         [imported(CO, "late/co.ted"), imported(HU, "98hu.ted")],
         "no note of a value that is not imported"
     );
+}
+
+// SE-TED-07
+#[test]
+fn a_tactic_that_the_saves_version_lacks_is_noted_with_gameplan_too() {
+    // Hug the Touchline on both versions, and Defensive on PES 2021, which PES 2017 lacks.
+    let (hug_the_touchline, defensive) = (1, 8);
+    let set_first = |tactics: &mut TeamTactics, instruction| {
+        let attack = &mut tactics.presets[0].attack_instructions;
+        attack.as_mut().unwrap()[0].instruction = instruction;
+    };
+    let sandbox = Sandbox::new("texports_converted_tactics");
+    let mut save = EditFile::load(&sandbox.fixture(PesVersion::Pes17, "EDIT")).unwrap();
+    set_first(&mut save.team_mut(CO).unwrap().tactics, hug_the_touchline);
+    fs::write(sandbox.path("EDIT"), save.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    let mut co = texport(&sent(PesVersion::Pes21, CO, "/co/ B"), CO);
+    set_first(&mut co.team_mut().tactics, defensive);
+    sandbox.put("co.ted", &file_bytes(&co));
+
+    let run = sandbox.import_texports("OUT", &["--gameplan"]);
+    assert_eq!(run.exit_code(), 0);
+    assert_eq!(
+        run.messages(),
+        [
+            imported(CO, "co.ted"),
+            "Warning import_key_not_in_version (file=co.ted, path=tactics.switch_preset_tactics)"
+                .to_owned(),
+            "Warning import_value_not_encodable (file=co.ted, \
+             path=tactics.preset_1.instructions.attack, label=defensive)"
+                .to_owned(),
+        ]
+    );
+    let after = EditFile::load(&sandbox.path("OUT")).unwrap();
+    let preset = &after.team(CO).unwrap().tactics.presets[0];
+    assert_eq!(preset.attack_instructions.unwrap()[0].instruction, 0, "Off");
 }
 
 // SE-TED-08

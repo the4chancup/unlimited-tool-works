@@ -48,7 +48,7 @@ enum SaveEditorCommand {
     /// Apply the Compiler's aesthetics patch (its players' looks and names) to a save.
     ApplyPatch(ApplyArgs),
     /// Import a folder of Texports (the team files that the game exports) into a save, each
-    /// onto the team it was exported from.
+    /// onto the team with the same ID.
     ImportTexports(ImportTexportsArgs),
     /// List what differs between two saves of the same PES version, for the players of the
     /// cup teams.
@@ -140,7 +140,7 @@ struct SaveArgs {
     #[arg(long, value_name = "SAVE")]
     base: PathBuf,
     /// Where the changed save goes. An existing file there is kept as <out>.bak when it is
-    /// written. When it is --base, it is left as it was if nothing could be applied or imported.
+    /// written.
     #[arg(long, value_name = "SAVE")]
     out: PathBuf,
     /// The game's Edit mode is closed: write the game's own save even while its PES runs.
@@ -245,9 +245,23 @@ fn open(path: &Path) -> Result<Session, CliError> {
     Session::open(path, Recorder::default()).map_err(invalid)
 }
 
-/// Opens the save that a command changes and writes to `--out`, refused while its own game
-/// runs (`refuse_while_running`).
+/// Whether both paths name one file, however each is spelled. A missing file is no other's.
+fn same_file(a: &Path, b: &Path) -> bool {
+    matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Opens the save that a command changes and writes to `--out`, refused when it is the backup
+/// that the write would replace, and while its own game runs (`refuse_while_running`).
 fn open_to_write(saves: &SaveArgs, running: fn() -> Vec<RunningPes>) -> Result<Session, CliError> {
+    let mut backup = saves.out.clone().into_os_string();
+    backup.push(".bak");
+    if saves.out.exists() && same_file(&saves.base, Path::new(&backup)) {
+        return Err(invalid(anyhow!(
+            "--base {}: writing --out would replace this backup, so copy it to another name and \
+             use the copy as --base",
+            saves.base.display()
+        )));
+    }
     let session = open(&saves.base)?;
     refuse_while_running(
         &running(),
@@ -293,13 +307,9 @@ fn write_save(session: &Session, out: &Path) -> Result<(), CliError> {
 
 /// `write_save` to `--out`, skipped when the command `applied` nothing and `--out` is
 /// `--base`: that write would change nothing but turn the save's `.bak` over, losing the
-/// previous backup. A missing `--out` is never `--base`.
+/// previous backup.
 fn write_applied(session: &Session, saves: &SaveArgs, applied: bool) -> Result<(), CliError> {
-    let in_place = matches!(
-        (fs::canonicalize(&saves.base), fs::canonicalize(&saves.out)),
-        (Ok(base), Ok(out)) if base == out
-    );
-    if in_place && !applied {
+    if !applied && same_file(&saves.base, &saves.out) {
         return Ok(());
     }
     write_save(session, &saves.out)
@@ -404,11 +414,8 @@ fn export_toml(args: &ExportTomlArgs, report: &mut Report) -> Result<(), CliErro
         (Some(id), Some(out), _) => {
             // An --out naming the save itself is refused before anything is written: the
             // no-backup rule is for a Team TOML, and replacing the save with one would
-            // lose it. The two are compared canonicalized, so one file under two names
-            // still matches; a missing --out canonicalizes to nothing and is no match.
-            if let (Ok(out_file), Ok(save)) = (fs::canonicalize(out), fs::canonicalize(&args.save))
-                && out_file == save
-            {
+            // lose it.
+            if same_file(out, &args.save) {
                 return Err(invalid(anyhow!(
                     "--out {}: that is the save being read, and a Team TOML written over it would lose it",
                     out.display()

@@ -16,9 +16,9 @@ pub const TEST_SALT: [u8; 320] = [7; 320];
 pub const LAST_TEAM: u32 = 920;
 
 /// `version`'s fixture save with team `id` edited, as its manager has it in his own save: the
-/// team and its first player renamed `name`, that player's shirt number changed, and every
-/// player's height and neck, every preset's support range and where the last player of its
-/// first formation stands. No value is the fixture's.
+/// team and its first player renamed `name`, that player's shirt number changed, two of the
+/// starting eleven trading places, and every player's height and neck, every preset's support
+/// range and where the last player of its first formation stands. No value is the fixture's.
 pub fn sent(version: PesVersion, id: u32, name: &str) -> EditFile {
     let mut file = EditFile::from_bytes(&fixture_save(version)).expect("the fixture save reads");
     let team = file.team_mut(id).expect("the fixture holds the team");
@@ -27,6 +27,9 @@ pub fn sent(version: PesVersion, id: u32, name: &str) -> EditFile {
     team.edit_flags.name = true;
     let number = &mut team.roster[0].number;
     *number = if *number == 77 { 78 } else { 77 };
+    let eleven = &mut team.tactics.starting_eleven;
+    assert_ne!(eleven[9], eleven[10], "premise: two starters");
+    eleven.swap(9, 10);
     for preset in &mut team.tactics.presets {
         let range = &mut preset.sliders.support_range;
         *range = if *range == 7 { 8 } else { 7 };

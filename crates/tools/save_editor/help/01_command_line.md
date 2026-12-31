@@ -39,9 +39,9 @@ Files from another PES version are converted, and each value that had to change 
 **`import-texports`**
 
 It imports all the team files that managers exported from the game (Texports) in one go. Put them in a
-folder, or in subfolders of it, under any name. Each file goes onto the team it was exported from.
-With `--gameplan` only the tactics are imported, and the players, names and looks stay as the save has
-them.
+folder, or in subfolders of it, under any name. Each file goes onto the team of the save that has the
+same ID, even when their names differ. With `--gameplan` only the tactics are imported, and the players,
+names and looks stay as the save has them.
 
 Files that can't be imported are left out and listed with the reason. When several files are of the same
 team, none of them is imported: take the wrong ones out of the folder and run the command again. Files
