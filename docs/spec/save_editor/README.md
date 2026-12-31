@@ -170,9 +170,9 @@ Rules every command shares:
 - **Writing a save.** A command that writes a save reads its source save (`--base`) and
   writes `--out`, which may be the same path; an existing output save is first copied to
   `<file>.bak` (one level, as every save does). There is no implicit base save and no command
-  creates a whole EDIT. A `--base` that is that same `.bak` is refused, because the write would
-  replace it with the save that stands at `--out`. Someone who ran an import twice from the same
-  backup would then lose it, and start the second time from the first one's result.
+  creates a whole EDIT. While there is a save at `--out`, a `--base` that is its `.bak` is refused,
+  because the write would replace that backup with the save at `--out`. An import run twice from the
+  same backup would then lose it, and start the second time from the save that the first run replaced.
 
   While the PES of that save's version is running (the source save's version, read before
   anything is written) and `--out` is that version's own save — `EDIT00000000` (`EDIT.bin`
@@ -258,7 +258,7 @@ The commands:
     - the file is no Texport although its name says so: it ends in `.ted` or starts with `TEXPORT`, whatever the case. That is
       how a file cut short, or one still zipped, shows.
   - **Other files that are no Texport get a warning** and leave the exit code at 0: folders hold readmes, screenshots and saves too.
-  - **Folders where every file can be read and none is a Texport, or is named as one,** are refused (exit 2) in one sentence that takes the place of the warnings,
+  - **Folders where every file and subfolder can be read and no file is a Texport, or is named as one,** are refused (exit 2) in one sentence that takes the place of the warnings,
     and nothing is written. So is a path that is no folder. Folders whose only Texports cannot be read are not refused: each file
     gets its error, and the exit code is 1.
 

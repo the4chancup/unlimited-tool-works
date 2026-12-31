@@ -1662,13 +1662,13 @@ const BUILD_HELP = {
         },
         {
           "code": "texport_not_imported",
-          "effect": "It is left out, a subfolder with all that is in it, and the command exits 1. The line says what is wrong.",
+          "effect": "The file, or the subfolder with all that is in it, is left out, and the command exits 1. The line says what is wrong.",
           "severity": "Error",
           "when": "A file or subfolder could not be opened, or a file is named as a Texport but is damaged or still zipped, or holds something that the save cannot take, such as a manager that another team has."
         },
         {
           "code": "texport_other_file",
-          "effect": "The file is passed over. If a Texport should be in it (a zip, for example), unpack it or ask for it again, then run the command again.",
+          "effect": "The file is passed over. If it is a zip that holds a Texport, unpack it and run the command again. If it should have been a Texport, ask whoever sent it for another copy.",
           "severity": "Warning",
           "when": "The folder holds a file that is not a Texport, such as a readme or a save."
         },

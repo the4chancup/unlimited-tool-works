@@ -451,8 +451,8 @@ fn files_of_another_version_are_converted_with_notes_that_name_them() {
 // SE-TED-07
 #[test]
 fn a_tactic_that_the_saves_version_lacks_is_noted_with_gameplan_too() {
-    // Hug the Touchline on both versions, and Wing Back on PES 2021, which PES 2017 lacks.
-    let (hug_the_touchline, wing_back) = (1, 0x10);
+    // Hug the Touchline on both versions, and Defensive on PES 2021, which PES 2017 lacks.
+    let (hug_the_touchline, defensive) = (1, 8);
     let set_first = |tactics: &mut TeamTactics, instruction| {
         let attack = &mut tactics.presets[0].attack_instructions;
         attack.as_mut().unwrap()[0].instruction = instruction;
@@ -462,7 +462,7 @@ fn a_tactic_that_the_saves_version_lacks_is_noted_with_gameplan_too() {
     set_first(&mut save.team_mut(CO).unwrap().tactics, hug_the_touchline);
     fs::write(sandbox.path("EDIT"), save.to_bytes(&TEST_SALT).unwrap()).unwrap();
     let mut co = texport(&sent(PesVersion::Pes21, CO, "/co/ B"), CO);
-    set_first(&mut co.team_mut().tactics, wing_back);
+    set_first(&mut co.team_mut().tactics, defensive);
     sandbox.put("co.ted", &file_bytes(&co));
 
     let run = sandbox.import_texports("OUT", &["--gameplan"]);
@@ -474,7 +474,7 @@ fn a_tactic_that_the_saves_version_lacks_is_noted_with_gameplan_too() {
             "Warning import_key_not_in_version (file=co.ted, path=tactics.switch_preset_tactics)"
                 .to_owned(),
             "Warning import_value_not_encodable (file=co.ted, \
-             path=tactics.preset_1.instructions.attack, label=wing_back)"
+             path=tactics.preset_1.instructions.attack, label=defensive)"
                 .to_owned(),
         ]
     );
