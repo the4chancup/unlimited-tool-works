@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): every test is read, and what goes waits on a branch for its checks and one free review (`rest`).
+- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged: what its paid review found, being ruled (`A1tedcmd`).
 
 **Started, paused**
 
@@ -51,7 +51,7 @@ below, and only there: a copy kept here fell behind.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`): its fixes are merged, and some of their review rounds are still to run.
-- For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged, its paid review owed.
+- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): what had to go is gone, one paid review owed.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -8931,12 +8931,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   It is not the tactical patch above, which reads the exports' Team TOMLs in a compile
   - [x] **tedplan** 2026-12-30, the plan's section (now `spec/save_editor/README.md` "CLI") and the scenarios SE-TED-01 to 10, from how the Texports on this PC are named and kept
   - [x] **S1tedplan** 2026-12-30 (`c8232b1b4`), the scenarios' free round, before any code: five accepted, fixed in the plan and in SE-TED-03 to 06, 08 and 09. The main one: the plan didn't say what a folder with only unreadable Texports gets
-  - [/] **tedcmd** the command, its messages and its help, written by a sidekick (`cc7720c58`) and read by the lead, its 28 wrong versions red → verify: SE-TED-01 to 10. Merged on 2026-12-30 (`ccca8ea9d`). Tier 1, since it writes saves:
+  - [~] **tedcmd** the command, its messages and its help, written by a sidekick (`cc7720c58`) and read by the lead, its 28 wrong versions red → verify: SE-TED-01 to 10. Merged on 2026-12-30 (`ccca8ea9d`). Tier 1, since it writes saves:
     - [x] **S1tedcmd** 2026-12-30 its free round, in two parts, over the code and over the tests: ten defects accepted, none of reach (a), so the free loop ends (`.tmp/lead/lowswe_rulings/S1tedcmd_a_duck_rulings.md` and `_b`). What it found is in the texts and the tests: the help and three
       messages said that other teams were written, also for a folder with no good file. Fixed in `560a5dedf`, nine wrong versions red
     - [x] **closedfolder** 2026-12-30, by the lead: a test of a subfolder that can't be opened, for which the command prints an error and goes on. Of the changes on main since 0.0.4, the mutation run found this one mistake that no test
       would catch: without that error, the teams of such a subfolder would go missing in silence. Four wrong versions red (`.tmp/process/perturb_closedfolder.log`). It owes no round (`FEWREV`: tests alone)
-    - [ ] **A1tedcmd** its paid round, in Astra's queue
+    - [~] **A1tedcmd** its paid round, run on 2026-12-30 from 23:23 to 23:37, its findings being ruled
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
@@ -9033,7 +9033,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`pure_move_check.py`, its own commit) before its helpers are extracted
   - every other test module past a thousand lines split the same way, in due time (117
     files at `69687460`); meanwhile a diff that grows one splits it first
-  - [~] **realinputs** for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
+  - [/] **realinputs** for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
     be mindful of overengineering"): every test module read for tests of inputs no member
     makes, and the production branches that exist only for them (two inputs in one frame, a
     key in the frame between a state change and its dialog, bytes no game or tool writes,
@@ -9042,13 +9042,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     their rulings, the suite green after each
     - [x] **trial** 2026-12-30, a free model's search over three groups of test modules, the pitch and the tactics widgets of `team_widgets` and the shell of `studio_core`: three finds in 377 tests, none of which goes. Rulings on this and the
       parts below: `.tmp/lead/rulings_realinputs.md`; the searches' briefs and findings: `4cc-studio-temp/sk_n1lists/.tmp/realinputs_*.md`
-    - [/] **saveeditor** the test folders of the Save editor's window, 2026-12-30: one test goes, with the lines kept for it alone (a group of players whose selection moved without it). A second one, a page key in the frame of a button's release, went and came back: a key that is held down repeats, so `S1realinputs`
-      found it real. On `sk/untriaged20`, merged with `rest`
-    - [/] **tools** the other tools' test folders, `pes_savefile`'s and `export_grid`'s, 2026-12-30: one goes, a box in the Export upgrader's Files look for a finding that no export can bring; its test now reads the real case beside it. Committed on `sk/untriaged20`, checks passed, merged with `rest`
-    - [~] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. On `sk/untriaged20`. Left:
-      the merge
+    - [x] **saveeditor** the test folders of the Save editor's window, 2026-12-30: one test goes, with the lines kept for it alone (a group of players whose selection moved without it). A second one, a page key in the frame of a button's release, went and came back: a key that is held down repeats, so `S1realinputs`
+      found it real. Merged with `rest`
+    - [x] **tools** the other tools' test folders, `pes_savefile`'s and `export_grid`'s, 2026-12-30: one goes, a box in the Export upgrader's Files look for a finding that no export can bring; its test now reads the real case beside it. Merged with `rest`
+    - [/] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. Merged on 2026-12-31 (`bd4029ee5`). Left:
+      `A1cpkcells`
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
-      - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round, after the merge
+      - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
+- [ ] **WIDECENTRE** (the maintainer, 2026-12-30): find out how 0.0.1 was released with
+  Attacking area reversed, so that teams set to Wide played Centre in the game, although changes
+  were tested in the game. The save stores Wide as 0 and Centre as 1, and 0.0.1 read them the
+  other way round; `1d4f6c1ed` fixed it for 0.0.2, after the maintainer's own check on PES 2017.
+  - where the reversed values came from, and what was taken as their proof;
+  - which tests, reviews and looks in the game covered the field before `v0.0.1`, and why each
+    of them missed it (a test that writes and reads with the same table cannot see a reversal);
+  - whether today's procedures would catch it, tried on this very mistake;
+  - which other values of the save have never been compared with what the game shows.
+  -> verify: the maintainer gets the cause, a yes or no on today's procedures with its evidence,
+  the list of values never compared, and a fix for each gap found
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
   (`plans/save_editor/tactics.md`, the "one grid" paragraph's "arrangement"). Waits on the
   maintainer, who provides 4ccEditor's layout; then the draft, then one slice.
@@ -14022,9 +14033,9 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
-  - [/] **untriaged20** what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
+  - [x] **untriaged20** 2026-12-31: what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
     two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's part left nothing. The Compiler's are tests nobody had written, most of them of the table of the changes made
-    in PES (`380be6048`, `f9b764519`, every wrong version red). The last three tests stand uncommitted there, their checks in `.tmp/lead/final_tc_checks.log`. Left: their commit, the merge with `realinputs`, a pipeline
+    in PES (`380be6048`, `f9b764519`, `7383449b1`, every wrong version red). Merged with `realinputs` (`bd4029ee5`)
   - [x] **untriaged21** 2026-12-30, by the lead: studio, whose run of `3471aa03` ended that day at 19:57. No test was missing. Its two timeouts are the loop in `give` (`session_link.rs`) that never ends under a wrong version, as before. The run is recorded
   - [x] **untriaged19** 2026-12-30, by the lead: pes_model and pipeline, run again since. No test was missing. What they left was answered before: loops and waits that a wrong version makes endless, and `available_memory`'s arms for other systems. Both are recorded
   - [x] **untriaged18** 2026-12-30 (`139344f5b`), the Save editor, whose run of `5870169e` ended that day at 15:37 with 24 survivors. Five were answered already. Seventeen have their tests, thirteen of them on menus that must close after a pick with the
