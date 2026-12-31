@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - For 0.1.0: the Save editor's command that imports a folder of Texports (`tedcmd`), merged: what its paid review found, mended (`tedpaid`) and under review (`S1tedpaid`).
 - How 0.0.1 was released with Wide and Centre reversed (`WIDECENTRE`): answered. The check that would have found it becomes a rule (`rule`), and PES 2017 gets it too.
-- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, and its fixes and the second review are next.
-- What the last whole-crate mutation runs left (`untriaged22`): answered, its four new tests checked and waiting for their merge.
+- What the cup's exports asked for (`cupexports`): the first of its four paid reviews (`cuppaid`) is ruled, its fixes are under way (`cupmodelsfix`), and the second review is next.
 
 **Started, paused**
 
@@ -4609,7 +4608,7 @@ and no phase closes with one outstanding.
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order, after `tedcmd`'s:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
           thirty (`.tmp/lead/rulings_a1cupmodels.md`), so another round follows
-        - [ ] **cupmodelsfix** what it asks for, for a sidekick. A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
+        - [~] **cupmodelsfix** what it asks for, with a sidekick since 2026-12-31 (`.tmp/lead/brief_cupmodelsfix.md`). A player's boots linked from `Common/` and a shared face whose model there uses the same `.mtl` crash the compile, and a picture that only `Common/` holds is
           missing from a player's own model without a warning. The rest is one rule of names, five texts, and eleven tests that pass on wrong code
         - [ ] **S1cupmodels** [after cupmodelsfix] the free round over those fixes (Tier 1)
         - [ ] **A2cupmodels** [after S1cupmodels] the second paid round, over the same subject with its fixes
@@ -14052,9 +14051,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
-  - [~] **untriaged22** what the runs of the night of 2026-12-30 left in fourteen crates: 41 lines (`.tmp/lead/survivors_1231.txt`), each read in the code. 29 are loops that a wrong version makes endless, four were answered by `untriaged20`, three are code that only the other
-    system compiles, and one can be told apart only on a PC with a Documents folder, so the runs leave it out. The last four get a test each, on `sk/untriaged22` (`G:/scratch/4cc-studio-temp/sk_untriaged15`; checks in `.tmp/lead/untriaged22_verify.log`).
-    Ten crates are recorded as checked -> verify: merged, then `tend mutants_diff --checked` for aesthetics_export, dds_convert, export_upgrader and pes_savefile
+  - [x] **untriaged22** 2026-12-31 (`aeaa97623`, merge `0ed0c8f82`): what the runs of the night of 2026-12-30 left in fourteen crates: 41 lines (`.tmp/lead/survivors_1231.txt`), each read in the code. 29 are loops that a wrong version makes endless, four were answered by `untriaged20`, three are
+    code that only the other system compiles, and one can be told apart only on a PC with a Documents folder, so the runs leave it out. The last four got a test each (`.tmp/lead/untriaged22_verify.log`). All fourteen crates are recorded as checked
   - [x] **untriaged20** 2026-12-31: what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
     two new test cases, whose four wrong versions are red (`.tmp/lead/perturb_untriaged20_a.log`), and one that changes no key's words, excluded. studio_core's part left nothing. The Compiler's are tests nobody had written, most of them of the table of the changes made
     in PES (`380be6048`, `f9b764519`, `7383449b1`, every wrong version red). Merged with `realinputs` (`bd4029ee5`)
