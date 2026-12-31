@@ -171,6 +171,20 @@ fn an_export_still_being_copied_in_is_not_listed() {
     assert_eq!(exports_in(&root).unwrap(), [root.join("b Spring")]);
 }
 
+// Windows lists a folder in an order of its own, which has `_` after the letters.
+#[test]
+fn exports_are_listed_by_name_in_any_letter_case() {
+    let root = scratch("listing_order");
+    let sorted = ["a Spring", "B Spring", "c_Spring", "co Spring"];
+    for folder in sorted {
+        fs::create_dir(root.join(folder)).unwrap();
+    }
+    assert_eq!(
+        exports_in(&root).unwrap(),
+        sorted.map(|name| root.join(name))
+    );
+}
+
 #[test]
 fn worst_tracks_the_worst_severity_reported() {
     let (ctx, _events_rx) = test_ctx();

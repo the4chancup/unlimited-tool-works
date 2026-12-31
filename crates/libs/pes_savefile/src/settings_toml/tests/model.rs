@@ -594,6 +594,28 @@ fn the_presentation_keys_write_and_skip_and_refuse_as_the_gated_motion() {
     apply_appearance(&attitude, &mut player).expect_err("and no playing attitude");
 }
 
+/// PES 15 alone stores a nose angle. The other versions refuse every angle, the straight
+/// one too, although their records could take it without a change.
+#[test]
+fn a_nose_angle_is_refused_on_a_version_that_stores_none() {
+    let mut player = find_player(
+        &payload(PesVersion::Pes18),
+        schema_for(PesVersion::Pes18),
+        70101,
+    );
+    let before = player.clone();
+    for stored in 0..=2 {
+        let mut angle = AppearanceSettings::default();
+        angle.face.pes15_nose_angle = Some(stored);
+        let err = apply_appearance(&angle, &mut player).expect_err("refused");
+        assert!(
+            matches!(&err, SettingsError::NotInThisVersion { key } if *key == "pes15_nose_angle"),
+            "{stored}: {err:?}"
+        );
+        assert_eq!(player, before, "a refused write changes nothing");
+    }
+}
+
 /// `apply_appearance` (Team TOML's write, which keeps a `Some` as authored)
 /// refuses a motion the player's version has no field for, where `apply`
 /// drops the key: `dribbling` on PES 18 is `NotInThisVersion`, and the

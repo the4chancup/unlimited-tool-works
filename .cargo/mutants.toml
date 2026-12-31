@@ -329,7 +329,10 @@ exclude_re = [
     # with PES saves in its Documents folder tells it from the real one, and the Linux machine that
     # runs most mutants has none. `discover_savefiles_walks_the_documents_tree` catches it on the
     # others. The walk itself, `discover_savefiles_in`, takes the folder and stays measured.
+    # `documents_folders` -> an empty list is the same case, caught by the same test: that Linux
+    # machine has no Documents folder at all. What it returns is `both_documents`, which stays measured.
     "pes_savefile/src/discovery\\.rs:\\d+:\\d+: replace discover_savefiles -> Vec<SavefileCandidate> with vec!\\[\\]",
+    "pes_savefile/src/discovery\\.rs:\\d+:\\d+: replace documents_folders -> Vec<PathBuf> with vec!\\[\\]",
     # save_editor: `odd_seed`'s seed is
     # `nanos ^ secs | 1`: `^` -> `&` or `|` still yields an odd seed, the
     # seed's only requirement (a zero state would draw 1 forever); which odd
