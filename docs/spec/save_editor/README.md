@@ -170,7 +170,9 @@ Rules every command shares:
 - **Writing a save.** A command that writes a save reads its source save (`--base`) and
   writes `--out`, which may be the same path; an existing output save is first copied to
   `<file>.bak` (one level, as every save does). There is no implicit base save and no command
-  creates a whole EDIT.
+  creates a whole EDIT. A `--base` that is that same `.bak` is refused, because the write would
+  replace it with the save that stands at `--out`. Someone who ran an import twice from the same
+  backup would then lose it, and start the second time from the first one's result.
 
   While the PES of that save's version is running (the source save's version, read before
   anything is written) and `--out` is that version's own save — `EDIT00000000` (`EDIT.bin`
@@ -235,7 +237,7 @@ The commands:
     subfolder each. Real folders hold names such as `TEXPORT00000000 maydave o`, which no rule on names would find.
   - **Each file goes onto the team whose ID it holds**, as the game's own import does. The window imports onto the selected team
     instead, because there the member has one file in hand.
-  - **What is taken** is the whole file, its team name included, as in the game, or with `--gameplan` only what the window's Gameplan box takes. A
+  - **What is taken** is the whole file, its team name included, or with `--gameplan` only what the window's Gameplan box takes. A
     cup that patches its teams' looks and stats another way wants the tactics alone. The other boxes get no flag, since nobody has
     asked to import a folder without its tactics.
   - **The import is the window's**, so that both leave the same save. That takes in its choice of boxes, and the step it makes after
@@ -256,7 +258,7 @@ The commands:
     - the file is no Texport although its name says so: it ends in `.ted` or starts with `TEXPORT`, whatever the case. That is
       how a file cut short, or one still zipped, shows.
   - **Other files that are no Texport get a warning** and leave the exit code at 0: folders hold readmes, screenshots and saves too.
-  - **Folders where no file is a Texport, or is named as one,** are refused (exit 2) in one sentence that takes the place of the warnings,
+  - **Folders where every file can be read and none is a Texport, or is named as one,** are refused (exit 2) in one sentence that takes the place of the warnings,
     and nothing is written. So is a path that is no folder. Folders whose only Texports cannot be read are not refused: each file
     gets its error, and the exit code is 1.
 
@@ -346,7 +348,7 @@ something says so with its own code.
 | `texport_imported` | Info | `import-texports`: the file was imported onto its team (`team`, `file`) | informational; goes on |
 | `texport_team_not_in_save` | Error | `import-texports`: the save has no team with the file's ID (`team`, `file`) | the file is left out, the rest is written (a save with no team imported is not rewritten in place); exit 1 |
 | `texport_team_twice` | Error | `import-texports`: several files name one team, and none of them is imported (`team`, `files`) | as above |
-| `texport_not_imported` | Error | `import-texports`: the file cannot be opened, is named as a Texport and cannot be read as one, or cannot be written into this save (`file`, `error`) | as above |
+| `texport_not_imported` | Error | `import-texports`: the file or subfolder cannot be opened, or the file is named as a Texport and cannot be read as one, or cannot be written into this save (`file`, `error`) | as above, with all that such a subfolder holds |
 | `texport_other_file` | Warning | `import-texports`: a file that is no Texport (`file`) | passed over; goes on |
 | `player_diff` | Info | `diff`: one field of a player in both saves, old to new (`player`, `field`, `old`, `new`) | the report's rows; differences are the output, exit 0 |
 | `player_only_in` | Info | `diff`: a player in one save alone (`player`, `save`: `first` or `second`) | informational; goes on |

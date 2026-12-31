@@ -35,6 +35,10 @@ SE-CLI-03  GIVEN a running PES of the save's version (the tests' running-PES pro
                 flag, --out is written as with no game running; with --out another file, or
                 with only a PES of another version running, the command writes without the
                 flag
+SE-CLI-04  GIVEN a save whose .bak is given as --base
+           WHEN import-toml is run with --out the save, then again with that save gone
+           THEN the first run writes nothing, names the .bak and exits 2; the second writes
+                --out, the .bak stays as it was, and the exit code is 0
 ```
 
 **Team TOML**
@@ -162,10 +166,11 @@ SE-TED-06  GIVEN a folder with a Texport whose manager is another team's in the 
                 texport_not_imported error that names the manager, imports the third and
                 exits 1; the second imports the three files' tactics and exits 0
 SE-TED-07  GIVEN a PES 2021 save and a folder with two PES 2019 Texports, whose managers the save has, each
-                holding a value that PES 2021 lacks
-           WHEN import-texports is run on it
-           THEN both are imported, each note of a value changed or left out names its file, and
-                the exit code is 0
+                holding a value that PES 2021 lacks, one of them two; and a PES 2017 save and a folder with a
+                PES 2021 Texport whose tactics hold an instruction and a setting that PES 2017 lacks
+           WHEN import-texports is run on each, on the second with --gameplan
+           THEN every Texport is imported, each value changed or left out has a note that names its
+                file, and the exit code is 0
 SE-TED-08  GIVEN an empty folder; one with only a readme; a path that does not exist; the path of a
                 Texport itself
            WHEN import-texports is run on each

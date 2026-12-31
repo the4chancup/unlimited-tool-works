@@ -698,6 +698,34 @@ fn the_base_copy_own_id_convention() {
     }
 }
 
+/// A team whose first two players trade places in the roster, exported and imported into the
+/// save that has them in order: each keeps a look of his own, and a player who copies a
+/// teammate still copies him.
+#[test]
+fn a_look_of_his_own_stays_his_own_out_of_a_roster_in_another_order() {
+    let (mut save, _) = open(PesVersion::Pes21);
+    for (id, copied) in [(70101, 70101), (70102, 70102), (70103, 70101)] {
+        let player = save.player_mut(id).expect("a player of /3/");
+        player.appearance.base_copy_id = copied;
+    }
+    let mut sent = save.team(701).expect("team 701").clone();
+    assert!(sent.roster_order_breaks().is_empty(), "premise");
+    let (first, second) = sent.roster.split_at_mut(1);
+    std::mem::swap(&mut first[0].player_id, &mut second[0].player_id);
+    let refs: Vec<&PlayerEntry> = save.players().iter().collect();
+    let doc = TeamToml::from_team(PesVersion::Pes21, &sent, &refs).expect("from_team");
+
+    let mut team = save.team(701).expect("team 701").clone();
+    let mut players = save.players().to_vec();
+    doc.apply(PesVersion::Pes21, &mut team, &mut players)
+        .expect("applies");
+    for (id, copied) in [(70101, 70101), (70102, 70102), (70103, 70101)] {
+        let player = players.iter().find(|player| player.id == id);
+        let player = player.expect("a player of /3/");
+        assert_eq!(player.appearance.base_copy_id, copied, "player {id}");
+    }
+}
+
 /// (g) Player parse errors.
 #[test]
 fn malformed_player_keys_are_errors() {
