@@ -492,9 +492,10 @@ fn a_folder_with_no_texport_is_refused_with_nothing_written() {
     fs::create_dir(sandbox.path("readme")).unwrap();
     fs::write(sandbox.path("readme/readme.txt"), "no files yet").unwrap();
     fs::write(sandbox.path("co.ted"), REAL_21).unwrap();
+    let none = "no Texport in this folder or its subfolders (unpack zips first)";
     for (path, why) in [
-        ("empty", "no Texport in this folder or its subfolders"),
-        ("readme", "no Texport in this folder or its subfolders"),
+        ("empty", none),
+        ("readme", none),
         ("missing", "no such folder"),
         ("co.ted", "not a folder"),
     ] {

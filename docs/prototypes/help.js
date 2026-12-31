@@ -1662,7 +1662,7 @@ const BUILD_HELP = {
         },
         {
           "code": "texport_not_imported",
-          "effect": "The file, or the subfolder with all that is in it, is left out, and the command exits 1. The line says what is wrong.",
+          "effect": "The file, or the subfolder with all that is in it, is left out, and the command exits 1. The line says what is wrong. If it says `not a recognized texport` and the file is a zip, unpack it and take the zip out of the folder. If it is no zip, ask whoever sent it for another copy.",
           "severity": "Error",
           "when": "A file or subfolder could not be opened, or a file is named as a Texport but is damaged or still zipped, or holds something that the save cannot take, such as a manager that another team has."
         },

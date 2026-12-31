@@ -718,6 +718,9 @@ fn a_look_of_his_own_stays_his_own_out_of_a_roster_in_another_order() {
         let doc = TeamToml::from_team(version, &sent, &refs).expect("from_team");
 
         let mut team = save.team(701).expect("team 701").clone();
+        // None of the three holds what the import gives him.
+        let third = save.player_mut(70103).expect("a player of /3/");
+        third.appearance.base_copy_id = 70103;
         let mut players = save.players().to_vec();
         doc.apply(version, &mut team, &mut players)
             .expect("applies");

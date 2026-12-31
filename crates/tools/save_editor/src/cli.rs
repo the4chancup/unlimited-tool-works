@@ -24,7 +24,7 @@ use crate::messages::{
     patch_skip,
 };
 use crate::session::import_sections::Sections;
-use crate::session::{self, Session};
+use crate::session::{self, Session, same_file};
 use crate::{diff, replay, settings, teams_list, texports};
 
 // The exit codes are the command line's contract with scripts, the Compiler's meanings.
@@ -121,7 +121,8 @@ struct ApplyArgs {
 /// `import-texports <folder> --base <save> --out <save> [--gameplan] [--edit-mode-closed]`.
 #[derive(Debug, Args)]
 struct ImportTexportsArgs {
-    /// The folder of Texports, read with its subfolders. The files can have any name.
+    /// The folder of Texports, read with its subfolders. The files can have any name. Unpack
+    /// zips first.
     folder: PathBuf,
     /// Import only the tactics: the players, names and looks stay as the save has them.
     #[arg(long)]
@@ -243,11 +244,6 @@ fn refuse_while_running(
 /// Opens the save a command reads; an unreadable one is a refusal.
 fn open(path: &Path) -> Result<Session, CliError> {
     Session::open(path, Recorder::default()).map_err(invalid)
-}
-
-/// Whether both paths name one file, however each is spelled. A missing file is no other's.
-fn same_file(a: &Path, b: &Path) -> bool {
-    matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
 }
 
 /// Opens the save that a command changes and writes to `--out`, refused when it is the backup

@@ -37,8 +37,8 @@ SE-CLI-03  GIVEN a running PES of the save's version (the tests' running-PES pro
                 flag
 SE-CLI-04  GIVEN a save whose .bak is given as --base
            WHEN import-toml is run with --out the save, however the .bak's path is written; then
-                with that save gone; then with the save there again and a copy of the .bak under
-                another name as --base
+                with that save gone; then with the save there again and a copy of the .bak as
+                --base, under another name or in another folder
            THEN the first run writes nothing, names the .bak and exits 2; the second writes
                 --out, the .bak stays as it was, and the exit code is 0; the third writes --out,
                 the .bak then holds the save it replaced, and the exit code is 0

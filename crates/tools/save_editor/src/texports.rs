@@ -76,7 +76,7 @@ pub(crate) fn read_folder(folder: &Path) -> anyhow::Result<Vec<Entry>> {
         .iter()
         .all(|entry| matches!(entry.content, Content::Other))
     {
-        bail!("{shown}: no Texport in this folder or its subfolders");
+        bail!("{shown}: no Texport in this folder or its subfolders (unpack zips first)");
     }
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(entries)
