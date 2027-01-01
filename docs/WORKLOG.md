@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what their metal, glass and skin look like (`gltfmetal`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`) and its fixes (`mpfix`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what it says of their material files (`gltfmaterials`); the music tools (Phase 10), now on the fixes that the review of the `musicplayer` asked for (`mpfix`);
   the Kit config editor (Phase 12), now on opening and saving its files (`kitfiles`) and on the review of its two commands (`S1kitcli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
@@ -13526,14 +13526,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
 - [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into five slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
   - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
-  - [~] **gltfmetal** the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder, and no longer reports
-    `native_field_dropped` for `tangent_w` on a glTF, which no member can act on. By a Sonnet sidekick on `sk/gltfmetal` since 2027-01-01 10:50 (`.tmp/lead/brief_gltfmetal.md`)
-  - [ ] **gltfmaterials** the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`), after `gltfmetal`
+  - [x] **gltfmetal** in `phase7` since 2027-01-01 (`dce3abff7`, merge `519a14b59`): the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder
+  - [~] **gltfmaterials** the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`). By a Sonnet sidekick on `sk/gltfmaterials` since 2027-01-01 (`.tmp/lead/brief_gltfmaterials.md`)
   - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [ ] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round, once the last of them is in (tier 1, since they write CPKs), then one of the other two slices
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
-- [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
+- [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`. To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were.
+  The Export upgrader could leave such a model in its own format (`gltf_model_kept`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
 
 ### Phase 10 — Music tools
@@ -13551,7 +13551,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
       Six wrong versions are red (`.tmp/lead/audiolost_checks.log`). Its review is `S1musicplayer`'s
     - [x] the Music player's half, 2027-01-01 (`99cd26cda` on `sk/audioback`, from `phase10`): a new output is tried every two seconds, and each song goes on from its place, the chant with its timer too. Songs pressed off meanwhile, or fading as the output went, don't come back. Twelve wrong versions are red
       (`.tmp/lead/audioback_checks.log`). What the window says meanwhile comes with `mpview`
-    - [ ] its merge into `phase10`, once `S1musicplayer` has ended, which reads that branch's tree
+    - [x] its merge into `phase10`, 2027-01-01 (`82cf61600`)
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
@@ -13569,8 +13569,8 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **mpextras** the rest of what the tool does without its window, merged into `phase10` with `mpboard` on 2027-01-01 (`8d9fa1afd`), in two slices:
     - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
     - [x] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open, 2027-01-01 (`1dd51b37e`). Nobody has read `title.log` in OBS yet
-  - [~] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in parts), over `phase10` as of `b7f1fff80`, the sound engine's lost output included, running in four parts since 2027-01-01 09:59
-  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01
+  - [x] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in four parts), over `phase10` as of `b7f1fff80`, the sound engine's lost output included, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1musicplayer_duck_rulings.md`)
+  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01. Its first pass was read and accepted; a second makes the reasons in two messages plain, and adds the tests that the review's last run asked for (`.tmp/lead/brief_mpfix_rework.md`)
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
