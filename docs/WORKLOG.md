@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on models written as glTF (`irtogltf`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
+  the Balls arranger (Phase 14), now on the crate that reads its exports (`ballslib`); and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13538,7 +13538,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltfshared** in `phase7` since 2027-01-01 (`31d781613`, merge `0f424d139`): glTF models in shared folders, and links to the material files of `Common/` (`TC-GLB-09`, `11`, `26`, `27`). `TC-MOD-28` stays, for the glTF models that are still refused
     - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [~] **gltfcommon** glTF models in `Common/` and the links to them, cut off `gltfshared` because each engine writes them in its own way, and so in two slices:
-    - [~] **gltfcommonfox** PES 2018 to 2021, where each player who links such a model gets it in his own package (`TC-GLB-10`, `29`), on `sk/gltfcommon` since 2027-01-01 17:30, a Sonnet sidekick's in `4cc-studio-temp/sk_gltfcommon`. The plan now says which errors are told on the file in `Common/` and which on the folders that link it (`50c3d0960` there)
+    - [~] **gltfcommonfox** PES 2018 to 2021, where each player who links such a model gets it in his own package (`TC-GLB-10`, `29`), on `sk/gltfcommon` since 2027-01-01 17:30, a Sonnet sidekick's in `4cc-studio-temp/sk_gltfcommon`, written and read whole by 19:21. Left: the lead's own run of its checks, the commit, the merge once `S2gltfcompile` is ruled, and its free review. The plan now says which errors are told on the file in `Common/` and which on the folders that link it (`50c3d0960` there)
     - [ ] **gltfcommonpre** then PES 2015 to 2017, where the model is written once for the team (`TC-GLB-28`; `TC-GLB-29` there too). `TC-CMN-12` goes with it, but for its collar
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
@@ -13554,7 +13554,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1irtogltf_duck_rulings.md`): 16 of 50 concerns accepted. Its fixes are `irfix`
   - [x] **irfix** what that review found in real models, in `phase7` since 2027-01-01 (`cb6222698`, merge `0f5c64f46`), its tests run on Windows alone. All 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF,
     where 10,179 did before: much of the members' hair is cut out by such a setting. The bones hang under one another in Blender, and two materials of one name are told apart
-- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
+- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`), in two slices: exports of PES 2018 to 2021 first, whose brief is written (`.tmp/lead/brief_upgradegltf_a.md`), then those of PES 2015 to 2017 with `Common/` -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
 ### Phase 9 — Stadiums and billboards
@@ -13590,7 +13590,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
     Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
-- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, next once `mecheckfix` is merged, and before its merge into main
+- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, and before its merge into main. The run after `mecheckfix` failed on a help title longer than the help window's list, mended with `a3d6062d6`; it runs again since 2027-01-01 19:20 (`gates10_0101d.log` there)
 - [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
@@ -13689,15 +13689,15 @@ The phase's steps are itemized when it opens; prepared ahead:
 
 The phase's steps are itemized when it opens; prepared ahead:
 
-- [~] **ballsopen** the phase opened on a branch of its own, `phase14`, for the half that needs neither glTF nor the Compiler: the Balls arranger, which edits `balls.txt`, and the balls export's format, in a lib crate because the Compiler reads it too. The Compiler's half waits for the glTF branch (`phase7`) in main and for Phase 9's ruling on its crates -> verify: a plan of the arranger's own with its scenarios, reviewed before any code.
+- [x] **ballsopen** the phase opened on a branch of its own, `phase14`, for the half that needs neither glTF nor the Compiler: the Balls arranger, which edits `balls.txt`, and the balls export's format, in a lib crate because the Compiler reads it too. The Compiler's half waits for the glTF branch (`phase7`) in main and for Phase 9's ruling on its crates -> verify: a plan of the arranger's own with its scenarios, reviewed before any code.
   The plan is written on 2027-01-01 (`722c17b4f`, `plans/balls_arranger.md` there, BA-OPEN-01 to BA-CLI-06), and the old one keeps the format and the compile. `import-legacy` no longer stops where the old tool's two folders
   disagree about a ball, which 70 of the 71 balls in both would make it do: the folder that 2.03 reads for the PES version set wins, and a line says so.
   Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
-  - [~] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round), since 2027-01-01 16:26 in `4cc-studio-temp/phase14`
-- [ ] **ballslib** then the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list
+  - [x] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round): 94 concerns, 35 accepted, all answered in the plan (`399b694ff` on the branch)
+- [~] **ballslib** the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list. A sidekick writes it since 2027-01-01 19:13 in `4cc-studio-temp/sk_ballslib`
 - [ ] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole
-- [~] **ballsdraft** the window's draft, with its scenarios on the look and a card, on `sk/ballsdraft` in `4cc-studio-temp/sk_mpload`. It is drawn and was tried by an agent that had never seen it. Its commit waits for the end of `S1ballsaccept`, whose fixes to the plan go with it
-- [ ] **ballsview** the window, after the maintainer's word on the draft
+- [x] **ballsdraft** the window's draft, with its scenarios on the look (`399b694ff`, merged into the branch with `068d674d5`). An agent that had never seen it did twelve tasks on its pictures. The worktree `4cc-studio-temp/ballsdraft` stays until its card is answered
+- [ ] **ballsview** the window, after the maintainer's word on the draft (card `balls-arranger-window`)
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
   (`.tmp/phase_14/14_0a/balls_audit.md`): 49 rows ruled into the plan, five DECISIONS entries
 
@@ -15115,7 +15115,10 @@ points there.
 - open (2026-12-31) — **EXESIZE**: the program of 0.0.4 is 53,472,768 bytes, past the "up to 50 MB" of `spec/core/distribution.md` "Size budget". 0.0.1's was 43.7 MB, and nothing compares the
   size with the limit when a release is built. First: what grew since 0.0.1 (`cargo bloat` on both, as that section's tables were made), and what can go, such as the referee
   templates kept compressed (1.5 to 2 MB). If that isn't enough, whether the limit moves is a question for the maintainer, with those figures.
-  The embedded files haven't grown (2027-01-01, `.tmp/lead/embedded_sizes_0101.py`), so the 10 MB are code and its tables: `cargo bloat` on 0.0.4 is to say whose
+  The embedded files haven't grown (2027-01-01, `.tmp/lead/embedded_sizes_0101.py`), so the 10 MB are code and its tables. `cargo bloat` on 0.0.4 (`exesize_0101.log` there) finds 34.4 MiB of code against 26.9: the Compiler
+  has 3.2 MiB of it, the Save editor 2.2, and the JPEG XL reader, which 0.0.1 didn't have, 1.8. Compressed referee templates would save 0.3 MB and not 1.5 to 2: their files are packed already, and the linker keeps
+  each repeated one once. Everything embedded, packed as one block, would save 1.8 MB, which still leaves the program over the limit. Left: what link-time optimization saves and costs (`exesize_lto_0101.sh` there), then
+  the table of the spec, its sentence on the templates, and the card
 - resolved (2027-01-01) — One Compiler for every export kind (DECISIONS 2026-11-09): the crates are chosen, and guardrail 3 stays as it is (DECISIONS 2027-01-01 on the branch `phase9`, "the
   Compiler stays one crate"). The plans were respelled on the branches `phase14` and `phase9`
 
