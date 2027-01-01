@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on the fixes to models written as glTF (`irtogltf`, `irfix`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
   the Music export editor (`musiceditor`, Phase 10), now on the fixes that the review of its two commands asked for (`mecheckfix`); the Refs arranger (Phase 13), now on the review of its two commands and its fixes (`S1refscli`, `refsfix`);
-  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the plan and the scenarios of stadium and billboard exports (Phase 9, `stadiumopen`).
+  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -5006,7 +5006,7 @@ Plan": 1–6, 8, Release 0.1.0, 7, 9–16), and the roadmap draws the ones not d
 | 0.1.0 | Release 0.1.0, after Phase 8, a test release (`core/development_plan.md` "Release 0.1.0") | `just release`, `CHANGELOG.md` | todo |
 | 7 | glTF support (ships after Release 0.1.0; on the branch `phase7`) | `model_convert` (glTF half) | in progress |
 | 0.2.0 | Release 0.2.0 or a later `0.x` (`core/development_plan.md` "Release 0.2.0") | help chapters, update check + notice, teams-list merge | todo |
-| 9 | Stadium compiler | `stadium_compiler` | todo |
+| 9 | Stadiums and billboards (on the branch `phase9`) | `stadium_export`, `pesdb`, `team_compiler` | in progress |
 | 10 | Music tools (on the branch `phase10`) | `music_player`, `music_export_editor`, `music_export`, `audio_engine` | in progress |
 | 11 | Match tracker | `match_tracker`, `match_feed` | todo |
 | 12 | Kit config editor (on the branch `phase12`) | `kit_config_editor` | in progress |
@@ -5536,7 +5536,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         transplant goes"): the export-writing panel is built after 0.1.0 (its plan section);
         8.9j5c removed the save-writing transplant (8.9j5a's panel, the CLI command,
         `pes_savefile`'s operation, their codes, help, spec), keeping the comparator's r2 fixes
-        (the one-line pick row, the focus given up); 8.9j5b is dropped:
+        (the one-line pick row, the focus given up); 8.9j5b is dropped. Waits for card `looks-from-another-save`, since the
+        Compiler's "Bring in PES edits" has come to write looks from its own save into the exports:
         - [x] 8.9j5a the save-to-save transplant panel. Done 2026-10-25 (SWE-2); removed by
           8.9j5c
         - [-] 8.9j5b the two-pane browser: dropped with the save-to-save transplant
@@ -13557,13 +13558,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
-### Phase 9 — Stadium compiler
+### Phase 9 — Stadiums and billboards
 
 Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized once that one closes:
 
 - [x] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, by a search on 2027-01-01 (`.tmp/phase9_map/search.findings.md`). Two real exports for PES 2018 to 2021 are on this PC:
   `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with nearly every part as premade archives. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
-- [~] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen (the Compiler's half of Phase 14 waits for that), and the scenarios written -> verify: a free review of them before any code
+- [/] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen, and the scenarios written: `8e142f6ee` on `phase9`. Only where a stadium without lights gets them waits, for card `stadium-lights` -> verify: `S1stadiumaccept` before any code
+- [~] **S1stadiumaccept** the free review of that plan and its scenarios (tier 3, one round) -> verify: every concern ruled and the accepted ones mended
 
 ### Phase 10 — Music tools
 
@@ -13670,7 +13672,7 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1refsaccept** their free review, before any code (tier 3, one round), on 2027-01-01: 22 concerns accepted, the plan and the scenarios corrected (`a990f7b0d`)
 - [x] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on 2027-01-01 (`5574dd66a`, merged into `phase13` in `d57f70358`). Its free review (tier 2) goes with that of `refscli`
 - [x] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates, in `phase13` since 2027-01-01 (`5950a4c77`, merge `64a4181ab`)
-  - [~] **S1refscli** the free review of `refslib`, `refscli` and `refsrand` (tier 2), in two parts: `chances` with what the tool shares with others, and the lists with `randomize`
+  - [x] **S1refscli** the free review of `refslib`, `refscli` and `refsrand` (tier 2), in two parts: `chances` with what the tool shares with others, and the lists with `randomize`. Both ended and ruled on 2027-01-01
   - [~] **refsfix** what it asks for, on `sk/refsfix` since 2027-01-01 17:19, a Sonnet sidekick's in `4cc-studio-temp/held_music`. `chances` prints the slots that the arranger would write, and didn't say when they differ from those in `players.txt`; the rest is clearer refusals, help and tests
 - [x] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints, in `phase13` since 2027-01-01 (`3c9bbc7d4`, merge `6cc971b72`), its tests run on Linux too. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Its free review goes with `S1refscli`
 - [/] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree): passed at `b98dc1989` on 2027-01-01 (`.tmp/gates13.log` there). Then again after every two or three slices, and before its merge into main
@@ -15109,17 +15111,11 @@ points there.
   upgrader should respell collars too (and `kit_token_old` follow). Check Red's
   `path_id_change` callers on `main`.
 
-- open (2026-11-09) — One Compiler for every export kind (DECISIONS 2026-11-09): before Phase
-  9's acceptance is written, the plans naming the Balls and Stadium compilers (about 30 files)
-  are respelled for the Compiler and the Balls arranger, and the crate layout is chosen.
-  The layout waits on whether guardrail 3 (`spec/core/architecture.md` "Workspace
-  guardrails") is amended for test cost, which the maintainer wants only if worth it:
-  measured mutation cost per mutant (build + tests) is about 217 s for `save_editor`, 91 s
-  for `pes_savefile`, 50 s for `team_widgets`, 23 s for `team_compiler`. First,
-  `.tmp/lead/test_times.py <crate>` (nextest per-test times, the libtest wall time with and
-  without each binary's slowest tests) over those crates, on an idle machine, to see whether
-  a few tests dominate; a split pays only where slow suites are many tests, not a few. After
-  0.0.2-poc ships (the maintainer: the PoC first).
+- open (2026-12-31) — **EXESIZE**: the program of 0.0.4 is 53,472,768 bytes, past the "up to 50 MB" of `spec/core/distribution.md` "Size budget". 0.0.1's was 43.7 MB, and nothing compares the
+  size with the limit when a release is built. First: what grew since 0.0.1 (`cargo bloat` on both, as that section's tables were made), and what can go, such as the referee
+  templates kept compressed (1.5 to 2 MB). If that isn't enough, whether the limit moves is a question for the maintainer, with those figures
+- resolved (2027-01-01) — One Compiler for every export kind (DECISIONS 2026-11-09): the crates are chosen, and guardrail 3 stays as it is (DECISIONS 2027-01-01 on the branch `phase9`, "the
+  Compiler stays one crate"). The plans were respelled on the branches `phase14` and `phase9`
 
 - resolved (2026-12-04) — a member's `Collars/` FMDL is packed as it is on PES 18-21, so a texture folder it names by `team_folder` keeps that word. No real collar does: the 123 on
   this PC are one model, which names the game's common folder alone
