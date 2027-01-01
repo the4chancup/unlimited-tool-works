@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of the Compiler's glTF code asked for (`gltfcompile`, `gltfcompilefix`) and on the `materials.toml` of converted models (`irtogltf`, `tomlwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`) and on the full checks of its branch (`gates13`).
-- The review of how the build slots' files are removed (`S1slotfile`).
+  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`) and on the full checks of its branch (`gates13`);
+  and the Balls arranger (Phase 14), now on the review of its scenarios (`ballsopen`, `S1ballsaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13522,7 +13522,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
 - [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review is `S1gltf`
 - [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
-- [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `7951433d1` on 2027-01-01 (`.tmp/lead/gates7_0101b.log`). Again after every two or three slices, and before its merge into main
+- [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `7951433d1` on 2027-01-01 (`.tmp/lead/gates7_0101b.log`). Again after every two or three slices, next once `gltfcompilefix` and `tomlwrite` are merged, and before its merge into main.
+  These checks run on Windows alone, so the branch's tests are also run on Linux before that merge: none of glTF's has been yet
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
 - [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
   - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
@@ -13537,14 +13538,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
     A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
-  - [~] **gltfcompilefix** what `S1gltfcompile` asks for, on `sk/gltfcompilefix` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/into003`. The lead has read it whole, and three small edits are left. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
+  - [~] **gltfcompilefix** what `S1gltfcompile` asks for, on `sk/gltfcompilefix` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/into003`. The lead has read it whole, its three last edits included, and its checks run since 2027-01-01 16:22. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
   - [ ] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix`, with the slices that no round has read by then
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
     - [ ] **S1irtogltf** its free review (tier 2, a new feature)
-  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf`. The lead's review sent it back for a few additions, among them a spelling for the game's flat pictures, which 77 real materials would have lost. Of 25,887 materials of real models, 22,001 came back equal before that -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
+  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf`. The lead's review sent it back for a few additions, among them a spelling for the game's flat pictures, which 77 real materials would have lost. They are in and read, and the checks run since 2027-01-01 16:24. Of 25,887 materials of real models, 22,001 came back equal before that -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -13570,7 +13571,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
     Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
-- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, and before its merge into main
+- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, next once `gates13` has ended, and before its merge into main
 - [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
@@ -13631,7 +13632,8 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **kitfilesfix** in `phase12` since 2027-01-01 (`cfeb809a9`, merge `4b4b67f65`), what `S1kitfiles` asks for, in one slice with no round of its own: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it.
   The Ruleset editor's own check of read-only files is then a second copy, to take out once its window is no longer frozen
 - [x] **kitfilesfix2** what `S2kitfiles` asks for, in `phase12` since 2027-01-01 (`b5277bc41`, merge `d34be6026`), with no round of its own: tests that a file with no change is not written, that a kit's first `colors.txt` and its icon go where the kit is, and that an old icon which can't be removed goes with the next save
-- [/] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), after every two or three slices and before its merge into main. They passed on 2027-01-01 at `4b4b67f65`
+- [/] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), after every two or three slices and before its merge into main. They passed on 2027-01-01 at `4b4b67f65`.
+  They run on Windows alone, so the branch's tests are also run on Linux before that merge: `kitfilesfix` and `kitfilesfix2` changed how read-only files are refused there, and have not been run there
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
@@ -13666,9 +13668,15 @@ The phase's steps are itemized when it opens; prepared ahead:
 
 The phase's steps are itemized when it opens; prepared ahead:
 
-- [ ] **ballsopen** the phase opened on a branch of its own, `phase14`, for the half that needs neither glTF nor the Compiler: the Balls arranger, which edits `balls.txt`, and the balls export's format, in a lib crate because the Compiler reads it too. The Compiler's half waits for the glTF branch (`phase7`) in main and for Phase 9's ruling on its crates -> verify: a plan of the arranger's own with its scenarios, reviewed before any code.
-  To settle in it: what `import-legacy` does when the old tool's two folders disagree about a ball. The plan reports each such file for the user to choose, and of the 71 balls that the community library has in both folders, 70 have two different names (`/a/ - Dragon Ball` and `The Dragon Ball`) and 32 have a thumbnail of another name in each (`.tmp/lead/balls_merge_0101.py`). The better rule takes the file of the folder that 2.03 reads for the PES version set, and says so in one line.
+- [~] **ballsopen** the phase opened on a branch of its own, `phase14`, for the half that needs neither glTF nor the Compiler: the Balls arranger, which edits `balls.txt`, and the balls export's format, in a lib crate because the Compiler reads it too. The Compiler's half waits for the glTF branch (`phase7`) in main and for Phase 9's ruling on its crates -> verify: a plan of the arranger's own with its scenarios, reviewed before any code.
+  The plan is written on 2027-01-01 (`722c17b4f`, `plans/balls_arranger.md` there, BA-OPEN-01 to BA-CLI-06), and the old one keeps the format and the compile. `import-legacy` no longer stops where the old tool's two folders
+  disagree about a ball, which 70 of the 71 balls in both would make it do: the folder that 2.03 reads for the PES version set wins, and a line says so.
   Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
+  - [~] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round), since 2027-01-01 16:26 in `4cc-studio-temp/phase14`
+- [ ] **ballslib** then the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list
+- [ ] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole
+- [ ] **ballsdraft** the window's draft, with its scenarios on the look and a card, tried by an agent that has never seen it. It can go beside the two before it
+- [ ] **ballsview** the window, after the maintainer's word on the draft
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
   (`.tmp/phase_14/14_0a/balls_audit.md`): 49 rows ruled into the plan, five DECISIONS entries
 
@@ -13930,7 +13938,8 @@ points there.
     names the mutant
 - [x] **SLOTFILE** 2027-01-01 a build that had passed ended with exit code 1, because `scripts/gates/build_slot.py` could not delete its own slot's file (WinError 32). The likely cause: builds that wait read every slot's file every few seconds, and Windows deletes no file that another process has open.
   They read under a lock, which the deletion now takes too. It happened once, so only time can show that there was no other cause
-  - [~] **S1slotfile** the fix's free review (tier 3, one round), owed because the script had failed a build that passed; it runs since 2027-01-01 15:41
+  - [x] **S1slotfile** the fix's free review (tier 3, one round), owed because the script had failed a build that passed, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1slotfile_duck_rulings.md`): one concern accepted
+  - [x] **slotgone** what it asks for, on 2027-01-01 (`cc2664d7b`, merge `cf6e73ceb`), with no round of its own: builds end with their command's own exit code also when a cleaner has removed the slots' folder in the meantime
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what
