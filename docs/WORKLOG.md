@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`; the music tools (Phase 10), now on `audioengine`, its first half `audiodecode`; and the Ruleset editor (Phase 20),
-  whose first step is `ru3fixes`, now on `ru3files` and `ru4window`. What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`, whose scenarios (`gltfaccept`) are in review (`S1gltfaccept`); the music tools (Phase 10), now on `audioengine`, its first half `audiodecode`; and the Ruleset editor (Phase 20),
+  whose first step is `ru3fixes`, now on `ru3files`. What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
 
@@ -13512,7 +13512,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] the gaps written into the plan, and the Blender project's two plans corrected where they contradicted it, 2027-01-01 (`4fd0bbcbb` on `phase7`, with its decision entries)
   - [x] **gltfdefaults** the three defaults that real files favour the wiki on, settled by a census of the real materials, 2027-01-01 (`4fd0bbcbb`; `.tmp/lead/gltfdefaults_census.log`). They are built with the slice
     that first reaches them, 7.3, whose look in the game also answers what the census cannot: how a `pes3dfw_glass2` material with no reflection pictures draws, since every real one has both
-  - [ ] **gltfaccept** the Acceptance sections on glTF, of the Compiler and of the Export upgrader, before any code, and their review
+  - [~] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `21`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
+    - [~] **S1gltfaccept** their free review, before any code (tier 3, one round; `into003/.tmp/gltfaccept/S1gltfaccept_brief.md`)
 
 ### Phase 10 — Music tools
 
@@ -13654,8 +13655,8 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. In three slices:
   - [~] **ru3files** the files, the summary, the commands and the messages, on `sk/ru3fixes`, by a sidekick (`.tmp/lead/brief_ru3fixes.md`). The draft's copy of the summary's sentences follows it, by the lead
-  - [~] **ru4window** the window's keys, buttons and missing tests, on `sk/ru4fixes`, by a sidekick (`.tmp/lead/brief_ru4fixes.md`). It was started against "Buildable drafts" above, which the lead took as lifted without
-    asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
+  - [/] **ru4window** the window's keys, buttons and missing tests, by a sidekick (`.tmp/lead/brief_ru4fixes.md`), committed on `sk/ru4fixes` on 2027-01-01 (`4035814a4`), its ten wrong versions red. It was started against "Buildable drafts"
+    above, which the lead took as lifted without asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
     - [ ] **look** the built window, before its merge: the banner of an older logic with the preview on, and a long name and a long problem in a small window
     - [ ] **ru4left** two faults that the sidekick saw and left: picking `Counts as` on a tier that a medal system counts leaves the ruleset refused, and a colour typed but not entered is dropped without a question when the window is closed. They wait for the same card
   - [ ] **ru3asks** what shows something new, so the draft comes first: the question before Save writes over a file that changed on disk (`N1ru3-1`), and the row of the COM styles while its box is not ticked (`N1ru4-11`)
