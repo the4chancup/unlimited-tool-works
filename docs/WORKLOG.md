@@ -43,11 +43,12 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`, whose scenarios (`gltfaccept`) are in review (`S1gltfaccept`); the music tools (Phase 10), now on `audioengine`, its first half `audiodecode`; and the Ruleset editor (Phase 20),
-  whose first step is `ru3fixes`, now on `ru3files`. What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`, whose scenarios (`gltfaccept`) are in review (`S1gltfaccept`); and the music tools (Phase 10), now on `audioengine`, its second half `audioplay`.
+  What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
 
+- The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
 - What the cup's exports asked for (`cupexports`): three of its four paid reviews (`cuppaid`) are ruled, and the fourth waits for its turn.
 - A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
@@ -13521,9 +13522,11 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 
 - [~] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
   - [x] the Opus decoder, chosen on 2027-01-01 by a trial on the 25 real Opus files (`.tmp/lead/opus_trial_0101d.txt`): `ruopus`, the only one tried that is fast and keeps the peaks past full scale
-  - [~] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, by a sidekick on `sk/audiodecode` (`.tmp/lead/brief_audiodecode.md`). The plan's edits, the decision entry and the fixtures are the lead's, and go in with it
-    - [ ] every sound file of the real exports read with it: its length against ffmpeg's, by the lead
-  - [ ] **audioplay** 10.1b, playback on kira: the decoder that hands it our samples, loops, fades, speed, and the limiter on the mixed sound
+  - [x] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, 2027-01-01 (`1f3cc2e8f`, in `phase10` by `583ceae5b`). The 625 real songs were read with it, and their lengths and loudness agree with ffmpeg's (`.tmp/lead/audio_trial_0101.log`)
+  - [~] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, by a sidekick on `sk/audioplay` (`.tmp/lead/brief_audioplay.md`). The plan's edits are the lead's, and go in with it, as does their decision entry
+    - [ ] **look** a song heard on this PC, by a recording of what it plays and never by ear alone: level, a loop's seam, a fade
+  - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
+  - [ ] **S1audio** the free review of the whole crate (tier 2, a new public interface), once `audioplay` is merged
 - [ ] 10.2 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
@@ -13650,16 +13653,17 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
   2026-10-23
 - Set aside on 2026-10-24, after 20.6a2a, and taken up again on 2027-01-01 on the branch `phase20`, which
   merges into main once 0.1.0 is cut (`plans/core/development_plan.md` "Development Plan").
-- [~] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
+- [/] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
   form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. In three slices:
-  - [~] **ru3files** the files, the summary, the commands and the messages, on `sk/ru3fixes`, by a sidekick (`.tmp/lead/brief_ru3fixes.md`). The draft's copy of the summary's sentences follows it, by the lead
+  - [x] **ru3files** the files, the summary, the commands and the messages, 2027-01-01 (`22a2e3068`, in `phase20` by `133ed8b89`). Its thirteen wrong versions were red, and its tests pass on Linux too
   - [/] **ru4window** the window's keys, buttons and missing tests, by a sidekick (`.tmp/lead/brief_ru4fixes.md`), committed on `sk/ru4fixes` on 2027-01-01 (`4035814a4`), its ten wrong versions red. It was started against "Buildable drafts"
     above, which the lead took as lifted without asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
     - [ ] **look** the built window, before its merge: the banner of an older logic with the preview on, and a long name and a long problem in a small window
     - [ ] **ru4left** two faults that the sidekick saw and left: picking `Counts as` on a tier that a medal system counts leaves the ruleset refused, and a colour typed but not entered is dropped without a question when the window is closed. They wait for the same card
-  - [ ] **ru3asks** what shows something new, so the draft comes first: the question before Save writes over a file that changed on disk (`N1ru3-1`), and the row of the COM styles while its box is not ticked (`N1ru4-11`)
+  - [/] **ru3asks** the question before Save replaces a file that another program changed (`N1ru3-1`), and the row of the COM styles while its box is not ticked (`N1ru4-11`). Both were drafted and planned on `phase20` on 2027-01-01
+    (RE-FILE-11, the card `ruleset-save-changed-file`). Their build waits for the same card as `ru4window`, since it is in the window
   - [ ] **N2ru3** the next round, over the three
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
   `docs/prototypes/tools/ruleset_editor.js`), as slices:
