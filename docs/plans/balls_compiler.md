@@ -315,9 +315,9 @@ editable list, with live validation via the `pipeline` lib's folder watcher.
 ## CLI
 
 ```
-studio balls-compiler compile            # find the balls export in the exports folder and compile
-studio balls-compiler check              # validate without compiling
-studio balls-compiler import-legacy "<path to old compiler folder>"
+utw balls-compiler compile            # find the balls export in the exports folder and compile
+utw balls-compiler check              # validate without compiling
+utw balls-compiler import-legacy "<path to old compiler folder>"
 ```
 
 **`import-legacy`** migrates a 2.03 installation into a balls export:

@@ -136,8 +136,8 @@ curious users: the raw material for decoding the remaining bits someday.
 ## CLI
 
 ```
-studio kit-config-editor convert <in> <out>   # .bin ↔ .toml, direction by extension
-studio kit-config-editor check <path>         # validate configs in an export / folder / container
+utw kit-config-editor convert <in> <out>   # .bin ↔ .toml, direction by extension
+utw kit-config-editor check <path>         # validate configs in an export / folder / container
 ```
 
 ## Testing

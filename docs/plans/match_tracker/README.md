@@ -271,9 +271,9 @@ Placement rules:
 ## CLI
 
 ```
-studio match-tracker watch
+utw match-tracker watch
     # independently attach and print versioned reliable-event/ClockWatch JSON lines
-studio match-tracker dump-fixture <out> --duration <seconds>
+utw match-tracker dump-fixture <out> --duration <seconds>
     # debug/developer builds only: record RawTableSnapshot fixtures for replay tests
 ```
 

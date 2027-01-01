@@ -327,7 +327,7 @@ creator-specific.
 ## CLI
 
 ```
-studio team-creator create --roster roster.txt --team xx --out ./exports
+utw team-creator create --roster roster.txt --team xx --out ./exports
     [--version 21] [--colors "#RRGGBB,#RRGGBB"] [--logo logo.png] [--formation 4-4-2]
     [--heights red|green] [--starter ingame-head|cardhead|cardhead-two-sided|boxhead]
     [--images ./pics] [--suggest-medals]
