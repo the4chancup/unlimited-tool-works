@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of the Compiler's glTF code asked for (`gltfcompile`, `gltfcompilefix`) and on the `materials.toml` of converted models (`irtogltf`, `tomlwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`) and the review of its two commands (`S1refscli`).
+  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`) and on the full checks of its branch (`gates13`).
 - The review of how the build slots' files are removed (`S1slotfile`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
@@ -13537,14 +13537,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
     A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
-  - [~] **gltfcompilefix** what `S1gltfcompile` asks for, on `sk/gltfcompilefix` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/into003`
+  - [~] **gltfcompilefix** what `S1gltfcompile` asks for, on `sk/gltfcompilefix` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/into003`. The lead has read it whole, and three small edits are left. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
   - [ ] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix`, with the slices that no round has read by then
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
     - [ ] **S1irtogltf** its free review (tier 2, a new feature)
-  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf` and now on the lead's review. Of 25,887 materials of real models, 22,001 come back equal -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
+  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf`. The lead's review sent it back for a few additions, among them a spelling for the game's flat pictures, which 77 real materials would have lost. Of 25,887 materials of real models, 22,001 came back equal before that -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -13652,8 +13652,8 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on 2027-01-01 (`5574dd66a`, merged into `phase13` in `d57f70358`). Its free review (tier 2) goes with that of `refscli`
 - [x] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates, in `phase13` since 2027-01-01 (`5950a4c77`, merge `64a4181ab`)
   - [~] **S1refscli** the free review of `refslib`, `refscli` and `refsrand` (tier 2), in two parts: `chances` with what the tool shares with others, and the lists with `randomize`
-- [~] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Committed on `sk/refsrand` on 2027-01-01 (`3c9bbc7d4`), in `4cc-studio-temp/sk_mpload`. Its tests run on Linux before its merge into `phase13`. Its free review goes with `S1refscli`
-- [ ] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `refsrand` is merged, since `refslib` and `refscli` changed `aesthetics_export`, which other tools use. Then after every two or three slices, and before its merge into main
+- [x] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints, in `phase13` since 2027-01-01 (`3c9bbc7d4`, merge `6cc971b72`), its tests run on Linux too. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Its free review goes with `S1refscli`
+- [~] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `refsrand` is merged, since `refslib` and `refscli` changed `aesthetics_export`, which other tools use. Then after every two or three slices, and before its merge into main
 - [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
 - [/] **refsdraft** the window's first draft, with its scenarios on the look, in `phase13` since 2027-01-01 (`7a7bcc352`, merge `a45ad1fe6`). It waits for the maintainer's word, on the card `refs-arranger-window`; its worktree (`4cc-studio-temp/refsdraft`) stays until then
 - [ ] **refsview** the window after that word
@@ -13666,6 +13666,9 @@ The phase's steps are itemized when it opens; prepared ahead:
 
 The phase's steps are itemized when it opens; prepared ahead:
 
+- [ ] **ballsopen** the phase opened on a branch of its own, `phase14`, for the half that needs neither glTF nor the Compiler: the Balls arranger, which edits `balls.txt`, and the balls export's format, in a lib crate because the Compiler reads it too. The Compiler's half waits for the glTF branch (`phase7`) in main and for Phase 9's ruling on its crates -> verify: a plan of the arranger's own with its scenarios, reviewed before any code.
+  To settle in it: what `import-legacy` does when the old tool's two folders disagree about a ball. The plan reports each such file for the user to choose, and of the 71 balls that the community library has in both folders, 70 have two different names (`/a/ - Dragon Ball` and `The Dragon Ball`) and 32 have a thumbnail of another name in each (`.tmp/lead/balls_merge_0101.py`). The better rule takes the file of the folder that 2.03 reads for the PES version set, and says so in one line.
+  Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
   (`.tmp/phase_14/14_0a/balls_audit.md`): 49 rows ruled into the plan, five DECISIONS entries
 
