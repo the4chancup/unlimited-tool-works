@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), whose import is in its free review (`S1gltf`); the music tools (Phase 10), now on the second slice of the `musicplayer` (`mpboard`) and on the
-  review of `audioengine` (`S1audio`).
+  review of `audioengine` (`S1audio`); the Kit config editor (Phase 12), whose steps and scenarios are being written (`kitopen`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13522,8 +13522,12 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
 - [~] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts: the meshes and skeleton, the material files), running since 2027-01-01 07:25. The first part has ended and is ruled
   - [ ] **gltffix** what it asks for (`.tmp/lead/brief_gltffix.md`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant. Starts once the second part has ended
-- [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it.
-  On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet
+- [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`; the first starts once `gltffix` is merged
+  - [ ] **gltfown** a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
+  - [ ] **gltfmaterials** all that a material file can say, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `15`, `17`, `18`, `23`).
+    On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet
+  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`)
+  - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`)
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
@@ -13583,6 +13587,7 @@ The phase's steps are itemized when it opens; prepared ahead:
   and the rest of Kit Manager's audit"; PROPOSALS P41-P42)
 - [x] 12.0b in game (PES 2016): a long-sleeve badge on undershirt-only long sleeves (0x02 =
   0xBB) draws no badge on the forearm; stopped 2026-10-27, the editor grays the four fields
+- [~] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written
 
 ### Phase 13 — Refs arranger
 
