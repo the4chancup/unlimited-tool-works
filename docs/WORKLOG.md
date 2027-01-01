@@ -43,9 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models, those of shared folders among them (`gltfcompile`, `gltfshared`);
   the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`) and its window's draft (`medraft`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`).
-- What is left of 0.1.0 waits on the maintainer or on the paid reviewer, who now reads the collars converted for the newer games and the cells of a CPK's tables (`A1collar19`, `A1cpkcells`).
+- What is left of 0.1.0 waits on the maintainer or on the paid reviewer, but for what the review of the converted collars asked for, texts and tests (`collar19fix`).
 
 **Started, paused**
 
@@ -4374,7 +4374,8 @@ and no phase closes with one outstanding.
         (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). In three looks on PES 2019, whose findings are in `.tmp/lead/ingame_collar19{,b,c}/run/`, the finished program's collar showed the kit's colours. PES 2018 and 2020 were not looked at.
         A member's own `.fmdl` collar goes out as it is, and PES 2021's own shows red and black on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
-        - [~] **A1collar19** its paid round (tier 1), since 2027-01-01 14:28 in `4cc-studio-temp/held_music`
+        - [x] **A1collar19** 2027-01-01 its paid round (tier 1): eighteen of nineteen concerns accepted, none of which changes a compiled collar, so no second round (`.tmp/lead/rulings_a1collar19.md`)
+        - [~] **collar19fix** what it asked for, on `sk/collar19fix` in `4cc-studio-temp/held_music`: the texts that still say collars pass through unread or speak of one game's set for all, a help text on `.model` collars and their two material names, and five tests. No round of its own
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
@@ -9056,7 +9057,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. Merged on 2026-12-31 (`bd4029ee5`). Left:
       `A1cpkcells`
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
-      - [~] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
+      - [x] **A1cpkcells** 2027-01-01 the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros. It read every table that `write.rs` builds, in `A1collar19`'s round, and found no such cell
 - [x] **WIDECENTRE** 2026-12-31 (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
   Attacking area reversed, so that teams set to Wide played Centre in the game, although changes
   were tested in the game. The save stores Wide as 0 and Centre as 1, and 0.0.1 read them the
@@ -13529,7 +13530,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [x] **gltfmetal** in `phase7` since 2027-01-01 (`dce3abff7`, merge `519a14b59`): the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder
   - [x] **gltfmaterials** in `phase7` since 2027-01-01 (`68ba4df9e`, merge `871552b31`): the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`). A picture that a material passes over (`face.png` beside `face_bsm.png`) gets no `file_not_used`: to settle in `gltfrest`
-  - [~] **gltfshared** glTF models in shared folders, and links to the material files of `Common/` (`TC-GLB-09`, `11`, `26`, `27`), on `sk/gltfshared` since 2027-01-01 13:14, a Sonnet sidekick's in `4cc-studio-temp/into003`. Its plan is settled (`a2e73d892`): material files name no path into `Common/`, because links already bring those pictures in. At its merge `TC-MOD-28` is withdrawn
+  - [~] **gltfshared** glTF models in shared folders, and links to the material files of `Common/` (`TC-GLB-09`, `11`, `26`, `27`), on `sk/gltfshared` since 2027-01-01 13:14, written by a Sonnet sidekick in `4cc-studio-temp/into003` and reviewed there; its last checks run. Its plan is settled (`a2e73d892`): material files name no path into `Common/`, because links already bring those pictures in. `TC-MOD-28` stays, for the glTF models that are still refused
     - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [ ] **gltfcommon** glTF models in `Common/` and the links to them (`TC-GLB-10`), cut off `gltfshared` because each engine writes them in its own way: once for the team on PES 2015 to 2017, and into each player's package on PES 2018 to 2021. `TC-CMN-12` goes with it, but for its collar
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
@@ -13540,8 +13541,9 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [ ] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix`, with the slices that no round has read by then
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
-- [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
-  - [~] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, on `sk/irtogltf` since 2027-01-01 13:30, a Sonnet sidekick's in `4cc-studio-temp/irtogltf`. Its plan is settled there (`eea4153f7`): what a glTF doesn't carry, and which models are refused. It ends with a count over the real models of this PC
+- [/] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
+  - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
+    - [ ] **S1irtogltf** its free review (tier 2, a new feature)
   - [ ] **tomlwrite** the folder's `materials.toml`, with its comments, and the names of materials that two models define differently, after `glbwrite`
   To settle in `tomlwrite`'s brief, from `glbwrite`'s count over the real models: 1,352 materials in 392 files share a name with another of their model; 9 files hold positions that are no numbers, which glTF forbids, so they may have to stay in their own format; 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were.
   The Export upgrader could leave such a model in its own format (`gltf_model_kept`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
@@ -13589,7 +13591,8 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
-  - [~] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. On `sk/mecheck` since 2027-01-01 14:12, a Sonnet sidekick's in `4cc-studio-temp/sk_n1rules`. It gets a free review (tier 2, a new tool)
+  - [~] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. On `sk/mecheck` since 2027-01-01 (`c691cf33a`), in `4cc-studio-temp/sk_n1rules`. Its tests run on Linux before its merge into `phase10`
+    - [ ] **S1mecheck** its free review (tier 2, a new tool)
   - [~] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it. On `sk/medraft` since 2027-01-01, looked at screen by screen and reworded after a try by an agent that had never seen it. Left: the plan and its scenarios, and the card
   - [ ] **meview** the window, after that word
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
