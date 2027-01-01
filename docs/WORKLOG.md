@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), the music tools (Phase 10) and the Ruleset editor (Phase 20), whose first step is `ru3fixes`. What is
-  left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`; the music tools (Phase 10), now on `audioengine`, its first half `audiodecode`; and the Ruleset editor (Phase 20),
+  whose first step is `ru3fixes`, now on `ru3files` and `ru4window`. What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
 
@@ -13506,14 +13506,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Development Plan"). Its steps after the first are itemized by it:
 
-- [ ] 7.0 the plan's readiness audit: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
+- [~] **gltfready** 7.0, the plan's readiness audit: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
   `glass` defaults and `shaded` vectors that glTF sources make reachable, settled -> verify: each code block of the plan compared with the crate, the gaps ruled into the plan
+  - [x] the map of the plan against the code and the Blender project, by SWE-2, 2027-01-01 (`into003/.tmp/gltf_map/findings.md`)
+  - [ ] the gaps, ruled in `.tmp/lead/rulings_gltf70.md`, written into the plan, and the Blender project's two plans corrected where they contradict it
+  - [ ] **gltfdefaults** the three defaults that real files favour the wiki on (DECISIONS 2026-10-11 "the material table kept against the wiki, on real files"): a census of the real materials that use them, then a look in the game at what it leaves open
+  - [ ] **gltfaccept** the Acceptance sections on glTF, of the Compiler and of the Export upgrader, before any code, and their review
 
 ### Phase 10 — Music tools
 
-Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on no other phase. Its format crate was built ahead of it, and the steps after 10.1 are itemized by it:
+Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on no other phase. Its format crate was built ahead of it, and the steps after 10.2 are itemized once it is closed:
 
-- [ ] 10.1 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built; `libs/audio_engine` goes first, as a lib needs none
+- [~] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
+  - [x] the Opus decoder, chosen on 2027-01-01 by a trial on the 25 real Opus files (`.tmp/lead/opus_trial_0101d.txt`): `ruopus`, the only one tried that is fast and keeps the peaks past full scale
+  - [~] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, by a sidekick on `sk/audiodecode` (`.tmp/lead/brief_audiodecode.md`). The plan's edits, the decision entry and the fixtures are the lead's, and go in with it
+    - [ ] every sound file of the real exports read with it: its length against ffmpeg's, by the lead
+  - [ ] **audioplay** 10.1b, playback on kira: the decoder that hands it our samples, loops, fades, speed, and the limiter on the mixed sound
+- [ ] 10.2 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
@@ -13642,7 +13651,13 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - [~] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
   form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
-  library's words, two tests. `N2ru3`, the next round, follows
+  library's words, two tests. In three slices:
+  - [~] **ru3files** the files, the summary, the commands and the messages, on `sk/ru3fixes`, by a sidekick (`.tmp/lead/brief_ru3fixes.md`). The draft's copy of the summary's sentences follows it, by the lead
+  - [~] **ru4window** the window's keys, buttons and missing tests, on `sk/ru4fixes`, by a sidekick (`.tmp/lead/brief_ru4fixes.md`). It was started against "Buildable drafts" above, which the lead took as lifted without
+    asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
+    - [ ] **look** the built window, before its merge: the banner of an older logic with the preview on, and a long name and a long problem in a small window
+  - [ ] **ru3asks** what shows something new, so the draft comes first: the question before Save writes over a file that changed on disk (`N1ru3-1`), and the row of the COM styles while its box is not ticked (`N1ru4-11`)
+  - [ ] **N2ru3** the next round, over the three
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
   `docs/prototypes/tools/ruleset_editor.js`), as slices:
   - 20.6a the window's frame and the plain forms, as subslices:
@@ -14055,7 +14070,8 @@ points there.
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
   - [x] **untriaged23** 2027-01-01, by the lead: the Compiler, whose run of `bce57787d` ended that day at 03:02 with 35 survivors. No test was missing: all 35 stood in `untriaged20`'s list, and its commits came after the one that the run read. 31 have
-    their test, each seen to fail, and four are about exclusions. The run is recorded
+    their test, each seen to fail, and four are about exclusions. One more was caught only by the time limit, and rightly: with `number *= 1` in place of `+= 1`, the loop in `separate_materials` (`processing/model.rs`) that looks for a free name never ends.
+    The run is recorded
   - [x] **untriaged22** 2026-12-31 (`aeaa97623`, merge `0ed0c8f82`): what the runs of the night of 2026-12-30 left in fourteen crates: 41 lines (`.tmp/lead/survivors_1231.txt`), each read in the code. 29 are loops that a wrong version makes endless, four were answered by `untriaged20`, three are
     code that only the other system compiles, and one can be told apart only on a PC with a Documents folder, so the runs leave it out. The last four got a test each (`.tmp/lead/untriaged22_verify.log`). All fourteen crates are recorded as checked
   - [x] **untriaged20** 2026-12-31: what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
