@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; and the music tools (Phase 10), now on `audioengine`, whose free review is next.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; and the music tools (Phase 10), now on the reviews of `audioengine` (`S1audio`) and of the
+  two tools' scenarios (`musicaccept`: `S1mpaccept`, `S1meaccept`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13537,8 +13538,17 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
       It played far below hearing, on one sound output, and only its first two channels were recorded
   - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
-  - [ ] **S1audio** the free review of the whole crate (tier 2, a new public interface), once `audioplay` is merged
-- [ ] 10.2 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
+  - [~] **S1audio** the free review of the whole crate (tier 2, a new public interface), running since 2027-01-01 05:59
+- [~] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
+  - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the eight points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`)
+  - [~] **S1mpaccept** their free review, before any code
+  - [x] **meaccept** the Music export editor's, 31 scenarios (ME-FILE-01 to ME-CLI-02), and the encoding of a save settled as UTF-8, on `sk/meaccept` since 2027-01-01 (`04ef06fb1`)
+  - [~] **S1meaccept** their free review, before any code
+- [ ] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`), once `S1mpaccept` is ruled. Each slice is built and reviewed before the next:
+  - [ ] **mpload** the crate, its settings and messages, loading a team, measuring its songs behind it with the cache on disk, and `music-player analyze` -> verify: MP-LOAD, MP-CLI and MP-VOL-10, every real export on this machine loaded
+  - [ ] **mpboard** what each button, chant, slider, Undo, Reset and the Chaoshorn do, with no window -> verify: the scenarios of those areas, on a player with no device
+  - [ ] **mpdraft** the window's draft, by the lead, then the maintainer's word on whether it can be built from
+  - [ ] **mpview** the window, after that word
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
