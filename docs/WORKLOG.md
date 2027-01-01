@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what it says of their material files (`gltfmaterials`); the music tools (Phase 10), now on the fixes that the review of the `musicplayer` asked for (`mpfix`);
-  the Kit config editor (Phase 12), now on opening and saving its files (`kitfiles`) and on the review of its two commands (`S1kitcli`).
+  the Kit config editor (Phase 12), now on the reviews of its two commands (`S1kitcli`) and of how it opens and saves files (`S1kitfiles`); the Refs arranger (Phase 13), now on the review of its scenarios (`S1refsaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -5006,8 +5006,8 @@ Plan": 1–6, 8, Release 0.1.0, 7, 9–16), and the roadmap draws the ones not d
 | 9 | Stadium compiler | `stadium_compiler` | todo |
 | 10 | Music tools (on the branch `phase10`) | `music_player`, `music_export_editor`, `music_export`, `audio_engine` | in progress |
 | 11 | Match tracker | `match_tracker`, `match_feed` | todo |
-| 12 | Kit config editor | `kit_config_editor` | todo |
-| 13 | Refs arranger | `refs_arranger` | todo |
+| 12 | Kit config editor (on the branch `phase12`) | `kit_config_editor` | in progress |
+| 13 | Refs arranger (on the branch `phase13`) | `refs_arranger` | in progress |
 | 14 | Balls compiler | `balls_compiler` | todo |
 | 15 | Player aesthetics editor | `player_aesthetics_editor` | todo |
 | 16 | Polish and distribution | — | todo |
@@ -13570,7 +13570,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
     - [x] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open, 2027-01-01 (`1dd51b37e`). Nobody has read `title.log` in OBS yet
   - [x] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in four parts), over `phase10` as of `b7f1fff80`, the sound engine's lost output included, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1musicplayer_duck_rulings.md`)
-  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01. Its first pass was read and accepted; a second makes the reasons in two messages plain, and adds the tests that the review's last run asked for (`.tmp/lead/brief_mpfix_rework.md`)
+  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01. Its first pass was read and accepted; a second makes the reasons in two messages plain, and adds the tests that the review's last run asked for (`.tmp/lead/brief_mpfix_rework.md`). That one is read and accepted too, and the merge waits for the last checks (`.tmp/lead/verify_mpfix.log`)
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
@@ -13603,8 +13603,11 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written (KC-OPEN-01 to KC-CLI-05), on 2027-01-01 (`fa4af91d4`)
   - [x] **S1kitaccept** their free review, before any code (tier 3, one round), 2027-01-01: 41 of 64 concerns accepted (`.tmp/lead/lowswe_rulings/S1kitaccept_duck_rulings.md`), the plan corrected on `phase12` (`bd5e2b2ae`)
 - [x] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, `convert` and `check`, and what they need of the libraries, 2027-01-01: merged into `phase12` (`1ecccca28`). `check` read 35 real upgraded exports (256 kits) and found nothing to mend
-  - [~] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, since 2027-01-01 11:07 in `4cc-studio-temp/review_kit`
-- [~] **kitfiles** opening, changing and saving an export, a single file and a container, with no window. By a sidekick on `sk/kitfiles` since 2027-01-01 11:07 (`.tmp/lead/brief_kitfiles.md`) -> verify: the scenarios of "Opening", "Saving" and "Menu colors and icon", without their window half
+  - [~] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, since 2027-01-01 11:07 in `4cc-studio-temp/review_kit`. Part a has ended, and part b has one of its two runs left
+- [x] **kitfiles** opening, changing and saving an export, a single file and a container, with no window, 2027-01-01: merged into `phase12` (`97cd57036`). Its scenarios get their tests with the window, which is the one to show them
+  - [~] **S1kitfiles** its free review (tier 1, as it writes members' files), in two parts, since 2027-01-01 11:52 in `4cc-studio-temp/review_kitfiles`
+- [ ] **kitclifix** what `S1kitcli` asks of the two commands and of the libraries under them, in one slice with no round of its own, once both parts of that review are ruled: `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
+- [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
 - [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview. First the draft stops warning about collar 105 on PES 2015, as the code does
@@ -13619,6 +13622,12 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] 13.0a the plan's readiness audit: `plans/refs_arranger.md` against what it relies on
   (`.tmp/phase_13/13_0a/refs_audit.md`; DECISIONS "The Refs arranger's plan checked against
   FoxDen and the export library")
+- [x] **refsopen** the phase opened on a branch of its own, `phase13`: its plan read against the code it builds on and against the staff's own referee lists, its gaps settled, and its scenarios written (RA-OPEN-01 to RA-CLI-04), on 2027-01-01 (`65da2bfc2`)
+  - [~] **S1refsaccept** their free review, before any code (tier 3, one round), since 2027-01-01 11:57 in `4cc-studio-temp/phase13`
+- [ ] **refslib** after that review: what two tools would otherwise copy goes into `aesthetics_export`, namely the roster's check line by line, the writer of `players.txt` (the Export upgrader moves onto it) and the test for `NO_USE`
+- [ ] **refscli** then the tool's crate with its two commands, `chances` and `randomize`, and all that they need without a window: the tables of rates, the lists file, the estimates, the lists drawn at random
+- [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
+- [ ] **refsview** the window after that word
 - [ ] 13.0b in game, when the phase opens (PES 2021 with FoxDen copied in for the test and
   removed after, pad and OBS): which of positions 0..4 is the main referee, the linesmen and
   the other two (`plans/refs_arranger.md` "Open questions"); FoxDen's files are not in any
