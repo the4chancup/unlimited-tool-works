@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, whose second free review is `S2gltfcommonfox`), on custom collars made as glTF (`gltfcollars`, the first part of `gltfrest`), and on the second free review of the Export upgrader's option that turns old models into glTF (`S2upgradegltf`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), on what the free review of its import of the old library asked for (`ballsimportfix`); and stadium and billboards exports (Phase 9), now on where each file of a stadium goes in the CPK (`stadiumpaths`, the first slice of `stadiumpack`).
-- For 0.1.0, what is left waits on the maintainer or on the paid reviewer.
+  the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on writing a stadium's files (`stadiumpack`, `stadiumbytes`) and on the free review of the code that says where each one goes (`S1stadiumpaths`).
+- For 0.1.0, the paid review of the rivals, the banners and the automatic lineup in a Team TOML (`A1teamextras`). What is left besides waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -5946,7 +5946,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **itemplace** 2026-12-24 `038c82cb7`, merged `43aa3df1e`: its fixes, by the lead. An error in one entry of a Team TOML's formation, kit slots or instructions names the entry and its key
           (`players.2.x`) and no longer the list alone. Every wrong version red (`.tmp/process/itemplace_checks.log`, `itemplace_checks2.log`, `itemplace_checks3.log`)
       - [x] **N1teamextras** 2026-12-27, Neon's round, before Astra's: 2 of 2 concerns accepted, its loop ends (`.tmp/lead/rulings_n1teamextras.md`); fixed in `n1save`
-      - [ ] **A1teamextras** its paid round (Tier 1): its brief is written, and it waits for its turn (`.tmp/lead/astra_queue.md`)
+      - [~] **A1teamextras** its paid round (Tier 1), going since 2027-01-02
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
       the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item its paid round is left, within `A1teamextras`, and
       the maintainer's word on `presetcheck`
@@ -13584,9 +13584,9 @@ Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized
 - [x] **stadiumreadfix** what that review asks for, and one fault found beside it, in `phase9` since 2027-01-01 (`992787962`, merge `3cdcd0dfb`), landed the first time, its tests run on Windows alone. The crate reads the lights that each PES version asks for (`SC-PACK-17`) and keeps every `.fox2` of `Scarecrow/` and `Staff/` (`SC-PACK-16`). Stadiums need models of their own, and findings name folders as the export spells them. Two `.fox2` files that only get one name once they are packed are for `stadiumpack` to refuse
 - [x] **stadiumfox2** the `.fox2` files: written for the parts whose export has none, read from their XML, and given the stadium's ID, in `phase9` since 2027-01-01 (`c2abf988e`, merge `868983e02`), landed the first time. Each written file is the same as the old tool's. On four archives of a real cup, all 485 links that a file has to itself by a hash alone were found (`SC-ID-05`). Its tests ran on Windows alone
 - [~] **stadiumpack** then a stadium's files packed, in three slices, each briefed once the one before has landed:
-  - [~] **stadiumpaths** where each file goes in the CPK, the archives that an export lacks written empty, and which two files of an export can't ship together. The plan got the cases that it had left open on 2027-01-01 (`3ab87071b` on `phase9`)
-  - [ ] **S1stadiumpaths** the free review (tier 1, what the game reads) of `stadiumfox2` and `stadiumpaths` together, once the second is in `phase9`: the `.fox2` files had no review of their own until now
-  - [ ] **stadiumbytes** the files' contents: the ID rewritten inside them, and the archives written
+  - [x] **stadiumpaths** where each file goes in the CPK, the archives that an export lacks written empty, and which two files of an export can't ship together, in `phase9` since 2027-01-02 (`7b9b74b2a`, merge `b9544e108`), landed the first time, its tests run on Windows alone. The plan got the cases that it had left open (`3ab87071b`)
+  - [~] **S1stadiumpaths** the free review (tier 1, what the game reads) of `stadiumfox2` and `stadiumpaths` together, in two parts, going since 2027-01-02: the `.fox2` files had no review of their own until now
+  - [~] **stadiumbytes** the files' contents: the ID rewritten inside them, and the archives written, with a sidekick since 2027-01-02 (`sk/stadiumbytes`, brief `.tmp/lead/brief_stadiumbytes.md`). The plan got the cases that it had left open, such as premade archives that can't be read (`54115d427` on `phase9`)
   - [ ] **stadiumfill** the rest of what is missing: the lights and their pictures from the installed game, the blank pitch picture, the draw parameters and the screens' files
 - [ ] **stadiumcompile** then the Compiler's module for stadium exports, over `stadiumpack` and `pesdb`. Its two open cases were settled in the plan on 2027-01-01: real cups do ship the game's own table, in `4cc_01_db`, so an installed table counts only when its CPK brings stadiums too (`SC-BIN-07`, `.tmp/lead/stadium_tables8_0101.txt`), and a menu of more than 127 stadiums is an Error (`SC-BIN-08`)
 
@@ -13721,7 +13721,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **ballsfix** what that review asked for, and the tests that the landing of `ballsimport` found missing, in `phase14` since 2027-01-01 (`6c535d251`, merge `b909200ad`), landed the first time. Balls now say which files are their model, their `.mtl` and their glTF, which the Compiler needs. Its tests ran on Windows alone. No test says that `ball.gltf` comes before `ball.glb`: it goes with the next slice there
 - [x] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole, in `phase14` since 2027-01-01 (`0235e41a5`, merge `eddc56811`), landed the first time. Its tests ran on Windows alone
 - [x] **S1ballsimport** its free review, one round (tier 2, a new feature that writes an export), ended and ruled on 2027-01-02 (`.tmp/lead/lowswe_rulings/S1ballsimport_duck_rulings.md`). Six defects were accepted. One is in what the import does: a `balls_list.txt` with no ball on it gave an empty `balls.txt` and passed as fine. The others are four rules that no test held and a rule of our code style
-- [~] **ballsimportfix** what that review asks for, with a sidekick since 2027-01-02 (`sk/ballsimportfix`, brief `.tmp/lead/brief_ballsimportfix.md`). The plan already says it (`09e586bbc` on `phase14`)
+- [x] **ballsimportfix** what that review asks for, in `phase14` since 2027-01-02 (`9da323f11`, merge `ff2b54dfa`), landed the first time, its tests run on Windows and on Linux. An old list with no ball on it counts as a missing one, with a line that says why, and the four rules have their tests
 - [x] **ballsdraft** the window's draft, with its scenarios on the look (`399b694ff`, merged into the branch with `068d674d5`). An agent that had never seen it did twelve tasks on its pictures. The worktree `4cc-studio-temp/ballsdraft` stays until its card is answered
 - [ ] **ballsview** the window, after the maintainer's word on the draft (card `balls-arranger-window`)
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
@@ -14235,6 +14235,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged25** 2027-01-02, by the lead: the Save editor and studio, whose runs ended on 2027-01-01 at 23:48 and on 2027-01-02 at 00:26. The first left nothing. The second left the two time limits of its run before,
+    both right, since the loop in `give` (`session_link.rs`) never ends under either wrong version. Both runs are recorded
   - [x] **untriaged24** 2027-01-01, by the lead: `color_tools` and `teams_list`, whose runs ended that day at 03:15 and 03:17. The second left nothing. The first left the two time limits of its run before,
     both right: `*=` in place of `+=` makes a loop of `sample` (`kit.rs`) endless. Both runs are recorded
   - [x] **untriaged23** 2027-01-01, by the lead: the Compiler, whose run of `bce57787d` ended that day at 03:02 with 35 survivors. No test was missing: all 35 stood in `untriaged20`'s list, and its commits came after the one that the run read. 31 have
