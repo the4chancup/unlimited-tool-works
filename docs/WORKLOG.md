@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking a player's own glTF models (`gltfcompile`, `gltfown`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
-  the Kit config editor (Phase 12), now on its two commands (`kitcli`) and its window's draft (`kitdraft`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
+  the Kit config editor (Phase 12), now on its two commands (`kitcli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13524,11 +13524,13 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
   - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
 - [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
-  - [~] **gltfown** by a sidekick on `sk/gltfown` since 2027-01-01 09:20 (`.tmp/lead/brief_gltfown.md`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
+  - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [ ] **gltfmaterials** all that a material file can say, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `15`, `17`, `18`, `23`).
-    On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet
-  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`)
-  - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`)
+    On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet. From `gltfown`'s report:
+    the three defaults of `gltfdefaults` come first, since metal and glass models now reach the old ones; an `env` picture beside a model in a subfolder must be found from the model's own folder; and every mesh compiled for PES 15 to 17 reports `native_field_dropped` for `tangent_w`, which no member can act on
+  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
+  - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
+  - [ ] **S1gltfcompile** the free review of `gltfown` and `gltfmaterials` in one round, once the second is in (tier 1, since they write CPKs), then one of the other two slices
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
@@ -13600,9 +13602,10 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1kitaccept** their free review, before any code (tier 3, one round), 2027-01-01: 41 of 64 concerns accepted (`.tmp/lead/lowswe_rulings/S1kitaccept_duck_rulings.md`), the plan corrected on `phase12` (`bd5e2b2ae`)
 - [~] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, and what they need of the libraries: a check of the kits alone in `aesthetics_export`, the last collar of each PES version in `kit_config`, and missing sections written as sections. By a sidekick on `sk/kitcli` since 2027-01-01 09:55 (`.tmp/lead/brief_kitcli.md`) -> verify: KC-CLI-01 to 05
 - [ ] **kitfiles** opening, changing and saving an export, a single file and a container, with no window -> verify: the scenarios of "Opening" and "Saving", without their window half
-- [~] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from. A first version is on `sk/kitdraft` since 2027-01-01 (`ac42adb2f`), drawn to the scenarios as their review corrects them. Left: how a real kit texture goes on the drawing
-  (on `/dbg/`'s kit, the part that `color_tools` takes for the shirt shows other pieces, so ordinary kits are to be looked at), the checks of its words and of its use, a cold run, the plan's "GUI view", the scenarios and the card
+- [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`), and for `kitcli` before its merge into `phase12`.
+  Its worktree stays until the card is answered, since the card links to the draft there
 - [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview
+  - [ ] **kitaxis** before the preview is built: which way a larger X and Y move the numbers, the name and the badges, looked up in the game, because no file or tool we have says it and the draft's markers move by a guess
   - [ ] **kitalpha** before the suggestions are built: `color_tools` skips pixels that are more than half transparent, and so finds no color in most kits of `/co/` and in one of `/cm/`'s, which are transparent in the file and were played in (`.tmp/lead/kit_alpha_0101.log`).
     The Compiler would give them magenta and black, but every kit of the Autumn Cup has a `colors.txt`, so no export of it is touched
 
@@ -13975,7 +13978,8 @@ points there.
   locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
   argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test unlocks the
   folder it holds open too, wherever it went, so that mutant no longer does this
-- [ ] **COMPACTCOST** whether the lead's compactions cost more than they save, asked by the overseer on 2027-01-01: each is followed by the same long readings. To measure first, from the session's record: the context after those readings, and the time until the next one. Then a card on `questions.html`, with what could change (fewer texts read each time, or a higher limit)
+- [x] **COMPACTCOST** whether the lead's compactions cost more than they save, asked by the overseer on 2027-01-01: they don't, by that day's 24 compactions (`.tmp/lead/compact_cost_0101.txt`, `compact_model_0101.py`). They came about every 15 minutes, and the first change to a file came at about 230K tokens of context.
+  A higher limit saves almost nothing, because each request reads the whole context again: from 450K to 650K, the cost of the same work changes by about 5%. Readings shorter by 70K would save about a quarter. So the lead's state notes now hold everything in their newest entry, and each rule text is read before the work that needs it, not all of them at once. Nothing is left to ask
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
