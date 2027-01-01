@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, `gltfcommonfix`), and on the free review of the Export upgrader's option that turns old models into glTF (`upgradegltf`, `S1upgradegltf`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, `gltfcommonfix`), and on the fixes to the Export upgrader's option that turns old models into glTF (`upgradegltffix`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
   the Balls arranger (Phase 14), now on the fixes to the crate that reads a balls export (`ballsfix`); and stadium and billboards exports (Phase 9), now on the free review of the crate that reads them (`S1stadiumread`) and on the files that tell the game what a stadium's archives hold (`stadiumfox2`).
-- For 0.1.0, what link-time optimization takes off the program's size (the open issue `EXESIZE`), for a question to the maintainer. The rest waits on the maintainer or on the paid reviewer.
+- For 0.1.0, what is left waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -13560,7 +13560,9 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [~] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `08`), in two slices: exports of PES 2018 to 2021 first, in `phase7` since 2027-01-01 (`71c16e991`, merge `e038ddedc`), its tests run on Windows alone. Of nine real exports, 432 models were converted and 141 kept, and no compile of the converted ones has an Error that the old models' lacks.
   Those of PES 2015 to 2017 wait for card `old-prefox-models-to-gltf`: of the 7,332 models in the face folders of 110 such exports, 6,471 are in folders with a `face.xml`, and the plan leaves every model that one names as it is (`.tmp/lead/prefox_folders_census_0101.py`). Only 8 of these exports have models in `Common/`, 38 in all.
   Models with a metal that has no specular or no metalness map stay in their own format, as the plan says since `e9cd7fa77` there
-  - [~] **S1upgradegltf** the free review of that first half (tier 1, it writes members' exports), going since 2027-01-01 21:34 (`4cc-studio-temp/sk_upgradegltf/.tmp/S1upgradegltf/S1upgradegltf_brief.md`)
+  - [x] **S1upgradegltf** the free review of that first half (tier 1, it writes members' exports), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1upgradegltf_duck_rulings.md`): ten causes accepted, two of which reach real models. 34 models name a picture of `Common/` that their own folder has too, and a few name the game's flat pictures there: each would have stayed an FMDL without need
+  - [~] **upgradegltffix** what that review asked for (`EU-GLB-09`, and the gaps in the tests), with a sidekick since 2027-01-01 22:57 (`sk/upgradegltffix`, brief `.tmp/lead/brief_upgradegltffix.md`). The refusal of exports of PES 2015 to 2017 gets its scenario, or goes, with the answer to `old-prefox-models-to-gltf`
+  - [ ] **S2upgradegltf** the second free round, over those fixes, which the round rule asks for
 
 ### Phase 9 — Stadiums and billboards
 
@@ -15136,8 +15138,8 @@ points there.
   templates kept compressed (1.5 to 2 MB). If that isn't enough, whether the limit moves is a question for the maintainer, with those figures.
   The embedded files haven't grown (2027-01-01, `.tmp/lead/embedded_sizes_0101.py`), so the 10 MB are code and its tables. `cargo bloat` on 0.0.4 (`exesize_0101.log` there) finds 34.4 MiB of code against 26.9: the Compiler
   has 3.2 MiB of it, the Save editor 2.2, and the JPEG XL reader, which 0.0.1 didn't have, 1.8. Compressed referee templates would save 0.3 MB and not 1.5 to 2: their files are packed already, and the linker keeps
-  each repeated one once. Everything embedded, packed as one block, would save 1.8 MB, which still leaves the program over the limit. Left: what link-time optimization saves and costs (`exesize_lto_0101.sh` there), then
-  the table of the spec, its sentence on the templates, and the card
+  each repeated one once. Everything embedded, packed as one block, would save 1.8 MB, which still leaves the program over the limit. Link-time optimization over the whole program brings it to 49.7 MB, just under
+  (`exesize_lto_0101.log` there). The spec has the figures, and the limit is the maintainer's to settle (card `exe-size-limit`)
 - resolved (2027-01-01) — One Compiler for every export kind (DECISIONS 2026-11-09): the crates are chosen, and guardrail 3 stays as it is (DECISIONS 2027-01-01 on the branch `phase9`, "the
   Compiler stays one crate"). The plans were respelled on the branches `phase14` and `phase9`
 

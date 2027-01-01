@@ -87,12 +87,21 @@ per-crate split is an estimate, as the tool itself says):
   - `std` up 0.3, `studio_core` up 0.25.
 
   Read-only data is 13.5 MiB.
+- **0.0.4** (commit `74468101c`): 51.1 MiB (53,557,248 bytes here; the published exe 53,472,768), past
+  the 50 MB ceiling. Code is 34.4 MiB of it:
+  - the Compiler 3.2 MiB and the Save editor 2.2;
+  - the JPEG XL reader (`jxl`) 1.8, which 0.0.1 didn't have.
+
+  The embedded files haven't grown. The Windows download is 14.5 MB, since the exe packs well.
 
 The release profile stays the default: `panic = "abort"` would cut the unwinding tables, but the
-GUI reports a compile thread's panic instead of closing, and LTO trades longer builds for size.
+GUI reports a compile thread's panic instead of closing, and LTO trades longer builds for size. On
+0.0.4, `lto = "fat"` with one codegen unit gives 49,701,888 bytes, 3.9 MB less, and `lto = "thin"`
+gives 55,117,312, 1.6 MB more.
 The one cut taken is `rhai`'s `only_i64` (0.6 MiB; [External
-Dependencies](README.md#external-dependencies-rust-crates)). Storing the referee templates
-compressed would save an estimated 1.5 to 2 MiB more, if the budget ever needs it.
+Dependencies](README.md#external-dependencies-rust-crates)). Compressing the embedded files would save
+little: 0.3 MB for the referee templates, whose files are packed already, and 1.8 MB for
+everything embedded, packed as one block.
 
 **Platform floor:** Windows 10 x64 and 64-bit Linux. The Windows exe cannot load on Windows 7,
 and Windows 8.1 is untested; supporting either is not a goal:
