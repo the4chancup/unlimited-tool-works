@@ -43,12 +43,13 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`); the music tools (Phase 10), now on what the review of a lost sound output's return asks for (`audiolostfix`), whose `musicplayer` has all but its window;
-  the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`) and the branch's full checks (`gates12`); the Refs arranger (Phase 13), now on its first command (`refscli`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`);
+  the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its first command (`refscli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
+- The Music player (`musicplayer`, Phase 10), which has all but its window.
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
 - A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
@@ -13562,7 +13563,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
       (`.tmp/lead/audioback_checks.log`). What the window says meanwhile comes with `mpview`
     - [x] its merge into `phase10`, 2027-01-01 (`82cf61600`)
     - [x] **S1audioback** the free review of the Music player's half (tier 2), which `S1musicplayer` didn't read, since it was merged after that review had started. Ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1audioback_duck_rulings.md`): taking a goal back while there is no output sent the team's songs back to their starts
-    - [~] **audiolostfix** its fixes, on `phase10`: a song that is cut off keeps its place and its title with its button, so that no other press moves it
+    - [x] **audiolostfix** its fixes, on `phase10` (`4fb964789`, 2027-01-01): a song that is cut off keeps its place and its title with its button, so that no other press moves it
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
@@ -13573,7 +13574,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
   - [x] **meaccept** the Music export editor's, 33 scenarios (ME-FILE-01 to ME-CLI-02), and the encoding of a save settled as UTF-8, on `sk/meaccept` since 2027-01-01 (`04ef06fb1`, corrected in `4942537f2`)
     - [x] **S1meaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1meaccept_duck_rulings.md`)
-- [~] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`). Each slice is built and reviewed before the next:
+- [/] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`). Each slice is built and reviewed before the next:
   - [x] **mpload** the crate, its settings and messages, loading a team, measuring its songs behind it with the cache on disk, and `music-player analyze`, on `sk/mpload` since 2027-01-01 (`cf57bd191`). `analyze` ran twice over the 63 different `.4ccm` on this PC and gave the same
     values for the same 741 songs (`.tmp/lead/mpload_real.log`). Its tests pass on Linux (`.tmp/lead/mpload_linux.log`), and it is in `phase10` since 2027-01-01 (merge `473f5037d`)
   - [x] **mpboard** what the goalhorns, the anthems, the sliders, Undo and Reset do, with no window, on `sk/mpboard` since 2027-01-01 (`0c127a4ca`). Nobody has listened to it on a real sound output
@@ -13585,6 +13586,10 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
+- [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
+  - [~] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. On `sk/mecheck` since 2027-01-01 14:12, a Sonnet sidekick's in `4cc-studio-temp/sk_n1rules`. It gets a free review (tier 2, a new tool)
+  - [ ] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
+  - [ ] **meview** the window, after that word
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
   music_export` 0 missed; DECISIONS 2026-10-18)
@@ -13621,7 +13626,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **kitclifix** what `S1kitcli` asked of the two commands and of the libraries under them, in `phase12` since 2027-01-01 (`8bc603992`, merge `a4784aefb`): `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
 - [x] **kitfilesfix** in `phase12` since 2027-01-01 (`cfeb809a9`, merge `4b4b67f65`), what `S1kitfiles` asks for, in one slice with no round of its own: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it.
   The Ruleset editor's own check of read-only files is then a second copy, to take out once its window is no longer frozen
-- [~] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `kitfilesfix` is in, then after every two or three slices, and before its merge into main
+- [/] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), after every two or three slices and before its merge into main. They passed on 2027-01-01 at `4b4b67f65`
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
