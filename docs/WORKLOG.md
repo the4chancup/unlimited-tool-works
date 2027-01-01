@@ -13975,6 +13975,7 @@ points there.
   locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
   argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test unlocks the
   folder it holds open too, wherever it went, so that mutant no longer does this
+- [ ] **COMPACTCOST** whether the lead's compactions cost more than they save, asked by the overseer on 2027-01-01: each is followed by the same long readings. To measure first, from the session's record: the context after those readings, and the time until the next one. Then a card on `questions.html`, with what could change (fewer texts read each time, or a higher limit)
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
