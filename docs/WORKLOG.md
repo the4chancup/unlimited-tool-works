@@ -44,13 +44,14 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of the Compiler's glTF code asked for (`gltfcompile`, `gltfcompilefix`) and on the `materials.toml` of converted models (`irtogltf`, `tomlwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Kit config editor (Phase 12), now on the tests that the second review of its saves asked for (`kitfilesfix2`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`) and the review of its two commands (`S1refscli`).
+  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`) and the review of its two commands (`S1refscli`).
+- The review of how the build slots' files are removed (`S1slotfile`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
 - The Music player (`musicplayer`, Phase 10), which has all but its window.
-- The Music export editor's window (`medraft`, Phase 10), which waits for the maintainer's word on its draft.
+- The Music export editor's window (`medraft`, Phase 10) and the Refs arranger's (`refsdraft`, Phase 13), which wait for the maintainer's word on their drafts.
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
 - A collar converted for PES 2019 (`collar19`), merged and reviewed: a thin line around it waits for an export that has a collar.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
@@ -13543,7 +13544,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
     - [ ] **S1irtogltf** its free review (tier 2, a new feature)
-  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/irtogltf` -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
+  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf` and now on the lead's review. Of 25,887 materials of real models, 22,001 come back equal -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -13629,7 +13630,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **kitclifix** what `S1kitcli` asked of the two commands and of the libraries under them, in `phase12` since 2027-01-01 (`8bc603992`, merge `a4784aefb`): `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
 - [x] **kitfilesfix** in `phase12` since 2027-01-01 (`cfeb809a9`, merge `4b4b67f65`), what `S1kitfiles` asks for, in one slice with no round of its own: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it.
   The Ruleset editor's own check of read-only files is then a second copy, to take out once its window is no longer frozen
-- [~] **kitfilesfix2** what `S2kitfiles` asks for, with a Sonnet sidekick since 2027-01-01 15:23 on `sk/kitfilesfix2` (`4cc-studio-temp/held_music`): tests that a file with no change is not written, that a kit's first `colors.txt` and its icon go where the kit is, and that an old icon which can't be removed goes with the next save
+- [x] **kitfilesfix2** what `S2kitfiles` asks for, in `phase12` since 2027-01-01 (`b5277bc41`, merge `d34be6026`), with no round of its own: tests that a file with no change is not written, that a kit's first `colors.txt` and its icon go where the kit is, and that an old icon which can't be removed goes with the next save
 - [/] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), after every two or three slices and before its merge into main. They passed on 2027-01-01 at `4b4b67f65`
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
@@ -13654,7 +13655,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [~] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Committed on `sk/refsrand` on 2027-01-01 (`3c9bbc7d4`), in `4cc-studio-temp/sk_mpload`. Its tests run on Linux before its merge into `phase13`. Its free review goes with `S1refscli`
 - [ ] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `refsrand` is merged, since `refslib` and `refscli` changed `aesthetics_export`, which other tools use. Then after every two or three slices, and before its merge into main
 - [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
-- [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
+- [/] **refsdraft** the window's first draft, with its scenarios on the look, in `phase13` since 2027-01-01 (`7a7bcc352`, merge `a45ad1fe6`). It waits for the maintainer's word, on the card `refs-arranger-window`; its worktree (`4cc-studio-temp/refsdraft`) stays until then
 - [ ] **refsview** the window after that word
 - [ ] 13.0b in game, when the phase opens (PES 2021 with FoxDen copied in for the test and
   removed after, pad and OBS): which of positions 0..4 is the main referee, the linesmen and
@@ -13926,7 +13927,7 @@ points there.
     names the mutant
 - [x] **SLOTFILE** 2027-01-01 a build that had passed ended with exit code 1, because `scripts/gates/build_slot.py` could not delete its own slot's file (WinError 32). The likely cause: builds that wait read every slot's file every few seconds, and Windows deletes no file that another process has open.
   They read under a lock, which the deletion now takes too. It happened once, so only time can show that there was no other cause
-  - [ ] **S1slotfile** the fix's free review (tier 3, one round), owed because the script had failed a build that passed
+  - [~] **S1slotfile** the fix's free review (tier 3, one round), owed because the script had failed a build that passed; it runs since 2027-01-01 15:41
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what
