@@ -444,7 +444,7 @@ check on record), or **Records disagree** (the repository states two different t
   or knees is split the same way, and what is not hand joins the player's face.
 - **Why:** the split gloves are the parts the cup's full-body models were authored around;
   detection precedes planning because the gloves IDs and tasks are planned from file names. A
-  glove is drawn with the hand skeleton alone, which has no bone for an arm or a knee.
+  glove is drawn with the hand skeleton alone, which has no elbow, upper arm or leg.
 - **Evidence:** measured through the round trip on Red's `00007 - BLANK` `fcl_hair.fmdl`
   (the model's own bones are kept); the residue rule was measured in game on HDG VGL26's
   `EAT` (6.16c): stray 1/255 hand weights move with their grow ring. Two hand models holding a

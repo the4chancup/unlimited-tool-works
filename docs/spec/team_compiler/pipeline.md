@@ -415,9 +415,9 @@ adapted throughout to the new export format.
 
    A `.model` named as gloves is recorded only when it holds more than hands: besides the finger
    weights it has weights on a bone of the body that the hand skeletons lack, such as an elbow's
-   ("Pipeline integration" in the same spec, which also lists the gloves that stay whole). On
-   PES 18-21 planning then makes it a part of the player's face, in the `fcl_hair` merge, and his
-   gloves task still reads it for its hands.
+   ("Pipeline integration" in the same spec, which also lists the gloves that stay whole). When
+   it feeds a player's face on PES 18-21, planning makes it a part of that face, in the `fcl_hair`
+   merge, and his gloves task still reads it for its hands.
 
    The face task and the gloves task each split the model, the face task keeping the body and
    the gloves task the hands. The split is deterministic, so the two agree, and a model needing
@@ -505,8 +505,9 @@ independent parallel task (Red: `export_move.py`):
    (`model_convert::needs_conversion`, `conversion.md` item 3 "When re-binding changes
    anything": a used bone the target's skeleton lacks, or a vertex blending bones whose deltas
    to the target's pose differ). It is then either packed from its source bytes, its texture
-   paths pointed, or converted like a model of the other engine, moved onto the target's
-   skeleton and noted as `skeleton_retargeted`.
+   paths pointed, or converted like a model of the other engine and moved onto the target's
+   skeleton. `skeleton_retargeted` then says that bones moved, and a `bone_folded_*` finding names
+   each bone whose weights went to another.
 
    Its bind pose is the `.skl` paired with it (a member's own, a Common model's, a hand-split
    face part's in the gloves task that re-converts it, which reads the face's `.skl` for that).

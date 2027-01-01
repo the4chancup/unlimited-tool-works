@@ -230,6 +230,17 @@ fn a_body_only_bone_is_one_a_body_skeleton_has_and_no_hand_skeleton_does() {
 }
 
 #[test]
+fn a_right_side_bone_counts_as_a_left_side_one_does() {
+    // The rest of each model is on the left forearm, which is neither kind, so each model is a
+    // yes to one question alone.
+    for (name, hand, body_only) in [("skh_index_r", true, false), ("dsk_elbow_r", false, true)] {
+        let model = model_weighing_on(name, 1.0);
+        assert_eq!(prefox_has_hand_weights(&model), hand, "{name}");
+        assert_eq!(prefox_has_body_only_weights(&model), body_only, "{name}");
+    }
+}
+
+#[test]
 fn a_body_only_bone_counts_from_the_least_carried_weight() {
     let weighs = |weight| prefox_has_body_only_weights(&model_weighing_on("dsk_elbow_l", weight));
 

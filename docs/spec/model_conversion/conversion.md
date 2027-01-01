@@ -153,7 +153,7 @@ armatures).
 
 | Version | Bones | Compared with PES21 |
 |---|---|---|
-| PES15 | 76 | 12 exclusive bones (`dsk_belly`, `dsk_chest`, `dsk_upperarm_{b,m,t}_{l,r}`, `tip_belly`, `tip_chest`; `dsk_thigh_{l,r}`, which return in PES19); **lacks** `dsk_deltoid_*`, `dsk_trapezius_*`, `dsk_upperarm_long_*`; 20 shared bones have a different rest pose: `dsk_scapula_r` (1.89 max component delta), `dsk_scapula_l`, `dsk_pectoralis_*` (0.52), `dsk_belly_scale`, and the **whole forearm/hand chain** (`sk_forearm_*`, `sk_hand_*`, `dsk_wrist_*`, `dsk_forearm*_*`, `dsk_elbow_*`, 0.18–0.50) |
+| PES15 | 76 | 12 exclusive bones (`dsk_belly`, `dsk_chest`, `dsk_upperarm_{b,m,t}_{l,r}`, `tip_belly`, `tip_chest`; `dsk_thigh_{l,r}`, a name that PES19 and PES21 give to another bone); **lacks** `dsk_deltoid_*`, `dsk_trapezius_*`, `dsk_upperarm_long_*`; 20 shared bones have a different rest pose: `dsk_scapula_r` (1.89 max component delta), `dsk_scapula_l`, `dsk_pectoralis_*` (0.52), `dsk_belly_scale`, and the **whole forearm/hand chain** (`sk_forearm_*`, `sk_hand_*`, `dsk_wrist_*`, `dsk_forearm*_*`, `dsk_elbow_*`, 0.18–0.50) |
 | PES16 | 70 | identical bone set and transforms to PES17 |
 | PES17 | 70 | `dsk_deltoid_*` rest pose differs (0.25) |
 | PES18 | 76 | PES17 + `dsk_belly_{f,o,ba}_{l,r}` (as roots; PES21 hangs them under `dsk_pos_belly_*`) |
@@ -328,11 +328,12 @@ player model is ~2 M flops, well under a millisecond single-threaded; the larges
 (~100k vertices) stay in single-digit milliseconds. It is not measurable next to mesh splitting
 (10–50 ms per model) or texture encoding (hundreds of ms).
 
-The pass runs at all only when the native-format pre-check (`needs_conversion`: bone names, the
-two versions' tables and one pass over the vertex weights, no vertex position read) finds a used
+A model in the other engine's format always goes through the pass. One already in the target's
+format does only when the native-format pre-check (`needs_conversion`: bone names, the two
+versions' tables and one pass over the vertex weights, no vertex position read) finds a used
 bone that the target lacks or a vertex blending bones whose deltas to the target differ beyond
-tolerance (item 3, "When re-binding changes anything"). Same-version compiles, and cross-version
-compiles of models whose blended bones moved together, never enter the pass.
+tolerance (item 3, "When re-binding changes anything"). So same-version compiles, and compiles for
+another version of the same engine whose blended bones moved together, never enter it.
 
 What it does add for a **same-format** cross-version compile (a PES21-authored FMDL for PES18) is
 the IR round-trip it needs to run at all, which is why it is listed with hand auto-split as an

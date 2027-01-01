@@ -15,6 +15,7 @@ use crate::models::{face_diff_fixture, package_names};
 use crate::prefox_faces::{
     card_materials, card_model, materials_naming, pre_fox_fixture, small_dds,
 };
+use crate::prefox_hand_split::hand_split_fixture;
 use crate::prefox_user_xml::{FACE_HIGH, IDENTIFIED, face_xml, write_common_kit_set, write_folder};
 use crate::{clean_model, clean_model_naming_in, findings_of};
 
@@ -943,8 +944,13 @@ fn own_skin(slot: u8) -> String {
 
 /// The `fcl_hair.fmdl` of the face package of `slot`'s player, which holds his converted models.
 fn face_model(entries: &BTreeMap<String, Vec<u8>>, slot: u8) -> Model {
-    let package = fpk::FpkFile::read(face_of(entries, slot)).unwrap();
-    let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+    packed_model(face_of(entries, slot), "fcl_hair.fmdl")
+}
+
+/// The model `name` of the package `package`.
+fn packed_model(package: &[u8], name: &str) -> Model {
+    let package = fpk::FpkFile::read(package).unwrap();
+    let file = FmdlFile::read(package.get(name).unwrap()).unwrap();
     Model::from_file(&file).unwrap()
 }
 
@@ -1372,5 +1378,83 @@ fn on_pes_21_the_near_hair_is_compiled_and_the_distant_one_is_not_with_an_xml_or
             (vec!["strand".to_owned()], vec![own_skin(slot)]),
             "{slot}"
         );
+    }
+}
+
+// TC-MOD-115
+#[test]
+fn the_parts_of_a_split_hand_model_name_the_texture_of_the_mtl_that_the_xml_gives_it() {
+    // The full-body strip (`tests/fixtures/hand_split/README.md`) as a hand model. Its `.mtl`,
+    // which names no texture, gets a colour picture, `./skin.dds`.
+    let set = String::from_utf8(hand_split_fixture("body.mtl")).unwrap();
+    let material = r#"<material name="body_mat" shader="Basic_C">"#;
+    assert!(set.contains(material), "{set}");
+    let sampler = r#"<sampler name="DiffuseMap" path="./skin.dds" srgb="1" minfilter="linear" magfilter="linear" />"#;
+    let set = set.replace(material, &format!("{material}{sampler}"));
+    for (name, set_folder, entry_mtl, texture) in [
+        (
+            "fox_xml_hand_split_subfolder_mtl",
+            "Players/05 - A/cards",
+            "./cards/glove.mtl",
+            "/Assets/pes16/model/character/common/714/05 - A/cards/sourceimages/skin.dds",
+        ),
+        (
+            "fox_xml_hand_split_common_mtl",
+            "Common",
+            "team_common_folder/glove.mtl",
+            "/Assets/pes16/model/character/common/714/sourceimages/skin.dds",
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        let player = "Players/05 - A";
+        write(
+            &sandbox,
+            &format!("{player}/glove_l.model"),
+            &hand_split_fixture("body.model"),
+        );
+        // A picture of the same name that is not the one the `.mtl` means.
+        write(&sandbox, &format!("{player}/skin.dds"), &small_dds());
+        write(&sandbox, &format!("{set_folder}/glove.mtl"), set.as_bytes());
+        write(&sandbox, &format!("{set_folder}/skin.dds"), &small_dds());
+        let entry = format!(r#"type="parts" path="./glove_l.model" material="{entry_mtl}""#);
+        write(
+            &sandbox,
+            &format!("{player}/face.xml"),
+            face_xml(&[&entry]).as_bytes(),
+        );
+
+        let (code, findings, entries) = compiled(&sandbox);
+
+        assert_eq!(
+            findings,
+            [
+                IDENTIFIED,
+                NO_COLORS,
+                "Info dummy_texture_added [Keep] at Players/05 - A (model=glove_l.model, material=0, sampler=NormalMap_Tex_NRM)",
+                "Info dummy_texture_added [Keep] at Players/05 - A (model=glove_l.model, material=0, sampler=SpecularMap_Tex_LIN)",
+                "Info model_hand_split [Keep] at Players/05 - A (model=glove_l.model, gloves=glove_l, glove_r)",
+            ],
+            "{name}"
+        );
+        assert_eq!(code, 0, "{name}");
+        let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+        let gloves = "Asset/model/character/glove/g0625/#Win/glove.fpk";
+        for (package, model, faces) in [
+            (face, "fcl_hair.fmdl", 24),
+            (gloves, "glove_l.fmdl", 8),
+            (gloves, "glove_r.fmdl", 8),
+        ] {
+            assert_eq!(
+                fmdl_faces(&entries, package, model).len(),
+                faces,
+                "{name}: {model}"
+            );
+            let colours: Vec<String> = packed_model(&entries[package], model)
+                .materials
+                .iter()
+                .map(|material| sampler_textures(material)["Base_Tex_SRGB"].clone())
+                .collect();
+            assert_eq!(colours, [texture], "{name}: {model}");
+        }
     }
 }
