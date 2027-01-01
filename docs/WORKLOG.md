@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the reviews of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`) and of models written as glTF (`irtogltf`, `S1irtogltf`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the reviews of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`) and of models written as glTF (`irtogltf`, `S1irtogltf`), and on the first fixes to the second (`irfix`);
   the Music export editor (`musiceditor`, Phase 10), now on the fixes that the review of its two commands asked for (`mecheckfix`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`);
-  and the Balls arranger (Phase 14), now on the review of its scenarios (`ballsopen`, `S1ballsaccept`).
-- Of 0.1.0, the help's commands, which PowerShell doesn't find as they are written (`helpshell`). The rest waits on the maintainer or on the paid reviewer.
+  and the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`).
+- What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -11425,7 +11425,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 - [ ] **redirout** a command's output sent to a file or to another program from cmd or PowerShell is lost (`.tmp/onoff_look/redir.py`, 2027-01-01). From the code, attaching to the terminal's console takes its place, and so in every release since 0.0.1. The gates' tests hand the program its output in another way, which survives.
   It waits for the card `redirected-output-unsafe`, since the fix takes an `unsafe` call -> verify: that script's three files filled, and the output still in the terminal when nothing is redirected
-- [~] **helpshell** the help's commands begin with `UTW`, which PowerShell doesn't find in the program's own folder. `.\UTW` works there and in cmd (tried on 2027-01-01), so every help topic with a command says that; the topics that are on the phases' branches alone follow there. Found by `S1mecheck`
+- [/] **helpshell** the help's commands began with `UTW`, which PowerShell doesn't find in the program's own folder. They begin with `.\UTW` since 2027-01-01 (`1feb111e3`, merge `0dd0c09e0`), which works there and in cmd. The topics that are on the phases' branches alone follow with the next slice there. Found by `S1mecheck`
 - [/] **REL010** Release 0.1.0, the one after 0.0.3 (`REL003`; plan "Releases", "Release 0.1.0"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it.
@@ -13545,10 +13545,12 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [~] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix` and `gltfshared`, which no round had read, in two parts since 2027-01-01 16:40. The citation audit before it flagged nothing new
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
-- [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
+- [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in three slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
   - [x] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, in `phase7` since 2027-01-01 (`f641b5d3c`, merge `93e33a5e5`), its tests run on Windows alone. Of the 25,887 materials of real models, 22,002 came back equal, and most of the others gain the defaults of what their model left out
   - [~] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts since 2027-01-01 16:41
+  - [~] **irfix** what that review found in real models, on `sk/irfix` since 2027-01-01 17:16, a Sonnet sidekick's in `4cc-studio-temp/review_waitslot`. Much of the members' hair is cut out by a setting of its `.mtl`,
+    which the glTF's material file didn't pass on to PES 2018 to 2021, so the whole picture would show there. The bones would also come into Blender loose, and not under one another -> verify: every real material resolved for both engines, from its own file and from the glTF's
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -13595,7 +13597,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
   - [x] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. In `phase10` since 2027-01-01 (`c691cf33a`, merge `33328237b`), its tests passed on Linux too
     - [x] **S1mecheck** its free review (tier 2, a new tool), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mecheck_duck_rulings.md`): `check` asked for a goalhorn in exports with no players, who alone use it. The plans and the draft have it right since `a041a65de`
-    - [~] **mecheckfix** its fixes, on `sk/mecheckfix` since 2027-01-01 16:37, a Sonnet sidekick's in `4cc-studio-temp/review_audioback`
+    - [~] **mecheckfix** its fixes, on `sk/mecheckfix` since 2027-01-01 16:37, in `4cc-studio-temp/review_audioback`: written and checked on Windows, with their tests on Linux to run before the merge
   - [/] **medraft** the window's draft, with its scenarios on the look, in `phase10` since 2027-01-01 (`b265762d5`, merge `f57a85d9e`), tried by an agent that had never seen it. It waits for the maintainer's word on whether the window can be built from it (card `music-export-editor-window`). Its worktree,
     `4cc-studio-temp/medraft`, stays until the card is answered, since the card links to the draft there. Two additions that came out of the try are on the proposals page: a warning on songs that can never play (`P107`) and an undo (`P108`)
   - [ ] **meview** the window, after that word
@@ -13679,7 +13681,7 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [~] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round), since 2027-01-01 16:26 in `4cc-studio-temp/phase14`
 - [ ] **ballslib** then the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list
 - [ ] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole
-- [ ] **ballsdraft** the window's draft, with its scenarios on the look and a card, tried by an agent that has never seen it. It can go beside the two before it
+- [~] **ballsdraft** the window's draft, with its scenarios on the look and a card, on `sk/ballsdraft` in `4cc-studio-temp/sk_mpload`. It is drawn and was tried by an agent that had never seen it. Its commit waits for the end of `S1ballsaccept`, whose fixes to the plan go with it
 - [ ] **ballsview** the window, after the maintainer's word on the draft
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
   (`.tmp/phase_14/14_0a/balls_audit.md`): 49 rows ruled into the plan, five DECISIONS entries
