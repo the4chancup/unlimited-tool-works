@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltftoml`; and the music tools (Phase 10), now on `audioengine`, its second half `audioplay`.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; and the music tools (Phase 10), now on `audioengine`, whose free review is next.
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13515,14 +13515,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     that first reaches them, 7.3, whose look in the game also answers what the census cannot: how a `pes3dfw_glass2` material with no reflection pictures draws, since every real one has both
   - [x] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `25`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
-- [~] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them (`model_convert`'s `materials/toml.rs` and `materials/matching.rs`), by a sidekick on
-  `sk/gltftoml` (`.tmp/lead/brief_gltftoml.md`) -> verify: the crate's tests, and each wrong version that the brief names seen red
-- [ ] **gltfgeom** 7.2a, the half of `gltftoir` that needs no material: the file, its buffers, meshes, skin, computed tangents, large meshes cut, and the two `PES_` extensions. Its brief is drafted (`.tmp/lead/brief_gltfgeom.md`) and waits for the file exported by a stock Blender
+- [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review goes with `gltftoir`'s, over the whole new interface (tier 2)
+- [~] **gltfgeom** 7.2a, the half of `gltftoir` that needs no material: the file, its buffers, meshes, skin, computed tangents, large meshes cut, and the two `PES_` extensions, by a sidekick on `sk/gltfgeom` (`.tmp/lead/brief_gltfgeom.md`).
+  The plan was corrected first (`7dcf70710`): Blender turns the bones its own way, so their bind transforms come from the game's skeletons or from `PES_bone`, never from the glTF's skin
 - [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): the materials filled from 7.1's settings and the families' defaults, once `gltftoml` is merged; the rest is `gltfgeom`'s
   -> verify, for both: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
-- [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
+- [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
 
 ### Phase 10 — Music tools
@@ -13532,8 +13532,9 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 - [~] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
   - [x] the Opus decoder, chosen on 2027-01-01 by a trial on the 25 real Opus files (`.tmp/lead/opus_trial_0101d.txt`): `ruopus`, the only one tried that is fast and keeps the peaks past full scale
   - [x] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, 2027-01-01 (`1f3cc2e8f`, in `phase10` by `583ceae5b`). The 625 real songs were read with it, and their lengths and loudness agree with ffmpeg's (`.tmp/lead/audio_trial_0101.log`)
-  - [~] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, in `phase10` since 2027-01-01 (`fb7037ae2`, merge `1706b7ca4`). Nothing has been heard yet
-    - [ ] **look** a song heard on this PC, by a recording of what it plays and never by ear alone: level, a loop's seam, a fade
+  - [x] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, in `phase10` since 2027-01-01 (`fb7037ae2`, merge `1706b7ca4`)
+    - [x] **look** what this PC played was recorded on 2027-01-01 and compared with the same song mixed without a device: equal sample for sample, two loops included, then a pause with its fade and a resume from the right place (`.tmp/lead/audio_look_0101.log`).
+      It played far below hearing, on one sound output, and only its first two channels were recorded
   - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [ ] **S1audio** the free review of the whole crate (tier 2, a new public interface), once `audioplay` is merged
