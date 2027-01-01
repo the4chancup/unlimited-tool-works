@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its first command (`refscli`).
+  the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`) and its window's draft (`medraft`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its first command (`refscli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13588,7 +13588,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
   - [~] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. On `sk/mecheck` since 2027-01-01 14:12, a Sonnet sidekick's in `4cc-studio-temp/sk_n1rules`. It gets a free review (tier 2, a new tool)
-  - [ ] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
+  - [~] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it. A first version is on `sk/medraft` since 2027-01-01. Left: the look at every screen, a try by someone who has never seen it, the plan and its scenarios, and the card
   - [ ] **meview** the window, after that word
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
