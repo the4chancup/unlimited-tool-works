@@ -13565,6 +13565,8 @@ Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized
   `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with nearly every part as premade archives. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
 - [/] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen, and the scenarios written: `8e142f6ee` on `phase9`. Only where a stadium without lights gets them waits, for card `stadium-lights` -> verify: `S1stadiumaccept` before any code
 - [~] **S1stadiumaccept** the free review of that plan and its scenarios (tier 3, one round) -> verify: every concern ruled and the accepted ones mended
+- [ ] **pesdb** the game's four stadium tables in a library crate of their own. Their form was read on 2027-01-01 from the games' own tables and from real cups' on PES 2018, 2019 and 2021: the old tool writes PES 2018's form on every version, and two of the four differ from PES 2019 on. So the plan follows the real tables,
+  and ours are compared with them byte for byte (`.tmp/lead/stadium_tables5_0101.py`, `.tmp/lead/pesdb_fixtures_0101.py`). The brief is ready (`.tmp/lead/brief_pesdb.md`) and waits for the plan's commit after `S1stadiumaccept` -> verify: those comparisons, and the game's stadium menu on PES 2021 once the Compiler writes them
 
 ### Phase 10 — Music tools
 
