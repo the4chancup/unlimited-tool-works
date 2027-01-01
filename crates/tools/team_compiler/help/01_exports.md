@@ -207,6 +207,10 @@ named `portrait` in his folder.
 `Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. Exports
 can bring one collar each, and two teams cannot replace the same one. Collar 105 is taken.
 
+The collar can also be a `.model`, without its `.mtl`. To work on PES 2018 to 2021 too, its materials
+can only be named `uni_collar` and `uni_shirts`, as in the game's own collars. With any other name, the
+collar is left out.
+
 **Hidden bodies (FPC)**
 
 To hide a player's body, so that his own model takes its place, add an empty file `fpc_on` to his folder.

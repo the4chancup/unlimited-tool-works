@@ -209,7 +209,7 @@ Rules:
   Only the Export upgrader reads it, and respells it.
 
   The stand-in overlaps what `kitN` expresses with the export's own files, but is the only way
-  for a model to wear the team's compiled kit texture itself, and gets **second-class
+  for a player's model to wear the team's compiled kit texture itself, and gets **second-class
   support**: the compiler treats these stems as **game-provided** (like the Fox
   `dummy_nrm`/`dummy_srm` fallbacks, which are the game's own and keep their names), so a
   material may name them and the texture-existence check is skipped for them. Nothing is copied
@@ -229,9 +229,9 @@ Rules:
   cup's exports.
 
   On a model of another type, such as `parts`, the material shows the picture it names, or plain
-  grey without one. PES 2018 to 2021 never draw the kit by themselves, so where both hold, the
-  conversion gives the material the stand-in `dummy_kit` as its colour picture, in place of any
-  other: the outfield player's, on a goalkeeper too.
+  grey without one. PES 2018 to 2021 never draw the kit on a player's model by themselves, so where
+  both hold, the conversion gives the material the stand-in `dummy_kit` as its colour picture, in
+  place of any other: the outfield player's, on a goalkeeper too.
 - **A skin material that names no picture.** PES 2015 to 2017 also fill in the player's skin on a
   material with the shader `Skin_New` and no `DiffuseMap`, such as a pair of hands. The conversion
   gives it the game's picture of the default skin colour, Light (`skin_color_1_bsm`, laid out as PES

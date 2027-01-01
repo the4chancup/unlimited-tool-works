@@ -43,13 +43,22 @@ fn compiled(sandbox: &Sandbox) -> BTreeMap<String, Vec<u8>> {
 /// Team `team_id`'s kit configs in the `UniformParameter.bin` `bytes`, by entry name, decoded
 /// for PES 21.
 fn team_configs(bytes: &[u8], team_id: u16) -> BTreeMap<String, KitConfig> {
+    team_configs_for(bytes, team_id, PesVersion::Pes21)
+}
+
+/// `team_configs`, decoded for `version`.
+fn team_configs_for(
+    bytes: &[u8],
+    team_id: u16,
+    version: PesVersion,
+) -> BTreeMap<String, KitConfig> {
     let prefix = format!("{team_id:03}_");
     UniformParameter::read(bytes)
         .unwrap()
         .entries()
         .filter(|(name, _)| name.starts_with(&prefix))
         .map(|(name, bytes)| {
-            let config = KitConfig::decode(bytes, PesVersion::Pes21).unwrap();
+            let config = KitConfig::decode(bytes, version).unwrap();
             (name.to_owned(), config)
         })
         .collect()
@@ -678,20 +687,42 @@ fn stock_collar_model() -> Vec<u8> {
     .unwrap()
 }
 
-// TC-CMN-11
-#[test]
-fn a_pes_21_model_collar_is_converted_with_the_templates_uniform_mtl() {
-    let sandbox = Sandbox::new("collar_fox_model");
+/// Writes `stock_collar_model` as /co/'s `collar_12.model`, beside a p1 whose config names
+/// collars 30 and 31.
+fn write_model_collar(sandbox: &Sandbox) {
     sandbox.write(
         &format!("{EXPORT}/Collars/collar_12.model"),
         &stock_collar_model(),
     );
-    sandbox.write(&format!("{EXPORT}/{CLEAN_PLAYER}"), &clean_model());
     sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
     sandbox.write(
         &format!("{EXPORT}/Kits/p1/config.toml"),
         b"[shirt]\ncollar = 30\nwinter_collar = 31\n",
     );
+}
+
+/// The collar 12 that a PES 18-21 compile of `write_model_collar`'s export wrote in the CPK
+/// `entries`, once p1's loose config and the bin's config of every kit of the team that the
+/// bundled `UniColor.bin` lists are seen to wear it. `version` decodes the configs.
+fn worn_fox_collar(entries: &BTreeMap<String, Vec<u8>>, version: PesVersion) -> fmdl::Model {
+    let collars = |config: &KitConfig| (config.shirt.collar, config.shirt.winter_collar);
+    assert_eq!(collars(&emitted_config(entries, "1st", version)), (12, 12));
+    let configs = team_configs_for(&entries[UNIFORM_PARAMETER], 714, version);
+    for name in bundled_714_kits() {
+        assert_eq!(collars(&configs[&name]), (12, 12), "{name}");
+    }
+    let Some(collar) = entries.get(COLLAR_12) else {
+        panic!("no converted collar: {:#?}", entries.keys());
+    };
+    fmdl::Model::from_file(&fmdl::FmdlFile::read(collar).unwrap()).unwrap()
+}
+
+// TC-CMN-11
+#[test]
+fn a_pes_21_model_collar_gets_the_materials_of_that_game_s_own_collars() {
+    let sandbox = Sandbox::new("collar_fox_model");
+    write_model_collar(&sandbox);
+    sandbox.write(&format!("{EXPORT}/{CLEAN_PLAYER}"), &clean_model());
     sandbox.complete(EXPORT);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
@@ -712,10 +743,7 @@ fn a_pes_21_model_collar_is_converted_with_the_templates_uniform_mtl() {
     );
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
     let entries = compiled(&sandbox);
-    let Some(collar) = entries.get(COLLAR_12) else {
-        panic!("no converted collar: {:#?}", entries.keys());
-    };
-    let model = fmdl::Model::from_file(&fmdl::FmdlFile::read(collar).unwrap()).unwrap();
+    let model = worn_fox_collar(&entries, PesVersion::Pes21);
     // The `.model`'s material names in its order, each the stock PES 21 collar's material of
     // that name (`collar_107.fmdl`): its shader and technique, the game's pattern texture as
     // its one sampler, and its parameters.
@@ -770,15 +798,6 @@ fn a_pes_21_model_collar_is_converted_with_the_templates_uniform_mtl() {
         "the collar alone, no skeleton beside it: {:#?}",
         entries.keys()
     );
-    // p1 and every other kit of the team the bundled `UniColor.bin` offers wear the collar.
-    let p1 = emitted_config(&entries, "1st", PesVersion::Pes21);
-    assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (12, 12));
-    let configs = team_configs(&entries[UNIFORM_PARAMETER], 714);
-    for name in bundled_714_kits() {
-        let config = &configs[&name];
-        let collars = (config.shirt.collar, config.shirt.winter_collar);
-        assert_eq!(collars, (12, 12), "{name}");
-    }
     assert_eq!(compiled_players(&sandbox), [71403]);
 }
 
@@ -786,23 +805,12 @@ fn a_pes_21_model_collar_is_converted_with_the_templates_uniform_mtl() {
 #[test]
 fn a_pes_19_model_collar_gets_the_materials_of_that_game_s_own_collars() {
     let sandbox = Sandbox::new("collar_fox_model_pes19");
-    sandbox.write(
-        &format!("{EXPORT}/Collars/collar_12.model"),
-        &stock_collar_model(),
-    );
-    sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
-    sandbox.write(
-        &format!("{EXPORT}/Kits/p1/config.toml"),
-        b"[shirt]\ncollar = 30\nwinter_collar = 31\n",
-    );
+    write_model_collar(&sandbox);
 
     let (code, lines, entries) = compiled_for(&sandbox, 19, "", "co Midcup Collars");
 
     assert_eq!(code, 0, "{lines:#?}");
-    let Some(collar) = entries.get(COLLAR_12) else {
-        panic!("no converted collar: {:#?}", entries.keys());
-    };
-    let model = fmdl::Model::from_file(&fmdl::FmdlFile::read(collar).unwrap()).unwrap();
+    let model = worn_fox_collar(&entries, PesVersion::Pes19);
     let samplers = [
         "Base_Tex_SRGB",
         "NormalMap_Tex_NRM",
@@ -832,13 +840,11 @@ fn a_pes_19_model_collar_gets_the_materials_of_that_game_s_own_collars() {
             ("uni_collar", "pes3DDF_Collar", samplers.to_vec()),
         ]
     );
-    // PES 19 draws a collar without vertex colours black.
+    // PES 19 shows black where a collar without vertex colours should be.
     for mesh in &model.meshes {
         let colors = mesh.vertices.colors.as_ref().expect("vertex colours");
         assert!(colors.iter().all(|color| color[..3] == [255; 3]));
     }
-    let p1 = emitted_config(&entries, "1st", PesVersion::Pes19);
-    assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (12, 12));
 }
 
 // The same-engine pre-check on a `.model` collar.

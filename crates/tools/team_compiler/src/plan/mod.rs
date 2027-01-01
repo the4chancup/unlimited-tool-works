@@ -755,9 +755,10 @@ pub(crate) enum TaskKind {
     /// The team's collar: its `Collars/collar_<ID>` model written in place of stock collar
     /// `id`. One already in the target's format goes out as it is, its materials named as its
     /// author named them, but for a pre-Fox `.model` posed off the version's skeleton, which is
-    /// moved onto it. One in the other engine's format is converted, its materials given the
-    /// stock collars' names. One task per team export holding a collar it claimed
-    /// (`collars::export_collar`).
+    /// moved onto it. One in the other engine's format is converted: for PES 15-17 its materials
+    /// are given the stock collars' names, and for PES 18-21 each material, which has one of those
+    /// names already, becomes the one of that name in the game's own collars. One task per team
+    /// export holding a collar it claimed (`collars::export_collar`).
     Collar {
         /// The collar file.
         file: FileDescriptor,

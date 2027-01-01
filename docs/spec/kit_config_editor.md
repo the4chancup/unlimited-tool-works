@@ -138,8 +138,8 @@ Notes:
   shirt/shorts regions (see the [library crates spec](libs/README.md)). The old editor does gate
   other fields on it, as noted below.
 - **Collar IDs** index the game's stock collar model set (`nocloth`). Exports can
-  replace a stock collar with a custom model (the Compiler's pass-through
-  Collars folder) and point every kit config's collar at the replaced ID: the
+  replace a stock collar with a custom model (the Compiler's
+  `Collars/` folder) and point every kit config's collar at the replaced ID: the
   quick way to put a custom model on the whole team.
 - **Cross-field constraints** (enforced by the old editor with modal errors, by ours
   inline as warnings):
