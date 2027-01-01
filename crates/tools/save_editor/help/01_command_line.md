@@ -3,17 +3,17 @@ The Save editor's batch commands run from a terminal opened in the folder that h
 of it.
 
 ```text
-UTW save-editor export-toml <save> --team <id> --out <file>
-UTW save-editor export-toml <save> --all-teams --out-dir <folder>
-UTW save-editor import-toml <team.toml> --base <save> --out <save> [--edit-mode-closed]
-UTW save-editor import-texports <folder> --base <save> --out <save> [--gameplan]
+.\UTW save-editor export-toml <save> --team <id> --out <file>
+.\UTW save-editor export-toml <save> --all-teams --out-dir <folder>
+.\UTW save-editor import-toml <team.toml> --base <save> --out <save> [--edit-mode-closed]
+.\UTW save-editor import-texports <folder> --base <save> --out <save> [--gameplan]
     [--edit-mode-closed]
-UTW save-editor apply-patch <aesthetics_patch.toml> --base <save> --out <save>
+.\UTW save-editor apply-patch <aesthetics_patch.toml> --base <save> --out <save>
     [--edit-mode-closed]
-UTW save-editor diff <first save> <second save> [--aesthetics | --gameplay] [--json]
-UTW save-editor check-aatf <save> [--teams <list>] [--rules <file|name>]
-UTW save-editor export-teams-list <save> [--yes]
-UTW save-editor unpack-session <session zip> <folder>
+.\UTW save-editor diff <first save> <second save> [--aesthetics | --gameplay] [--json]
+.\UTW save-editor check-aatf <save> [--teams <list>] [--rules <file|name>]
+.\UTW save-editor export-teams-list <save> [--yes]
+.\UTW save-editor unpack-session <session zip> <folder>
 ```
 
 **Writing a save**

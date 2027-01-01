@@ -7,6 +7,10 @@
 - **Save editor**: added a command, `import-texports`, that imports a folder of Texports into a
   save, each onto the team with the same ID. It can also import their tactics alone.
 
+### Minor fixes
+
+- **Save editor and Ruleset editor**: the help's commands now also work in PowerShell.
+
 
 ## [0.0.4] - 2026-12-30
 
