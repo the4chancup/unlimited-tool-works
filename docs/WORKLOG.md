@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of the Compiler's glTF code asked for (`gltfcompile`, `gltfcompilefix`) and on the `materials.toml` of converted models (`irtogltf`, `tomlwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`) and on the full checks of its branch (`gates13`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the reviews of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`) and of models written as glTF (`irtogltf`, `S1irtogltf`);
+  the Music export editor (`musiceditor`, Phase 10), now on the fixes that the review of its two commands asked for (`mecheckfix`); the Refs arranger (Phase 13), now on the review of its two commands (`S1refscli`);
   and the Balls arranger (Phase 14), now on the review of its scenarios (`ballsopen`, `S1ballsaccept`).
-- What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
+- Of 0.1.0, the help's commands, which PowerShell doesn't find as they are written (`helpshell`). The rest waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -11423,6 +11423,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`074ec9d5a`)
 
+- [ ] **redirout** a command's output sent to a file or to another program from cmd or PowerShell is lost (`.tmp/onoff_look/redir.py`, 2027-01-01). From the code, attaching to the terminal's console takes its place, and so in every release since 0.0.1. The gates' tests hand the program its output in another way, which survives.
+  It waits for the card `redirected-output-unsafe`, since the fix takes an `unsafe` call -> verify: that script's three files filled, and the output still in the terminal when nothing is redirected
+- [~] **helpshell** the help's commands begin with `UTW`, which PowerShell doesn't find in the program's own folder. `.\UTW` works there and in cmd (tried on 2027-01-01), so every help topic with a command says that; the topics that are on the phases' branches alone follow there. Found by `S1mecheck`
 - [/] **REL010** Release 0.1.0, the one after 0.0.3 (`REL003`; plan "Releases", "Release 0.1.0"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it.
@@ -13538,14 +13541,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
     A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
-  - [~] **gltfcompilefix** what `S1gltfcompile` asks for, on `sk/gltfcompilefix` since 2027-01-01 15:18, a Sonnet sidekick's in `4cc-studio-temp/into003`. The lead has read it whole, its three last edits included, and its checks run since 2027-01-01 16:22. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
-  - [ ] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix`, with the slices that no round has read by then
+  - [x] **gltfcompilefix** what `S1gltfcompile` asks for, in `phase7` since 2027-01-01 (`8c7c1a14c`, merge `c0439a20a`), its tests run on Windows alone. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
+  - [~] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix` and `gltfshared`, which no round had read, in two parts since 2027-01-01 16:40. The citation audit before it flagged nothing new
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
-    - [ ] **S1irtogltf** its free review (tier 2, a new feature)
-  - [~] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, on `sk/tomlwrite` since 2027-01-01, written by a Sonnet sidekick in `4cc-studio-temp/irtogltf`. The lead's review sent it back for a few additions, among them a spelling for the game's flat pictures, which 77 real materials would have lost. They are in and read, and the checks run since 2027-01-01 16:24. Of 25,887 materials of real models, 22,001 came back equal before that -> verify: the round trips of `plans/model_conversion/testing.md`, and the materials of every real loose model written and read back
+  - [x] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, in `phase7` since 2027-01-01 (`f641b5d3c`, merge `93e33a5e5`), its tests run on Windows alone. Of the 25,887 materials of real models, 22,002 came back equal, and most of the others gain the defaults of what their model left out
+  - [~] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts since 2027-01-01 16:41
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -13571,7 +13574,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
     Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
-- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, next once `gates13` has ended, and before its merge into main
+- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, next once `mecheckfix` is merged, and before its merge into main
 - [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
@@ -13591,7 +13594,8 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
   - [x] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. In `phase10` since 2027-01-01 (`c691cf33a`, merge `33328237b`), its tests passed on Linux too
-    - [~] **S1mecheck** its free review (tier 2, a new tool)
+    - [x] **S1mecheck** its free review (tier 2, a new tool), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mecheck_duck_rulings.md`): `check` asked for a goalhorn in exports with no players, who alone use it. The plans and the draft have it right since `a041a65de`
+    - [~] **mecheckfix** its fixes, on `sk/mecheckfix` since 2027-01-01 16:37, a Sonnet sidekick's in `4cc-studio-temp/review_audioback`
   - [/] **medraft** the window's draft, with its scenarios on the look, in `phase10` since 2027-01-01 (`b265762d5`, merge `f57a85d9e`), tried by an agent that had never seen it. It waits for the maintainer's word on whether the window can be built from it (card `music-export-editor-window`). Its worktree,
     `4cc-studio-temp/medraft`, stays until the card is answered, since the card links to the draft there. Two additions that came out of the try are on the proposals page: a warning on songs that can never play (`P107`) and an undo (`P108`)
   - [ ] **meview** the window, after that word
@@ -13655,7 +13659,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates, in `phase13` since 2027-01-01 (`5950a4c77`, merge `64a4181ab`)
   - [~] **S1refscli** the free review of `refslib`, `refscli` and `refsrand` (tier 2), in two parts: `chances` with what the tool shares with others, and the lists with `randomize`
 - [x] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints, in `phase13` since 2027-01-01 (`3c9bbc7d4`, merge `6cc971b72`), its tests run on Linux too. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Its free review goes with `S1refscli`
-- [~] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `refsrand` is merged, since `refslib` and `refscli` changed `aesthetics_export`, which other tools use. Then after every two or three slices, and before its merge into main
+- [/] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree): passed at `b98dc1989` on 2027-01-01 (`.tmp/gates13.log` there). Then again after every two or three slices, and before its merge into main
 - [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
 - [/] **refsdraft** the window's first draft, with its scenarios on the look, in `phase13` since 2027-01-01 (`7a7bcc352`, merge `a45ad1fe6`). It waits for the maintainer's word, on the card `refs-arranger-window`; its worktree (`4cc-studio-temp/refsdraft`) stays until then
 - [ ] **refsview** the window after that word
