@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what their metal, glass and skin look like (`gltfmetal`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
-  the Kit config editor (Phase 12), now on its two commands (`kitcli`).
+  the Kit config editor (Phase 12), now on opening and saving its files (`kitfiles`) and on the review of its two commands (`S1kitcli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13600,11 +13600,12 @@ The phase's steps are itemized when it opens; prepared ahead:
   0xBB) draws no badge on the forearm; stopped 2026-10-27, the editor grays the four fields
 - [x] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written (KC-OPEN-01 to KC-CLI-05), on 2027-01-01 (`fa4af91d4`)
   - [x] **S1kitaccept** their free review, before any code (tier 3, one round), 2027-01-01: 41 of 64 concerns accepted (`.tmp/lead/lowswe_rulings/S1kitaccept_duck_rulings.md`), the plan corrected on `phase12` (`bd5e2b2ae`)
-- [~] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, and what they need of the libraries: a check of the kits alone in `aesthetics_export`, the last collar of each PES version in `kit_config`, and missing sections written as sections. By a sidekick on `sk/kitcli` since 2027-01-01 09:55 (`.tmp/lead/brief_kitcli.md`) -> verify: KC-CLI-01 to 05
-- [ ] **kitfiles** opening, changing and saving an export, a single file and a container, with no window -> verify: the scenarios of "Opening" and "Saving", without their window half
-- [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`), and for `kitcli` before its merge into `phase12`.
+- [x] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, `convert` and `check`, and what they need of the libraries, 2027-01-01: merged into `phase12` (`1ecccca28`). `check` read 35 real upgraded exports (256 kits) and found nothing to mend
+  - [~] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, since 2027-01-01 11:07 in `4cc-studio-temp/review_kit`
+- [~] **kitfiles** opening, changing and saving an export, a single file and a container, with no window. By a sidekick on `sk/kitfiles` since 2027-01-01 11:07 (`.tmp/lead/brief_kitfiles.md`) -> verify: the scenarios of "Opening", "Saving" and "Menu colors and icon", without their window half
+- [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
-- [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview
+- [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview. First the draft stops warning about collar 105 on PES 2015, as the code does
   - [ ] **kitaxis** before the preview is built: which way a larger X and Y move the numbers, the name and the badges, looked up in the game, because no file or tool we have says it and the draft's markers move by a guess
   - [ ] **kitalpha** before the suggestions are built: `color_tools` skips pixels that are more than half transparent, and so finds no color in most kits of `/co/` and in one of `/cm/`'s, which are transparent in the file and were played in (`.tmp/lead/kit_alpha_0101.log`).
     The Compiler would give them magenta and black, but every kit of the Autumn Cup has a `colors.txt`, so no export of it is touched
