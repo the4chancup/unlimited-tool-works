@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfready`, whose scenarios (`gltfaccept`) are in review (`S1gltfaccept`); and the music tools (Phase 10), now on `audioengine`, its second half `audioplay`.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltftoml`; and the music tools (Phase 10), now on `audioengine`, its second half `audioplay`.
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13507,14 +13507,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Development Plan"). Its steps after the first are itemized by it:
 
-- [~] **gltfready** 7.0, the plan's readiness audit: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
+- [x] **gltfready** 7.0, the plan's readiness audit, closed 2027-01-01: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
   `glass` defaults and `shaded` vectors that glTF sources make reachable, settled -> verify: each code block of the plan compared with the crate, the gaps ruled into the plan
   - [x] the map of the plan against the code and the Blender project, by SWE-2, 2027-01-01 (`into003/.tmp/gltf_map/findings.md`)
   - [x] the gaps written into the plan, and the Blender project's two plans corrected where they contradicted it, 2027-01-01 (`4fd0bbcbb` on `phase7`, with its decision entries)
   - [x] **gltfdefaults** the three defaults that real files favour the wiki on, settled by a census of the real materials, 2027-01-01 (`4fd0bbcbb`; `.tmp/lead/gltfdefaults_census.log`). They are built with the slice
     that first reaches them, 7.3, whose look in the game also answers what the census cannot: how a `pes3dfw_glass2` material with no reflection pictures draws, since every real one has both
-  - [~] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `21`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
-    - [~] **S1gltfaccept** their free review, before any code (tier 3, one round; `into003/.tmp/gltfaccept/S1gltfaccept_brief.md`)
+  - [x] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `25`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
+    - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
+- [~] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them (`model_convert`'s `materials/toml.rs` and `materials/matching.rs`), by a sidekick on
+  `sk/gltftoml` (`.tmp/lead/brief_gltftoml.md`) -> verify: the crate's tests, and each wrong version that the brief names seen red
+- [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): meshes, skin, computed tangents, large meshes cut, the two `PES_` extensions, and the materials filled from 7.1's settings and the
+  families' defaults -> verify: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
+- [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
+  - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
+- [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
+- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
 
 ### Phase 10 — Music tools
 
@@ -14076,6 +14084,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged24** 2027-01-01, by the lead: `color_tools` and `teams_list`, whose runs ended that day at 03:15 and 03:17. The second left nothing. The first left the two time limits of its run before,
+    both right: `*=` in place of `+=` makes a loop of `sample` (`kit.rs`) endless. Both runs are recorded
   - [x] **untriaged23** 2027-01-01, by the lead: the Compiler, whose run of `bce57787d` ended that day at 03:02 with 35 survivors. No test was missing: all 35 stood in `untriaged20`'s list, and its commits came after the one that the run read. 31 have
     their test, each seen to fail, and four are about exclusions. One more was caught only by the time limit, and rightly: with `number *= 1` in place of `+= 1`, the loop in `separate_materials` (`processing/model.rs`) that looks for a free name never ends.
     The run is recorded
