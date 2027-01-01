@@ -4,9 +4,9 @@ against: tiers, stat targets, heights, cards and special rules, plus the code th
 the check.
 
 ```text
-UTW ruleset-editor validate <file>
-UTW ruleset-editor update-logic <file>
-UTW ruleset-editor summary <file> [-o <out>]
+.\UTW ruleset-editor validate <file>
+.\UTW ruleset-editor update-logic <file>
+.\UTW ruleset-editor summary <file> [-o <out>]
 ```
 
 `validate` checks that a rules file loads: the text parses, the rules hold together (no
