@@ -98,6 +98,11 @@ class BuildSlotTest(unittest.TestCase):
         self.assertNotIn(build_slot.HELD, os.environ)
         self.assertEqual(list(self.folder.glob("*.json")), [])
 
+    def test_a_build_ends_well_when_the_slots_folder_is_gone(self) -> None:
+        with build_slot.slot("cargo test"):
+            shutil.rmtree(self.folder)
+        self.assertEqual(list(self.folder.glob("*.json")), [])
+
     def test_records_are_read_and_removed_under_the_lock(self) -> None:
         """Windows removes no file that another build is reading, so the two never overlap."""
         calls = []
@@ -157,6 +162,7 @@ class BuildSlotTest(unittest.TestCase):
         holder = subprocess.Popen(
             [sys.executable, "-c", code, str(SCRIPT.parent), str(self.folder)],
             stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.stdout.close)
         self.addCleanup(holder.wait)
         self.addCleanup(holder.kill)
         self.assertEqual(holder.stdout.readline().strip(), "held")

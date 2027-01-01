@@ -110,6 +110,7 @@ def unlock(handle) -> None:
 def decision():
     """The lock for one decision (a few milliseconds), held through `try_lock`: a
     holder killed inside it leaves no lock behind."""
+    FOLDER.mkdir(parents=True, exist_ok=True)
     with open(FOLDER / ".lock", "a+b") as handle:
         while not try_lock(handle):
             time.sleep(0.05)
@@ -189,7 +190,6 @@ def slot(name: str):
 
 
 def status() -> None:
-    FOLDER.mkdir(parents=True, exist_ok=True)
     with decision():
         found = records()
     if not found:
