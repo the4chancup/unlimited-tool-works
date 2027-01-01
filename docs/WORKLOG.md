@@ -43,11 +43,11 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Nothing at this moment. The third paid review of `cuppaid`, below, comes next.
+- Nothing at this moment. The survivors of the Compiler's whole mutation run come next, once it has ended.
 
 **Started, paused**
 
-- What the cup's exports asked for (`cupexports`): two of its four paid reviews (`cuppaid`) are ruled and mended.
+- What the cup's exports asked for (`cupexports`): three of its four paid reviews (`cuppaid`) are ruled, and the fourth waits for its turn.
 - A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
@@ -4382,11 +4382,11 @@ and no phase closes with one outstanding.
       First trial 2026-12-27 (`.tmp/cupexports/run1/`), all 40 exports of the Autumn Cup and its qualifiers: 35 upgrade clean, in at most five seconds
       each. The Autumn Cup's 29 clean ones, which hold 639 players, then compiled for PES 2019 in 22 seconds and left out 206 folders, most of them
       players'. For PES 2017 the same compile leaves out 103. What stands in the way:
-      - [ ] **cupxml** on PES 18 to 21 the Compiler ignores a member's `face.xml`, so a model gets another `.mtl` than the one the xml names, its materials
-        are not found and the player is left out: 168 players' folders for PES 2019 against 68 for PES 2017. 26 of them fail on `hair_d_win32.model`,
+      - [x] **cupxml** fixed by the steps below: on PES 18 to 21 the Compiler ignored a member's `face.xml`, so a model got another `.mtl` than the one the xml names, its materials
+        were not found and the player was left out: 168 players' folders for PES 2019 against 68 for PES 2017. 26 of them failed on `hair_d_win32.model`,
         the hair of a player seen from afar, which those versions have no use for. The ruling is in the plan
-        (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports ("a member's own
-        `face.xml` is ignored")
+        (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports, and is closed there too ("a member's
+        own `face.xml` was ignored")
         - [x] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's, reviewed whole by the lead and committed on
           `sk/cupxml1` on 2026-12-28 (`8839004f9`). 2,349 tests and clippy pass (`.tmp/lead/cupxml1_checks.log`). For PES 2019 the Autumn exports leave
           out 87 folders and not 181 any more. Merged with `into003`
@@ -4550,7 +4550,7 @@ and no phase closes with one outstanding.
         `face.xml` the member wrote: `/an/`'s `tank` (kit 5 alone, 18 players) and the `uniform` of `/vr/`'s slot 11 (kits 1 and 3)
       - [x] **cupnames** 2026-12-27, fixed by `cupfix1`: a zip with a folder whose name Windows can't hold was refused whole, on both of `/an/`'s exports. The Export upgrader now
         cleans the name, as it does for a player's
-      - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
+      - [x] **cupmats** fixed by the steps below: models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler left
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
         `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
         whose stock head turned out to be four such triangles a kilometre under the pitch
@@ -4614,7 +4614,10 @@ and no phase closes with one outstanding.
         - [x] **A1cupentries** 2026-12-31, a member's `face.xml`, followed for those games: ten accepted of twenty, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1cupentries.md`). The ten rejected need files that no export of the
           two cups has, counted over their 1,524 entries (`.tmp/lead/a1cupentries_census.log`), or do no harm
         - [x] **cupentriesfix** 2026-12-31 (`1248ac6ae`, merge `28e922e85`), what it asks for: four texts, by the lead, and six tests that passed on wrong code, by a sidekick, each seen to fail on it (`4cc-studio-temp/into003/.tmp/cupentriesfix/report.md`). It owes no round (`FEWREV`: tests and texts)
-        - [ ] **A1cupfiles** textures a few bytes short, an archive's names, and gloves folders with skates in them
+        - [x] **A1cupfiles** 2027-01-01, textures a few bytes short, an archive's names, and gloves folders with skates in them: twelve accepted of 31, none of reach (a), so its loop ends (`.tmp/lead/rulings_a1cupfiles.md`). The rejected ones that would change
+          an export need files that the two cups' exports, 11,947 files in all, don't have (`.tmp/lead/a1cupfiles_census.log`), or were ruled on before
+        - [x] **cupfilesfix** 2027-01-01 (`cba032769`, merge `942ebddd4`), what it asks for. The lead corrected five texts. A sidekick put an error in place of a crash on a `.dds` cut inside its header, and mended six tests that passed on wrong code: thirteen
+          wrong versions are red (`.tmp/lead/cupfilesfix_checks.log`). It owes no round (`FEWREV`: no export comes out differently)
         - [ ] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
@@ -15217,21 +15220,15 @@ points there.
   2026-10-09). What the game draws for a collar material its `uniform.mtl` lacks is unknown:
   an in-game check on PES 16 (the F: install), and if it draws nothing, the same-engine
   collar gets the version's names as the converted one does.
-- open (converge census, 2026-10-09) — a pre-Fox face of several `.model` parts converted
-  for PES 18-21 fails to merge: each part's conversion generates its own skeleton (the bones it
-  uses) and the face merge refuses the differing skeletons (`skl_merge_conflict`,
-  `skeleton=differs` or a `bone=`), nine referee folders in seven of the cup's current referee
-  exports (FAA, germanbro, coolguy, geodude, donte, ...). Red never converted a `.model` for
-  Fox, so these referees were never on PES 21; the fix is the converted parts of one folder
-  sharing one generated skeleton (the union of their bones, or the target's full table), a
-  `model_convert` and `fmdl` merge question for Phase 7, when the conversion work resumes.
-- open (converge census, 2026-10-09) — on PES 18-21 a member's own `face.xml` is ignored
-  (`xml_ignored_fox`), so a pre-Fox referee folder with Red-packed names
-  (`oral_fixed_kit_win32.model`, five `.mtl` files) converted for Fox pairs each model with
-  the `.mtl` search's choice (`apc.mtl`, the first by name) where the xml names `fixed.mtl`, and
-  `model_material_undefined` drops the folder (ANF, four cup exports). The xml's `material`
-  attributes could drive the conversion's pairing on Fox; a plan ruling first. Low priority:
-  these referees are pre-Fox material.
+- open (converge census, 2026-10-09; one referee left on 2027-01-01) — one face made of several `.model` files doesn't merge for
+  PES 18 to 21 (`skl_merge_conflict`): the referee `mandark`, in the export for the Autumn Cup 25's last day, loses his face there. Two of his models,
+  the body and the right hand, disagree on the bone `dsk_forearm_r` (its position or its parent). The five referees that the first
+  census named (FAA, germanbro, coolguy, geodude and donte) merge since the skeleton fixes of December. The trial took 14 real referee
+  exports, 13 of them the cups' from the Winter Cup 25 on. All but one upgrade, and compiled for PES 2019 and 2021 those 13 leave out no
+  other face for it (`.tmp/lead/refs_trial_0101b.log`). The Summer Cup 25's is refused rightly: a referee's `face` folder holds a second one.
+  Low priority: he was never used on those games.
+- resolved 2027-01-01 — on PES 18 to 21 a member's own `face.xml` was ignored, so the referee ANF, whose models took the wrong `.mtl`, was
+  left out. `cupxml1` made the Compiler follow that file, and in the same trial ANF compiles in all seven exports that hold him.
 - open (found at 4.14b's review) — pre-Fox faces: two files of one face packing under one
   name (`hat.model` beside `face/hat.model`, two `.mtl` of one name in the folder and
   `face/`, or a member's own `dummy.mtl` when the dummy is added) fail the face task at
