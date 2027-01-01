@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, `gltfcommonpre`, and their review, `S1gltfcommonfox`), and on the Export upgrader's option that turns old models into glTF (`upgradegltf`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), now on the import of the old balls library (`ballsimport`) and on the review of its crate (`S1ballslib`); and stadium and billboards exports (Phase 9), whose crate for the game's stadium tables is done, and whose next reads the exports.
-- For 0.1.0, what the paid review of hand models that hold arms asks for. The rest waits on the maintainer or on the paid reviewer.
+  the Balls arranger (Phase 14), now on the import of the old balls library (`ballsimport`) and on the review of its crate (`S1ballslib`); and stadium and billboards exports (Phase 9), now on the review of the stadium tables' crate (`S1pesdb`), on the crate that reads the exports (`stadiumread`) and on the sidebar's entry (`stadiumentry`).
+- For 0.1.0, the tests that the paid review of hand models that hold arms asks for (`glovetests`). The rest waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -10961,7 +10961,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
                   - [x] **N1glovearms** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1glovearms.md`); fixed in `n1compiler`
                   - [x] **A1glovearms** its paid round, 2027-01-01, which read `thighbone`'s and `mergename`'s changes too, every file of them, ruled (`.tmp/lead/rulings_a1glovearms.md`): 14 of 21 concerns accepted, none of them a wrong result for a real export, so the loop ends. Eleven are wrong sentences in the specification and in comments, mended on `sk/glovearms2` and not committed yet; three are gaps in the tests, each shown by planting its wrong version (`.tmp/lead/perturb_a1glovearms_gaps_0101.log`)
-                  - [ ] **glovetests** the tests that `A1glovearms` finds missing: a right-hand glove in a file of its own, which bone holds a thigh's vertices, and the pictures of a split hand model (`TC-MOD-115`). For a Sonnet sidekick on `sk/glovearms2` (`.tmp/lead/brief_glovetests.md`), once the sentences are committed there
+                  - [~] **glovetests** the tests that `A1glovearms` finds missing: a right-hand glove in a file of its own, which bone holds a thigh's vertices, and the pictures of a split hand model (`TC-MOD-115`). With a Sonnet sidekick on `sk/glovearms2` since 2027-01-01 20:50 (`.tmp/lead/brief_glovetests.md`), where the mended sentences stand (`cf3548ea3`)
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
@@ -13557,7 +13557,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1irtogltf_duck_rulings.md`): 16 of 50 concerns accepted. Its fixes are `irfix`
   - [x] **irfix** what that review found in real models, in `phase7` since 2027-01-01 (`cb6222698`, merge `0f5c64f46`), its tests run on Windows alone. All 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF,
     where 10,179 did before: much of the members' hair is cut out by such a setting. The bones hang under one another in Blender, and two materials of one name are told apart
-- [~] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `07`), in two slices: exports of PES 2018 to 2021 first, on `sk/upgradegltf` since 2027-01-01 19:30, a Sonnet sidekick's in `4cc-studio-temp/sk_upgradegltf` (`.tmp/lead/brief_upgradegltf_a.md`), then those of PES 2015 to 2017 with `Common/` -> verify: the real old exports upgraded with it, and compiled.
+- [~] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `07`), in two slices: exports of PES 2018 to 2021 first, built on `sk/upgradegltf` by a Sonnet sidekick (`.tmp/lead/brief_upgradegltf_a.md`), reviewed by the lead on 2027-01-01 and in its checks. Of nine real exports, 432 models were converted and 141 kept, and no compile of the converted ones has an Error that the old models' lacks.
+  Then those of PES 2015 to 2017 with `Common/` -> verify: the real old exports upgraded with it, and compiled.
   Models with a metal that has no specular or no metalness map stay in their own format, as the plan says since `e9cd7fa77` there
 
 ### Phase 9 — Stadiums and billboards
@@ -13570,9 +13571,9 @@ Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized
 - [x] **S1stadiumaccept** the free review of that plan and its scenarios, ruled on 2027-01-01 and mended in `a09e87111` on `phase9` (`.tmp/lead/lowswe_rulings/S1stadiumaccept_duck_rulings.md`). Real cups' files showed what the old tool's code doesn't: their billboards give boards to the neutral ground and to competitions, which an optional `billboard_list.txt` now says
 - [x] **pesdb** the game's four stadium tables in a library crate of their own, in `phase9` since 2027-01-01 (`3ba12a7ae`, merge `665e24bc4`), landed the first time. Its tests ran on Windows alone. Their form was read on 2027-01-01 from the games' own tables and from real cups' on PES 2018, 2019 and 2021: the old tool writes PES 2018's form on every version, and two of the four differ from PES 2019 on. So the plan follows the real tables,
   and ours are compared with them byte for byte (`.tmp/lead/stadium_tables5_0101.py`, `.tmp/lead/pesdb_fixtures_0101.py`). The game's stadium menu on PES 2021 is seen once the Compiler writes them
-- [ ] **S1pesdb** its free review (tier 1, since the game reads what it writes)
-- [ ] **stadiumentry** the grayed "Stadium compiler" goes from the sidebar and its draft, and from the comments that name it, since the Compiler takes these exports: the lead's own, on `phase9`
-- [ ] **stadiumread** the crate that reads `stadium_list.txt` and a stadium export: what each file is, what is wrong as far as the names show, and the stadium's ID put into names. Briefed (`.tmp/lead/brief_stadiumread.md`), and ready to start, since `pesdb`, from which it takes the longest name of a version, is in the branch. With it the plan's table of errors gets `stadium_file_unused`, a Warning for each file without a place -> verify: `/bag/`'s Club Room read whole, no file of it left over
+- [~] **S1pesdb** its free review (tier 1, since the game reads what it writes), running since 2027-01-01 20:57 in `4cc-studio-temp/sk_pesdb`
+- [~] **stadiumentry** the grayed "Stadium compiler" goes from the sidebar and its draft, with its icon, and from the comments that name it, since the Compiler takes these exports: the lead's own, on `phase9`, written and in its checks
+- [~] **stadiumread** the crate that reads `stadium_list.txt` and a stadium export: what each file is, what is wrong as far as the names show, and the stadium's ID put into names. With a Sonnet sidekick on `sk/stadiumread` since 2027-01-01 20:51 (`.tmp/lead/brief_stadiumread.md`). The plan's table of errors has `stadium_file_unused` for it, a Warning for each file without a place (`545572805`) -> verify: `/bag/`'s Club Room read whole, no file of it left over
 
 ### Phase 10 — Music tools
 
@@ -13701,7 +13702,7 @@ The phase's steps are itemized when it opens; prepared ahead:
   Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
   - [x] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round): 94 concerns, 35 accepted, all answered in the plan (`399b694ff` on the branch)
 - [x] **ballslib** the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list, in `phase14` since 2027-01-01 (`19b830018`, merge `4037387c2`), its tests run on Windows alone. All 119 balls of the community's library read with one finding each, the thumbnail's old place
-- [~] **S1ballslib** its free review (tier 2, a new feature that reads exports), running since 2027-01-01 19:55 in `4cc-studio-temp/sk_ballslib`
+- [~] **S1ballslib** its free review (tier 2, a new feature that reads exports), both halves ended on 2027-01-01 20:54. Its rulings wait for the wrong versions that the reviewers named, planted in `4cc-studio-temp/sk_ballslib` (`.tmp/lead/perturb_s1ballslib_gaps_0101.log`)
 - [~] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole: with a sidekick since 2027-01-01 19:53 (`sk/ballsimport`, brief `.tmp/lead/brief_ballsimport.md`)
 - [x] **ballsdraft** the window's draft, with its scenarios on the look (`399b694ff`, merged into the branch with `068d674d5`). An agent that had never seen it did twelve tasks on its pictures. The worktree `4cc-studio-temp/ballsdraft` stays until its card is answered
 - [ ] **ballsview** the window, after the maintainer's word on the draft (card `balls-arranger-window`)
