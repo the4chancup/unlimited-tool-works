@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Nothing at this moment. What can start next waits on the maintainer or on the paid reviewer.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), the music tools (Phase 10) and the Ruleset editor (Phase 20), whose first step is `ru3fixes`. What is
+  left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
 
@@ -4997,10 +4998,10 @@ Plan": 1–6, 8, Release 0.1.0, 7, 9–16), and the roadmap draws the ones not d
 | 0.0.2 | Preview build: 0.0.1 plus the Compiler and Export upgrader through their CLI for VGL 27, with the launchers (`core/development_plan.md` "The /vg/ League 27 (VGL)") | `just release`, the launchers (the console's progress line done in 0.0.1a) | done |
 | 8 | GUI | `studio_core` shell, `studio`, tool views, `color_tools` widget | in progress |
 | 0.1.0 | Release 0.1.0, after Phase 8, a test release (`core/development_plan.md` "Release 0.1.0") | `just release`, `CHANGELOG.md` | todo |
-| 7 | glTF support (runs after Release 0.1.0) | `model_convert` (glTF half) | todo |
+| 7 | glTF support (ships after Release 0.1.0; on the branch `phase7`) | `model_convert` (glTF half) | in progress |
 | 0.2.0 | Release 0.2.0 or a later `0.x` (`core/development_plan.md` "Release 0.2.0") | help chapters, update check + notice, teams-list merge | todo |
 | 9 | Stadium compiler | `stadium_compiler` | todo |
-| 10 | Music tools | `music_player`, `music_export_editor`, `music_export`, `audio_engine` | todo |
+| 10 | Music tools (on the branch `phase10`) | `music_player`, `music_export_editor`, `music_export`, `audio_engine` | in progress |
 | 11 | Match tracker | `match_tracker`, `match_feed` | todo |
 | 12 | Kit config editor | `kit_config_editor` | todo |
 | 13 | Refs arranger | `refs_arranger` | todo |
@@ -5010,7 +5011,7 @@ Plan": 1–6, 8, Release 0.1.0, 7, 9–16), and the roadmap draws the ones not d
 | 17 | Team creator (post-release) | `team_creator` | todo |
 | 18 | Studio Web (post-release) | — | todo |
 | 19 | DB generator (scheduled by need, after 2 and 8) | `db_generator`, `pesdb`, `pes_savefile` `ops/populate.rs` | todo |
-| 20 | Ruleset editor (post-release) | `ruleset_editor`, `aatf` writer | todo |
+| 20 | Ruleset editor (post-release; on the branch `phase20`) | `ruleset_editor`, `aatf` writer | in progress |
 
 ---
 
@@ -13501,9 +13502,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     page. 0.1.0's is `REL010/changelog`
   - [-] **cut** The tag `v0.0.3`: dropped with the release; 0.1.0's is `REL010/cut`
 
+### Phase 7 — glTF support
+
+Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Development Plan"). Its steps after the first are itemized by it:
+
+- [ ] 7.0 the plan's readiness audit: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
+  `glass` defaults and `shaded` vectors that glTF sources make reachable, settled -> verify: each code block of the plan compared with the crate, the gaps ruled into the plan
+
 ### Phase 10 — Music tools
 
-The phase's steps are itemized when Phase 9 closes; its format crate was built ahead of it:
+Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on no other phase. Its format crate was built ahead of it, and the steps after 10.1 are itemized by it:
+
+- [ ] 10.1 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built; `libs/audio_engine` goes first, as a lib needs none
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
@@ -13627,10 +13637,9 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - [x] 20.5 the tool crate's egui-free core (`plans/ruleset_editor.md` "Crate layout"):
   `document.rs`, `summary.rs`, the CLI's `validate`, `update-logic`, `summary`. Done
   2026-10-23
-- Set aside on 2026-10-24 (the maintainer: not in 0.0.1, after Release 0.1.0;
-  `plans/core/development_plan.md` "Phase 20"): 20.6a2a, in flight then, is reviewed and
-  landed, and the steps below wait until after 0.1.0.
-- [ ] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
+- Set aside on 2026-10-24, after 20.6a2a, and taken up again on 2027-01-01 on the branch `phase20`, which
+  merges into main once 0.1.0 is cut (`plans/core/development_plan.md` "Development Plan").
+- [~] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
   form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. `N2ru3`, the next round, follows

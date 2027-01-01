@@ -24,6 +24,17 @@ after the release, since no current export carries glTF and it depends on the Bl
 `pes-models` codec outside this workspace. Phase numbers are kept, since every pointer names
 them.
 
+**What comes after 0.1.0 is built ahead of it, on branches.** Each later phase has one long-lived branch, named after it
+(`phase7`), and each later item outside a phase has its own. Their slices branch from it and merge back into it, and `main` is
+merged into it regularly. These branches go into `main` only once 0.1.0 is cut, so that `main` can be released at any time
+without half-built tools in it.
+
+- A phase's code, its plan and specification edits and its decision entries stand on its branch. Its state stands in the
+  worklog on `main`, which covers every branch.
+- A phase's branch is gated in its own worktree, with `just gates-changed` from the last commit of `main` that it holds.
+  The pipeline is `main`'s alone.
+- What 0.1.0 needs comes first whenever it is ready to be worked on.
+
 Releases stay `0.x` until **1.0.0**, which is cut when the coming Winter Cup ends, in early
 February 2027, because members start preparing for the Spring Cup then. It goes out no earlier, even with
 its tools ready before then. It must hold the
@@ -406,7 +417,7 @@ sizes holds its own crop, and they are committed, so a build needs no image tool
 
 ### Phase 7: glTF support
 
-Runs after Release 0.1.0 (see "Releases" above). Besides the codec, it lifts the Compiler's
+Ships after Release 0.1.0, and is built ahead of it on the branch `phase7` ("Development Plan" above). Besides the codec, it lifts the Compiler's
 interim refusal of glTF sources (Phase 4) and enables the Export upgrader's `--convert-to-gltf`
 pass (`export_upgrader.md` step 13).
 
@@ -832,7 +843,7 @@ database and EDIT (manual, per version).
 ### Phase 20: Ruleset editor (`tools/ruleset_editor`, post-release)
 
 Not a first-release gate: its users are invitational organizers, who use 4ccEditor forks until
-then. Its remaining forms run after Release 0.1.0. 0.0.1 ships what it built while it was
+then. Its remaining forms ship after Release 0.1.0, and are built on the branch `phase20`. 0.0.1 ships what it built while it was
 pulled forward (the writer, the CLI, the window's frame and its Tiers section, worklog 20.3
 to 20.6a2a) as "Ruleset editor (WIP)" ("Divegrass Before Christmas" above).
 

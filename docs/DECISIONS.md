@@ -24029,3 +24029,14 @@ don't keep a list of the evidence behind every word instead: one read-back cover
 only the values that no screen shows need such a list.
 Plan: `docs/RUNBOOK.md` "Before a tool phase"; `docs/spec/save_editor/acceptance.md`, "Read back in the
 game".
+
+## 2027-01-01 — core — the work planned for after 0.1.0 starts now, on branches of its own
+Decision: the maintainer lets everything that is left for after Release 0.1.0 start before the release,
+on separate branches. Each phase gets one long-lived branch (`phase7`, `phase10`, `phase20`), and each
+item outside a phase gets its own. They merge into `main` only once 0.1.0 is cut. What 0.1.0 needs still
+comes first whenever some of it is ready.
+Why: what 0.1.0 lacks waits for answers and for paid reviews, so the time would go unused. Branches keep
+unfinished tools out of 0.1.0, and `main` can be released on any day. glTF, the Ruleset editor and the
+music tools start first: glTF is the next phase in the plan's order, the Ruleset editor's first fixes are
+already ruled, and the music tools depend on no other phase.
+Plan: `docs/plans/core/development_plan.md` "Development Plan".
