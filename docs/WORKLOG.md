@@ -13509,8 +13509,9 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [~] **gltfready** 7.0, the plan's readiness audit: `plans/model_conversion/` against the code it builds on and against the Blender project's `pes-models`, and the `metal` and
   `glass` defaults and `shaded` vectors that glTF sources make reachable, settled -> verify: each code block of the plan compared with the crate, the gaps ruled into the plan
   - [x] the map of the plan against the code and the Blender project, by SWE-2, 2027-01-01 (`into003/.tmp/gltf_map/findings.md`)
-  - [ ] the gaps, ruled in `.tmp/lead/rulings_gltf70.md`, written into the plan, and the Blender project's two plans corrected where they contradict it
-  - [ ] **gltfdefaults** the three defaults that real files favour the wiki on (DECISIONS 2026-10-11 "the material table kept against the wiki, on real files"): a census of the real materials that use them, then a look in the game at what it leaves open
+  - [x] the gaps written into the plan, and the Blender project's two plans corrected where they contradicted it, 2027-01-01 (`4fd0bbcbb` on `phase7`, with its decision entries)
+  - [x] **gltfdefaults** the three defaults that real files favour the wiki on, settled by a census of the real materials, 2027-01-01 (`4fd0bbcbb`; `.tmp/lead/gltfdefaults_census.log`). They are built with the slice
+    that first reaches them, 7.3, whose look in the game also answers what the census cannot: how a `pes3dfw_glass2` material with no reflection pictures draws, since every real one has both
   - [ ] **gltfaccept** the Acceptance sections on glTF, of the Compiler and of the Export upgrader, before any code, and their review
 
 ### Phase 10 — Music tools
@@ -13656,6 +13657,7 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
   - [~] **ru4window** the window's keys, buttons and missing tests, on `sk/ru4fixes`, by a sidekick (`.tmp/lead/brief_ru4fixes.md`). It was started against "Buildable drafts" above, which the lead took as lifted without
     asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
     - [ ] **look** the built window, before its merge: the banner of an older logic with the preview on, and a long name and a long problem in a small window
+    - [ ] **ru4left** two faults that the sidekick saw and left: picking `Counts as` on a tier that a medal system counts leaves the ruleset refused, and a colour typed but not entered is dropped without a question when the window is closed. They wait for the same card
   - [ ] **ru3asks** what shows something new, so the draft comes first: the question before Save writes over a file that changed on disk (`N1ru3-1`), and the row of the COM styles while its box is not ticked (`N1ru4-11`)
   - [ ] **N2ru3** the next round, over the three
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
