@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what it says of their material files (`gltfmaterials`); the music tools (Phase 10), now on the fixes that the review of the `musicplayer` asked for (`mpfix`);
-  the Kit config editor (Phase 12), now on the reviews of its two commands (`S1kitcli`) and of how it opens and saves files (`S1kitfiles`); the Refs arranger (Phase 13), now on the review of its scenarios (`S1refsaccept`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`); the music tools (Phase 10), whose `musicplayer` has all but its window;
+  the Kit config editor (Phase 12), now on the review of how it opens and saves files (`S1kitfiles`) and on the fixes to its two commands (`kitclifix`); the Refs arranger (Phase 13), now on the review of its scenarios (`S1refsaccept`) and on what it shares with two other tools (`refslib`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13527,8 +13527,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into five slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
   - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [x] **gltfmetal** in `phase7` since 2027-01-01 (`dce3abff7`, merge `519a14b59`): the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder
-  - [~] **gltfmaterials** the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`). By a Sonnet sidekick on `sk/gltfmaterials` since 2027-01-01 (`.tmp/lead/brief_gltfmaterials.md`)
-  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
+  - [x] **gltfmaterials** in `phase7` since 2027-01-01 (`68ba4df9e`, merge `871552b31`): the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`). A picture that a material passes over (`face.png` beside `face_bsm.png`) gets no `file_not_used`: to settle in `gltfrest`
+  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). First its tests' file `tests/cli/gltf.rs`, past 2,300 lines, is cut into a folder by a move alone. To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [ ] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round, once the last of them is in (tier 1, since they write CPKs), then one of the other two slices
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
@@ -13556,7 +13556,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
     Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
-- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `47c92edbc` passed on 2027-01-01 (`.tmp/lead/gates10_0101.log`). Then again after every two or three slices, and before its merge into main
+- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, and before its merge into main
 - [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
@@ -13570,7 +13570,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
     - [x] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open, 2027-01-01 (`1dd51b37e`). Nobody has read `title.log` in OBS yet
   - [x] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in four parts), over `phase10` as of `b7f1fff80`, the sound engine's lost output included, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1musicplayer_duck_rulings.md`)
-  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01. Its first pass was read and accepted; a second makes the reasons in two messages plain, and adds the tests that the review's last run asked for (`.tmp/lead/brief_mpfix_rework.md`). That one is read and accepted too, and the merge waits for the last checks (`.tmp/lead/verify_mpfix.log`)
+  - [x] **mpfix** the fixes that `S1musicplayer` asked for, in `phase10` since 2027-01-01 (`e75a44e13`, merge `75d750d30`): messages that named the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that played nothing and still stopped the other team's
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
@@ -13603,10 +13603,10 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written (KC-OPEN-01 to KC-CLI-05), on 2027-01-01 (`fa4af91d4`)
   - [x] **S1kitaccept** their free review, before any code (tier 3, one round), 2027-01-01: 41 of 64 concerns accepted (`.tmp/lead/lowswe_rulings/S1kitaccept_duck_rulings.md`), the plan corrected on `phase12` (`bd5e2b2ae`)
 - [x] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, `convert` and `check`, and what they need of the libraries, 2027-01-01: merged into `phase12` (`1ecccca28`). `check` read 35 real upgraded exports (256 kits) and found nothing to mend
-  - [~] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, since 2027-01-01 11:07 in `4cc-studio-temp/review_kit`. Part a has ended, and part b has one of its two runs left
+  - [x] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1kitcli_duck_rulings.md`). What it asks for is `kitclifix`
 - [x] **kitfiles** opening, changing and saving an export, a single file and a container, with no window, 2027-01-01: merged into `phase12` (`97cd57036`). Its scenarios get their tests with the window, which is the one to show them
   - [~] **S1kitfiles** its free review (tier 1, as it writes members' files), in two parts, since 2027-01-01 11:52 in `4cc-studio-temp/review_kitfiles`
-- [ ] **kitclifix** what `S1kitcli` asks of the two commands and of the libraries under them, in one slice with no round of its own, once both parts of that review are ruled: `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
+- [~] **kitclifix** what `S1kitcli` asks of the two commands and of the libraries under them, in one slice with no round of its own, on `sk/kitclifix` since 2027-01-01: `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests. What `S1kitfiles` asks for goes along
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
@@ -13624,7 +13624,7 @@ The phase's steps are itemized when it opens; prepared ahead:
   FoxDen and the export library")
 - [x] **refsopen** the phase opened on a branch of its own, `phase13`: its plan read against the code it builds on and against the staff's own referee lists, its gaps settled, and its scenarios written (RA-OPEN-01 to RA-CLI-04), on 2027-01-01 (`65da2bfc2`)
   - [~] **S1refsaccept** their free review, before any code (tier 3, one round), since 2027-01-01 11:57 in `4cc-studio-temp/phase13`
-- [ ] **refslib** after that review: what two tools would otherwise copy goes into `aesthetics_export`, namely the roster's check line by line, the writer of `players.txt` (the Export upgrader moves onto it) and the test for `NO_USE`
+- [~] **refslib** what two tools would otherwise copy goes into `aesthetics_export`, namely the roster's check line by line, the spelling of a written line of `players.txt` (the Export upgrader moves onto it) and the test for `NO_USE`, on `sk/refslib` since 2027-01-01. Its merge into `phase13` waits for the end of `S1refsaccept`, which reads that tree
 - [ ] **refscli** then the tool's crate with its two commands, `chances` and `randomize`, and all that they need without a window: the tables of rates, the lists file, the estimates, the lists drawn at random
 - [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
 - [ ] **refsview** the window after that word
