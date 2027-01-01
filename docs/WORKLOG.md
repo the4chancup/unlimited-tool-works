@@ -43,9 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`) and its window's draft (`medraft`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its first command (`refscli`).
-- What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`);
+  the Music export editor (`musiceditor`, Phase 10), now on its two commands (`mecheck`) and its window's draft (`medraft`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`).
+- What is left of 0.1.0 waits on the maintainer or on the paid reviewer, who now reads the collars converted for the newer games and the cells of a CPK's tables (`A1collar19`, `A1cpkcells`).
 
 **Started, paused**
 
@@ -4374,7 +4374,7 @@ and no phase closes with one outstanding.
         (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). In three looks on PES 2019, whose findings are in `.tmp/lead/ingame_collar19{,b,c}/run/`, the finished program's collar showed the kit's colours. PES 2018 and 2020 were not looked at.
         A member's own `.fmdl` collar goes out as it is, and PES 2021's own shows red and black on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
-        - [ ] **A1collar19** its paid round (tier 1), the next one (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
+        - [~] **A1collar19** its paid round (tier 1), since 2027-01-01 14:28 in `4cc-studio-temp/held_music`
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
     - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
@@ -9056,7 +9056,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. Merged on 2026-12-31 (`bd4029ee5`). Left:
       `A1cpkcells`
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
-      - [ ] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
+      - [~] **A1cpkcells** the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros: it reads every table that `write.rs` builds. Rides in `A1collar19`'s round
 - [x] **WIDECENTRE** 2026-12-31 (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
   Attacking area reversed, so that teams set to Wide played Centre in the game, although changes
   were tested in the game. The save stores Wide as 0 and Centre as 1, and 0.0.1 read them the
@@ -13533,15 +13533,17 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [ ] **gltfcommon** glTF models in `Common/` and the links to them (`TC-GLB-10`), cut off `gltfshared` because each engine writes them in its own way: once for the team on PES 2015 to 2017, and into each player's package on PES 2018 to 2021. `TC-CMN-12` goes with it, but for its collar
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
-  - [~] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), since 2027-01-01 12:32 in `4cc-studio-temp/review_gltfcompile`, then one of the other two slices.
-    Its parts a, c and d are ruled, and half of part b. Its fixes are `gltfcompilefix`, and a second round follows them, since seven concerns of part a alone were accepted, one of which real exports meet.
+  - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
+    A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
-  - [ ] **gltfcompilefix** what `S1gltfcompile` asks for, once it is ruled and `gltfshared` is merged, since both change the same files
+  - [ ] **gltfcompilefix** what `S1gltfcompile` asks for, once `gltfshared` is merged, since both change the same files. Its brief is written
+  - [ ] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix`, with the slices that no round has read by then
+  - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in two slices:
   - [~] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, on `sk/irtogltf` since 2027-01-01 13:30, a Sonnet sidekick's in `4cc-studio-temp/irtogltf`. Its plan is settled there (`eea4153f7`): what a glTF doesn't carry, and which models are refused. It ends with a count over the real models of this PC
   - [ ] **tomlwrite** the folder's `materials.toml`, with its comments, and the names of materials that two models define differently, after `glbwrite`
-  To settle in `tomlwrite`'s brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were.
+  To settle in `tomlwrite`'s brief, from `glbwrite`'s count over the real models: 1,352 materials in 392 files share a name with another of their model; 9 files hold positions that are no numbers, which glTF forbids, so they may have to stay in their own format; 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were.
   The Export upgrader could leave such a model in its own format (`gltf_model_kept`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   The hair that PES 15 to 17 load by its name (`hair_high_win32.model`, `hair_d_win32.model`) has to stay a `.model`, which the plan doesn't say yet: `gltfcompilefix` mends the plan, `EU-GLB-04` included
@@ -13588,7 +13590,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
   - [~] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. On `sk/mecheck` since 2027-01-01 14:12, a Sonnet sidekick's in `4cc-studio-temp/sk_n1rules`. It gets a free review (tier 2, a new tool)
-  - [~] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it. A first version is on `sk/medraft` since 2027-01-01. Left: the look at every screen, a try by someone who has never seen it, the plan and its scenarios, and the card
+  - [~] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it. On `sk/medraft` since 2027-01-01, looked at screen by screen and reworded after a try by an agent that had never seen it. Left: the plan and its scenarios, and the card
   - [ ] **meview** the window, after that word
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
@@ -13645,8 +13647,9 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **refsopen** the phase opened on a branch of its own, `phase13`: its plan read against the code it builds on and against the staff's own referee lists, its gaps settled, and its scenarios written (RA-OPEN-01 to RA-CLI-06), on 2027-01-01 (`65da2bfc2`)
   - [x] **S1refsaccept** their free review, before any code (tier 3, one round), on 2027-01-01: 22 concerns accepted, the plan and the scenarios corrected (`a990f7b0d`)
 - [x] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on 2027-01-01 (`5574dd66a`, merged into `phase13` in `d57f70358`). Its free review (tier 2) goes with that of `refscli`
-- [~] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates. On `sk/refscli` since 2027-01-01 13:17, a Sonnet sidekick's in `4cc-studio-temp/sk_mpload`
-- [ ] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all: a run through the referees in turn gives each position its counts, and swaps between two lists take away the repeats
+- [x] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates, in `phase13` since 2027-01-01 (`5950a4c77`, merge `64a4181ab`)
+  - [ ] **S1refscli** the free review of `refslib` and `refscli` (tier 2)
+- [~] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all. On `sk/refsrand` since 2027-01-01 14:39, a Sonnet sidekick's in `4cc-studio-temp/sk_mpload`
 - [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
 - [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
 - [ ] **refsview** the window after that word
@@ -13918,6 +13921,8 @@ points there.
   - [x] **S1mutdialog** 2026-12-28, not run (`FEWREV`): exclusions of mutants alone
   - [x] **MUTDIALOG/driver** 2026-12-28, in the cycle's 0.9.10 (`BONSAI0910`): the maintainer's idea, that the driver notices a dialog that a mutant opens, closes it and
     names the mutant
+- [ ] **SLOTFILE** open: on 2027-01-01 a build that had passed ended with exit code 1, because `scripts/gates/build_slot.py` could not delete its own slot's file (WinError 32). The likely cause: builds that wait read every slot's file every few seconds, and Windows deletes no file that another process has open.
+  To do: try the deletion again for a few seconds, with a test that holds the file open
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what
