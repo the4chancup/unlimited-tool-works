@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltftoir`; the music tools (Phase 10), now on the first slice of the `musicplayer` (`mpload`), on its window's draft (`mpdraft`), and on the
-  reviews of `audioengine` (`S1audio`) and of the Music export editor's scenarios (`musicaccept`: `S1meaccept`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), whose import is next for its free review; the music tools (Phase 10), now on the first slice of the `musicplayer` (`mpload`), on its window's draft (`mpdraft`), and on the
+  review of `audioengine` (`S1audio`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13516,10 +13516,11 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     that first reaches them, 7.3, whose look in the game also answers what the census cannot: how a `pes3dfw_glass2` material with no reflection pictures draws, since every real one has both
   - [x] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `25`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
-- [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review goes with `gltftoir`'s, over the whole new interface (tier 2)
-- [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review goes with `gltftoir`'s
+- [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review is `S1gltf`
+- [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
 - [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `c36ea2a82` on 2027-01-01 (`.tmp/lead/gates7_0101.log`). Again after every two or three slices, and before its merge into main
-- [~] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, by a sidekick on `sk/gltftoir` (`.tmp/lead/brief_gltftoir.md`)
+- [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
+- [ ] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round)
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
@@ -13540,15 +13541,15 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [~] **S1audio** the free review of the whole crate (tier 2, a new public interface), running since 2027-01-01 05:59
   - [ ] **audiofix** what `S1audio` asks for, once it has ended. With it goes the songs' true peak, which nothing reads since one limiter holds the whole mix
 - [ ] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there), once `S1audio`'s fixes are in. Then again after every two or three slices, and before its merge into main
-- [~] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
+- [/] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built. Both are ruled and corrected, and go into `phase10` once `S1audio` has ended
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`). It goes into `phase10` once `S1audio` has ended
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
-  - [x] **meaccept** the Music export editor's, 31 scenarios (ME-FILE-01 to ME-CLI-02), and the encoding of a save settled as UTF-8, on `sk/meaccept` since 2027-01-01 (`04ef06fb1`)
-  - [~] **S1meaccept** their free review, before any code
+  - [x] **meaccept** the Music export editor's, 33 scenarios (ME-FILE-01 to ME-CLI-02), and the encoding of a save settled as UTF-8, on `sk/meaccept` since 2027-01-01 (`04ef06fb1`, corrected in `4942537f2`)
+    - [x] **S1meaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1meaccept_duck_rulings.md`)
 - [~] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`). Each slice is built and reviewed before the next:
   - [~] **mpload** by a sidekick on `sk/mpload` (`.tmp/lead/brief_mpload.md`): the crate, its settings and messages, loading a team, measuring its songs behind it with the cache on disk, and `music-player analyze` -> verify: MP-LOAD, MP-CLI and MP-VOL-10, every real export on this machine loaded
   - [ ] **mpboard** what each button, chant, slider, Undo, Reset and the Chaoshorn do, with no window -> verify: the scenarios of those areas, on a player with no device
-  - [~] **mpdraft** the window's draft, by the lead, then the maintainer's word on whether it can be built from
+  - [~] **mpdraft** the window's draft, by the lead on `sk/mpdraft` (a first version in `74e840465`, not looked at yet), then the maintainer's word on whether it can be built from
   - [ ] **mpview** the window, after that word
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
