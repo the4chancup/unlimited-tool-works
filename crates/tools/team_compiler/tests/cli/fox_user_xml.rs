@@ -528,29 +528,44 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
                    (link=parts_kitN.model.common, target=Common/parts_kit2.model, finding=model_broken)";
     let one_kit = "Warning kit_variant_model_left_out [Keep] at Players/05 - A \
                    (model=parts_kitN.model, used=parts_kit2.model)";
+    let undefined_in_the_next = "Warning model_material_undefined [Keep] at Players/05 - A \
+                                 (file=Common/parts_kit3.model, mtl=parts.mtl, materials=cloth)";
     // His package's converted model: its faces, its material, and the stand-in this one is given.
-    let white = (
-        model_faces_fox_winding(&card_of(2, "cloth")),
+    let white = |faces| {
         (
-            vec!["cloth".to_owned()],
-            vec![format!("{GAME_COMMON}dummy_bsm.dds")],
-        ),
-    );
-    for (name, file, bytes, expected, exit, in_his_package) in [
+            model_faces_fox_winding(&card_of(faces, "cloth")),
+            (
+                vec!["cloth".to_owned()],
+                vec![format!("{GAME_COMMON}dummy_bsm.dds")],
+            ),
+        )
+    };
+    let without_cloth = ("Players/05 - A/parts.mtl", set_defining("other", "skin"));
+    let broken = |path| (path, b"not a model".to_vec());
+    for (name, files, expected, exit, in_his_package) in [
         // The `.mtl` that the entry gives the set lacks its material.
         (
             "fox_xml_common_kit_set_mtl",
-            &["Players/05 - A/parts.mtl"][..],
-            set_defining("other", "skin"),
+            vec![without_cloth.clone()],
             &[undefined, one_kit][..],
             0,
-            Some(white),
+            Some(white(2)),
+        ),
+        // The set's first model can't be read, so the `.mtl` is checked against the next one.
+        (
+            "fox_xml_common_kit_set_one_broken",
+            vec![broken("Common/parts_kit2.model"), without_cloth],
+            &[undefined_in_the_next],
+            1,
+            Some(white(3)),
         ),
         // No model of the set can be read.
         (
             "fox_xml_common_kit_set_broken",
-            &["Common/parts_kit2.model", "Common/parts_kit3.model"],
-            b"not a model".to_vec(),
+            vec![
+                broken("Common/parts_kit2.model"),
+                broken("Common/parts_kit3.model"),
+            ],
             &[dropped],
             1,
             None,
@@ -558,8 +573,8 @@ fn a_set_of_common_an_entry_names_is_checked_as_a_model_of_his_would_be() {
     ] {
         let sandbox = Sandbox::new(name);
         write_common_kit_set(&sandbox, EXPORT);
-        for path in file {
-            write(&sandbox, path, &bytes);
+        for (path, bytes) in &files {
+            write(&sandbox, path, bytes);
         }
 
         let (code, findings, entries) = compiled(&sandbox);

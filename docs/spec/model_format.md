@@ -86,7 +86,7 @@ of** the historical one:
 |---|---|
 | `kitN` (literal `N`) | the *reference*: "the variant for the kit number selected in PES" |
 | `kit1` … `kit9` | the variant used when kit 1 … 9 is selected |
-| `kitF` | the *fallback*: what a kit number without a variant of its own gets; never written under its own name, so a path naming it finds nothing |
+| `kitF` | the *fallback*: what a kit number without a variant of its own gets; a path naming it finds nothing |
 
 The reference is spelled `kitN`, not `kit0`, because `kit0` reads as "the texture with a 0 on it"
 while `kitN` reads as the placeholder it is. The compiler writes the `kitN` and `kit1`…`kit9`
@@ -108,8 +108,9 @@ so the member is sent to the upgrade.
 
 The Export upgrader is the only Studio component that reads the legacy spelling. It rewrites it to
 `kitN`/`kit1`…`kit9`, and a `u0XXXp0` file or folder (the file a kit without a variant loaded) to
-`kitF`. The legacy pattern is `u0`, three ASCII letters or digits, then `p` and a digit, in that
-letter case: authors wrote the `XXX` placeholder literally *or* baked the real team ID in
+`kitF`. In the name of a `.common` link, which refers to a file and is none itself, `u0XXXp0`
+becomes `kitN`. The legacy pattern is `u0`, three ASCII letters or digits, then `p` and a digit, in
+that letter case: authors wrote the `XXX` placeholder literally *or* baked the real team ID in
 (`u0872p1.dds`), and both forms mean the same thing, so both are detected and both are renamed.
 
 The keeper's legacy `u0XXXg1` … `g9` becomes `gk_kit1` … `gk_kit9` (`g0` as `p0` does,
@@ -129,7 +130,7 @@ Rules:
   `kitN_pants`, `kitN`), anywhere in a texture stem or a model file name. The conventional place is
   the suffix. `skitN` is not a token. `kitF` is a token as `kitN` is, spelled exactly so.
 
-  A whole folder name may be the token instead, in any folder: `kit1/armor_bsm.dds`,
+  For textures, a whole folder name may be the token instead, in any folder: `kit1/armor_bsm.dds`,
   `kit2/armor_bsm.dds` is the set `kitN/armor_bsm`, which a model names as `./kitN/armor_bsm`,
   one folder per kit holding a whole set of a kit's textures under their plain names. In
   `Common/`, a player's `kitN/` folder of links reaches it ("Link files").
@@ -273,8 +274,8 @@ Rules:
   below its player or shared folder (`jessie/body.fmdl.common` for `Common/jessie/body.fmdl`),
   so a model names the same path whether the file is local or linked, and Explorer shows
   where every link points: nothing is written inside a link.
-- A link whose target does not exist in Common (model, material file or texture, a `kitN`
-  directory or stem in it standing for its set ("Kit-dependent assets")) is
+- A link whose target does not exist in Common (model, material file or texture, a `kitN` stem in
+  it standing for its set, as a texture's `kitN` directory does ("Kit-dependent assets")) is
   `common_link_missing` (E, folder discarded), except, on PES 18-21, a texture link an
   installed CPK satisfies (`team_compiler/pipeline.md` "Resolved decisions"). The finding's
   context names the link file and the Common path it looked for.

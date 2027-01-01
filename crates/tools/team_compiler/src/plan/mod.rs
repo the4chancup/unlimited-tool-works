@@ -2946,10 +2946,13 @@ mod tests {
         let export = resolved(
             "co Midcup Variants",
             &[
-                // One set under two spellings, and a lone variant.
+                // One set under two spellings, a second set, and a lone variant.
+                ("Players/05 - A/cape_kitN.fmdl.common", 0),
                 ("Players/05 - A/pants_kitN.model.common", 0),
                 ("Players/05 - A/pants_kitN.fmdl.common", 0),
                 ("Players/05 - A/tank_kitN.fmdl.common", 0),
+                ("Common/cape_kit2.fmdl", 64),
+                ("Common/cape_kit3.fmdl", 128),
                 ("Common/pants_kit1.fmdl", 8),
                 ("Common/pants_kit1.skl", 2),
                 ("Common/pants_kit2.model", 16),
@@ -2966,15 +2969,28 @@ mod tests {
             fpc::HideIds::CONVENTION,
         );
 
-        let [message] = report.messages.as_slice() else {
-            panic!("{:?}", report.messages);
-        };
-        assert_eq!(message.code.code, "kit_variant_model_left_out");
-        assert_eq!(
-            message.context,
+        let reported: Vec<(&str, &[(String, String)])> = report
+            .messages
+            .iter()
+            .map(|message| (message.code.code.as_ref(), message.context.as_slice()))
+            .collect();
+        let left_out = |model: &str, used: &str| {
             [
-                ("model".to_owned(), "pants_kitN.fmdl".to_owned()),
-                ("used".to_owned(), "pants_kit1.fmdl".to_owned())
+                ("model".to_owned(), model.to_owned()),
+                ("used".to_owned(), used.to_owned()),
+            ]
+        };
+        assert_eq!(
+            reported,
+            [
+                (
+                    "kit_variant_model_left_out",
+                    left_out("cape_kitN.fmdl", "cape_kit2.fmdl").as_slice()
+                ),
+                (
+                    "kit_variant_model_left_out",
+                    left_out("pants_kitN.fmdl", "pants_kit1.fmdl").as_slice()
+                ),
             ]
         );
         let mut files: Vec<&str> = report.manifest.tasks[0]
@@ -2986,7 +3002,12 @@ mod tests {
         files.sort_unstable();
         assert_eq!(
             files,
-            ["pants_kit1.fmdl", "pants_kit1.skl", "tank_kit5.fmdl"]
+            [
+                "cape_kit2.fmdl",
+                "pants_kit1.fmdl",
+                "pants_kit1.skl",
+                "tank_kit5.fmdl"
+            ]
         );
     }
 

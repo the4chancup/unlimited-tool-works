@@ -2064,7 +2064,9 @@ TC-XML-32  GIVEN Kits/p1, p2 and p3, Common/parts_kit2.model and Common/parts_ki
                 kit_variant_model_left_out is reported on his folder, naming parts_kitN.model
                 and parts_kit2.model; GIVEN a parts.mtl without that model's material THEN
                 model_material_undefined names Common/parts_kit2.model and he is kept, that model in
-                his fcl_hair.fmdl with the game's white dummy_bsm; GIVEN no variant that can be read
+                his fcl_hair.fmdl with the game's white dummy_bsm; GIVEN a parts_kit2.model that
+                can't be read THEN his fcl_hair.fmdl holds parts_kit3.model's mesh, and no
+                kit_variant_model_left_out is reported; GIVEN no variant that can be read
                 THEN he is left out by link_target_dropped, naming Common/parts_kit2.model
 TC-XML-33  GIVEN Common/legs.model and Common/legs.mtl, and slot 05 holding face_high.model,
            face_high.mtl, parts.mtl and a face.xml naming ./face_high.model with ./face_high.mtl and

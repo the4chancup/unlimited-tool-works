@@ -599,11 +599,11 @@ the fixtures (the pre-Fox tracer's Fumos folder: `./face_high_*.model` beside
   A `.model` is written as the team's Common output packs it, `oral_<stem>_*.model` (the Common
   output renames every model, as Red's `model_names_fix` does, and Red then respells the xml);
   a `.mtl` keeps its name there.
-- A kit token in a referenced name (`pants_kitN.model`, `pants_kit2.mtl`) passes through: the
-  reference exists when a file of its set is among the files searched (`kit_variants`), and a
-  `./` reference to a `.model` set packs every variant under its own file name, since the game
-  respells the entry for the kit picked, and completes the set as a generated face's is
-  (`pipeline.md` "Kit-dependent assets", `kit_variant_missing`).
+- A kit token in a referenced name passes through. A numbered name (`pants_kit2.mtl`) is that one
+  file. A `kitN` name (`pants_kitN.model`) exists when a file of its set is among the files
+  searched (`kit_variants`), and a `./` reference to a `.model` set packs every variant under its
+  own file name, since the game respells the entry for the kit picked, and completes the set as a
+  generated face's is (`pipeline.md` "Kit-dependent assets", `kit_variant_missing`).
 - A `material` is resolved the same way; an entry without one is written without one.
 - Any other path form is `xml_path_unchecked` and written as it is, but for a short
   `common_folder/<name>`, written `model/character/uniform/common/<name>`.
