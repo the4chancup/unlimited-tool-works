@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), with the review of its first three slices (`S1gltfcompile`) and the branch's full checks (`gates7`); the music tools (Phase 10), whose `musicplayer` has all but its window;
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), with the review of its first three slices (`S1gltfcompile`); the music tools (Phase 10), now on the review of a lost sound output's return (`S1audioback`), whose `musicplayer` has all but its window;
   the Kit config editor (Phase 12), now on the review of how it opens and saves files (`S1kitfiles`) and on its fixes (`kitfilesfix`); the Refs arranger (Phase 13), now on the review of its scenarios (`S1refsaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
@@ -13520,7 +13520,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
 - [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review is `S1gltf`
 - [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
-- [~] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `c36ea2a82` on 2027-01-01 (`.tmp/lead/gates7_0101.log`), and started again at `7951433d1` (`.tmp/lead/gates7_0101b.log`). Again after every two or three slices, and before its merge into main
+- [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `7951433d1` on 2027-01-01 (`.tmp/lead/gates7_0101b.log`). Again after every two or three slices, and before its merge into main
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
 - [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
   - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
@@ -13528,7 +13528,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [x] **gltfmetal** in `phase7` since 2027-01-01 (`dce3abff7`, merge `519a14b59`): the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder
   - [x] **gltfmaterials** in `phase7` since 2027-01-01 (`68ba4df9e`, merge `871552b31`): the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`). A picture that a material passes over (`face.png` beside `face_bsm.png`) gets no `file_not_used`: to settle in `gltfrest`
-  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). First its tests' file `tests/cli/gltf.rs`, past 2,300 lines, is cut into a folder by a move alone. To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
+  - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
+    - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [~] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), since 2027-01-01 12:32 in `4cc-studio-temp/review_gltfcompile`, then one of the other two slices.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
@@ -13553,7 +13554,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] the Music player's half, 2027-01-01 (`99cd26cda` on `sk/audioback`, from `phase10`): a new output is tried every two seconds, and each song goes on from its place, the chant with its timer too. Songs pressed off meanwhile, or fading as the output went, don't come back. Twelve wrong versions are red
       (`.tmp/lead/audioback_checks.log`). What the window says meanwhile comes with `mpview`
     - [x] its merge into `phase10`, 2027-01-01 (`82cf61600`)
-    - [ ] **S1audioback** the free review of the Music player's half (tier 2), which `S1musicplayer` didn't read, since it was merged after that review had started
+    - [~] **S1audioback** the free review of the Music player's half (tier 2), which `S1musicplayer` didn't read, since it was merged after that review had started. It runs since 2027-01-01 12:47 in `4cc-studio-temp/review_audioback`
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
@@ -13630,7 +13631,9 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **refsopen** the phase opened on a branch of its own, `phase13`: its plan read against the code it builds on and against the staff's own referee lists, its gaps settled, and its scenarios written (RA-OPEN-01 to RA-CLI-04), on 2027-01-01 (`65da2bfc2`)
   - [~] **S1refsaccept** their free review, before any code (tier 3, one round), since 2027-01-01 11:57 in `4cc-studio-temp/phase13`
 - [/] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on `sk/refslib` since 2027-01-01 (`5574dd66a`). Its merge into `phase13` waits for the end of `S1refsaccept`, which reads that tree. Its free review (tier 2) goes with that of `refscli`
-- [ ] **refscli** then the tool's crate with its two commands, `chances` and `randomize`, and all that they need without a window: the tables of rates, the lists file, the estimates, the lists drawn at random
+- [ ] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates. Its brief is written (`.tmp/lead/brief_refscli.md`), and waits for the plan's corrections and the merge of `refslib`
+- [ ] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all: a run through the referees in turn gives each position its counts, and swaps between two lists take away the repeats
+- [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own
 - [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
 - [ ] **refsview** the window after that word
 - [ ] 13.0b in game, when the phase opens (PES 2021 with FoxDen copied in for the test and
