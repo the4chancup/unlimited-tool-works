@@ -607,7 +607,7 @@ the response-time gate's report at a checkpoint, with its medians.
 
 ### Phase 9: Stadium compiler (`tools/stadium_compiler`)
 
-- Implement the fox2 parser (+ CityHash64) as `libs/fox2`
+- `libs/fox2`, which reads and writes the game's `.fox2` files, is built ([spec](../../spec/libs/fox2.md))
 - Implement the stadium DB bin generation
 - Build the stadium pipeline on the shared reader/coordinator/writer scaffolding
 - Implement components, billboards, packing, ID remapping

@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the reviews of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`) and of models written as glTF (`irtogltf`, `S1irtogltf`), on the first fixes to the second (`irfix`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
   the Music export editor (`musiceditor`, Phase 10), now on the fixes that the review of its two commands asked for (`mecheckfix`); the Refs arranger (Phase 13), now on the review of its two commands and its fixes (`S1refscli`, `refsfix`);
-  and the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`).
+  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the groundwork for the Stadium compiler (Phase 9, `stadiummap`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -11425,7 +11425,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 - [ ] **redirout** a command's output sent to a file or to another program from cmd or PowerShell is lost (`.tmp/onoff_look/redir.py`, 2027-01-01). From the code, attaching to the terminal's console takes its place, and so in every release since 0.0.1. The gates' tests hand the program its output in another way, which survives.
   It waits for the card `redirected-output-unsafe`, since the fix takes an `unsafe` call -> verify: that script's three files filled, and the output still in the terminal when nothing is redirected
-- [/] **helpshell** the help's commands began with `UTW`, which PowerShell doesn't find in the program's own folder. They begin with `.\UTW` since 2027-01-01 (`1feb111e3`, merge `0dd0c09e0`), which works there and in cmd. The topics that are on the phases' branches alone follow with the next slice there. Found by `S1mecheck`
+- [/] **helpshell** the help's commands began with `UTW`, which PowerShell doesn't find in the program's own folder. They begin with `.\UTW` since 2027-01-01 (`1feb111e3`, merge `0dd0c09e0`), which works there and in cmd. The topics that are on the phases' branches alone follow there: the Kit config editor's now, the Music player's once `mecheckfix` is in. Found by `S1mecheck`
 - [/] **REL010** Release 0.1.0, the one after 0.0.3 (`REL003`; plan "Releases", "Release 0.1.0"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it.
@@ -13552,9 +13552,17 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, in `phase7` since 2027-01-01 (`f641b5d3c`, merge `93e33a5e5`), its tests run on Windows alone. Of the 25,887 materials of real models, 22,002 came back equal, and most of the others gain the defaults of what their model left out
   - [~] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts since 2027-01-01 16:41
   - [~] **irfix** what that review found in real models, on `sk/irfix` since 2027-01-01 17:16, a Sonnet sidekick's in `4cc-studio-temp/review_waitslot`. Much of the members' hair is cut out by a setting of its `.mtl`,
-    which the glTF's material file didn't pass on to PES 2018 to 2021, so the whole picture would show there. The bones would also come into Blender loose, and not under one another -> verify: every real material resolved for both engines, from its own file and from the glTF's
+    which the glTF's material file didn't pass on to PES 2018 to 2021, so the whole picture would show there. The bones would also come into Blender loose, and not under one another -> verify: every real material resolved for both engines, from its own file and from the glTF's.
+    Its first half is written and read: all 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF, where 10,179 did before. The second, on models that have two materials of one name, is being written
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
+
+### Phase 9 — Stadium compiler
+
+Not opened yet. Its steps are itemized when it opens; prepared ahead:
+
+- [~] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, from a search since 2027-01-01 17:46 (`.tmp/phase9_map/search.findings.md`) -> verify: the
+  plan's layout and its open points read against it. None of the stadiums that the old tool's list names is on this PC under its name there, so the phase's comparison with the old tool may need some from the maintainer
 
 ### Phase 10 — Music tools
 
