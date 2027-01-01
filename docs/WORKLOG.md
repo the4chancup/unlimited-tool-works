@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), whose import is in its free review (`S1gltf`); the music tools (Phase 10), now on the second slice of the `musicplayer` (`mpboard`) and on the
-  review of `audioengine` (`S1audio`); the Kit config editor (Phase 12), whose steps and scenarios are being written (`kitopen`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of its import asked for (`gltffix`); the music tools (Phase 10), now on the chants and the Chaoshorn of the `musicplayer` (`mpextras`, `mpchants`) and on the
+  review of `audioengine` (`S1audio`); the Kit config editor (Phase 12), whose scenarios are in review (`S1kitaccept`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13520,8 +13520,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
 - [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `c36ea2a82` on 2027-01-01 (`.tmp/lead/gates7_0101.log`). Again after every two or three slices, and before its merge into main
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
-- [~] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts: the meshes and skeleton, the material files), running since 2027-01-01 07:25. The first part has ended and is ruled
-  - [ ] **gltffix** what it asks for (`.tmp/lead/brief_gltffix.md`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant. Starts once the second part has ended
+- [~] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
+  - [~] **gltffix** what it asks for, by a sidekick on `sk/gltffix` since 2027-01-01 08:54 (`.tmp/lead/brief_gltffix.md`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`; the first starts once `gltffix` is merged
   - [ ] **gltfown** a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [ ] **gltfmaterials** all that a material file can say, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `15`, `17`, `18`, `23`).
@@ -13555,8 +13555,10 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 - [~] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`). Each slice is built and reviewed before the next:
   - [x] **mpload** the crate, its settings and messages, loading a team, measuring its songs behind it with the cache on disk, and `music-player analyze`, on `sk/mpload` since 2027-01-01 (`cf57bd191`). `analyze` ran twice over the 63 different `.4ccm` on this PC and gave the same
     values for the same 741 songs (`.tmp/lead/mpload_real.log`). Before its merge into `phase10`, its tests pass on Linux (`.tmp/lead/mpload_linux.log`)
-  - [~] **mpboard** by a sidekick on `sk/mpboard` (`.tmp/lead/brief_mpboard.md`): what the goalhorns, the anthems, the sliders, Undo and Reset do, with no window -> verify: the scenarios of those areas, on a player with no device
-  - [ ] **mpextras** the chants, the Chaoshorn, the Normalize toggle, `title.log`, the warning on songs not measured yet, and settings changed while the tool is open -> verify: the scenarios of those areas, on a player with no device
+  - [x] **mpboard** what the goalhorns, the anthems, the sliders, Undo and Reset do, with no window, on `sk/mpboard` since 2027-01-01 (`0c127a4ca`). Nobody has listened to it on a real sound output
+  - [~] **mpextras** the rest of what the tool does without its window, on `sk/mpextras` from `mpboard`, in two slices:
+    - [~] **mpchants** by a sidekick since 2027-01-01 08:50 (`.tmp/lead/brief_mpchants.md`): the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is -> verify: the scenarios of those areas, on a player with no device
+    - [ ] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open -> verify: the same
   - [ ] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in parts), once `mpextras` is committed
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), on `sk/mpdraft` since 2027-01-01 (`81ce1e40a`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
@@ -13587,7 +13589,12 @@ The phase's steps are itemized when it opens; prepared ahead:
   and the rest of Kit Manager's audit"; PROPOSALS P41-P42)
 - [x] 12.0b in game (PES 2016): a long-sleeve badge on undershirt-only long sleeves (0x02 =
   0xBB) draws no badge on the forearm; stopped 2026-10-27, the editor grays the four fields
-- [~] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written
+- [x] **kitopen** the phase opened on a branch of its own, `phase12`: its plan read against the code it builds on, its steps listed here, and its scenarios written (KC-OPEN-01 to KC-CLI-05), on 2027-01-01 (`fa4af91d4`)
+  - [~] **S1kitaccept** their free review, before any code (tier 3, one round), running since 2027-01-01 08:52
+- [ ] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, and what they need of the libraries: a check of the kits alone in `aesthetics_export`, the last collar of each PES version in `kit_config`, and missing sections written as sections. Starts once `S1kitaccept` is ruled -> verify: KC-CLI-01 to 05
+- [ ] **kitfiles** opening, changing and saving an export, a single file and a container, with no window -> verify: the scenarios of "Opening" and "Saving", without their window half
+- [ ] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from
+- [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview
 
 ### Phase 13 — Refs arranger
 
