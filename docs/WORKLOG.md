@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on models written as glTF (`irtogltf`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, `gltfcommonpre`), and on the Export upgrader's option that turns old models into glTF (`upgradegltf`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), now on the crate that reads its exports (`ballslib`); and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
-- What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
+  the Balls arranger (Phase 14), whose crate is done and whose commands come next; and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
+- The paid review of hand models that hold arms (`A1glovearms`). The rest of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -10960,7 +10960,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
                   - [x] **N1glovearms** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1glovearms.md`); fixed in `n1compiler`
-                  - [ ] **A1glovearms** its paid round, briefed and in Astra's queue; it reads `thighbone`'s and `mergename`'s changes too
+                  - [~] **A1glovearms** its paid round, running since 2027-01-01 19:28; it reads `thighbone`'s and `mergename`'s changes too
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
@@ -13538,14 +13538,15 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltfshared** in `phase7` since 2027-01-01 (`31d781613`, merge `0f424d139`): glTF models in shared folders, and links to the material files of `Common/` (`TC-GLB-09`, `11`, `26`, `27`). `TC-MOD-28` stays, for the glTF models that are still refused
     - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [~] **gltfcommon** glTF models in `Common/` and the links to them, cut off `gltfshared` because each engine writes them in its own way, and so in two slices:
-    - [~] **gltfcommonfox** PES 2018 to 2021, where each player who links such a model gets it in his own package (`TC-GLB-10`, `29`), on `sk/gltfcommon` since 2027-01-01 17:30, a Sonnet sidekick's in `4cc-studio-temp/sk_gltfcommon`, written and read whole by 19:21. Left: the lead's own run of its checks, the commit, the merge once `S2gltfcompile` is ruled, and its free review. The plan now says which errors are told on the file in `Common/` and which on the folders that link it (`50c3d0960` there)
-    - [ ] **gltfcommonpre** then PES 2015 to 2017, where the model is written once for the team (`TC-GLB-28`; `TC-GLB-29` there too). `TC-CMN-12` goes with it, but for its collar
-  - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
+    - [x] **gltfcommonfox** PES 2018 to 2021, where each player who links such a model gets it in his own package (`TC-GLB-10`, `29`), in `phase7` since 2027-01-01 (`512fec4ef`, merge `b75324b36`), its tests run on Windows alone. The plan says which errors are told on the file in `Common/` and which on the folders that link it (`50c3d0960` there)
+    - [/] **S1gltfcommonfox** its free review (tier 1, since it says what a CPK holds), in two parts, both briefed in `4cc-studio-temp/sk_gltfcommon/.tmp/S1gltfcommonfox/`. The citation audit before it flagged 13 tests of cases that `TC-GLB-09`, `10` and `11` don't state: the scenarios get them first
+    - [~] **gltfcommonpre** then PES 2015 to 2017, where the model is written once for the team (`TC-GLB-28`; `TC-GLB-29` there too). `TC-CMN-12` goes with it, but for its collar. On `sk/gltfcommonpre` since 2027-01-01 19:41, a Sonnet sidekick's in `4cc-studio-temp/sk_gltfcommonpre` (`.tmp/lead/brief_gltfcommonpre.md`)
+  - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, those of players with an `ingame_face.toml` or a `.copy` link, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). It comes before Phase 7's merge into main, since `--convert-to-gltf` makes glTFs of such models, which the Compiler still refuses. Until this is built a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
     A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
   - [x] **gltfcompilefix** what `S1gltfcompile` asks for, in `phase7` since 2027-01-01 (`8c7c1a14c`, merge `c0439a20a`), its tests run on Windows alone. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
-  - [~] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix` and `gltfshared`, which no round had read, in two parts since 2027-01-01 16:40. The citation audit before it flagged nothing new
+  - [x] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix` and `gltfshared`, which no round had read, in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S2gltfcompile_duck_rulings.md`): two of 23 concerns accepted, so the loop ends. A test came of one (`74a54224b`), and a catalog row's words of the other, in `gltfcommonpre`
   - [ ] **gltfhelp** a help topic on what a material file can say: the families, the pictures by their role, the other settings, and each game's own tables. The help names two pictures today, so nobody can write a metal from it. After `gltfrest`, when the format is whole
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in three slices:
@@ -13554,8 +13555,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1irtogltf_duck_rulings.md`): 16 of 50 concerns accepted. Its fixes are `irfix`
   - [x] **irfix** what that review found in real models, in `phase7` since 2027-01-01 (`cb6222698`, merge `0f5c64f46`), its tests run on Windows alone. All 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF,
     where 10,179 did before: much of the members' hair is cut out by such a setting. The bones hang under one another in Blender, and two materials of one name are told apart
-- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`), in two slices: exports of PES 2018 to 2021 first, whose brief is written (`.tmp/lead/brief_upgradegltf_a.md`), then those of PES 2015 to 2017 with `Common/` -> verify: the real old exports upgraded with it, and compiled.
-  To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
+- [~] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `07`), in two slices: exports of PES 2018 to 2021 first, on `sk/upgradegltf` since 2027-01-01 19:30, a Sonnet sidekick's in `4cc-studio-temp/sk_upgradegltf` (`.tmp/lead/brief_upgradegltf_a.md`), then those of PES 2015 to 2017 with `Common/` -> verify: the real old exports upgraded with it, and compiled.
+  Models with a metal that has no specular or no metalness map stay in their own format, as the plan says since `e9cd7fa77` there
 
 ### Phase 9 — Stadiums and billboards
 
@@ -13564,7 +13565,7 @@ Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized
 - [x] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, by a search on 2027-01-01 (`.tmp/phase9_map/search.findings.md`). Two real exports for PES 2018 to 2021 are on this PC:
   `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with nearly every part as premade archives. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
 - [/] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen, and the scenarios written: `8e142f6ee` on `phase9`. Only where a stadium without lights gets them waits, for card `stadium-lights` -> verify: `S1stadiumaccept` before any code
-- [~] **S1stadiumaccept** the free review of that plan and its scenarios (tier 3, one round) -> verify: every concern ruled and the accepted ones mended
+- [~] **S1stadiumaccept** the free review of that plan and its scenarios (tier 3, one round), ended on 2027-01-01 at 19:37 and being ruled -> verify: every concern ruled and the accepted ones mended
 - [ ] **pesdb** the game's four stadium tables in a library crate of their own. Their form was read on 2027-01-01 from the games' own tables and from real cups' on PES 2018, 2019 and 2021: the old tool writes PES 2018's form on every version, and two of the four differ from PES 2019 on. So the plan follows the real tables,
   and ours are compared with them byte for byte (`.tmp/lead/stadium_tables5_0101.py`, `.tmp/lead/pesdb_fixtures_0101.py`). The brief is ready (`.tmp/lead/brief_pesdb.md`) and waits for the plan's commit after `S1stadiumaccept` -> verify: those comparisons, and the game's stadium menu on PES 2021 once the Compiler writes them
 
@@ -13590,7 +13591,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
     Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
-- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, and before its merge into main. The run after `mecheckfix` failed on a help title longer than the help window's list, mended with `a3d6062d6`; it runs again since 2027-01-01 19:20 (`gates10_0101d.log` there)
+- [/] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there). `75d750d30` passed on 2027-01-01 (`.tmp/lead/gates10_0101b.log`). Then again after every two or three slices, and before its merge into main. The run after `mecheckfix` failed on a help title longer than the help window's list, mended with `a3d6062d6`, which passed on 2027-01-01 (`gates10_0101d.log` there)
 - [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
@@ -13694,7 +13695,8 @@ The phase's steps are itemized when it opens; prepared ahead:
   disagree about a ball, which 70 of the 71 balls in both would make it do: the folder that 2.03 reads for the PES version set wins, and a line says so.
   Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
   - [x] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round): 94 concerns, 35 accepted, all answered in the plan (`399b694ff` on the branch)
-- [~] **ballslib** the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list. A sidekick writes it since 2027-01-01 19:13 in `4cc-studio-temp/sk_ballslib`
+- [x] **ballslib** the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list, in `phase14` since 2027-01-01 (`19b830018`, merge `4037387c2`), its tests run on Windows alone. All 119 balls of the community's library read with one finding each, the thumbnail's old place
+- [ ] **S1ballslib** its free review (tier 2, a new feature that reads exports)
 - [ ] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole
 - [x] **ballsdraft** the window's draft, with its scenarios on the look (`399b694ff`, merged into the branch with `068d674d5`). An agent that had never seen it did twelve tasks on its pictures. The worktree `4cc-studio-temp/ballsdraft` stays until its card is answered
 - [ ] **ballsview** the window, after the maintainer's word on the draft (card `balls-arranger-window`)
