@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; the music tools (Phase 10), now on the reviews of `audioengine` (`S1audio`) and of the
-  two tools' scenarios (`musicaccept`: `S1mpaccept`, `S1meaccept`); and the Ruleset editor's fixes (Phase 20), now on the branch's full checks (`gates20`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltftoir` and the branch's full checks (`gates7`); the music tools (Phase 10), now on the reviews of `audioengine` (`S1audio`) and of the
+  two tools' scenarios (`musicaccept`: `S1mpaccept`, `S1meaccept`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13517,11 +13517,9 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **gltfaccept** the Acceptance sections on glTF, of the Compiler (`TC-GLB-01` to `25`) and of the Export upgrader (`EU-GLB-01` to `06`), written on 2027-01-01 (`21b3f2e71` on `phase7`) with the rules that the plan lacked
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
 - [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review goes with `gltftoir`'s, over the whole new interface (tier 2)
-- [~] **gltfgeom** 7.2a, the half of `gltftoir` that needs no material: the file, its buffers, meshes, skin, computed tangents, large meshes cut, and the two `PES_` extensions, by a sidekick on `sk/gltfgeom` (`.tmp/lead/brief_gltfgeom.md`).
-  The plan was corrected first (`7dcf70710`): Blender turns the bones its own way, so their bind transforms come from the game's skeletons or from `PES_bone`, never from the glTF's skin
-- [ ] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`), once `gltfgeom` is merged, since `gltftoml` changed the message tables and ran the tests of two crates alone. Then again after every two or three slices, and before its merge into main
-- [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): the materials filled from 7.1's settings and the families' defaults, once `gltftoml` is merged; the rest is `gltfgeom`'s
-  -> verify, for both: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
+- [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review goes with `gltftoir`'s
+- [~] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`), running at `c36ea2a82` since 2027-01-01 (`.tmp/lead/gates7_0101.log`). Then again after every two or three slices, and before its merge into main
+- [~] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, by a sidekick on `sk/gltftoir` (`.tmp/lead/brief_gltftoir.md`)
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
@@ -13680,7 +13678,7 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
   form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. In three slices:
-  - [~] **gates20** the branch `phase20` through its full checks (`just gates-changed 8c793cbfc`), running since 2027-01-01 (`.tmp/lead/gates20_0101.log`)
+  - [x] **gates20** the branch `phase20` through its full checks (`just gates-changed 8c793cbfc`), passed on 2027-01-01 at `576779109` (`.tmp/lead/gates20_0101.log`)
   - [x] **ru3files** the files, the summary, the commands and the messages, 2027-01-01 (`22a2e3068`, in `phase20` by `133ed8b89`). Its thirteen wrong versions were red, and its tests pass on Linux too
   - [/] **ru4window** the window's keys, buttons and missing tests, by a sidekick (`.tmp/lead/brief_ru4fixes.md`), committed on `sk/ru4fixes` on 2027-01-01 (`4035814a4`), its ten wrong versions red. It was started against "Buildable drafts"
     above, which the lead took as lifted without asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
