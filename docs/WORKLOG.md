@@ -43,10 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking a player's own glTF models (`gltfcompile`, `gltfown`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`) and on a
-  sound output that is lost (`audiolost`); the Kit config editor (Phase 12), now on its two commands (`kitcli`).
-- What the last of the paid reviews over the cup's exports asked for (`cupexports`, `cuppaid`): texts and tests (`cupkitsetsfix`). It is for 0.1.0, so it goes first.
-  What else is left of 0.1.0 waits on the maintainer or on the paid reviewer.
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking a player's own glTF models (`gltfcompile`, `gltfown`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
+  the Kit config editor (Phase 12), now on its two commands (`kitcli`) and its window's draft (`kitdraft`).
+- What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -4374,9 +4373,9 @@ and no phase closes with one outstanding.
         (`docs/spec/team_compiler/pipeline.md`, `TC-CMN-38`). In three looks on PES 2019, whose findings are in `.tmp/lead/ingame_collar19{,b,c}/run/`, the finished program's collar showed the kit's colours. PES 2018 and 2020 were not looked at.
         A member's own `.fmdl` collar goes out as it is, and PES 2021's own shows red and black on PES 2019: whether members ever send one is asked on the card `fox-collar-other-game`
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
-        - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
+        - [ ] **A1collar19** its paid round (tier 1), the next one (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
-    - [~] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
+    - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
       each Midcup; the repository of its DLC holds none. Both are cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
@@ -4606,7 +4605,7 @@ and no phase closes with one outstanding.
           (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
         - [x] **cupglovesfix** 2026-12-29 (`f3b4356ae`, merge `7cfa6f1bb`), what it asks for: cases that its tests left out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
           a glove), and two sentences of the specification that promised a refusal which only some names meet. The crate's 763 tests and clippy pass, and nine wrong versions are red (`.tmp/lead/cupglovesfix_checks.log`)
-      - [~] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
+      - [x] **cuppaid** 2027-01-01, the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
           thirty (`.tmp/lead/rulings_a1cupmodels.md`), none of reach (a): no export of the two cups comes out differently. So its loop ends, and its fixes get the free round alone
@@ -4622,7 +4621,8 @@ and no phase closes with one outstanding.
         - [x] **cupfilesfix** 2027-01-01 (`cba032769`, merge `942ebddd4`), what it asks for. The lead corrected five texts. A sidekick put an error in place of a crash on a `.dds` cut inside its header, and mended six tests that passed on wrong code: thirteen
           wrong versions are red (`.tmp/lead/cupfilesfix_checks.log`). It owes no round (`FEWREV`: no export comes out differently)
         - [x] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`, over main as of `983346f10`, 2027-01-01: 9 of 20 concerns accepted, none that changes what a real export gives, so the paid loop ends (`.tmp/lead/rulings_a1cupkitsets.md`)
-        - [~] **cupkitsetsfix** what it asked for, on `sk/cupkitsetsfix`: seven texts of the specification and the code, a second set in the test of linked sets, and a set of which one model can't be read. No output changes, so it gets no review of its own -> verify: both tests fail on their wrong versions
+        - [x] **cupkitsetsfix** 2027-01-01 (`f19c89464`, merge `d3aad3f9b`), what it asked for: seven texts of the specification and the code, a second set in the test of linked sets, and a set of which one model can't be read. Both tests fail on their wrong versions (`.tmp/lead/cupkitsetsfix_checks.log`).
+          It owes no round (`FEWREV`: tests and texts)
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
         851 `/trash/`, stays out: an Invitational number is one event's, and the saves on this PC give that one to a dozen teams (`.tmp/lead/cuplist_census.log`)
@@ -13543,10 +13543,12 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [x] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, in `phase10` since 2027-01-01 (`fb7037ae2`, merge `1706b7ca4`)
     - [x] **look** what this PC played was recorded on 2027-01-01 and compared with the same song mixed without a device: equal sample for sample, two loops included, then a pause with its fade and a resume from the right place (`.tmp/lead/audio_look_0101.log`).
       It played far below hearing, on one sound output, and only its first two channels were recorded
-  - [~] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). Its scenarios are MP-OUT-01 to 03
+  - [/] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). Its scenarios are MP-OUT-01 to 03
     - [x] the engine's half, 2027-01-01 (`0cf1475ac`, merged into `phase10` as `b7f1fff80`): `Player::output_lost` says so once the output has asked for no sound for two seconds. A real output with nothing playing was never taken for lost in six seconds.
       Six wrong versions are red (`.tmp/lead/audiolost_checks.log`). Its review is `S1musicplayer`'s
-    - [~] the Music player's half: it opens a new output and goes on with each song from its place
+    - [x] the Music player's half, 2027-01-01 (`99cd26cda` on `sk/audioback`, from `phase10`): a new output is tried every two seconds, and each song goes on from its place, the chant with its timer too. Songs pressed off meanwhile, or fading as the output went, don't come back. Twelve wrong versions are red
+      (`.tmp/lead/audioback_checks.log`). What the window says meanwhile comes with `mpview`
+    - [ ] its merge into `phase10`, once `S1musicplayer` has ended, which reads that branch's tree
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
@@ -13598,9 +13600,11 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1kitaccept** their free review, before any code (tier 3, one round), 2027-01-01: 41 of 64 concerns accepted (`.tmp/lead/lowswe_rulings/S1kitaccept_duck_rulings.md`), the plan corrected on `phase12` (`bd5e2b2ae`)
 - [~] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, and what they need of the libraries: a check of the kits alone in `aesthetics_export`, the last collar of each PES version in `kit_config`, and missing sections written as sections. By a sidekick on `sk/kitcli` since 2027-01-01 09:55 (`.tmp/lead/brief_kitcli.md`) -> verify: KC-CLI-01 to 05
 - [ ] **kitfiles** opening, changing and saving an export, a single file and a container, with no window -> verify: the scenarios of "Opening" and "Saving", without their window half
-- [/] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from. A first version is on `sk/kitdraft` since 2027-01-01 (`ac42adb2f`), drawn to the scenarios as their review corrects them. Left: how a real kit texture goes on the drawing
+- [~] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from. A first version is on `sk/kitdraft` since 2027-01-01 (`ac42adb2f`), drawn to the scenarios as their review corrects them. Left: how a real kit texture goes on the drawing
   (on `/dbg/`'s kit, the part that `color_tools` takes for the shirt shows other pieces, so ordinary kits are to be looked at), the checks of its words and of its use, a cold run, the plan's "GUI view", the scenarios and the card
 - [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview
+  - [ ] **kitalpha** before the suggestions are built: `color_tools` skips pixels that are more than half transparent, and so finds no color in most kits of `/co/` and in one of `/cm/`'s, which are transparent in the file and were played in (`.tmp/lead/kit_alpha_0101.log`).
+    The Compiler would give them magenta and black, but every kit of the Autumn Cup has a `colors.txt`, so no export of it is touched
 
 ### Phase 13 — Refs arranger
 
