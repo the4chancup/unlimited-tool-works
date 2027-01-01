@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`); the music tools (Phase 10), now on the review of a lost sound output's return (`S1audioback`), whose `musicplayer` has all but its window;
-  the Kit config editor (Phase 12), now on the fixes to how it opens and saves files (`kitfilesfix`); the Refs arranger (Phase 13), now on its first command (`refscli`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`), those of shared folders next (`gltfshared`), with the review of its first three slices (`S1gltfcompile`), and beside it on writing glTF files (`irtogltf`, its first half `glbwrite`); the music tools (Phase 10), now on what the review of a lost sound output's return asks for (`audiolostfix`), whose `musicplayer` has all but its window;
+  the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`) and the branch's full checks (`gates12`); the Refs arranger (Phase 13), now on its first command (`refscli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13533,7 +13533,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [ ] **gltfcommon** glTF models in `Common/` and the links to them (`TC-GLB-10`), cut off `gltfshared` because each engine writes them in its own way: once for the team on PES 2015 to 2017, and into each player's package on PES 2018 to 2021. `TC-CMN-12` goes with it, but for its collar
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [~] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), since 2027-01-01 12:32 in `4cc-studio-temp/review_gltfcompile`, then one of the other two slices.
-    Its part a is ruled, and half of the other three. Its fixes are `gltfcompilefix`, and a second round follows them, since seven concerns of part a alone were accepted, one of which real exports meet.
+    Its parts a, c and d are ruled, and half of part b. Its fixes are `gltfcompilefix`, and a second round follows them, since seven concerns of part a alone were accepted, one of which real exports meet.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
   - [ ] **gltfcompilefix** what `S1gltfcompile` asks for, once it is ruled and `gltfshared` is merged, since both change the same files
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
@@ -13542,7 +13542,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [ ] **tomlwrite** the folder's `materials.toml`, with its comments, and the names of materials that two models define differently, after `glbwrite`
   To settle in `tomlwrite`'s brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were.
   The Export upgrader could leave such a model in its own format (`gltf_model_kept`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
-- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
+- [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
+  The hair that PES 15 to 17 load by its name (`hair_high_win32.model`, `hair_d_win32.model`) has to stay a `.model`, which the plan doesn't say yet: `gltfcompilefix` mends the plan, `EU-GLB-04` included
 
 ### Phase 10 — Music tools
 
@@ -13560,7 +13561,8 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] the Music player's half, 2027-01-01 (`99cd26cda` on `sk/audioback`, from `phase10`): a new output is tried every two seconds, and each song goes on from its place, the chant with its timer too. Songs pressed off meanwhile, or fading as the output went, don't come back. Twelve wrong versions are red
       (`.tmp/lead/audioback_checks.log`). What the window says meanwhile comes with `mpview`
     - [x] its merge into `phase10`, 2027-01-01 (`82cf61600`)
-    - [~] **S1audioback** the free review of the Music player's half (tier 2), which `S1musicplayer` didn't read, since it was merged after that review had started. It runs since 2027-01-01 12:47 in `4cc-studio-temp/review_audioback`
+    - [x] **S1audioback** the free review of the Music player's half (tier 2), which `S1musicplayer` didn't read, since it was merged after that review had started. Ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1audioback_duck_rulings.md`): taking a goal back while there is no output sent the team's songs back to their starts
+    - [~] **audiolostfix** its fixes, on `phase10`: a song that is cut off keeps its place and its title with its button, so that no other press moves it
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
   - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
@@ -13615,11 +13617,11 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1kitcli_duck_rulings.md`). What it asks for is `kitclifix`
 - [x] **kitfiles** opening, changing and saving an export, a single file and a container, with no window, 2027-01-01: merged into `phase12` (`97cd57036`). Its scenarios get their tests with the window, which is the one to show them
   - [x] **S1kitfiles** its free review (tier 1, as it writes members' files), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1kitfiles_duck_rulings.md`)
-  - [ ] **S2kitfiles** a second free round over what opens and saves files, with the fixes of `kitfilesfix`, once they are in: more than five concerns of the first were accepted there, one of which real folders meet
+  - [~] **S2kitfiles** a second free round over what opens and saves files, with the fixes of `kitfilesfix`, since 2027-01-01 13:53 in `4cc-studio-temp/review_kitfiles`: more than five concerns of the first were accepted there, one of which real folders meet
 - [x] **kitclifix** what `S1kitcli` asked of the two commands and of the libraries under them, in `phase12` since 2027-01-01 (`8bc603992`, merge `a4784aefb`): `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
-- [~] **kitfilesfix** what `S1kitfiles` asks for, in one slice with no round of its own, on `sk/kitfilesfix` since 2027-01-01: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it, and its commit a decision entry.
+- [x] **kitfilesfix** in `phase12` since 2027-01-01 (`cfeb809a9`, merge `4b4b67f65`), what `S1kitfiles` asks for, in one slice with no round of its own: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it.
   The Ruleset editor's own check of read-only files is then a second copy, to take out once its window is no longer frozen
-- [ ] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `kitfilesfix` is in, then after every two or three slices, and before its merge into main
+- [~] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `kitfilesfix` is in, then after every two or three slices, and before its merge into main
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
   Its worktree stays until the card is answered, since the card links to the draft there
@@ -13640,7 +13642,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 - [x] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on 2027-01-01 (`5574dd66a`, merged into `phase13` in `d57f70358`). Its free review (tier 2) goes with that of `refscli`
 - [~] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates. On `sk/refscli` since 2027-01-01 13:17, a Sonnet sidekick's in `4cc-studio-temp/sk_mpload`
 - [ ] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all: a run through the referees in turn gives each position its counts, and swaps between two lists take away the repeats
-- [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it
+- [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
 - [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
 - [ ] **refsview** the window after that word
 - [ ] 13.0b in game, when the phase opens (PES 2021 with FoxDen copied in for the test and
