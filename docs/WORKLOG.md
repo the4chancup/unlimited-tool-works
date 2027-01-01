@@ -44,13 +44,13 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking a player's own glTF models (`gltfcompile`, `gltfown`); the music tools (Phase 10), now on the Normalize toggle and `title.log` of the `musicplayer` (`mpextras`, `mpnormal`), and on the
-  review of `audioengine` (`S1audio`) with its fixes (`audiofix`); the Kit config editor (Phase 12), whose scenarios are in review (`S1kitaccept`).
-  What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
+  branch's full checks (`gates10`); the Kit config editor (Phase 12), whose scenarios are in review (`S1kitaccept`).
+- The last of the paid reviews (`cuppaid`) over what the cup's exports asked for (`cupexports`): `A1cupkitsets`. Its fixes are for 0.1.0, so they go first.
+  What else is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
-- What the cup's exports asked for (`cupexports`): three of its four paid reviews (`cuppaid`) are ruled, and the fourth waits for its turn.
 - A collar converted for PES 2019 (`collar19`), merged, its paid review owed.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
@@ -4376,7 +4376,7 @@ and no phase closes with one outstanding.
         - [x] **S1collar19** 2026-12-30 its free round: five subjects accepted, all of them texts, so the loop ends (`.tmp/lead/lowswe_rulings/S1collar19_duck_rulings.md`)
         - [ ] **A1collar19** its paid round (tier 1), after `cuppaid`'s four (`.tmp/lead/astra_queue.md`, point 23). Its brief is written
         - [ ] **collar19/edge** a thin line stands around a converted collar on PES 2019, where PES 2017's piece of shirt doesn't quite meet the edge of PES 2019's shirt. No export at hand holds a collar: it waits until a member sends one
-    - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
+    - [~] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
       each Midcup; the repository of its DLC holds none. Both are cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
@@ -4606,7 +4606,7 @@ and no phase closes with one outstanding.
           (`.tmp/lead/lowswe_rulings/S1cupgloves_duck_rulings.md`)
         - [x] **cupglovesfix** 2026-12-29 (`f3b4356ae`, merge `7cfa6f1bb`), what it asks for: cases that its tests left out (a path without `./`, a model in a subfolder, a second gloves folder, a model listed first as
           a glove), and two sentences of the specification that promised a refusal which only some names meet. The crate's 763 tests and clippy pass, and nine wrong versions are red (`.tmp/lead/cupglovesfix_checks.log`)
-      - [/] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
+      - [~] **cuppaid** the paid rounds owed over the fixes above (Tier 1), cut by subject into four, since the free rounds read one branch each and never the fixes together. Their briefs are written (`.tmp/lead/brief_a1cup*.md`),
         and `prepare_cup_rounds.py` beside them makes each one's diffs and rulings. They run in this order:
         - [x] **A1cupmodels** 2026-12-31, how a `.model` is converted and merged for PES 2018 to 2021: missing materials, clashing names, the mesh limits, and the hair, hats, kits and skin seen in the game. Twenty accepted of
           thirty (`.tmp/lead/rulings_a1cupmodels.md`), none of reach (a): no export of the two cups comes out differently. So its loop ends, and its fixes get the free round alone
@@ -4621,7 +4621,7 @@ and no phase closes with one outstanding.
           an export need files that the two cups' exports, 11,947 files in all, don't have (`.tmp/lead/a1cupfiles_census.log`), or were ruled on before
         - [x] **cupfilesfix** 2027-01-01 (`cba032769`, merge `942ebddd4`), what it asks for. The lead corrected five texts. A sidekick put an error in place of a crash on a `.dds` cut inside its header, and mended six tests that passed on wrong code: thirteen
           wrong versions are red (`.tmp/lead/cupfilesfix_checks.log`). It owes no round (`FEWREV`: no export comes out differently)
-        - [ ] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`
+        - [~] **A1cupkitsets** a link, or an entry of a `face.xml`, that names a kit's set of models in `Common/`, running since 2027-01-01 09:27 over main as of `983346f10`
       - [ ] **cuplist** [once the Spring Cup's numbers are out, before 1.0.0] the bundled teams list lacks two 4cc teams of the cup's save, 772 `/qst/` and 773 `/wsr/`. They stand among
         the Backup numbers, which new teams hold until the next redistribution (`spec/libs/teams_list.md`), so the list takes the whole 4cc section from the Spring Cup's save. A third,
         851 `/trash/`, stays out: an Invitational number is one event's, and the saves on this PC give that one to a dozen teams (`.tmp/lead/cuplist_census.log`)
@@ -13536,31 +13536,35 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 
 Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on no other phase. Its format crate was built ahead of it, and the steps after 10.2 are itemized once it is closed:
 
-- [~] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
+- [/] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
   - [x] the Opus decoder, chosen on 2027-01-01 by a trial on the 25 real Opus files (`.tmp/lead/opus_trial_0101d.txt`): `ruopus`, the only one tried that is fast and keeps the peaks past full scale
   - [x] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, 2027-01-01 (`1f3cc2e8f`, in `phase10` by `583ceae5b`). The 625 real songs were read with it, and their lengths and loudness agree with ffmpeg's (`.tmp/lead/audio_trial_0101.log`)
   - [x] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, in `phase10` since 2027-01-01 (`fb7037ae2`, merge `1706b7ca4`)
     - [x] **look** what this PC played was recorded on 2027-01-01 and compared with the same song mixed without a device: equal sample for sample, two loops included, then a pause with its fade and a resume from the right place (`.tmp/lead/audio_look_0101.log`).
       It played far below hearing, on one sound output, and only its first two channels were recorded
-  - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
+  - [/] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). Its scenarios are MP-OUT-01 to 03
+    - [x] the engine's half, 2027-01-01 (`0cf1475ac` on `sk/audiolost`, from `phase10`): `Player::output_lost` says so once the output has asked for no sound for two seconds. A real output with nothing playing was never taken for lost in six seconds.
+      Six wrong versions are red (`.tmp/lead/audiolost_checks.log`). Its review is `S1musicplayer`'s
+    - [ ] the Music player's half: it opens a new output and goes on with each song from its place. It changes the files that `mpnormal` changes, so it starts once that is committed
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
-  - [~] **S1audio** the free review of the whole crate (tier 2, a new public interface), running since 2027-01-01 05:59
-  - [~] **audiofix** what `S1audio` asks for, written and checked on `sk/audiofix`. It is committed once the review has ended, with what that may still add. With it goes the songs' true peak, which nothing reads since one limiter holds the whole mix
-- [ ] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there), once `S1audio`'s fixes are in. Then again after every two or three slices, and before its merge into main
-- [/] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built. Both are ruled and corrected, and go into `phase10` once `S1audio` has ended
-  - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`). It goes into `phase10` once `S1audio` has ended
+  - [x] **S1audio** 2027-01-01, the free review of the whole crate (tier 2, a new public interface): five accepted of 24 (`.tmp/lead/lowswe_rulings/S1audio_duck_rulings.md`)
+  - [x] **audiofix** 2027-01-01 (`8fdbc1788`, merge `a373c8e43` into `phase10`), what `S1audio` asks for: chants that start with silence were measured as too loud. With it went the songs' true peak, which nothing reads since one limiter holds the whole mix.
+    Four wrong versions are red (`.tmp/lead/audiofix_checks.log`)
+- [~] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there), first run over `47c92edbc` since 2027-01-01 09:31 (`.tmp/lead/gates10_0101.log`). Then again after every two or three slices, and before its merge into main
+- [x] **musicaccept** 2027-01-01, 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built, in `phase10` by `a373c8e43`
+  - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`)
     - [x] **S1mpaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1mpaccept_duck_rulings.md`)
   - [x] **meaccept** the Music export editor's, 33 scenarios (ME-FILE-01 to ME-CLI-02), and the encoding of a save settled as UTF-8, on `sk/meaccept` since 2027-01-01 (`04ef06fb1`, corrected in `4942537f2`)
     - [x] **S1meaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1meaccept_duck_rulings.md`)
 - [~] **musicplayer** 10.3, the tool `crates/tools/music_player` (`plans/music_player.md`). Each slice is built and reviewed before the next:
   - [x] **mpload** the crate, its settings and messages, loading a team, measuring its songs behind it with the cache on disk, and `music-player analyze`, on `sk/mpload` since 2027-01-01 (`cf57bd191`). `analyze` ran twice over the 63 different `.4ccm` on this PC and gave the same
-    values for the same 741 songs (`.tmp/lead/mpload_real.log`). Before its merge into `phase10`, its tests pass on Linux (`.tmp/lead/mpload_linux.log`)
+    values for the same 741 songs (`.tmp/lead/mpload_real.log`). Its tests pass on Linux (`.tmp/lead/mpload_linux.log`), and it is in `phase10` since 2027-01-01 (merge `473f5037d`)
   - [x] **mpboard** what the goalhorns, the anthems, the sliders, Undo and Reset do, with no window, on `sk/mpboard` since 2027-01-01 (`0c127a4ca`). Nobody has listened to it on a real sound output
   - [~] **mpextras** the rest of what the tool does without its window, on `sk/mpextras` from `mpboard`, in two slices:
     - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
     - [~] **mpnormal** by a sidekick since 2027-01-01 09:15 (`.tmp/lead/brief_mpnormal.md`): the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open -> verify: the same
   - [ ] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in parts), once `mpextras` is committed
-  - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), on `sk/mpdraft` since 2027-01-01 (`81ce1e40a`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
+  - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
@@ -13593,7 +13597,8 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [~] **S1kitaccept** their free review, before any code (tier 3, one round), running since 2027-01-01 08:52
 - [ ] **kitcli** the crate `crates/tools/kit_config_editor` with its two commands, and what they need of the libraries: a check of the kits alone in `aesthetics_export`, the last collar of each PES version in `kit_config`, and missing sections written as sections. Starts once `S1kitaccept` is ruled -> verify: KC-CLI-01 to 05
 - [ ] **kitfiles** opening, changing and saving an export, a single file and a container, with no window -> verify: the scenarios of "Opening" and "Saving", without their window half
-- [ ] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from
+- [/] **kitdraft** the window's draft, with its scenarios on the look and a card for the maintainer's word on whether it can be built from. A first version is on `sk/kitdraft` since 2027-01-01 (`ac42adb2f`), drawn to the scenarios as their review corrects them. Left: how a real kit texture goes on the drawing
+  (on `/dbg/`'s kit, the part that `color_tools` takes for the shirt shows other pieces, so ordinary kits are to be looked at), the checks of its words and of its use, a cold run, the plan's "GUI view", the scenarios and the card
 - [ ] **kitview** the window after that word: the form, then the menu colors and the icon, then the preview
 
 ### Phase 13 — Refs arranger
