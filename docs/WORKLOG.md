@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what their metal, glass and skin look like (`gltfmetal`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
   the Kit config editor (Phase 12), now on its two commands (`kitcli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
@@ -13523,14 +13523,14 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
 - [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
   - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
-- [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
+- [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into five slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
   - [x] **gltfown** in `phase7` since 2027-01-01 (`0006483b7`, merge `b63fbe381`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
-  - [ ] **gltfmaterials** all that a material file can say, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `15`, `17`, `18`, `23`).
-    On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet. From `gltfown`'s report:
-    the three defaults of `gltfdefaults` come first, since metal and glass models now reach the old ones; an `env` picture beside a model in a subfolder must be found from the model's own folder; and every mesh compiled for PES 15 to 17 reports `native_field_dropped` for `tangent_w`, which no member can act on
+  - [~] **gltfmetal** the pictures that metal, glass and skin materials get when no file names one (`TC-GLB-15`, `23`), which is what was left of `gltfdefaults`. It also finds a member's own reflection picture (`env`) from the model's own folder, and no longer reports
+    `native_field_dropped` for `tangent_w` on a glTF, which no member can act on. By a Sonnet sidekick on `sk/gltfmetal` since 2027-01-01 10:50 (`.tmp/lead/brief_gltfmetal.md`)
+  - [ ] **gltfmaterials** the findings on what a material file says, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `14`, `17`, `18`), after `gltfmetal`
   - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`). To settle in its brief: whether a material file may name a picture as `team_common_folder/...`, which a `.mtl` can
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). Until then a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
-  - [ ] **S1gltfcompile** the free review of `gltfown` and `gltfmaterials` in one round, once the second is in (tier 1, since they write CPKs), then one of the other two slices
+  - [ ] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round, once the last of them is in (tier 1, since they write CPKs), then one of the other two slices
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix` -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled
