@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on the fixes to models written as glTF (`irtogltf`, `irfix`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on models written as glTF (`irtogltf`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
   the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
@@ -13552,9 +13552,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
   - [x] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, in `phase7` since 2027-01-01 (`f641b5d3c`, merge `93e33a5e5`), its tests run on Windows alone. Of the 25,887 materials of real models, 22,002 came back equal, and most of the others gain the defaults of what their model left out
   - [x] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1irtogltf_duck_rulings.md`): 16 of 50 concerns accepted. Its fixes are `irfix`
-  - [~] **irfix** what that review found in real models, on `sk/irfix` since 2027-01-01 17:16, a Sonnet sidekick's in `4cc-studio-temp/review_waitslot`. Much of the members' hair is cut out by a setting of its `.mtl`,
-    which the glTF's material file didn't pass on to PES 2018 to 2021, so the whole picture would show there. The bones would also come into Blender loose, and not under one another -> verify: every real material resolved for both engines, from its own file and from the glTF's.
-    Its first half is written and read: all 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF, where 10,179 did before. The second, on models that have two materials of one name, is being written
+  - [x] **irfix** what that review found in real models, in `phase7` since 2027-01-01 (`cb6222698`, merge `0f5c64f46`), its tests run on Windows alone. All 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF,
+    where 10,179 did before: much of the members' hair is cut out by such a setting. The bones hang under one another in Blender, and two materials of one name are told apart
 - [ ] **upgradegltf** 7.5, the Export upgrader's `--convert-to-gltf` (`EU-GLB-01` to `06`) -> verify: the real old exports upgraded with it, and compiled.
   To settle in its brief: 18 of the 140 real metal materials have no metalness map, and would come back from a glTF with the Compiler's plain white one, so as more of a metal than they were. The Export upgrader could leave such a model in its own format (`gltf_model_kept`)
 
@@ -15113,7 +15112,8 @@ points there.
 
 - open (2026-12-31) — **EXESIZE**: the program of 0.0.4 is 53,472,768 bytes, past the "up to 50 MB" of `spec/core/distribution.md` "Size budget". 0.0.1's was 43.7 MB, and nothing compares the
   size with the limit when a release is built. First: what grew since 0.0.1 (`cargo bloat` on both, as that section's tables were made), and what can go, such as the referee
-  templates kept compressed (1.5 to 2 MB). If that isn't enough, whether the limit moves is a question for the maintainer, with those figures
+  templates kept compressed (1.5 to 2 MB). If that isn't enough, whether the limit moves is a question for the maintainer, with those figures.
+  The embedded files haven't grown (2027-01-01, `.tmp/lead/embedded_sizes_0101.py`), so the 10 MB are code and its tables: `cargo bloat` on 0.0.4 is to say whose
 - resolved (2027-01-01) — One Compiler for every export kind (DECISIONS 2026-11-09): the crates are chosen, and guardrail 3 stays as it is (DECISIONS 2027-01-01 on the branch `phase9`, "the
   Compiler stays one crate"). The plans were respelled on the branches `phase14` and `phase9`
 
