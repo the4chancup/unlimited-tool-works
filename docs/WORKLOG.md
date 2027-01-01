@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Nothing at this moment. The survivors of the Compiler's whole mutation run come next, once it has ended.
+- Nothing at this moment. What can start next waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -14045,6 +14045,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged23** 2027-01-01, by the lead: the Compiler, whose run of `bce57787d` ended that day at 03:02 with 35 survivors. No test was missing: all 35 stood in `untriaged20`'s list, and its commits came after the one that the run read. 31 have
+    their test, each seen to fail, and four are about exclusions. The run is recorded
   - [x] **untriaged22** 2026-12-31 (`aeaa97623`, merge `0ed0c8f82`): what the runs of the night of 2026-12-30 left in fourteen crates: 41 lines (`.tmp/lead/survivors_1231.txt`), each read in the code. 29 are loops that a wrong version makes endless, four were answered by `untriaged20`, three are
     code that only the other system compiles, and one can be told apart only on a PC with a Documents folder, so the runs leave it out. The last four got a test each (`.tmp/lead/untriaged22_verify.log`). All fourteen crates are recorded as checked
   - [x] **untriaged20** 2026-12-31: what the mutation run of the checkpoint of 2026-12-30 19:31 leaves over the lines changed from `de0d7a195` to `c0c357c47` (`.tmp/process/pipeline_1230_1931.log`). The Save editor's part left nothing. pes_savefile's four are answered on `sk/untriaged20` (`4cc-studio-temp/into003`, commit `c20e36224`): three by
