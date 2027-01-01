@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what their metal, glass and skin look like (`gltfmetal`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking glTF models (`gltfcompile`) and on what their metal, glass and skin look like (`gltfmetal`); the music tools (Phase 10), now on the review of the `musicplayer` without its window (`S1musicplayer`) and its fixes (`mpfix`);
   the Kit config editor (Phase 12), now on opening and saving its files (`kitfiles`) and on the review of its two commands (`S1kitcli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
@@ -4666,7 +4666,7 @@ and no phase closes with one outstanding.
     (`.tmp/lead/lowswe_rulings/S2dpflold_duck_rulings.md`). Their fixes are in `reviewwords`
   - [x] **N1dpflold** 2026-12-27, Neon's round ahead of it: 3 of 7 concerns accepted, its loop ends
     (`.tmp/lead/rulings_n1dpflold.md`); fixed in `n1pack`
-  - [ ] **A1dpflold** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1dpflold.md`)
+  - [ ] **A1dpflold** its paid round, briefed 2026-12-24; the brief was brought up to date on 2027-01-01 (`.tmp/lead/brief_a1dpflold.md`)
   - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
     its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
     in two teams show their own heads from the renamed CPKs, and three of /out/ the skin, sleeves, boots and gloves that the compile gave them
@@ -12140,7 +12140,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `reviewfixes_checks2.log`, `reviewfixes_checks3.log`)
         - [x] **N1lookfixes** 2026-12-27, Neon's round ahead of it: 3 of 5 concerns accepted, its loop ends
           (`.tmp/lead/rulings_n1lookfixes.md`); fixed in `n1shell`
-        - [ ] **A1lookfixes** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1lookfixes.md`)
+        - [ ] **A1lookfixes** its paid round, briefed 2026-12-24; the brief was brought up to date on 2027-01-01 (`.tmp/lead/brief_a1lookfixes.md`)
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
@@ -12227,7 +12227,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1eachflags** its free round (Tier 1: the upgrader's output), ruled 2026-12-24: three accepted, on two scenarios and a test, none of
           reach (a), so the loop ends (`.tmp/lead/lowswe_rulings/S1eachflags_duck_rulings.md`). Fixed in `nightfix`
         - [x] **N1eachflags** 2026-12-27, Neon's round, before Astra's: 5 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1eachflags.md`); fixed in `n1upgrader`
-        - [ ] **A1eachflags** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1eachflags.md`)
+        - [x] **A1eachflags** its paid round, closed 2027-01-01 without being run: `A2parallelrun`, a later paid round, read every file it was to read and followed the same cases,
+          and `A1saveargs` and `A1n1upgrader` followed which save and which flags each export gets
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
@@ -12245,7 +12246,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/lowswe_rulings/S1coveragepick_duck_rulings.md`). Fixed in `nightfix`
         - [x] **N1coveragepick** 2026-12-27, Neon's round ahead of it: none of 3 concerns accepted, its loop ends
           (`.tmp/lead/rulings_n1coveragepick.md`); fixed in `n1upgrader`
-        - [ ] **A1coveragepick** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1coveragepick.md`)
+        - [ ] **A1coveragepick** its paid round, briefed 2026-12-24; the brief was brought up to date on 2027-01-01 (`.tmp/lead/brief_a1coveragepick.md`)
       - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
         lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
@@ -13569,6 +13570,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
     - [x] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open, 2027-01-01 (`1dd51b37e`). Nobody has read `title.log` in OBS yet
   - [~] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in parts), over `phase10` as of `b7f1fff80`, the sound engine's lost output included, running in four parts since 2027-01-01 09:59
+  - [~] **mpfix** the fixes that `S1musicplayer` asks for: messages that name the wrong file or folder, `analyze` silent when its results can't be kept, and an anthem press that plays nothing and still stops the other team's. On `sk/mpfix`, from `sk/audioback`, since 2027-01-01
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), in `phase10` since 2027-01-01 (`81ce1e40a`, merge `47c92edbc`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
 
