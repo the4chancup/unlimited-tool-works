@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of its import asked for (`gltffix`); the music tools (Phase 10), now on the chants and the Chaoshorn of the `musicplayer` (`mpextras`, `mpchants`) and on the
-  review of `audioengine` (`S1audio`); the Kit config editor (Phase 12), whose scenarios are in review (`S1kitaccept`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the Compiler taking a player's own glTF models (`gltfcompile`, `gltfown`); the music tools (Phase 10), now on the Normalize toggle and `title.log` of the `musicplayer` (`mpextras`, `mpnormal`), and on the
+  review of `audioengine` (`S1audio`) with its fixes (`audiofix`); the Kit config editor (Phase 12), whose scenarios are in review (`S1kitaccept`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13520,10 +13520,10 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
 - [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `c36ea2a82` on 2027-01-01 (`.tmp/lead/gates7_0101.log`). Again after every two or three slices, and before its merge into main
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
-- [~] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
-  - [~] **gltffix** what it asks for, by a sidekick on `sk/gltffix` since 2027-01-01 08:54 (`.tmp/lead/brief_gltffix.md`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
-- [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`; the first starts once `gltffix` is merged
-  - [ ] **gltfown** a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
+- [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
+  - [x] **gltffix** what it asked for, in `phase7` since 2027-01-01 (`845d67a55`, merge `0931178d2`): files that Blender writes with other export options than the default, vertices without any weight, and messages that say which file and which word is meant
+- [~] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it. Cut into four slices, whose design is in `.tmp/lead/gltfcompile_slices_0101.md`
+  - [~] **gltfown** by a sidekick on `sk/gltfown` since 2027-01-01 09:20 (`.tmp/lead/brief_gltfown.md`): a `.glb` in a player's own folder, compiled for both engines, with what can be wrong with the file and its material files (`TC-GLB-01`, `03` to `06`, `08`, `25`)
   - [ ] **gltfmaterials** all that a material file can say, and the other cases of the import (`TC-GLB-02`, `07`, `12` to `15`, `17`, `18`, `23`).
     On PES 18 to 21 the filled materials must also say which ones are skin materials without a picture on purpose (`TC-GLB-23`), which they don't yet
   - [ ] **gltfshared** glTF models in shared folders and in `Common/`, and the links to them (`TC-GLB-09` to `11`)
@@ -13545,7 +13545,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [~] **S1audio** the free review of the whole crate (tier 2, a new public interface), running since 2027-01-01 05:59
-  - [ ] **audiofix** what `S1audio` asks for, once it has ended. With it goes the songs' true peak, which nothing reads since one limiter holds the whole mix
+  - [~] **audiofix** what `S1audio` asks for, written and checked on `sk/audiofix`. It is committed once the review has ended, with what that may still add. With it goes the songs' true peak, which nothing reads since one limiter holds the whole mix
 - [ ] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there), once `S1audio`'s fixes are in. Then again after every two or three slices, and before its merge into main
 - [/] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built. Both are ruled and corrected, and go into `phase10` once `S1audio` has ended
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`, corrected in `87e00b785`). It goes into `phase10` once `S1audio` has ended
@@ -13557,8 +13557,8 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
     values for the same 741 songs (`.tmp/lead/mpload_real.log`). Before its merge into `phase10`, its tests pass on Linux (`.tmp/lead/mpload_linux.log`)
   - [x] **mpboard** what the goalhorns, the anthems, the sliders, Undo and Reset do, with no window, on `sk/mpboard` since 2027-01-01 (`0c127a4ca`). Nobody has listened to it on a real sound output
   - [~] **mpextras** the rest of what the tool does without its window, on `sk/mpextras` from `mpboard`, in two slices:
-    - [~] **mpchants** by a sidekick since 2027-01-01 08:50 (`.tmp/lead/brief_mpchants.md`): the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is -> verify: the scenarios of those areas, on a player with no device
-    - [ ] **mpnormal** the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open -> verify: the same
+    - [x] **mpchants** the chants, the Chaoshorn, the alphabetical orders, and how far a team's measuring is, on `sk/mpextras` since 2027-01-01 (`46af09faa`). Nothing of it was heard on a real sound output yet
+    - [~] **mpnormal** by a sidekick since 2027-01-01 09:15 (`.tmp/lead/brief_mpnormal.md`): the Normalize toggle with its `_normalized` files, `title.log`, the warning on silent songs, and settings changed while the tool is open -> verify: the same
   - [ ] **S1musicplayer** the free review of the tool without its window (tier 2, a new tool, one round in parts), once `mpextras` is committed
   - [/] **mpdraft** the window's draft, with its scenarios (MP-GUI-01 to 06), on `sk/mpdraft` since 2027-01-01 (`81ce1e40a`), tried in a cold run. It waits for the maintainer's word on whether it can be built from: card `music-player-window`
   - [ ] **mpview** the window, after that word. Its review reads MP-GUI-01 to 06 too, which were written after that of the other scenarios
