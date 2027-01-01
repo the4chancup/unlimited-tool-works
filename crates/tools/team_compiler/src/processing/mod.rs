@@ -2389,20 +2389,29 @@ mod tests {
             path: path.clone(),
         };
 
-        let batch = process(
-            TaskKind::Collar { file, id: 12 },
-            PesVersion::Pes21,
-            None,
-            TaskFiles::from([(path, bytes.clone())]),
-        );
+        // PES 19 too, for which a converted collar gets white vertex colours.
+        for version in [PesVersion::Pes19, PesVersion::Pes21] {
+            let batch = process(
+                TaskKind::Collar {
+                    file: file.clone(),
+                    id: 12,
+                },
+                version,
+                None,
+                TaskFiles::from([(path.clone(), bytes.clone())]),
+            );
 
-        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
-        assert!(batch.uniparam.is_none() && batch.uni_color.is_none());
-        assert_eq!(
-            paths(&batch),
-            ["Asset/model/character/uniform/nocloth/#Win/collar_012.fmdl"]
-        );
-        assert!(batch.entries[0].1 == bytes, "the file's bytes as they are");
+            assert!(batch.messages.is_empty(), "{:?}", batch.messages);
+            assert!(batch.uniparam.is_none() && batch.uni_color.is_none());
+            assert_eq!(
+                paths(&batch),
+                ["Asset/model/character/uniform/nocloth/#Win/collar_012.fmdl"]
+            );
+            assert!(
+                batch.entries[0].1 == bytes,
+                "the file's bytes as they are for {version}"
+            );
+        }
     }
 
     #[test]

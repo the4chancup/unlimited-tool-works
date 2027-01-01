@@ -216,7 +216,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   | anywhere in a shared folder (its subfolders are its own, `player_folders.md` "Subfolders") | model content (below a subfolder, but the singletons, as below a player folder's), `.common` links | `file_type_disallowed` |
   | directly in a kit folder | textures, `config.toml`, `colors.txt`, the `pre-fox`, `fox` and `icon_<N>` markers | `file_type_disallowed` |
   | anywhere in `Common/` | model content (a subfolder's is read on PES 18-21 when a link names it or a linked model or `.mtl` brings it, `spec/team_compiler/pipeline.md` "Common") | `common_file_disallowed` |
-  | directly in `Collars/` | model files (any model format; the game draws a collar with the kit texture, so it has no textures or materials of its own, `spec/team_compiler/pipeline.md` "Collars"); their `collar_<ID>` name is the compiler's to check, since which IDs exist depends on the target version (`collar_id_invalid`) | `file_type_disallowed` |
+  | directly in `Collars/` | model files (any model format; the game draws a collar with the kit texture, so it has no textures or `.mtl` of its own, `spec/team_compiler/pipeline.md` "Collars"); their `collar_<ID>` name is the compiler's to check, since which IDs exist depends on the target version (`collar_id_invalid`) | `file_type_disallowed` |
   | anywhere in `Kits/all/` | textures directly in it | `kit_all_file_ignored` |
   | anywhere in `Portraits/` | textures named `NN` directly in it (`NN` a slot 01-23, alone or followed by a space or a `-` and any text, as a player folder is numbered) | `portrait_name_invalid` |
   | at the root | `players.txt`, `notes.txt`, `colors.txt`, `README.txt`, `logo*` textures; a team export also the `write_names` marker, a referee export `refs.txt`, `ref_lists.txt`, `ref_marker.dds` | `root_file_unexpected` |
@@ -391,7 +391,7 @@ pub struct ValidatedAestheticsExport {
     pub kits: KitsFolder,                // per-kit subfolders (config.toml + colors.txt + textures)
     pub portraits: BTreeMap<PlayerSlot, FileDescriptor>, // `Portraits/NN.*`
     pub logo: Option<LogoFiles>,         // root `logo*` (+ optional `logo_small*`), each with its fit mode (see "Root files")
-    pub collars: Vec<FileDescriptor>,    // `Collars/`, passed through
+    pub collars: Vec<FileDescriptor>,    // `Collars/`, its models
     pub common: Vec<FileDescriptor>,     // `Common/`, the targets of `.common` links
     pub root: RootArtifacts,             // sanitized root colors/notes/referee marker
 }
@@ -779,9 +779,9 @@ pub struct FileDescriptor {
   until their last consumer is written.
 - **Enums over trait objects.** Use `enum`s with pattern matching (`FileKind` here, the compiler's
   `PlayerFile`), not `Box<dyn ...>`. Exhaustive matching catches missing cases at compile time.
-- **Pass-through files stay simple.** A file the compiler moves without processing stays a
-  `FileDescriptor`: no behavior-bearing wrapper even when the file is semantically rich (the
-  Collars folder's contents are model files, but the compiler never parses them). Only files with
-  processing logic get rich types.
+- **Files this crate has no logic for stay simple.** They stay `FileDescriptor`s, with no
+  behavior-bearing wrapper, even when they are semantically rich: the models in `Collars/` do,
+  although the compiler converts them for another engine. Only files with processing logic here get
+  rich types.
 
 ---

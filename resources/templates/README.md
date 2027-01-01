@@ -166,8 +166,8 @@ carries no materials of its own and the game draws it with the kit's (the Compil
 `pipeline.md` "Collars" and step 3 "Format conversion"; worklog step 4.y-fix12). Ten
 materials; the two a collar names, `uni_collar` and `uni_shirts`, are both shader `Shirt_NB`,
 `uni_collar` with no sampler and `uni_shirts` with a `NormalMap` sampler, `./shirts_nrm.dds`
-(a collar converted for PES 18-21 drops every sampler, the game's own Fox collars binding none
-of the converter's). 4,678 bytes, LF line ends, SHA-256 `f585925ff774852f`.
+(a collar converted for PES 18-21 gets the samplers of the game's own collars in their
+place). 4,678 bytes, LF line ends, SHA-256 `f585925ff774852f`.
 
 Source: PES 2017's `data/dt32_win.cpk`,
 `common/character1/model/character/uniform/common/uniform.mtl`, extracted on 2026-10-09 from
