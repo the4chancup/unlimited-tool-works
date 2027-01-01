@@ -97,9 +97,10 @@ seconds elsewhere. The `zlib-rs` backend is not adopted: it is a new dependency 
 already under a second, so it stays a maintainer's call.
 
 The Red parity harness compares WESYS-wrapped entries **decompressed**, since deflate output is
-not byte-stable across implementations and levels. Textures already WESYS-wrapped in the export
-are passed through, not re-compressed (Red's `zlib_file` skip). With the `auto` default the cost
-is only ever paid on cup-DLC compiles, where a few seconds against a 48-team run is irrelevant.
+not byte-stable across implementations and levels. Textures that go out still WESYS-wrapped
+(`red_divergences.md` RD-16) are not compressed again (Red's `zlib_file` skip). With the `auto`
+default the cost is only ever paid on cup-DLC compiles, where a few seconds against a 48-team run is
+irrelevant.
 
 ### Path resolution
 

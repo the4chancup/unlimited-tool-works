@@ -53,6 +53,10 @@ pub fn dds_to_ftex(dds: &[u8], color_space: ColorSpace) -> Result<Vec<u8>, FtexE
 
     let format = detect_format(dds_header.format_flags, &dds_header, &mut cursor)?;
 
+    // A file cut in the header's last 12 bytes, which are skipped, ends before the cursor.
+    let data = dds
+        .get(cursor.position() as usize..)
+        .ok_or(FtexError::Truncated)?;
     // A cube map or a volume needs no exception: one whose first image ends
     // inside its smallest levels lacks the next face, or the first level's
     // other slices, and is still found truncated below.
@@ -61,7 +65,7 @@ pub fn dds_to_ftex(dds: &[u8], color_space: ColorSpace) -> Result<Vec<u8>, FtexE
         dds_header.width,
         dds_header.height,
         mip_count(&dds_header),
-        &dds[cursor.position() as usize..],
+        data,
     );
 
     // FTEX has no pitch field: a declared row pitch wider than the tight

@@ -504,6 +504,10 @@ mod tests {
             // under 4 pixels on one side alone, is the first one short.
             (Bc1, 8, 32, 6, 171, Some((2, 160))),
             (Bc1, 32, 8, 6, 171, Some((2, 160))),
+            // A side of 3 is under 4 pixels, and one whole level is enough: 6x8 is 64
+            // bytes, and its second level, 3x4, is missing.
+            (Bc3, 6, 8, 2, 64, Some((1, 64))),
+            (Bc3, 8, 6, 2, 64, Some((1, 64))),
             // A first level under 4 pixels is still the whole texture.
             (Bc3, 2, 2, 2, 15, None),
         ] {
@@ -564,6 +568,48 @@ mod tests {
         }
         let layout = dds::read_layout(&pixels[..128 + 1363]).unwrap();
         assert_eq!(layout.mipmaps, 5);
+    }
+
+    /// The header is 128 bytes, or 148 with its DX10 extension. A file cut anywhere inside it
+    /// is truncated, also between bytes 116 and 128, which are skipped and not read.
+    #[test]
+    fn a_dds_cut_inside_its_header_is_truncated() {
+        for (format, header) in [(PixelFormat::Bc3, 128), (PixelFormat::Bc7, 148)] {
+            let dds = dds::header_bytes(format, 4, 4, 1);
+            assert_eq!(dds.len(), header);
+            for len in 0..header {
+                let case = format!("{format:?}, {len} bytes");
+                let cut = &dds[..len];
+                let layout = dds::read_layout(cut);
+                assert!(matches!(layout, Err(FtexError::Truncated)), "{case}");
+                let ftex = dds_to_ftex(cut, ColorSpace::Linear);
+                assert!(matches!(ftex, Err(FtexError::Truncated)), "{case}");
+            }
+            // The whole header and no pixels: the layout is the header's alone.
+            assert_eq!(dds::read_layout(&dds).unwrap().data_offset, header);
+            assert!(matches!(
+                dds_to_ftex(&dds, ColorSpace::Linear),
+                Err(FtexError::Truncated)
+            ));
+        }
+        // A 24-bit layout has no levels to measure and is refused the same.
+        let rgb = legacy_dds(0x40, [0; 4], 24, [0xff0000, 0xff00, 0xff, 0]);
+        assert!(matches!(
+            dds::read_layout(&rgb[..127]),
+            Err(FtexError::Truncated)
+        ));
+        assert!(dds::read_layout(&rgb).is_ok());
+        // A short file that is no DDS is still told so.
+        let mut other = dds::header_bytes(PixelFormat::Bc3, 4, 4, 1);
+        other[0] = b'X';
+        assert!(matches!(
+            dds::read_layout(&other[..127]),
+            Err(FtexError::BadMagic)
+        ));
+        assert!(matches!(
+            dds_to_ftex(&other[..127], ColorSpace::Linear),
+            Err(FtexError::BadMagic)
+        ));
     }
 
     #[test]

@@ -1884,9 +1884,9 @@ const BUILD_HELP = {
         },
         {
           "code": "export_extract_failed",
-          "effect": "Nothing is written. If the message names a file inside the archive, rename that file there. Otherwise pack the archive again, or unpack it into a folder and upgrade the folder.",
+          "effect": "Nothing is written. If the message names a file or a folder of the export, give it a name that Windows allows, or rename the folder above it whose name is refused. Otherwise pack the archive again, or unpack it into a folder and upgrade the folder.",
           "severity": "Error",
-          "when": "The archive (`.zip` or `.7z`) cannot be opened, or a name inside it cannot be used. The upgrader first takes out what Windows does not allow in a name (a `?`, a space at the end). It then refuses a name with nothing left, two files with the same name, and a path that leads outside the archive."
+          "when": "The archive (`.zip` or `.7z`) cannot be opened, or a name inside it cannot be used. The upgrader first takes out what Windows does not allow in a name (a `?`, a space at the end). It then refuses names with nothing left, files that end up with the same name, and paths that lead outside the archive. Exports that are folders keep their names, so on Linux they are refused for any name that Windows does not allow."
         },
         {
           "code": "save_team_name_repeated",

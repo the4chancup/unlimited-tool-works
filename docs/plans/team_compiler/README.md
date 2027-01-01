@@ -767,8 +767,8 @@ TC-TEX-26  GIVEN a player folder whose model uses `body`, holding a red 1024x102
                 THEN its levels 1, 3 and 4 are its top level's color; GIVEN a 2x2 body_mip2.png THEN no size finding
                 names it and level 2 is its color; GIVEN a one-level body.dds of 300x300, there or in Common/ with a
                 link to it, THEN texture_not_pow2 is reported on it, and not on one of 256x256; GIVEN a body_mip2.dds
-                cut short THEN folder_pack_failed names it, not body.png; GIVEN a body_mip4.dds with smaller levels of
-                another color THEN level 4 is its top level's; GIVEN a body.png with a body_mip2.png beside it in
+                that ends inside its first level THEN folder_pack_failed names it, not body.png; GIVEN a body_mip4.dds with
+                smaller levels of another color THEN level 4 is its top level's; GIVEN a body.png with a body_mip2.png beside it in
                 Boots/Crocs/, which the player links beside boots.fmdl, THEN level 2 is that file's color
 TC-TEX-27  GIVEN a 256x256 body.png beside body_mip7-9.png; body_mip2.png and body_mip1-3.png beside a body.png; and
                 body_mip0.png beside a body.png

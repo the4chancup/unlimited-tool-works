@@ -2806,7 +2806,15 @@ mod tests {
     #[test]
     fn probe_agrees_with_decode_and_with_the_converted_level_count() {
         let tga = grey_tga(6, 3);
+        // Five levels declared, four held: the fifth is a byte short of its 16.
+        let mut short = ftex::dds::header_bytes(ftex::PixelFormat::Bc3, 16, 16, 5);
+        short.resize(128 + 367, 0);
         for (name, bytes, format) in [
+            (
+                "bc3.dds, short of its last level",
+                &short[..],
+                SourceFormat::Dds,
+            ),
             ("bc7.dds, six levels", BC7, SourceFormat::Dds),
             ("rgba8.dds", RGBA8, SourceFormat::Dds),
             ("bc1 ftex, three levels", FTEX_BC1, SourceFormat::Ftex),

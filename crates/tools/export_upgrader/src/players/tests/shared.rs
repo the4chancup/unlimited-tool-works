@@ -234,6 +234,38 @@ fn the_clash_check_sees_a_common_link_under_the_name_it_is_written_with() {
             .any(|m| m.code.code == "merge_kept_shared");
         assert_eq!(kept_shared, clashes, "{held}: {:?}", plan.findings);
     }
+    // Links are empty files, so the two hold the same bytes: the boots folder
+    // merges, and the one link left is the player folder's own, spelled as it was.
+    let held = "Faces/XXX05 - A/kitN.dds.common";
+    let link = "Boots/k0430 - Crocs/u0792p0.dds.common";
+    let files = files(&[held, link, "Boots/k0430 - Crocs/boots.fmdl"]);
+    let plan = plan_with_bytes(
+        &files,
+        Some(&wearing(&[(5, ("A", 430, 0))])),
+        Engine::Fox,
+        &[(held, b""), (link, b"")],
+    );
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "merge_kept_shared"),
+        "{:?}",
+        plan.findings
+    );
+    let links: Vec<_> = plan
+        .copies
+        .iter()
+        .filter(|(_, to)| to.ends_with(".common"))
+        .collect();
+    let own = (held.to_owned(), "Players/05 - A/kitN.dds.common".to_owned());
+    assert_eq!(links, [&own]);
+    assert!(
+        plan.copies
+            .iter()
+            .any(|(_, to)| to == "Players/05 - A/boots.fmdl"),
+        "{:?}",
+        plan.copies
+    );
 }
 
 #[test]

@@ -596,6 +596,11 @@ mod tests {
                 "Players/07 - A/u0XXXp0/u0XXXp0.dds.common",
                 "Players/07 - A/kitF/kitN.dds.common",
             ),
+            // The folder's token marks the `kit1` of the file name too.
+            (
+                "Players/07 - A/u0XXXp2/kit1.dds.common",
+                "Players/07 - A/kit2/kit_tex1.dds.common",
+            ),
             ("Common/x.common/u0XXXp0.dds", "Common/x.common/kitF.dds"),
         ] {
             let copies = respell_outputs(vec![("a".to_owned(), output.to_owned())]);

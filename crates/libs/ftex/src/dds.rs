@@ -269,9 +269,10 @@ pub fn read_layout(dds: &[u8]) -> Result<DdsLayout, FtexError> {
         }
     };
 
+    // The header's last 12 bytes are skipped, not read, so a file can end inside them.
+    let data = dds.get(data_offset..).ok_or(FtexError::Truncated)?;
     let mipmaps = match pixel {
         DdsPixel::Format(format) => {
-            let data = &dds[data_offset..];
             held_mipmaps(format, header.width, header.height, mipmaps, data)
         }
         DdsPixel::Uncompressed { .. } => mipmaps,

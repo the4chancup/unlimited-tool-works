@@ -264,8 +264,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Red:** copied the source DDS as it was — GIMP's reserved header bytes, no mip flags, a
   WESYS wrapper kept — and let a `.ftex` keep the source's header shape.
 - **Ours:** writes the DDS header in one canonical form (mip count 1 with its flags) and an
-  FTEX as type 0x9/depth 1. A WESYS-wrapped portrait, or a wrapped texture that is encoded anew, is
-  written unwrapped; any other wrapped texture passes through as it is on PES 15-17.
+  FTEX as type 0x9/depth 1. A WESYS-wrapped portrait, or a wrapped texture that is encoded anew or
+  that states more levels than it holds, is written unwrapped; any other wrapped texture passes
+  through as it is on PES 15-17.
 - **Why:** the header itself is not compared, its decoding is; a wrong mip count or pixel
   format still fails.
 - **Evidence:** 146 exports of the library's parity run of 2026-11-09 hold textures that differ

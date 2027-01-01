@@ -1135,7 +1135,7 @@ to moving, flattening, or removing files describe that draft, not destructive ed
       has the name of a glove or a hand, keeping it would refuse the export
       (`model_name_invalid`). Its textures and materials stay in the folder, as a far-hidden
       model's `.mtl` does (step 7). A model that the file does not name, or whose folder has no
-      such file, stays, and is refused in the output by that same check of its name;
+      such file, stays, and meets that same check of its name in the output;
     - and two kinds of stray file, which the compile would otherwise refuse a folder for or
       misread:
       - a file the shared `classify` reads as no known kind and that is no `.txt` note, wherever
@@ -1415,7 +1415,7 @@ validation's findings on what was written.
 |---|---|---|---|
 | `no_old_export` | E | step 1: the input holds nothing an old export holds; nothing is written | - |
 | `already_upgraded` | E | step 1, before the check above: the root is a team export's in the UTW format (a `Players` or `Kits` folder, and none of `Faces`, `Kit Configs`, `Kit Textures`, `Logo`, `Other`) or a referee export's (a `players.txt`, and no `refs.txt` or `refs list.txt`); a Note is no sign either way; nothing is written | - |
-| `export_extract_failed` | E | the archive does not open or its listing is refused (the compiler's code); nothing is written | `path`, `error` |
+| `export_extract_failed` | E | the archive does not open, or the listing of the archive, of the input's folder or of the output is refused (the compiler's code); nothing is written | `path`, `error` |
 | `source_read_failed` | E | a file of the input does not read after its listing did (the compiler's code); it is not migrated and the run reports on and ends not clean, so nothing is written; an unreadable Note (it decides the team) or a referee export's `refs.txt` (it decides the roster) stops the run at once | `path`, `error` |
 | `team_name_unknown` | E | the Note's `Team:` value, or the export name's first word, is no team name (empty, or holding a space or an inner `/`; the compiler's code, step 6), the `Team:` line's file or the export named; nothing is written | `name` |
 | `save_team_name_repeated` | W | step 6: a later team of the save folds to the export's team name; the first in record order is the export's, the later left out | `team` (the later team's ID), `kept` (the first's) |
