@@ -540,7 +540,8 @@ pub(super) fn common_texture(
 /// `keep_uncompressed` is `Target`'s: whether an uncompressed source is written uncompressed
 /// (`false` only for a kit's main texture on PES 15-17, which soft-crash on one).
 /// On pre-Fox a WESYS-wrapped DDS whose blocks the conversion keeps as they are is returned as
-/// it is, still wrapped, which the game reads as it reads a plain DDS. A plain cube-map DDS is
+/// it is, still wrapped, which the game reads as it reads a plain DDS (one whose header states more
+/// levels than it holds is not: `keeps_blocks`). A plain cube-map DDS is
 /// never decoded: it goes out as it is on pre-Fox and as the FTEX cube map
 /// `ftex::dds_to_ftex` writes on Fox. Its signature and size are the deep pass's checks, done
 /// before planning; a texture that reaches this point either passed them or is kept by
@@ -1078,6 +1079,29 @@ mod tests {
         }
     }
 
+    /// A `side` x `side` BC3 DDS with its one level whole, whose header states 0 levels, which
+    /// means one. `side` is a multiple of 4, so the level is a byte a pixel.
+    fn unstated_level_dds(side: u32) -> Vec<u8> {
+        let mut dds = ftex::dds::header_bytes(ftex::PixelFormat::Bc3, side, side, 1);
+        dds[28..32].fill(0);
+        dds.extend((0..side * side).map(|i| (i / 16 + i % 16) as u8));
+        dds
+    }
+
+    #[test]
+    fn a_wrapped_dds_that_states_no_level_count_goes_out_as_it_is() {
+        let wrapped = wezlib::compress(&unstated_level_dds(16));
+        let written = convert(
+            &context(PesVersion::Pes17),
+            SourceFormat::Dds,
+            "kit.dds",
+            &wrapped,
+            true,
+        )
+        .unwrap();
+        assert!(written == wrapped, "the wrapped source as it is");
+    }
+
     /// The bytes of `tests/fixtures/textures/<name>`.
     fn texture_fixture(name: &str) -> Vec<u8> {
         std::fs::read(
@@ -1141,6 +1165,21 @@ mod tests {
         .unwrap();
         let info = ftex::info(&converted).unwrap();
         assert_eq!((info.width, info.height, info.mipmaps), (12, 12, 1));
+    }
+
+    #[test]
+    fn a_dds_portrait_that_states_no_level_count_passes_through() {
+        let dds = unstated_level_dds(128);
+        let written = portrait(
+            &unlimited(),
+            PesVersion::Pes21,
+            SourceFormat::Dds,
+            "portrait.dds",
+            dds.clone(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert!(written == dds, "the source as it is");
     }
 
     #[test]

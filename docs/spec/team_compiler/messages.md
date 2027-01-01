@@ -372,7 +372,8 @@ texture).
 A cube map skips the probe: the 2D reader refuses every cube map, and the compile never decodes
 one (it goes out as it is, or through the FTEX container conversion), so a cube map the Fox route
 refuses still fails its task. Pixel data cut short, which no header shows, still fails the task
-(`folder_pack_failed`).
+(`folder_pack_failed`), unless it ends in the smallest levels: the texture is then compiled with the
+levels it holds whole (`libs/dds_convert.md`).
 
 A portrait (a `Portraits/` file or a player folder's `portrait.*`) is checked the same way and
 dropped alone, its player folder keeping everything else. Its sides must be powers of two

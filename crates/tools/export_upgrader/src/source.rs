@@ -546,12 +546,17 @@ mod tests {
     }
 
     /// Opens a `.zip`, in the scratch folder `name`, that holds `files`: each
-    /// one's path in the archive and its bytes.
+    /// one's path in the archive and its bytes. A path that ends in `/` is a
+    /// folder's entry, and its bytes are ignored.
     fn open_zip(name: &str, files: &[(&str, &[u8])]) -> Result<OldExport, SourceFailure> {
         let path = scratch(name).join("co Spring.zip");
         let mut writer = zip::ZipWriter::new(File::create(&path).unwrap());
         for (file, bytes) in files {
             let options = zip::write::SimpleFileOptions::default();
+            if file.ends_with('/') {
+                writer.add_directory(*file, options).unwrap();
+                continue;
+            }
             writer.start_file(*file, options).unwrap();
             writer.write_all(bytes).unwrap();
         }
@@ -574,8 +579,12 @@ mod tests {
         let mut export = open_zip(
             "source_cleaned",
             &[
+                ("co Spring /", b""),
                 ("co Spring /Faces/Faces/XXX05 - A./what?.dds", b"what"),
                 ("co Spring /Faces/Faces/ XXX06 - B/a.dds", b"kept"),
+                // Listed for the empty folder below it: parents are added for files alone.
+                ("co Spring /Gloves/", b""),
+                ("co Spring /Gloves/g0432 - EMPTY /", b""),
             ],
         )
         .unwrap();
@@ -590,7 +599,13 @@ mod tests {
         );
         assert_eq!(
             export.folders,
-            ["Faces", "Faces/ XXX06 - B", "Faces/XXX05 - A"]
+            [
+                "Faces",
+                "Faces/ XXX06 - B",
+                "Faces/XXX05 - A",
+                "Gloves",
+                "Gloves/g0432 - EMPTY"
+            ]
         );
     }
 
