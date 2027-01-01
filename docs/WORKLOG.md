@@ -43,9 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the reviews of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`) and of models written as glTF (`irtogltf`, `S1irtogltf`), on the first fixes to the second (`irfix`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on the review of the Compiler's glTF code (`gltfcompile`, `S2gltfcompile`), on the fixes to models written as glTF (`irtogltf`, `irfix`), and on glTF models shared by several players (`gltfcommon`, `gltfcommonfox`);
   the Music export editor (`musiceditor`, Phase 10), now on the fixes that the review of its two commands asked for (`mecheckfix`); the Refs arranger (Phase 13), now on the review of its two commands and its fixes (`S1refscli`, `refsfix`);
-  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the groundwork for the Stadium compiler (Phase 9, `stadiummap`).
+  the Balls arranger (Phase 14), now on the review of its scenarios and its window's draft (`ballsopen`, `S1ballsaccept`, `ballsdraft`); and the plan and the scenarios of stadium and billboard exports (Phase 9, `stadiumopen`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
@@ -13550,7 +13550,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in three slices:
   - [x] **glbwrite** the `.glb` of one model, which reads back as the model it was made from, in `phase7` since 2027-01-01 (`9cb24126b`, merge `65d28a630`). Of the 11,857 different models on this PC, 11,699 come back equal and 104 are refused; the format's plan says what differs in the rest
   - [x] **tomlwrite** the folder's `materials.toml`, with a comment on its keys, and the names of materials that two models define differently, in `phase7` since 2027-01-01 (`f641b5d3c`, merge `93e33a5e5`), its tests run on Windows alone. Of the 25,887 materials of real models, 22,002 came back equal, and most of the others gain the defaults of what their model left out
-  - [~] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts since 2027-01-01 16:41
+  - [x] **S1irtogltf** the free review of both (tier 2, a new feature), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1irtogltf_duck_rulings.md`): 16 of 50 concerns accepted. Its fixes are `irfix`
   - [~] **irfix** what that review found in real models, on `sk/irfix` since 2027-01-01 17:16, a Sonnet sidekick's in `4cc-studio-temp/review_waitslot`. Much of the members' hair is cut out by a setting of its `.mtl`,
     which the glTF's material file didn't pass on to PES 2018 to 2021, so the whole picture would show there. The bones would also come into Blender loose, and not under one another -> verify: every real material resolved for both engines, from its own file and from the glTF's.
     Its first half is written and read: all 14,087 materials of real `.model` files now get the settings on PES 2018 to 2021 that they get without the glTF, where 10,179 did before. The second, on models that have two materials of one name, is being written
@@ -13559,10 +13559,11 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 
 ### Phase 9 — Stadium compiler
 
-Not opened yet. Its steps are itemized when it opens; prepared ahead:
+Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized once that one closes:
 
-- [~] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, from a search since 2027-01-01 17:46 (`.tmp/phase9_map/search.findings.md`) -> verify: the
-  plan's layout and its open points read against it. None of the stadiums that the old tool's list names is on this PC under its name there, so the phase's comparison with the old tool may need some from the maintainer
+- [x] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, by a search on 2027-01-01 (`.tmp/phase9_map/search.findings.md`). Two real exports for PES 2018 to 2021 are on this PC:
+  `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with nearly every part as premade archives. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
+- [~] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen (the Compiler's half of Phase 14 waits for that), and the scenarios written -> verify: a free review of them before any code
 
 ### Phase 10 — Music tools
 
@@ -13701,9 +13702,9 @@ The phase's steps are itemized when it opens; prepared ahead:
 
 Steps are itemized when Phase 15 closes; four are fixed already:
 
-- [ ] 16.k the Kit slot assignments dialog's columns further apart and its grid centred across
-  the dialog (DECISIONS 2026-11-17; `plans/save_editor/editing_ui.md` "Editing UI"): draft first, then
-  the build -> verify: the built window beside the draft
+- [x] 16.k the Kit slot assignments dialog's columns further apart and its grid centred across
+  the dialog (DECISIONS 2026-11-17): done since 2026-12-10 by P70 (`SERULED/s2`, `98c4ddcd8`), which spread
+  the grid across the whole dialog, and closed here on 2027-01-01
 
 - [x] 16.w the release exe's platform floor and size (maintainer, 2026-10-15; DECISIONS
   2026-10-15): Windows 10 x64 and Linux, `+crt-static`, `rhai` `only_i64` (16.w1-16.w3)
