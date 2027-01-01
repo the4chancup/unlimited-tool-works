@@ -100,6 +100,21 @@ fn body_names(version: PesVersion) -> Vec<String> {
         .collect()
 }
 
+/// For each vertex of the one mesh of `ir`, the name of the bone that holds its whole weight.
+fn holders(ir: &CanonicalModel) -> Vec<&str> {
+    let mesh = &ir.meshes[0];
+    let indices = mesh.vertices.bone_indices.as_ref().expect("indices");
+    let weights = mesh.vertices.bone_weights.as_ref().expect("weights");
+    indices
+        .iter()
+        .zip(weights)
+        .map(|(row, ws)| {
+            assert_eq!(*ws, [1.0, 0.0, 0.0, 0.0]);
+            ir.bones[mesh.bone_group[usize::from(row[0])]].name.as_str()
+        })
+        .collect()
+}
+
 /// The `(code, detail)` pairs of `findings`.
 fn codes(findings: &[Finding]) -> Vec<(&'static str, &str)> {
     findings
@@ -291,19 +306,25 @@ fn a_thigh_bone_of_another_place_folds_and_one_of_the_same_place_stays() {
         let names = ["sk_thigh_l", "sk_thigh_r", "dsk_thigh_l", "dsk_thigh_r"];
         let ir = ir_with_bones(&names, source);
         let before = ir.meshes[0].vertices.positions.clone();
+        // One vertex on each bone, in the order of `names`.
+        assert_eq!(holders(&ir), names, "{source:?}");
         let (ir, findings) = retarget(ir, target).expect("retarget");
         let left: Vec<&str> = ir.bones.iter().map(|bone| bone.name.as_str()).collect();
-        let expected: &[(&str, &str)] = if folds {
+        let (expected, held): (&[(&str, &str)], _) = if folds {
             assert_eq!(left, names[..2], "{source:?} to {target:?}");
-            &[
-                ("bone_folded_for_version", "dsk_thigh_l -> sk_thigh_l"),
-                ("bone_folded_for_version", "dsk_thigh_r -> sk_thigh_r"),
-            ]
+            (
+                &[
+                    ("bone_folded_for_version", "dsk_thigh_l -> sk_thigh_l"),
+                    ("bone_folded_for_version", "dsk_thigh_r -> sk_thigh_r"),
+                ],
+                ["sk_thigh_l", "sk_thigh_r", "sk_thigh_l", "sk_thigh_r"],
+            )
         } else {
             assert_eq!(left, names, "{source:?} to {target:?}");
-            &[]
+            (&[], names)
         };
         assert_eq!(codes(&findings), expected, "{source:?} to {target:?}");
+        assert_eq!(holders(&ir), held, "{source:?} to {target:?}");
         // The thighs are in one place on every version, so no vertex moves.
         assert_eq!(
             ir.meshes[0].vertices.positions, before,
