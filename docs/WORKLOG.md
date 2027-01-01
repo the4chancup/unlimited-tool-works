@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`), on glTF models shared by several players (`gltfcompile`, `gltfcommon`, `gltfcommonpre`), and on the Export upgrader's option that turns old models into glTF (`upgradegltf`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), whose crate is done and whose commands come next; and the plan and the scenarios of stadium and billboards exports (Phase 9), now on their review (`S1stadiumaccept`).
-- The paid review of hand models that hold arms (`A1glovearms`). The rest of 0.1.0 waits on the maintainer or on the paid reviewer.
+  the Balls arranger (Phase 14), now on the import of the old balls library (`ballsimport`) and on the review of its crate (`S1ballslib`); and stadium and billboards exports (Phase 9), now on the crate for the game's stadium tables (`pesdb`).
+- The paid review of hand models that hold arms (`A1glovearms`), being ruled. The rest of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -10960,7 +10960,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
                   - [x] **N1glovearms** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1glovearms.md`); fixed in `n1compiler`
-                  - [~] **A1glovearms** its paid round, running since 2027-01-01 19:28; it reads `thighbone`'s and `mergename`'s changes too
+                  - [~] **A1glovearms** its paid round, from 2027-01-01 19:28 to 19:48, which read `thighbone`'s and `mergename`'s changes too, every file of them: 21 concerns, being ruled (`4cc-studio-temp/review_a1next/.tmp/a1glovearms.md.findings.md`)
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
@@ -13539,7 +13539,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **gltfsplit** first its tests' file, past 2,300 lines, cut into the folder `tests/cli/gltf/` by a move alone, in `phase7` since 2027-01-01 (`9867ae3c3`, merge `7c5803a54`)
   - [~] **gltfcommon** glTF models in `Common/` and the links to them, cut off `gltfshared` because each engine writes them in its own way, and so in two slices:
     - [x] **gltfcommonfox** PES 2018 to 2021, where each player who links such a model gets it in his own package (`TC-GLB-10`, `29`), in `phase7` since 2027-01-01 (`512fec4ef`, merge `b75324b36`), its tests run on Windows alone. The plan says which errors are told on the file in `Common/` and which on the folders that link it (`50c3d0960` there)
-    - [/] **S1gltfcommonfox** its free review (tier 1, since it says what a CPK holds), in two parts, both briefed in `4cc-studio-temp/sk_gltfcommon/.tmp/S1gltfcommonfox/`. The citation audit before it flagged 13 tests of cases that `TC-GLB-09`, `10` and `11` don't state: the scenarios get them first
+    - [/] **S1gltfcommonfox** its free review (tier 1, since it says what a CPK holds), in two parts, both briefed in `4cc-studio-temp/sk_gltfcommon/.tmp/S1gltfcommonfox/`. The citation audit before it flagged 13 tests of cases that no scenario stated: four scenarios were widened and `TC-GLB-30` added (`1c85e7e6b` on `phase7`). It starts once the audit, run again, flags nothing new
     - [~] **gltfcommonpre** then PES 2015 to 2017, where the model is written once for the team (`TC-GLB-28`; `TC-GLB-29` there too). `TC-CMN-12` goes with it, but for its collar. On `sk/gltfcommonpre` since 2027-01-01 19:41, a Sonnet sidekick's in `4cc-studio-temp/sk_gltfcommonpre` (`.tmp/lead/brief_gltfcommonpre.md`)
   - [ ] **gltfrest** collars, a member's own `face.xml`, models for one kit, those of players with an `ingame_face.toml` or a `.copy` link, hands split off a body, and merged parts (`TC-GLB-19` to `22`, `24`). It comes before Phase 7's merge into main, since `--convert-to-gltf` makes glTFs of such models, which the Compiler still refuses. Until this is built a face with weights on the finger bones compiles whole and nothing says so. Its merged parts need a test that two glTF materials of one name are told apart
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
@@ -13563,11 +13563,11 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized once that one closes:
 
 - [x] **stadiummap** every rule of the old Python stadium compiler, and which real stadium exports there are to test ours with, by a search on 2027-01-01 (`.tmp/phase9_map/search.findings.md`). Two real exports for PES 2018 to 2021 are on this PC:
-  `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with nearly every part as premade archives. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
+  `/bag/`'s Club Room, in the old tool's layout with its required parts alone, and one of `/fgog/`'s in a layout of its own, with its main models taken out of their archives, nearly every other part as premade archives and its name in a `note.txt`: the Export upgrader's plan has to say what becomes of each. Compiled stadium CPKs are there for PES 2018, 2019 and 2021, and no billboards export
 - [/] **stadiumopen** the plan read against those findings and its gaps settled, the crates of every export kind chosen, and the scenarios written: `8e142f6ee` on `phase9`. Only where a stadium without lights gets them waits, for card `stadium-lights` -> verify: `S1stadiumaccept` before any code
-- [~] **S1stadiumaccept** the free review of that plan and its scenarios (tier 3, one round), ended on 2027-01-01 at 19:37 and being ruled -> verify: every concern ruled and the accepted ones mended
-- [ ] **pesdb** the game's four stadium tables in a library crate of their own. Their form was read on 2027-01-01 from the games' own tables and from real cups' on PES 2018, 2019 and 2021: the old tool writes PES 2018's form on every version, and two of the four differ from PES 2019 on. So the plan follows the real tables,
-  and ours are compared with them byte for byte (`.tmp/lead/stadium_tables5_0101.py`, `.tmp/lead/pesdb_fixtures_0101.py`). The brief is ready (`.tmp/lead/brief_pesdb.md`) and waits for the plan's commit after `S1stadiumaccept` -> verify: those comparisons, and the game's stadium menu on PES 2021 once the Compiler writes them
+- [x] **S1stadiumaccept** the free review of that plan and its scenarios, ruled on 2027-01-01 and mended in `a09e87111` on `phase9` (`.tmp/lead/lowswe_rulings/S1stadiumaccept_duck_rulings.md`). Real cups' files showed what the old tool's code doesn't: their billboards give boards to the neutral ground and to competitions, which an optional `billboard_list.txt` now says
+- [~] **pesdb** with a sidekick since 2027-01-01 19:52 (`sk/pesdb`): the game's four stadium tables in a library crate of their own. Their form was read on 2027-01-01 from the games' own tables and from real cups' on PES 2018, 2019 and 2021: the old tool writes PES 2018's form on every version, and two of the four differ from PES 2019 on. So the plan follows the real tables,
+  and ours are compared with them byte for byte (`.tmp/lead/stadium_tables5_0101.py`, `.tmp/lead/pesdb_fixtures_0101.py`). Its brief is `.tmp/lead/brief_pesdb.md` -> verify: those comparisons, and the game's stadium menu on PES 2021 once the Compiler writes them
 
 ### Phase 10 — Music tools
 
@@ -13696,8 +13696,8 @@ The phase's steps are itemized when it opens; prepared ahead:
   Four real names have letters beyond ASCII, all in UTF-8, so the game's reading of them is worth its look
   - [x] **S1ballsaccept** the scenarios' free review, before any code (tier 3, one round): 94 concerns, 35 accepted, all answered in the plan (`399b694ff` on the branch)
 - [x] **ballslib** the format's crate, `balls_export`: an export's folder read, `balls.txt` read and written, and what is wrong with a ball or the list, in `phase14` since 2027-01-01 (`19b830018`, merge `4037387c2`), its tests run on Windows alone. All 119 balls of the community's library read with one finding each, the thumbnail's old place
-- [ ] **S1ballslib** its free review (tier 2, a new feature that reads exports)
-- [ ] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole
+- [~] **S1ballslib** its free review (tier 2, a new feature that reads exports), running since 2027-01-01 19:55 in `4cc-studio-temp/sk_ballslib`
+- [~] **ballsimport** then the tool's crate with `import-legacy`, tried on the community's library whole: with a sidekick since 2027-01-01 19:53 (`sk/ballsimport`, brief `.tmp/lead/brief_ballsimport.md`)
 - [x] **ballsdraft** the window's draft, with its scenarios on the look (`399b694ff`, merged into the branch with `068d674d5`). An agent that had never seen it did twelve tasks on its pictures. The worktree `4cc-studio-temp/ballsdraft` stays until its card is answered
 - [ ] **ballsview** the window, after the maintainer's word on the draft (card `balls-arranger-window`)
 - [x] 14.0a the legacy-behavior audit of the 4cc balls compiler 2.03
