@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; and the music tools (Phase 10), now on the reviews of `audioengine` (`S1audio`) and of the
-  two tools' scenarios (`musicaccept`: `S1mpaccept`, `S1meaccept`).
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on `gltfgeom`; the music tools (Phase 10), now on the reviews of `audioengine` (`S1audio`) and of the
+  two tools' scenarios (`musicaccept`: `S1mpaccept`, `S1meaccept`); and the Ruleset editor's fixes (Phase 20), now on the branch's full checks (`gates20`).
   What is left of 0.1.0 waits on the maintainer or on the paid reviewer, and goes first once it is ready.
 
 **Started, paused**
@@ -13519,6 +13519,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
 - [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review goes with `gltftoir`'s, over the whole new interface (tier 2)
 - [~] **gltfgeom** 7.2a, the half of `gltftoir` that needs no material: the file, its buffers, meshes, skin, computed tangents, large meshes cut, and the two `PES_` extensions, by a sidekick on `sk/gltfgeom` (`.tmp/lead/brief_gltfgeom.md`).
   The plan was corrected first (`7dcf70710`): Blender turns the bones its own way, so their bind transforms come from the game's skeletons or from `PES_bone`, never from the glTF's skin
+- [ ] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`), once `gltfgeom` is merged, since `gltftoml` changed the message tables and ran the tests of two crates alone. Then again after every two or three slices, and before its merge into main
 - [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): the materials filled from 7.1's settings and the families' defaults, once `gltftoml` is merged; the rest is `gltfgeom`'s
   -> verify, for both: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
@@ -13539,6 +13540,7 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
   - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [~] **S1audio** the free review of the whole crate (tier 2, a new public interface), running since 2027-01-01 05:59
+- [ ] **gates10** the branch `phase10` through its full checks (`just gates-changed 8c793cbfc` in its worktree, never beside a review or a sidekick there), once `S1audio`'s fixes are in. Then again after every two or three slices, and before its merge into main
 - [~] **musicaccept** 10.2, the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
   - [x] **mpaccept** the Music player's, 60 scenarios (MP-LOAD-01 to MP-CLI-02) and the eight points its plan left open, on `sk/mpaccept` since 2027-01-01 (`df1b54126`)
   - [~] **S1mpaccept** their free review, before any code
@@ -13678,6 +13680,7 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
   form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. In three slices:
+  - [~] **gates20** the branch `phase20` through its full checks (`just gates-changed 8c793cbfc`), running since 2027-01-01 (`.tmp/lead/gates20_0101.log`)
   - [x] **ru3files** the files, the summary, the commands and the messages, 2027-01-01 (`22a2e3068`, in `phase20` by `133ed8b89`). Its thirteen wrong versions were red, and its tests pass on Linux too
   - [/] **ru4window** the window's keys, buttons and missing tests, by a sidekick (`.tmp/lead/brief_ru4fixes.md`), committed on `sk/ru4fixes` on 2027-01-01 (`4035814a4`), its ten wrong versions red. It was started against "Buildable drafts"
     above, which the lead took as lifted without asking. So it is not merged, and no other work on this window starts, until the card `ruleset-editor-window-after-010` is answered
