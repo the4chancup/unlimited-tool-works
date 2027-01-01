@@ -13517,8 +13517,9 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
 - [~] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them (`model_convert`'s `materials/toml.rs` and `materials/matching.rs`), by a sidekick on
   `sk/gltftoml` (`.tmp/lead/brief_gltftoml.md`) -> verify: the crate's tests, and each wrong version that the brief names seen red
-- [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): meshes, skin, computed tangents, large meshes cut, the two `PES_` extensions, and the materials filled from 7.1's settings and the
-  families' defaults -> verify: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
+- [ ] **gltfgeom** 7.2a, the half of `gltftoir` that needs no material: the file, its buffers, meshes, skin, computed tangents, large meshes cut, and the two `PES_` extensions. Its brief is drafted (`.tmp/lead/brief_gltfgeom.md`) and waits for the file exported by a stock Blender
+- [ ] **gltftoir** 7.2, a glTF into the canonical model (`gltf_to_ir`): the materials filled from 7.1's settings and the families' defaults, once `gltftoml` is merged; the rest is `gltfgeom`'s
+  -> verify, for both: the fixture that a stock Blender exports from a real FMDL, against that FMDL imported directly (`plans/model_conversion/testing.md`)
 - [ ] **gltfcompile** 7.3, the Compiler takes glTF (`TC-GLB-01` to `25`), with the three defaults of `gltfdefaults`. `TC-MOD-28` and `TC-CMN-12` are withdrawn with it
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [ ] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`) -> verify: the round trips of `plans/model_conversion/testing.md`, and every real loose model written and read back
@@ -13531,8 +13532,9 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 - [~] **audioengine** 10.1, `libs/audio_engine` (`plans/music_player.md` "Audio engine (`libs/audio_engine`)"), first, as a lib needs no Acceptance section
   - [x] the Opus decoder, chosen on 2027-01-01 by a trial on the 25 real Opus files (`.tmp/lead/opus_trial_0101d.txt`): `ruopus`, the only one tried that is fast and keeps the peaks past full scale
   - [x] **audiodecode** 10.1a, reading songs of every format and measuring their loudness, 2027-01-01 (`1f3cc2e8f`, in `phase10` by `583ceae5b`). The 625 real songs were read with it, and their lengths and loudness agree with ffmpeg's (`.tmp/lead/audio_trial_0101.log`)
-  - [~] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, by a sidekick on `sk/audioplay` (`.tmp/lead/brief_audioplay.md`). The plan's edits are the lead's, and go in with it, as does their decision entry
+  - [~] **audioplay** 10.1b, playing songs on kira with a sound and a limiter of our own, loops, fades and speed included, in `phase10` since 2027-01-01 (`fb7037ae2`, merge `1706b7ca4`). Nothing has been heard yet
     - [ ] **look** a song heard on this PC, by a recording of what it plays and never by ear alone: level, a loop's seam, a fade
+  - [ ] **audiolost** the sound output opened again after Windows had none for a moment, or refused the new one: kira then goes silent for good and tells nobody (read in its `stream_manager.rs`). The engine says that the output has stopped asking for sound, and the Music player opens a new one and goes on with each song from its place. Its scenarios are written with 10.2
   - [ ] **linuxsound** how `utw` reaches the speakers on Linux: it waits for the card `linux-sound-output`. Until then the crate opens a sound output on Windows alone
   - [ ] **S1audio** the free review of the whole crate (tier 2, a new public interface), once `audioplay` is merged
 - [ ] 10.2 the Acceptance sections of the Music player and the Music export editor, each written just before its tool is built
