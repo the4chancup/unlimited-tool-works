@@ -187,11 +187,11 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   target, so there is no `link_target_dropped`, and the folder holding the link stands with its
   other files.
 
-  A texture `.common` link naming a kit set (`kitN/armor_bsm.dds.common`) reaches the file of its
-  own name first, when `Common/` holds one, then every member of the set. A dropped file is
-  an absent one, a gap the set's completion fills as it fills any other. So the link's folder is
-  dropped only when all of these files are, with `link_target_dropped` naming the first, not when
-  one of several goes.
+  A `.common` link naming a kit set (`kitN/armor_bsm.dds.common`, `pants_kitN.model.common`) reaches
+  the file of its own name first, when `Common/` holds one, then every member of the set. A dropped
+  file is an absent one: the completion of a texture set fills its gap as any other, and the fallback
+  of a model set is taken among the files left. So the link's folder is dropped only when all of
+  these files are, with `link_target_dropped` naming the first, not when one of several goes.
 - **Small metadata.** The CLI's `check` and `compile` read every small metadata file, from a
   solid `.7z` too (the buffer that read decompresses is released before the next archive is
   admitted; compiling decompresses again).

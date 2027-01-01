@@ -123,7 +123,8 @@ adapted throughout to the new export format.
      - a model another representation of its stem beats, in a model folder or in `Common/`;
      - a per-kit model variant left out, the folder's roles read as planning reads them, with
        the folder's `ingame_face` marker and over every source the part is built from,
-       `ModelFolder::roles`;
+       `ModelFolder::roles` (not in `Common/`, where a linked set's variants are all checked,
+       whichever one a player loads);
      - in a source whose own `face.xml` controls it, a model the xml does not reference, and on
        PES 15-17 a `.mtl` too, a referenced set's variants counting as referenced;
      - a file below a `Common/` subfolder on PES 18-21 that no `.common` link names and no
@@ -1376,13 +1377,14 @@ not a serial scheduling requirement.
   the stem with `kitN` in the token's place. A file whose token is `kitF` belongs to the set as
   its *fallback*, and counts wherever this paragraph asks whether a set has a file. A set's
   fallback, in what follows, is its `kitF` file when it has one, else its lowest variant, and
-  only the second reports `kit_variant_missing`. A `kitF` file is never emitted under its own
-  name, so a path naming it (`pants_kitF`, `./kitF/x`) is not found by any check that looks it
-  up.
+  only the second reports `kit_variant_missing`. A path naming a `kitF` file (`pants_kitF`,
+  `./kitF/x`) is not found by any check that looks it up, and the file is not emitted under its
+  own name, but for a model or a `.mtl` of `Common/` on PES 15-17 (below).
 
-  In any folder the token may be a whole folder name instead (`kit1/x.dds`, `kit2/x.dds`): the
-  files of one stem in sibling folders `kit1` to `kit9` (and `kitF`) are one set, whose
-  reference is `kitN/x`, completed below as a stem set is, each copy in its number's folder.
+  In any folder a texture's token may be a whole folder name instead (`kit1/x.dds`,
+  `kit2/x.dds`): the files of one stem in sibling folders `kit1` to `kit9` (and `kitF`) are one
+  set, whose reference is `kitN/x`, completed below as a stem set is, each copy in its number's
+  folder.
 
   A texture set can lack a kit number the export defines (its `Kits/` folders `p1` to `p9`;
   `g1` is not a number of its own). When its fallback is the lowest variant, each such number
@@ -1463,7 +1465,8 @@ not a serial scheduling requirement.
   lists no set. A member's own `face.xml` may name a set of `Common/`
   (`team_common_folder/oral_pants_kitN_win32.model`): the entry keeps its `kitN` name, by which the
   game finds the variants that the Common models task packed. Such a set is not completed for a kit
-  it lacks.
+  it lacks, so its `kitF` file serves none: it is packed with the others, under a name that the game
+  never asks for.
 
   The kit stand-in (`spec/model_format.md` "Kit-dependent assets": `team_kit*` and
   `team_gk_kit*`, folded) is a **reserved, game-substituted name**. The texture-existence checks

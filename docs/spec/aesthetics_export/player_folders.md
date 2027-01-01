@@ -331,14 +331,15 @@ nothing to name.
   A link to a model with a version for each kit does the same: `pants_kitN.model.common` names
   the set of `Common/pants_kit1.model`, `Common/pants_kit2.model` and so on. PES 18-21 get the
   set's fallback (its `kitF` file, else the lowest variant), as from a set in the player's own
-  folder, and `kit_variant_model_left_out` says so. On PES 15-17 the link gives him no model yet
-  (`file_not_used`), and his own `face.xml` can name the set there, by the name the games load it
-  under (`team_common_folder/oral_pants_kitN_win32.model`).
+  folder, and `kit_variant_model_left_out` says so when that leaves another variant out. On
+  PES 15-17 the link gives him no model yet (`file_not_used`), and his own `face.xml` can name the
+  set there, by the name the games load it under
+  (`team_common_folder/oral_pants_kitN_win32.model`).
 
   A `.common` link is also the xml-less way to what a pre-Fox `face.xml` does by naming
   `.../common/<team>/jessie/oral_body_*.model`.
-  A `Common/` subfolder file no link names and no linked model or `.mtl` brings is
-  `file_not_used` there (`team_compiler/pipeline.md` step 6).
+  On PES 18-21, a `Common/` subfolder file no link names and no linked model or `.mtl` brings is
+  `file_not_used` (`team_compiler/pipeline.md` step 6).
 
   A player folder moved into another keeps its files' roles but not its links' targets (they then
   name `Common/<its name>/...`): such composition is not a goal the link rule serves.

@@ -287,8 +287,8 @@ pub(crate) fn common_target_absent(
 
 /// Whether a `.common` link's target counts as dropped: every `Common/` file it
 /// reaches is ("Dropped link targets": a link naming a kit set falls only with
-/// the last of them, the file of its own name included, since the set's
-/// completion fills the gap that a dropped one leaves).
+/// the last of them, the file of its own name included, since any file left of
+/// the set can still serve it).
 /// A link `common_link_files` finds nothing for is no link to a dropped file. A file
 /// counts as dropped by `common_file_dropped`: itself, or a `Common/` subfolder above it.
 fn common_link_dropped(
