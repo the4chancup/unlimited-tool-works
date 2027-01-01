@@ -522,8 +522,8 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 /// `.mtl` packing under a name (case-folded) the player's folder already packs is left out,
 /// the player's file replacing it as a copy would.
 ///
-/// A hand-split model (`ModelFolder::hand_split`), moved first, is split at the wrists
-/// (`split_face_model`): its body is packed and listed in its place, and each hand made
+/// A hand-split model (`ModelFolder::hand_split`) is split at the wrists, each part then moved
+/// by itself (`split_face_model`): its body is packed and listed in its place, and each hand made
 /// follows it as
 /// `oral_<stem>_glove_l_win32.model` or `oral_<stem>_glove_r_win32.model`, an entry typed
 /// `gloveL` or `gloveR` naming the model's `.mtl` and `ratio`; a split model whose `.mtl` is a

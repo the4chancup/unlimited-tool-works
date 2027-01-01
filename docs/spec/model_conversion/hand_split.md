@@ -123,17 +123,21 @@ These are packed whole:
   FNG's `Boots/k2214 - Park`, carries 9 stray vertices per hand, which a split would cut into two
   tiny gloves).
 
-There is no weight or vertex-count threshold: no face model on the maintainer's machine carries
-stray hand weights, and a full-body model's are thousands (the `fcl_hair.fmdl` of Red's sample
-face folder `00007 - BLANK`: 1,684 per hand of 9,563 vertices).
+A model needs no minimum number of such vertices. A full-body model has thousands (the
+`fcl_hair.fmdl` of Red's sample face folder `00007 - BLANK`: 1,684 per hand of 9,563 vertices),
+but a few stray weights count as well: two vertices of `EAT`'s chest armour (/hdg/, VGL26) hold
+1/255 on finger bones, so ten faces of it become a speck of a glove that floats in the game. We
+leave that to the model's author, whom `model_hand_split` tells of the split, because a threshold
+would be a second rule for what counts as weighted to a hand.
 
 On pre-Fox the split happens in the face task alone, since the face's `face.xml` lists gloves
-beside the face (there is no gloves task without `ingame_face`, and under the marker no model is
-face content, as on Fox, so none is split).
+beside the face. Under the `ingame_face` marker no model is face content, as on Fox, so none is
+split.
 
-A folder shipping its own `face.xml` is left as written, because the member's xml says what the
-face loads and a split would only add glove entries they did not write. So no model there is
-split either.
+On pre-Fox, a folder shipping its own `face.xml` is left as written, because the member's xml
+says what the face loads and a split would only add glove entries they did not write. So no model
+there is split either. On Fox, such an xml only chooses which `.model` files are compiled, and
+those are split as they would be without it.
 
 The body keeps the model's name and entry. Each hand cut from `<stem>.model` is
 `<stem>_glove_l.model` or `<stem>_glove_r.model`, with a `face.xml` entry of its own; the suffix

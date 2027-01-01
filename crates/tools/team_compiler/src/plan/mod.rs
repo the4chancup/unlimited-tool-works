@@ -1052,7 +1052,7 @@ fn linked_common_materials(folder: &ModelFolder) -> Vec<&FileDescriptor> {
 /// what takes the body, so a model of a combined boots or gloves folder is never one, nor any
 /// of an `ingame_face` player, who has no face. On Fox they are its face and its gloves parts,
 /// its own, a linked shared face's or a Common model's. On pre-Fox they are the
-/// `.model` files its face packs and names as face content, its own and a combined shared
+/// models its face packs and names as face content, its own and a combined shared
 /// face's: never a model a `.common` link brings in, which the face lists by reference in the
 /// team's Common output and packs nothing of. A face with a `face.xml`, the member's own or his
 /// linked shared face's, has none (`ModelFolder::face_xml`).
@@ -1140,8 +1140,8 @@ pub(crate) struct ExportToPlan {
     /// when no CPK the working bins' walk reads holds one for the team.
     pub(crate) shared_ids: Option<SharedIds>,
     /// The export paths of its models the hand auto-split may take apart, as the deep pass
-    /// found them (`deep::ContentPass::hand_weighted`): one that feeds a player's face is split
-    /// (`ModelFolder::hand_split`).
+    /// found them (`deep::ContentPass::hand_weighted`). Which of them are split is each folder's
+    /// `ModelFolder::hand_split`.
     pub(crate) hand_weighted: BTreeSet<ScopePath>,
     /// The export paths of its FMDLs holding a metal material, as the deep pass found them
     /// (`deep::ContentPass::metal_models`): a model folder one of whose pre-Fox packages

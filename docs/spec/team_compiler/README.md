@@ -1601,6 +1601,13 @@ TC-MOD-113 GIVEN slot 05 holding fcl_hair.fmdl, and glove_l.model with its .mtl,
                 model_hand_split names glove_l.model
            WHEN it is compiled for PES 17
            THEN his face packs glove_l.model whole, and model_hand_split is not reported
+TC-MOD-115 GIVEN slot 05 holding that glove_l.model, a skin.dds, cards/glove.mtl, whose material
+                 names ./skin.dds, cards/skin.dds, and a face.xml naming ./glove_l.model with
+                 ./cards/glove.mtl
+           WHEN the export is compiled for PES 21
+           THEN the material of fcl_hair.fmdl, glove_l.fmdl and glove_r.fmdl names cards/skin.dds;
+                GIVEN instead a face.xml naming team_common_folder/glove.mtl, with that .mtl and
+                its skin.dds in Common/ THEN all three name the texture in the team's Common output
 ```
 
 **Textures**
