@@ -44,17 +44,17 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on what the review of the Compiler's glTF code asked for (`gltfcompile`, `gltfcompilefix`) and on the `materials.toml` of converted models (`irtogltf`, `tomlwrite`);
-  the Music export editor (`musiceditor`, Phase 10), now on its window's draft (`medraft`); the Kit config editor (Phase 12), now on the second review of how it opens and saves files (`S2kitfiles`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`).
+  the Music export editor (`musiceditor`, Phase 10), now on the review of its two commands (`S1mecheck`); the Kit config editor (Phase 12), now on the tests that the second review of its saves asked for (`kitfilesfix2`); the Refs arranger (Phase 13), now on its referee lists (`refsrand`) and the review of its two commands (`S1refscli`).
 - What is left of 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
 - The Music player (`musicplayer`, Phase 10), which has all but its window.
+- The Music export editor's window (`medraft`, Phase 10), which waits for the maintainer's word on its draft.
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
 - A collar converted for PES 2019 (`collar19`), merged and reviewed: a thin line around it waits for an export that has a collar.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
 - The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
-- The tests of inputs that nobody makes, and the code kept for them alone (`realinputs`): what had to go is gone, one paid review owed.
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -9042,7 +9042,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`pure_move_check.py`, its own commit) before its helpers are extracted
   - every other test module past a thousand lines split the same way, in due time (117
     files at `69687460`); meanwhile a diff that grows one splits it first
-  - [/] **realinputs** for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
+  - [x] **realinputs** closed 2027-01-01, for 0.1.0 (the maintainer, 2026-11-15: "That would never happen in real life, please
     be mindful of overengineering"): every test module read for tests of inputs no member
     makes, and the production branches that exist only for them (two inputs in one frame, a
     key in the frame between a state change and its dialog, bytes no game or tool writes,
@@ -9054,8 +9054,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **saveeditor** the test folders of the Save editor's window, 2026-12-30: one test goes, with the lines kept for it alone (a group of players whose selection moved without it). A second one, a page key in the frame of a button's release, went and came back: a key that is held down repeats, so `S1realinputs`
       found it real. Merged with `rest`
     - [x] **tools** the other tools' test folders, `pes_savefile`'s and `export_grid`'s, 2026-12-30: one goes, a box in the Export upgrader's Files look for a finding that no export can bring; its test now reads the real case beside it. Merged with `rest`
-    - [/] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. Merged on 2026-12-31 (`bd4029ee5`). Left:
-      `A1cpkcells`
+    - [x] **rest** every other test, 2026-12-30: five cases go with their tests, in `color_tools`, `cpk`, `teams_list` and `studio` (the messages to the crash monitor), where a failed write to the session's folder gets the test it never had. Merged on 2026-12-31 (`bd4029ee5`)
       - [x] **S1realinputs** 2026-12-30 the free review of the branch's three removals (can a real input reach what they took out?): one accepted, the page key's guard, which is back (`.tmp/lead/lowswe_rulings/S1realinputs_duck_rulings.md`). The loop ends
       - [x] **A1cpkcells** 2027-01-01 the paid review of the CPK table writer (Tier 1), which now stops the program at a cell of another kind than its column, where it wrote zeros. It read every table that `write.rs` builds, in `A1collar19`'s round, and found no such cell
 - [x] **WIDECENTRE** 2026-12-31 (the maintainer, 2026-12-30; what was found: `.tmp/lead/widecentre_notes.md`): find out how 0.0.1 was released with
@@ -13590,8 +13589,9 @@ Opened 2027-01-01 on the branch `phase10`, beside Phase 7, since it depends on n
 
 - [~] **musiceditor** 10.4, the tool `crates/tools/music_export_editor` (`plans/music_export_editor.md`). Each slice is built and reviewed before the next:
   - [x] **mecheck** the crate with its commands `check` and `format`, and what they need of the editor: an export's findings, and the text that a save writes. In `phase10` since 2027-01-01 (`c691cf33a`, merge `33328237b`), its tests passed on Linux too
-    - [ ] **S1mecheck** its free review (tier 2, a new tool)
-  - [~] **medraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it. On `sk/medraft` since 2027-01-01, looked at screen by screen and reworded after a try by an agent that had never seen it. Left: the plan and its scenarios, and the card
+    - [~] **S1mecheck** its free review (tier 2, a new tool)
+  - [/] **medraft** the window's draft, with its scenarios on the look, in `phase10` since 2027-01-01 (`b265762d5`, merge `f57a85d9e`), tried by an agent that had never seen it. It waits for the maintainer's word on whether the window can be built from it (card `music-export-editor-window`). Its worktree,
+    `4cc-studio-temp/medraft`, stays until the card is answered, since the card links to the draft there. Two additions that came out of the try are on the proposals page: a warning on songs that can never play (`P107`) and an undo (`P108`)
   - [ ] **meview** the window, after that word
 - [x] 10.0 `libs/music_export`: the `.4ccm` format crate (`music_player.md` "The `.4ccm` format")
   (10.0a-10.0e: model, parser, writer, evaluation, selection, resolution; `just mutants
@@ -13625,10 +13625,11 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1kitcli** its free review (tier 1, since the saves of the next slice stand on it), in two parts, ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1kitcli_duck_rulings.md`). What it asks for is `kitclifix`
 - [x] **kitfiles** opening, changing and saving an export, a single file and a container, with no window, 2027-01-01: merged into `phase12` (`97cd57036`). Its scenarios get their tests with the window, which is the one to show them
   - [x] **S1kitfiles** its free review (tier 1, as it writes members' files), in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1kitfiles_duck_rulings.md`)
-  - [~] **S2kitfiles** a second free round over what opens and saves files, with the fixes of `kitfilesfix`, since 2027-01-01 13:53 in `4cc-studio-temp/review_kitfiles`: more than five concerns of the first were accepted there, one of which real folders meet
+  - [x] **S2kitfiles** a second free round over what opens and saves files, with the fixes of `kitfilesfix`, on 2027-01-01: seven of sixteen concerns accepted, missing tests and one sentence of a message, none of which changes what a real file gives, so the free rounds end (`.tmp/lead/lowswe_rulings/S2kitfiles_duck_rulings.md`)
 - [x] **kitclifix** what `S1kitcli` asked of the two commands and of the libraries under them, in `phase12` since 2027-01-01 (`8bc603992`, merge `a4784aefb`): `check` on a folder with no kits says so, the last collar of each version stands in one place, some comments and some tests
 - [x] **kitfilesfix** in `phase12` since 2027-01-01 (`cfeb809a9`, merge `4b4b67f65`), what `S1kitfiles` asks for, in one slice with no round of its own: read-only files refused on Linux as on Windows by `studio_core`'s function that this tool and others write with, the message on a folder with no kits, and the tests that the review missed. The refusal changes released tools too, the Save editor on Linux first, so the merge of `phase12` into main owes `CHANGELOG.md` a line on it.
   The Ruleset editor's own check of read-only files is then a second copy, to take out once its window is no longer frozen
+- [~] **kitfilesfix2** what `S2kitfiles` asks for, with a Sonnet sidekick since 2027-01-01 15:23 on `sk/kitfilesfix2` (`4cc-studio-temp/held_music`): tests that a file with no change is not written, that a kit's first `colors.txt` and its icon go where the kit is, and that an old icon which can't be removed goes with the next save
 - [/] **gates12** the branch `phase12` through its full checks (`just gates-changed 8c793cbfc` in its worktree), after every two or three slices and before its merge into main. They passed on 2027-01-01 at `4b4b67f65`
 - [ ] **A1kit** the paid review of `kitcli` and `kitfiles` together (tier 1), after both free ones and their fixes, and before the release that brings the tool
 - [/] **kitdraft** the window's draft, with its scenarios on the look (KC-GUI-01 to 03), on `sk/kitdraft` since 2027-01-01 (`05cfe2fd6`) and tried in a cold run. It waits for the maintainer's word on whether the window can be built from it (card `kit-config-window`). Merged into `phase12` (`cc97ab48a`).
@@ -13649,8 +13650,9 @@ The phase's steps are itemized when it opens; prepared ahead:
   - [x] **S1refsaccept** their free review, before any code (tier 3, one round), on 2027-01-01: 22 concerns accepted, the plan and the scenarios corrected (`a990f7b0d`)
 - [x] **refslib** what two tools would otherwise copy, now in `aesthetics_export`: the roster's check line by line, the spelling of a written line of `players.txt` and the test for `NO_USE`, on 2027-01-01 (`5574dd66a`, merged into `phase13` in `d57f70358`). Its free review (tier 2) goes with that of `refscli`
 - [x] **refscli** then the tool's crate with its first command, `chances`, and what that needs: an export's folder read by a walk that the Export upgrader shares, the slots each referee holds, the tables of rates and the estimates, in `phase13` since 2027-01-01 (`5950a4c77`, merge `64a4181ab`)
-  - [ ] **S1refscli** the free review of `refslib` and `refscli` (tier 2)
+  - [~] **S1refscli** the free review of `refslib`, `refscli` and `refsrand` (tier 2), in two parts: `chances` with what the tool shares with others, and the lists with `randomize`
 - [~] **refsrand** then the lists file, read and written, with `randomize` and the lists in what `chances` prints. The lists are drawn so that two referees' counts differ by at most one in each position and in all. Committed on `sk/refsrand` on 2027-01-01 (`3c9bbc7d4`), in `4cc-studio-temp/sk_mpload`. Its tests run on Linux before its merge into `phase13`. Its free review goes with `S1refscli`
+- [ ] **gates13** the branch `phase13` through its full checks (`just gates-changed 8c793cbfc` in its worktree), first once `refsrand` is merged, since `refslib` and `refscli` changed `aesthetics_export`, which other tools use. Then after every two or three slices, and before its merge into main
 - [ ] **sharedcli** once the phases' branches meet in main: one reader of an export's folder (`aesthetics_export`'s `list_folder`, from `refscli`) for the Kit config editor too, and one `Report` of a command's events in `studio_core`, which the Ruleset editor, the Kit config editor and the Refs arranger each have of their own. The Ruleset editor's own check for read-only files, still on `phase20`, goes with `phase12`, where `studio_core` has it. The Compiler's own `replace_file` (`paths.rs`) takes that check too: on Linux it still replaces a read-only teams list, or a player's read-only `settings.toml` when it brings in changes made in PES
 - [ ] **refsdraft** the window's draft, with its scenarios on the look; the window waits for the maintainer's word on it
 - [ ] **refsview** the window after that word
@@ -13922,8 +13924,9 @@ points there.
   - [x] **S1mutdialog** 2026-12-28, not run (`FEWREV`): exclusions of mutants alone
   - [x] **MUTDIALOG/driver** 2026-12-28, in the cycle's 0.9.10 (`BONSAI0910`): the maintainer's idea, that the driver notices a dialog that a mutant opens, closes it and
     names the mutant
-- [ ] **SLOTFILE** open: on 2027-01-01 a build that had passed ended with exit code 1, because `scripts/gates/build_slot.py` could not delete its own slot's file (WinError 32). The likely cause: builds that wait read every slot's file every few seconds, and Windows deletes no file that another process has open.
-  To do: try the deletion again for a few seconds, with a test that holds the file open
+- [x] **SLOTFILE** 2027-01-01 a build that had passed ended with exit code 1, because `scripts/gates/build_slot.py` could not delete its own slot's file (WinError 32). The likely cause: builds that wait read every slot's file every few seconds, and Windows deletes no file that another process has open.
+  They read under a lock, which the deletion now takes too. It happened once, so only time can show that there was no other cause
+  - [ ] **S1slotfile** the fix's free review (tier 3, one round), owed because the script had failed a build that passed
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what

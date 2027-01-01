@@ -20,7 +20,8 @@ removed when the build ends. A record whose process is gone (killed while it wai
 is removed by the next build that reads it: a process is matched by its id and its start
 time, so another process given the same id later is not taken for it. Whether a waiting
 build may start is decided under the OS's lock on a file in `FOLDER`, so two builds never
-both take the last slot.
+both take the last slot. Records are read and removed under it too, since Windows removes no
+file that another process is reading.
 """
 
 import ctypes
@@ -183,12 +184,14 @@ def slot(name: str):
         yield
     finally:
         os.environ.pop(HELD, None)
-        (FOLDER / f"{record['id']}.json").unlink(missing_ok=True)
+        with decision():
+            (FOLDER / f"{record['id']}.json").unlink(missing_ok=True)
 
 
 def status() -> None:
     FOLDER.mkdir(parents=True, exist_ok=True)
-    found = records()
+    with decision():
+        found = records()
     if not found:
         print("no build runs or waits")
     for record in found:

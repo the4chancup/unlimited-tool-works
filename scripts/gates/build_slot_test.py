@@ -98,6 +98,27 @@ class BuildSlotTest(unittest.TestCase):
         self.assertNotIn(build_slot.HELD, os.environ)
         self.assertEqual(list(self.folder.glob("*.json")), [])
 
+    def test_records_are_read_and_removed_under_the_lock(self) -> None:
+        """Windows removes no file that another build is reading, so the two never overlap."""
+        calls = []
+
+        def noted(name: str, call):
+            def run(*args, **kwargs):
+                with open(self.folder / ".lock", "a+b") as handle:
+                    free = build_slot.try_lock(handle)
+                    if free:
+                        build_slot.unlock(handle)
+                calls.append((name, "free" if free else "held"))
+                return call(*args, **kwargs)
+            return run
+
+        with mock.patch.object(build_slot, "records", noted("read", build_slot.records)), \
+                mock.patch.object(Path, "unlink", noted("removed", Path.unlink)):
+            with build_slot.slot("cargo test"):
+                pass
+            build_slot.status()
+        self.assertEqual(calls, [("read", "held"), ("removed", "held"), ("read", "held")])
+
     def test_a_build_inside_a_slot_takes_none(self) -> None:
         for order in range(build_slot.LIMIT):
             self.other("running", order, self.sleeper())
