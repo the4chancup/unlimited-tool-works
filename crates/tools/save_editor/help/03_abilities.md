@@ -13,6 +13,12 @@ name or the same name in the list.
 
 When the AATF rules in use set some cards apart, a second skills panel stands
 between Skills and COM playing styles. **Tricks** holds the ruleset's tricks, which
-its free trick allowance usually covers. A ruleset without tricks shows **Free
-cards** instead, the skills its free-card rules name, including those free only
-for a tier, a position or the captain.
+its free trick allowance usually covers. Rulesets without tricks show **Free
+cards** instead, the skills that are free for this player.
+
+Some skills are free for certain players only, such as Captaincy for the captain.
+On everyone else they stand under Skills, where they count toward the limit.
+
+With several players selected, Free cards holds the skills that are free for all
+of them. On the **Squad** screen it holds those that are free for every player
+under the rules.

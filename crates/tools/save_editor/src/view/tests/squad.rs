@@ -1107,7 +1107,7 @@ fn a_row_reads_the_players_values() {
     // per card column: the skills the ruleset does not set apart, its
     // apart cards, then the COM styles.
     let fields = schema_for(PesVersion::Pes21).player_field_set();
-    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+    let aside = crate::view::abilities::shared_aside_cards(aatf::Rules::official().ruleset())
         .map(|(_, cards)| cards)
         .unwrap_or_default();
     expected.extend(POSITIONS.iter().enumerate().map(|(index, _)| {
@@ -2055,7 +2055,7 @@ fn the_table_ends_where_the_other_screens_do() {
 #[test]
 fn a_row_reads_the_positions_stats_and_cards() {
     let path = gd_named("squad_cells_cards");
-    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+    let aside = crate::view::abilities::shared_aside_cards(aatf::Rules::official().ruleset())
         .map(|(_, cards)| cards)
         .unwrap_or_default();
     let scissors = SKILLS
@@ -2283,7 +2283,7 @@ fn a_row_reads_the_positions_stats_and_cards() {
 fn the_widths_follow_the_ruleset() {
     let dbc7 = aatf::builtin("dbc7").expect("dbc7 is built in");
     assert!(
-        crate::view::abilities::aside_cards(dbc7.ruleset()).is_none(),
+        crate::view::abilities::shared_aside_cards(dbc7.ruleset()).is_none(),
         "premise: dbc7 names no tricks and no free cards"
     );
     let path = fixture(PesVersion::Pes21, "squad_widths_ruleset");

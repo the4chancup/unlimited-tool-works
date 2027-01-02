@@ -127,20 +127,26 @@ fn the_tricks_panel_draws_the_cards_in_the_games_order() {
     );
 }
 
-// A ruleset with no `tricks` group shows the skills its free-card rules
-// name instead, those free only for a tier or the captain included
-// (VTL 11's seventeen); a free COM style stays under COM playing styles.
+// A ruleset with no `tricks` group shows the skills free for the player
+// instead (VTL 11's thirteen for everyone, the pass trio of a non-medal and
+// the captain's Captaincy); a free COM style stays under COM playing styles.
+// SE-GUI-128
 #[test]
 fn a_ruleset_without_tricks_shows_its_free_cards() {
     let path = fixture(PesVersion::Pes21, "free_cards_vtl11");
     let mut view = SaveView::new();
     view.open(&path);
     view.aatf_ruleset = "vtl11".to_owned();
+    let id = (view.session.as_ref().unwrap())
+        .slot_player(701, 0)
+        .expect("a player");
+    make_captain(&mut view, 701, 0);
+    crate::view::edit_player(view.session.as_mut().unwrap(), id, 1, |player| {
+        player.basic.height = 180;
+    });
     let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let nodes = badge_landed(&mut window, &mut view);
 
-    // The 13 of "The free skills", the pass trio free to non-medals and
-    // the captain's Captaincy.
     let expected = card_labels(&[
         "no_look_pass",
         "double_touch",
@@ -172,6 +178,162 @@ fn a_ruleset_without_tricks_shows_its_free_cards() {
             .any(|label| label == "Long Ranger"),
         "a free COM style stays under COM playing styles"
     );
+}
+
+/// The roster `slot` of `team_id` made its captain.
+fn make_captain(view: &mut SaveView, team_id: u32, slot: u8) {
+    let session = view.session.as_mut().expect("an open save");
+    crate::view::edit_team(session, team_id, 1, |team| {
+        team.tactics.set_pieces.captain = slot;
+    });
+}
+
+/// The heights and Swerves VTL 12 Friendlies reads a gold, a silver, the two
+/// non-medals and a player of no tier by.
+const GOLD: (u8, u8) = (197, 99);
+const SILVER: (u8, u8) = (192, 88);
+const NON_MEDAL: (u8, u8) = (185, 87);
+const REGULAR: (u8, u8) = (180, 87);
+const NO_TIER: (u8, u8) = (170, 77);
+
+/// `team_id`'s roster `slot` given the height and Swerve, and no card but
+/// One Touch Pass.
+fn give_build(view: &mut SaveView, team_id: u32, slot: u8, (height, swerve): (u8, u8)) {
+    let session = view.session.as_mut().expect("an open save");
+    let id = session.slot_player(team_id, slot).expect("a player");
+    crate::view::edit_player(session, id, 1, |player| {
+        player.basic.height = height;
+        player.stats.swerve = swerve;
+        player.skills = pes_savefile::model::PlayerSkills::default();
+        player.skills.skills[usize::from(skill_index_of("one_touch_pass"))] = true;
+    });
+}
+
+/// Which of the cards VTL 12 Friendlies makes free for some players only
+/// stand under Free cards; the others must stand under Skills.
+fn conditional_cards_under_free(nodes: &[accesskit::Node]) -> Vec<&'static str> {
+    let skills = checkboxes_in(nodes, "Skills", Some("Free cards"));
+    let free = checkboxes_in(nodes, "Free cards", Some("COM playing styles"));
+    assert_eq!(skills.len() + free.len(), 41, "every skill, once");
+    assert!(
+        free.contains(&"Scissors Feint".to_owned()),
+        "a card free for everyone is always under Free cards"
+    );
+    ["One Touch Pass", "Pinpoint Crossing", "Captaincy"]
+        .into_iter()
+        .filter(|card| {
+            let under_free = free.iter().any(|label| label == card);
+            assert_ne!(
+                under_free,
+                skills.iter().any(|label| label == card),
+                "{card} stands in one of the two panels"
+            );
+            under_free
+        })
+        .collect()
+}
+
+// Under VTL 12 Friendlies One Touch Pass and Pinpoint Crossing are free for
+// non-medals alone, and Captaincy for the captain: each moves between Skills
+// and Free cards as the player's build or the captain changes, and the
+// Cards used badge counts the One Touch Pass he holds exactly while it
+// stands under Skills.
+// SE-GUI-128
+#[test]
+fn a_card_stands_under_free_cards_only_while_it_is_free() {
+    let path = fixture(PesVersion::Pes21, "free_cards_move");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.aatf_ruleset = "vtl12f".to_owned();
+    view.selected = Some(Selection::Player(701, 0));
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    let passes = ["One Touch Pass", "Pinpoint Crossing"];
+    let every = ["One Touch Pass", "Pinpoint Crossing", "Captaincy"];
+    for (build, captain, badge, free) in [
+        (NON_MEDAL, false, "Buffed: 0 of 8", &passes[..]),
+        (SILVER, false, "Silver: 1 of 8", &[]),
+        (SILVER, true, "Silver: 1 of 8", &["Captaincy"]),
+        (GOLD, true, "Gold: 1 of 8", &["Captaincy"]),
+        (GOLD, false, "Gold: 1 of 8", &[]),
+        (REGULAR, true, "Regular: 0 of 8", &every),
+        (NO_TIER, true, "No tier matches", &[]),
+    ] {
+        give_build(&mut view, 701, 0, build);
+        make_captain(&mut view, 701, if captain { 0 } else { 1 });
+        let nodes = badge_landed(&mut window, &mut view);
+        assert_eq!(cards_used_badges(&nodes), [badge], "{build:?}");
+        assert_eq!(
+            conditional_cards_under_free(&nodes),
+            free,
+            "{badge}, captain: {captain}"
+        );
+    }
+}
+
+// A group of players, of two teams here, has under Free cards only what is
+// free for every one of them, and no badge.
+// SE-GUI-128
+#[test]
+fn a_groups_free_cards_are_free_for_all_of_it() {
+    let path = fixture(PesVersion::Pes21, "free_cards_group");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.aatf_ruleset = "vtl12f".to_owned();
+    view.selected = Some(Selection::Player(701, 0));
+    view.group = vec![(701, 0), (701, 1), (702, 2)];
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    let passes = ["One Touch Pass", "Pinpoint Crossing"];
+    for (builds, free) in [
+        ([NON_MEDAL, REGULAR, NON_MEDAL], &passes[..]),
+        ([SILVER, REGULAR, NON_MEDAL], &[]),
+        ([NON_MEDAL, SILVER, NON_MEDAL], &[]),
+        ([NON_MEDAL, REGULAR, GOLD], &[]),
+    ] {
+        for (&(team, slot), build) in view.group.clone().iter().zip(builds) {
+            give_build(&mut view, team, slot, build);
+            make_captain(&mut view, team, slot + 1);
+        }
+        let nodes = badge_landed(&mut window, &mut view);
+        assert!(cards_used_badges(&nodes).is_empty(), "no badge");
+        assert_eq!(conditional_cards_under_free(&nodes), free, "{builds:?}");
+    }
+}
+
+// Until a player's own answer lands the cards stand where the last player's
+// stood, so they do not jump at every pick; under a ruleset with no answer
+// yet, only the cards free for everyone stand apart.
+#[test]
+fn the_cards_wait_where_they_stood_for_the_next_answer() {
+    let path = fixture(PesVersion::Pes21, "free_cards_wait");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(701, 0));
+    give_build(&mut view, 701, 0, NON_MEDAL);
+    give_build(&mut view, 701, 1, SILVER);
+    make_captain(&mut view, 701, 2);
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    badge_landed(&mut window, &mut view);
+    let passes = ["One Touch Pass", "Pinpoint Crossing"];
+
+    // The official ruleset's answer is held, and VTL 12's run is not started
+    // while the one in flight has not replied.
+    let sender = hold_badge_run(&mut view);
+    view.aatf_ruleset = "vtl12f".to_owned();
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(view.cards.pending.is_some(), "premise: no answer yet");
+    assert!(conditional_cards_under_free(&nodes).is_empty());
+    drop(sender);
+    let nodes = badge_landed(&mut window, &mut view);
+    assert_eq!(conditional_cards_under_free(&nodes), passes);
+
+    view.selected = Some(Selection::Player(701, 1));
+    let sender = hold_badge_run(&mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(view.cards.pending.is_some(), "premise: his run is held");
+    assert_eq!(conditional_cards_under_free(&nodes), passes);
+    drop(sender);
+    let nodes = badge_landed(&mut window, &mut view);
+    assert!(conditional_cards_under_free(&nodes).is_empty());
 }
 
 // A ruleset with no `tricks` group and no `free_cards` effects shows no

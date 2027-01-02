@@ -499,7 +499,7 @@ fn an_active_pos_cell_that_is_cut_has_no_border_along_the_cut() {
 // are, beside the frozen columns or at the end of a table that scrolls.
 #[test]
 fn a_groups_name_stands_inside_its_own_columns() {
-    let official = aatf::official_file();
+    let official = aatf::official_file().replacen("[\"malicia\"]", "[\"malicia\", \"heading\"]", 1);
     let (before, rest) = official.split_once("tricks: [").expect("the tricks");
     let (_, after) = rest.split_once(']').expect("their end");
     let path = gd_named("squad_bands_names");
@@ -510,8 +510,8 @@ fn a_groups_name_stands_inside_its_own_columns() {
     press_squad(&mut window, &mut view);
     let every_group = crate::settings::default_squad_groups();
     let alone = vec!["aside".to_owned()];
-    // Without tricks, the two cards the official rules give for free.
-    let free = &["Malicia", "Captaincy"][..];
+    // Without tricks, the two cards these rules give everyone for free.
+    let free = &["Heading", "Malicia"][..];
     for (tricks, group, columns, groups) in [
         ("", "Free cards", free, &alone),
         (

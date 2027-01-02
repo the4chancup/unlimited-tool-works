@@ -506,18 +506,18 @@ pub(crate) struct ActiveRules {
     logo: Option<team_widgets::event_logo::EventLogo>,
 }
 
-/// What the Skills column's Cards used badge was computed for: a change of
+/// What the Skills column's Cards used badge and the cards free for the
+/// selected players were computed for: a change of
 /// the open save (`Session::revision`), of the selection or of the
-/// ruleset recomputes it; anything else keeps a frame's `player_tier` and
+/// ruleset recomputes them; anything else keeps a frame's `player_tier` and
 /// `card_limits` cost off.
 #[derive(Clone, PartialEq)]
 pub(crate) struct BadgeKey {
     /// `Session::revision` when computed.
     revision: u64,
-    /// The selected team.
-    team: u32,
-    /// The selected roster slot (0-based).
-    slot: u8,
+    /// The selected players, each his team and roster slot (0-based): one
+    /// alone, or a group's.
+    players: Vec<(u32, u8)>,
     /// The ruleset the badge was computed under (`ActiveRules::key`).
     ruleset: String,
 }
@@ -557,6 +557,8 @@ pub(crate) enum OwnBadge {
     /// would otherwise show nowhere. Kept under its key like the others, so
     /// the failing script does not run again on every frame.
     Failed(String),
+    /// A group's, which has no badge: the cards free for every player in it.
+    Group(Vec<aatf::Card>),
 }
 
 /// The running-game question while it is up: the game found running and

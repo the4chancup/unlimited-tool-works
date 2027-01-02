@@ -740,10 +740,19 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      Under it **Tricks**, the skills the ruleset's `tricks` card group names, in the game's
      order, two columns filled the same way: a member weighs a skill against the card limit,
      while the ruleset's free trick allowance usually covers a trick, so the two read apart. A
-     ruleset with no `tricks` group (VTL's) shows **Free cards** there instead: every skill one
-     of its `free_cards` effects names, those free only for a tier, a position or the captain
-     included, so a card does not move between panels when a player's tier changes. Neither
-     panel shows when the ruleset names no such card: every skill then stays under Skills.
+     ruleset with no `tricks` group (VTL's) shows **Free cards** there instead: the skills that
+     are free for this player, the same ones the Cards used badge leaves out of its count.
+     Skills free only for a tier, a position or the captain stand under Skills on everyone
+     else, and move when the player's tier or the captain changes. We do not keep them under
+     Free cards on everyone, because a skill there reads as free: a cup's organizer took a
+     right count of `9 of 8` for a wrong one over a silver's One Touch Pass, which VTL frees
+     for non-medals alone. Neither panel shows when no skill would stand in it.
+
+     - A player no tier matches has under Free cards the skills free for everyone.
+     - Several players selected have there the skills free for all of them.
+     - The free skills come with the badge's answer, which a worker thread computes. Until
+       another player's lands, the skills stay where the last player's stood, so that they do
+       not move away and back at each pick.
 
      Under them **COM playing styles**, the 7 in two columns whose second starts at the
      skills' second's x. Every cell is one line of one height, a version-gated card's disabled
@@ -1243,7 +1252,9 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   screen's order: General info, Main stats (its small stats at the game's numbers), Playable
   positions, Ability stats, Skills, the ruleset's Tricks or Free cards, COM playing styles. A
   value the save's version does not have gets no column, rather than a disabled one, since a
-  column of dashes would take the room the table exists to save. The slot, the name and the
+  column of dashes would take the room the table exists to save. The players share the
+  columns, so Free cards holds the skills the ruleset frees for everyone, and those it frees
+  for some players only are columns of Skills. The slot, the name and the
   registered position stay at the left, and the two heading rows at the top, while the rest
   scrolls both ways. The name is not edited here, but on Stats.
 - **Widths don't depend on the team**, so that picking another one moves no column. Names have

@@ -5,7 +5,7 @@
 //! Captain in its title's row) and Playable positions in the
 //! first column, its width what the fixed columns leave; Skills with the
 //! Cards used badge in its header row, the ruleset's apart cards (its
-//! `tricks` group, else the skills its `free_cards` effects name) and COM
+//! `tricks` group, else the skills its rules make free for him) and COM
 //! playing styles in the second, its width its cards'; the 25 ability
 //! stats in the third, its width theirs — `COLUMN_GAP` apart, the first
 //! frames' tops where the Appearance screen's first groups' stand, the
@@ -23,6 +23,7 @@
 //! the save's version does not store is drawn in its place disabled with
 //! a `PES NN+` tooltip naming the first version that has it.
 
+use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
@@ -227,6 +228,10 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // Resolved before the destructure below: `selected_members` reads
     // the whole view, which `session`'s `&mut` then blocks.
     let players = member_ids(selected_members(view));
+    let selected: Vec<(u32, u8)> = selected_members(view)
+        .iter()
+        .map(|&(team, slot, _)| (team, slot))
+        .collect();
     // Every widget id under the content is the player's within this open: a
     // DragValue's in-progress edit, a combo's popup and the pickers' state
     // never cross players — nor saves, since egui keys a TextEdit's undo
@@ -279,9 +284,14 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     } else {
         None
     };
-    let panels = rules
-        .as_ref()
-        .map(|active| live_marks::CardPanels::of(active.rules.ruleset()));
+    let (own_badge, panels) = match (rules.as_ref(), session.as_ref()) {
+        (Some(active), Some(session)) => {
+            let (own_badge, free) = own_cards(ui.ctx(), active, badge, session, &selected);
+            let panels = live_marks::CardPanels::of(active.rules.ruleset(), &free);
+            (own_badge, Some(panels))
+        }
+        _ => (None, None),
+    };
     let marks = if locks.is_some() {
         None
     } else {
@@ -302,7 +312,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let generation = *generation;
     // The card a click ticked or unticked this frame: its list, its
     // index there and the new flag — a frame clicks one card at most.
-    let mut card_click: Option<(CardList, usize, bool)> = None;
+    let mut card_click: Option<CardClick> = None;
     ui.push_id(("player", generation, player_id), |ui| {
         let spacing = ui.spacing().item_spacing;
         // The fixed columns' widths are the last pass's measured ones
@@ -406,66 +416,16 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         // the ruleset's apart cards in their own panel when it names them,
         // then COM playing styles, their two columns 158 wide.
         let mut second = column(ui, second_rect, |ui| {
-            // The cards the ruleset keeps apart.
             let aside = panels.as_ref().and_then(|panels| panels.aside.as_ref());
-            let mut panels = vec![panel_frame(ui, |ui| {
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing = spacing;
-                    if let Some(index) = skills_panel(
-                        ui,
-                        (rules.as_ref(), aside.map(|(_, cards)| cards.as_slice())),
-                        badge,
-                        session,
-                        (team_id, slot, marks, locks),
-                        &mut skills,
-                        refusal,
-                    ) {
-                        card_click = Some((CardList::Skills, index, skills.skills[index]));
-                    }
-                });
-            })];
-            if let Some((title, aside)) = aside {
-                panels.push(panel(
-                    ui,
-                    spacing,
-                    title,
-                    marks.map(|marks| (marks, live_marks::MarkedField::AsideCards)),
-                    card_box_inset(ui) - CARD_COLS_MARGIN,
-                    |ui| {
-                        if let Some(index) = cards::card_columns(
-                            ui,
-                            version,
-                            &mut skills.skills,
-                            locks.map(|locks| &locks.cards.skills[..]),
-                            &labels::SKILLS,
-                            aside,
-                            PlayerField::Skill,
-                        ) {
-                            card_click = Some((CardList::Skills, index, skills.skills[index]));
-                        }
-                    },
-                ));
-            }
-            panels.push(panel(
+            let (panels, click) = card_panels(
                 ui,
-                spacing,
-                "COM playing styles",
-                marks.map(|marks| (marks, live_marks::MarkedField::ComStyles)),
-                card_box_inset(ui) - CARD_COLS_MARGIN,
-                |ui| {
-                    if let Some(index) = cards::card_columns(
-                        ui,
-                        version,
-                        &mut skills.com_styles,
-                        locks.map(|locks| &locks.cards.com_styles[..]),
-                        &labels::COM_STYLES,
-                        &all_indices(&labels::COM_STYLES),
-                        PlayerField::ComStyle,
-                    ) {
-                        card_click = Some((CardList::ComStyles, index, skills.com_styles[index]));
-                    }
-                },
-            ));
+                (version, spacing),
+                (own_badge, aside),
+                (marks, locks),
+                &mut skills,
+                refusal,
+            );
+            card_click = click;
             panels
         });
         // Column 3: the ability stats, one pair a row.
@@ -550,6 +510,83 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         });
         session.seal();
     }
+}
+
+/// A card a click ticked or unticked: its list, its index there and its
+/// new value.
+type CardClick = (CardList, usize, bool);
+
+/// The second column's panels: Skills with the `badge` in its header, the
+/// cards the ruleset sets apart (`aside`, their panel's title and skills)
+/// when it does, and the COM playing styles. Returns them with the card a
+/// click changed, its new value written into `skills`.
+fn card_panels(
+    ui: &mut egui::Ui,
+    (version, spacing): (pes_version::PesVersion, egui::Vec2),
+    (badge, aside): (Option<&OwnBadge>, Option<&(&'static str, Vec<u8>)>),
+    (marks, locks): (Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
+    skills: &mut PlayerSkills,
+    refusal: &mut Option<Refusal>,
+) -> (Vec<egui::containers::frame::Prepared>, Option<CardClick>) {
+    let mut click = None;
+    let mut panels = vec![panel_frame(ui, |ui| {
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing = spacing;
+            if let Some(index) = skills_panel(
+                ui,
+                version,
+                (badge, aside.map(|(_, cards)| cards.as_slice())),
+                (marks, locks),
+                skills,
+                refusal,
+            ) {
+                click = Some((CardList::Skills, index, skills.skills[index]));
+            }
+        });
+    })];
+    if let Some((title, aside)) = aside {
+        panels.push(panel(
+            ui,
+            spacing,
+            title,
+            marks.map(|marks| (marks, live_marks::MarkedField::AsideCards)),
+            card_box_inset(ui) - CARD_COLS_MARGIN,
+            |ui| {
+                if let Some(index) = cards::card_columns(
+                    ui,
+                    version,
+                    &mut skills.skills,
+                    locks.map(|locks| &locks.cards.skills[..]),
+                    &labels::SKILLS,
+                    aside,
+                    PlayerField::Skill,
+                ) {
+                    click = Some((CardList::Skills, index, skills.skills[index]));
+                }
+            },
+        ));
+    }
+    panels.push(panel(
+        ui,
+        spacing,
+        "COM playing styles",
+        marks.map(|marks| (marks, live_marks::MarkedField::ComStyles)),
+        card_box_inset(ui) - CARD_COLS_MARGIN,
+        |ui| {
+            if let Some(index) = cards::card_columns(
+                ui,
+                version,
+                &mut skills.com_styles,
+                locks.map(|locks| &locks.cards.com_styles[..]),
+                &labels::COM_STYLES,
+                &all_indices(&labels::COM_STYLES),
+                PlayerField::ComStyle,
+            ) {
+                click = Some((CardList::ComStyles, index, skills.com_styles[index]));
+            }
+        },
+    ));
+    (panels, click)
 }
 
 /// One of the view's three columns: `add`'s panels' `Prepared`s, each
@@ -1409,60 +1446,19 @@ fn stat_label_width(ui: &egui::Ui) -> f32 {
 /// skills but the `aside` indices (the aside panel's own).
 /// Returns the index into `skills.skills` of the card a click ticked or
 /// unticked this frame — its new value written into `skills` — `None`
-/// when no card changed. The badge runs on a
-/// worker thread under `cards`'s `BadgeKey`
-/// (`worker::WorkerResult`'s cycle) — a `Session::revision` bump, a
-/// selection change or another ruleset re-asks it — and until the answer
-/// lands the kept one is drawn: the same player's (only the revision
-/// moved), nothing for another player or ruleset. `marks` is Live AATF's
+/// when no card changed. `held_badge` is `own_cards`' answer, `None` until
+/// the player's own lands and under a group. `marks` is Live AATF's
 /// held check's: the header's mark, the skills' and the card budget's in
 /// one, stands after the header row's last item. `locks` is the group's
-/// while one is on: the badge is one player's, so none is drawn and no
-/// badge run is started.
+/// while one is on.
 fn skills_panel(
     ui: &mut egui::Ui,
-    (rules, aside): (Option<&ActiveRules>, Option<&[u8]>),
-    badge: &mut Cards,
-    session: &mut Session,
-    (team_id, slot, marks, locks): (u32, u8, Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
+    version: pes_version::PesVersion,
+    (held_badge, aside): (Option<&OwnBadge>, Option<&[u8]>),
+    (marks, locks): (Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
     skills: &mut PlayerSkills,
     refusal: &mut Option<Refusal>,
 ) -> Option<usize> {
-    let held_badge = if locks.is_some() {
-        None
-    } else {
-        rules.and_then(|active| {
-            let key = BadgeKey {
-                revision: session.revision(),
-                team: team_id,
-                slot,
-                ruleset: active.key.clone(),
-            };
-            // One run in flight: a key that moves while a run is up waits
-            // for its reply (`settled` stays off, so `update` keeps
-            // polling without spawning), and the frame the reply lands on
-            // starts the queued run. A spawn waits for no settled edit: a
-            // wheel notch is a whole edit.
-            let can_start = badge.pending.is_none();
-            let waiting = badge.update(&key, true, can_start, |key| {
-                spawn_badge(ui.ctx(), session.file(), &active.rules, key.clone())
-            });
-            if waiting && badge.pending.is_none() {
-                // A run is due but none could start on this frame (the
-                // in-flight run's reply landed inside `update`): the next
-                // frame starts it, so ask for the frame rather than wait
-                // for input.
-                ui.ctx().request_repaint();
-            }
-            badge
-                .result
-                .as_ref()
-                .filter(|(held, _)| {
-                    held.team == key.team && held.slot == key.slot && held.ruleset == key.ruleset
-                })
-                .map(|(_, own)| own)
-        })
-    };
     // A tier check that fails on him draws `Cards used` then a red click
     // line in the badge's place, opening its error in the refusal dialog
     // (the AATF check never runs the two functions the badge asks, so a
@@ -1505,8 +1501,9 @@ fn skills_panel(
                 ),
                 Some(OwnBadge::NoTier) => cards::cards_used(ui, &cards::CardsBadge::NoTier),
                 // A failing held badge is the error line above; another
-                // player's or ruleset's draws nothing until its own lands.
-                Some(OwnBadge::Failed(_)) | None => {}
+                // player's or ruleset's draws nothing until its own lands,
+                // and a group has none.
+                Some(OwnBadge::Failed(_) | OwnBadge::Group(_)) | None => {}
             }
         }
     });
@@ -1533,7 +1530,7 @@ fn skills_panel(
     inset(ui, |ui| {
         cards::card_columns(
             ui,
-            session.file().version(),
+            version,
             &mut skills.skills,
             locks.map(|locks| &locks.cards.skills[..]),
             &labels::SKILLS,
@@ -1551,12 +1548,15 @@ fn all_indices(names: &[&'static str]) -> Vec<u8> {
 
 /// The title and the skill indices the aside panel lists, in `SKILLS`
 /// order with none twice: the ruleset's `tricks` card group ("Tricks"),
-/// else every skill one of its `free_cards` effects names — those free
-/// only for a tier, a position or the captain included ("Free cards"),
-/// since a card moving between panels as a player's tier changes would
-/// be harder to find. `None` when the ruleset names no such card: every
-/// skill then stays under Skills.
-pub(super) fn aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<u8>)> {
+/// else the skills among `free`, the cards free for the players shown
+/// ("Free cards"). A card free only for a tier, a position or the captain
+/// stands under Skills on everyone else, where the Cards used badge counts
+/// it: under "Free cards" it would read as free for him too. `None` when
+/// there is no such card: every skill then stays under Skills.
+pub(super) fn aside_cards(
+    ruleset: &aatf::Ruleset,
+    free: &[aatf::Card],
+) -> Option<(&'static str, Vec<u8>)> {
     let mut indices: Vec<u8> = ruleset
         .card_groups
         .get("tricks")
@@ -1569,10 +1569,28 @@ pub(super) fn aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<
         indices.dedup();
         return Some(("Tricks", indices));
     }
-    indices.extend(free_cards(ruleset).filter_map(skill_index));
+    indices.extend(free.iter().filter_map(skill_index));
     indices.sort_unstable();
     indices.dedup();
     (!indices.is_empty()).then_some(("Free cards", indices))
+}
+
+/// `aside_cards` where players of every kind share one list, as the Squad
+/// table's rows share its columns: the cards free for all of them.
+pub(super) fn shared_aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<u8>)> {
+    aside_cards(ruleset, &always_free_cards(ruleset))
+}
+
+/// The cards `ruleset` makes free for every player: those of its specials
+/// with no condition. A choice's are left out, since a player may take
+/// another of its options.
+fn always_free_cards(ruleset: &aatf::Ruleset) -> Vec<aatf::Card> {
+    ruleset
+        .specials
+        .iter()
+        .filter(|special| special.when == aatf::Condition::default())
+        .flat_map(|special| special.then.free_cards.iter().copied())
+        .collect()
 }
 
 /// Every card one of `ruleset`'s `free_cards` effects names, a choice's
@@ -1594,13 +1612,84 @@ pub(super) fn skill_index(card: &aatf::Card) -> Option<u8> {
     }
 }
 
-/// The Skills header's Cards used badge (`own_badge`) for a `BadgeKey`:
+/// The Skills header's Cards used badge (`read_badge`) for a `BadgeKey`:
 /// the last answer with its key and the run in flight
 /// (`worker::WorkerResult`'s poll-and-spawn cycle).
 pub(super) type Cards = WorkerResult<BadgeKey, OwnBadge>;
 
-/// One badge run's worker: `key`'s team viewed on the caller's thread
-/// (the `EditFile` lives there), then the team's reading, `player_tier`
+/// One frame of `cards`' cycle for the `selected` players, run on a worker
+/// thread under their `BadgeKey`: a `Session::revision` bump, a selection
+/// change or another ruleset asks again. Returns the badge to draw and the
+/// cards that are free for every one of them.
+///
+/// Until the answer lands the kept one stands in. The badge is drawn only
+/// when it is the same player's, the revision alone having moved. The free
+/// cards are the last players' under the same ruleset, so that the cards
+/// do not move away and back each time another player is selected; with no
+/// answer to go by, those free for everyone.
+///
+/// A group has no badge, so a run is started for one only when its
+/// players' cards can differ in which panel draws them.
+fn own_cards<'a>(
+    ctx: &egui::Context,
+    active: &ActiveRules,
+    cards: &'a mut Cards,
+    session: &Session,
+    selected: &[(u32, u8)],
+) -> (Option<&'a OwnBadge>, Vec<aatf::Card>) {
+    let ruleset = active.rules.ruleset();
+    let every_free: Vec<aatf::Card> = free_cards(ruleset).copied().collect();
+    let panels_differ = aside_cards(ruleset, &every_free) != shared_aside_cards(ruleset);
+    if selected.len() == 1 || panels_differ {
+        let key = BadgeKey {
+            revision: session.revision(),
+            players: selected.to_vec(),
+            ruleset: active.key.clone(),
+        };
+        // One run in flight: a key that moves while a run is up waits
+        // for its reply (`settled` stays off, so `update` keeps
+        // polling without spawning), and the frame the reply lands on
+        // starts the queued run. A spawn waits for no settled edit: a
+        // wheel notch is a whole edit.
+        let can_start = cards.pending.is_none();
+        let waiting = cards.update(&key, true, can_start, |key| {
+            spawn_badge(ctx, session.file(), &active.rules, key.clone())
+        });
+        if waiting && cards.pending.is_none() {
+            // A run is due but none could start on this frame (the
+            // in-flight run's reply landed inside `update`): the next
+            // frame starts it, so ask for the frame rather than wait
+            // for input.
+            ctx.request_repaint();
+        }
+    }
+    let held = cards
+        .result
+        .as_ref()
+        .filter(|(held, _)| held.ruleset == active.key);
+    let free = held.map_or_else(
+        || always_free_cards(ruleset),
+        |(_, own)| own_free_cards(own, ruleset),
+    );
+    let badge = held
+        .filter(|(held, _)| selected.len() == 1 && held.players == selected)
+        .map(|(_, own)| own);
+    (badge, free)
+}
+
+/// The cards free for the player or the group `badge` was read for: what
+/// its count leaves out. With no tier to read them under, those free for
+/// everyone.
+fn own_free_cards(badge: &OwnBadge, ruleset: &aatf::Ruleset) -> Vec<aatf::Card> {
+    match badge {
+        OwnBadge::Tier { limits, .. } => limits.free_cards.clone(),
+        OwnBadge::Group(free) => free.clone(),
+        OwnBadge::NoTier | OwnBadge::Failed(_) => always_free_cards(ruleset),
+    }
+}
+
+/// One badge run's worker: the teams of `key`'s players viewed on the caller's thread
+/// (the `EditFile` lives there), then each team's reading, `player_tier`
 /// and `card_limits` on the shared ruleset off it, the key riding the reply and a repaint
 /// asked for with it.
 fn spawn_badge(
@@ -1609,15 +1698,22 @@ fn spawn_badge(
     rules: &Arc<aatf::Rules>,
     key: BadgeKey,
 ) -> Pending<BadgeKey, OwnBadge> {
-    let team = TeamView::new(file, key.team).map_err(|error| error.to_string());
+    let ids: BTreeSet<u32> = key.players.iter().map(|&(team, _)| team).collect();
+    let teams: Result<Vec<(u32, TeamView)>, String> = ids
+        .into_iter()
+        .map(|id| match TeamView::new(file, id) {
+            Ok(team) => Ok((id, team)),
+            Err(error) => Err(error.to_string()),
+        })
+        .collect();
     let (sender, replies) = crossbeam_channel::unbounded();
     let rules = Arc::clone(rules);
     let ctx = ctx.clone();
     let reply_key = key.clone();
-    let slot = key.slot;
+    let players = key.players.clone();
     std::thread::spawn(move || {
-        let badge = match team {
-            Ok(team) => own_badge(&rules, &team, slot),
+        let badge = match teams {
+            Ok(teams) => read_badge(&rules, &teams, &players),
             Err(error) => OwnBadge::Failed(error),
         };
         // A newer run can replace the receiver mid-flight; that send's
@@ -1630,12 +1726,41 @@ fn spawn_badge(
     Pending { key, replies }
 }
 
-/// What `rules` read `team`'s roster `slot` as: his own tier with its
-/// card economy, no tier, or a check that failed with its error (an
-/// empty slot fails too). The script calls run on the badge run's
-/// worker thread: the team's reading reads the whole team under every
-/// candidate height system, and the two per-player calls share it.
-fn own_badge(rules: &aatf::Rules, team: &TeamView, slot: u8) -> OwnBadge {
+/// What `rules` read `players` of `teams` as: one player's badge
+/// (`player_badge`), or a group's free cards. The script calls run on the
+/// badge run's worker thread: a team's reading reads the whole team under
+/// every candidate height system, and its players' calls share it.
+fn read_badge(rules: &aatf::Rules, teams: &[(u32, TeamView)], players: &[(u32, u8)]) -> OwnBadge {
+    let mut shared: Option<Vec<aatf::Card>> = None;
+    for (id, team) in teams {
+        let reading = match rules.team_reading(team.clone()) {
+            Ok(reading) => reading,
+            Err(error) => return OwnBadge::Failed(error.to_string()),
+        };
+        for &(_, slot) in players.iter().filter(|(team, _)| team == id) {
+            let badge = player_badge(rules, &reading, team, slot);
+            if players.len() == 1 {
+                return badge;
+            }
+            let free = own_free_cards(&badge, rules.ruleset());
+            match &mut shared {
+                Some(shared) => shared.retain(|card| free.contains(card)),
+                None => shared = Some(free),
+            }
+        }
+    }
+    OwnBadge::Group(shared.unwrap_or_default())
+}
+
+/// What `rules` read `team`'s roster `slot` as under the team's `reading`:
+/// his own tier with its card economy, no tier, or a check that failed
+/// with its error (an empty slot fails too).
+fn player_badge(
+    rules: &aatf::Rules,
+    reading: &aatf::TeamReading,
+    team: &TeamView,
+    slot: u8,
+) -> OwnBadge {
     let Some(player) = team.player(slot) else {
         // The slot as the player list numbers it, from 01.
         return OwnBadge::Failed(format!(
@@ -1643,12 +1768,8 @@ fn own_badge(rules: &aatf::Rules, team: &TeamView, slot: u8) -> OwnBadge {
             u32::from(slot) + 1
         ));
     };
-    let reading = match rules.team_reading(team.clone()) {
-        Ok(reading) => reading,
-        Err(error) => return OwnBadge::Failed(error.to_string()),
-    };
-    match rules.player_tier(&reading, player) {
-        Ok(Some(tier)) => match rules.card_limits(&reading, player, &tier.id) {
+    match rules.player_tier(reading, player) {
+        Ok(Some(tier)) => match rules.card_limits(reading, player, &tier.id) {
             Ok(limits) => OwnBadge::Tier {
                 label: tier.label.clone(),
                 limits,

@@ -3316,13 +3316,7 @@ const RATING_STATS = ["dribbling", "goalkeeping", "finishing", "low_pass", "loft
 // never high; nor the B-counts-as-A flag for rulesets that lack it.
 function cardLimits(p, t, tier) {
   const rs = RULESETS[D.ruleset];
-  const freeCards = new Set();
-  for (const s of rs.free_specials || []) {
-    if (s.tiers && !s.tiers.includes(tier.id)) continue;
-    if (s.captain && t.captain !== p.slot - 1) continue;
-    if (s.positions && !s.positions.includes(p.positions.registered)) continue;
-    freeCards.add(s.card);
-  }
+  const freeCards = freeCardsOf(p, t, tier);
   const left = {};
   for (const [g, n] of Object.entries(tier.free || {})) left[g] = n;
   const groupsOf = card =>
@@ -3343,6 +3337,20 @@ function cardLimits(p, t, tier) {
   const counted = a + (rs.b_uses_a ? b : 0);
   const limit = tier.cards - Math.max(0, counted - (tier.a_positions || 0));
   return { nonFree, limit, left: limit - nonFree };
+}
+// The cards the ruleset's free-card specials make free for this player as
+// `tier`; with no tier to read him under, those free for everyone. The
+// badge's count and the Free cards panel both read this.
+function freeCardsOf(p, t, tier) {
+  const free = new Set();
+  for (const s of RULESETS[D.ruleset].free_specials || []) {
+    if (!tier && (s.tiers || s.captain || s.positions)) continue;
+    if (s.tiers && !s.tiers.includes(tier.id)) continue;
+    if (s.captain && t.captain !== p.slot - 1) continue;
+    if (s.positions && !s.positions.includes(p.positions.registered)) continue;
+    free.add(s.card);
+  }
+  return free;
 }
 // One badge: the player's own tier under the active ruleset (the tier his
 // stats, registered position and height read as, per recognizedTier), the
@@ -6599,17 +6607,20 @@ function posLayoutToggle() {
 }
 // The skill cards the active ruleset usually leaves out of the card limit, in
 // the game's order, and the title of the panel that holds them apart from
-// Skills: its `tricks` card group ("Tricks"), else every skill its free-card
-// rules name, those free only for a tier or the captain included ("Free
-// cards", VTL's), since a card moving between panels as a player's tier
-// changes would be harder to find. No cards when the ruleset has neither:
-// every card then stays under Skills.
-function asideCards() {
+// Skills: its `tricks` card group ("Tricks"), else the skills its free-card
+// rules make free for `p` ("Free cards", VTL's), so a card free only for a
+// tier or the captain stands under Skills on everyone else, where the Cards
+// used badge counts it. With several players selected, those free for every
+// one of them. Without `p` (the Squad screen, whose columns all its rows
+// share), those free for everyone. No cards when there are none: every card
+// then stays under Skills.
+function asideCards(p) {
   const rs = RULESETS[D.ruleset];
   const tricks = (rs.card_groups || {}).tricks || [];
   if (tricks.length) return { title: "Tricks", cards: SKILLS.filter(k => tricks.includes(k)) };
-  const free = (rs.free_specials || []).map(s => s.card);
-  return { title: "Free cards", cards: SKILLS.filter(k => free.includes(k)) };
+  const free = p ? (p.group || [p]).map(x => freeCardsOf(x, teamOf(x), recognizedTier(x, rs)))
+    : [freeCardsOf(null, null, null)];
+  return { title: "Free cards", cards: SKILLS.filter(k => free.every(own => own.has(k))) };
 }
 // One skill's checkbox, gated by the version that has the skill.
 function skillCheckbox(p, k) {
@@ -6634,7 +6645,7 @@ function skillColumns(p, cards, panel) {
 // the header; those cards, the COM styles and the non-ability values are
 // their own panels stacked under it.
 function skillsPanel(p, team) {
-  const aside = asideCards().cards;
+  const aside = asideCards(p).cards;
   return namedCols(h("div", { class: "col" },
     // The card budget's rows mark the Skills header with the skills' own, one
     // mark for the group holding the card counts, after the badge, the row's
@@ -6644,11 +6655,11 @@ function skillsPanel(p, team) {
       fieldMark(p, "skills", "cards")),
     skillColumns(p, SKILLS.filter(k => !aside.includes(k)), "skills")), "skills");
 }
-// The Tricks or Free cards panel: the cards the ruleset usually leaves out of
-// the card limit, apart from the skills a member weighs against it; no panel
-// when the ruleset names none.
+// The Tricks or Free cards panel: the ruleset's tricks, or the cards free for
+// this player, apart from the skills a member weighs against the card limit;
+// no panel when there are none.
 function asidePanel(p) {
-  const { title, cards } = asideCards();
+  const { title, cards } = asideCards(p);
   if (!cards.length) return null;
   return namedCols(h("div", { class: "col" }, markedTitle(strong(title), fieldMark(p, "aside")),
     skillColumns(p, cards, "aside")), "aside");

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixes
+
+- **Save editor**: **Free cards** now lists only skills that are free for the selected player.
+  The others stand under **Skills**, where they count.
+
+
 ## [0.0.4] - 2026-12-30
 
 ### Fixes

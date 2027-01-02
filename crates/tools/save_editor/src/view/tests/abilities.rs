@@ -132,15 +132,19 @@ pub(super) fn cards_used_badges(nodes: &[accesskit::Node]) -> Vec<String> {
 }
 
 /// The `BadgeKey` a frame of `view` asks the badge for: the session's
-/// revision, the selected player and the active ruleset.
+/// revision, the selected player (or the group's) and the active ruleset.
 fn current_badge_key(view: &SaveView) -> BadgeKey {
     let Some(Selection::Player(team, slot)) = view.selected else {
         panic!("a player is selected")
     };
+    let players = if crate::view::group_on(view.selected, &view.group) {
+        view.group.clone()
+    } else {
+        vec![(team, slot)]
+    };
     BadgeKey {
         revision: view.session.as_ref().expect("an open save").revision(),
-        team,
-        slot,
+        players,
         ruleset: view
             .rules
             .as_ref()
