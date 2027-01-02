@@ -169,7 +169,8 @@ pub enum PipelineEvent {
         /// Folders that ended with error-level findings.
         folders_with_errors: usize,
     },
-    /// Content the tool could not place anywhere (the Export upgrader's leftovers).
+    /// Content that reached the game and that the Export upgrader cannot carry over: what it
+    /// reports as `unmigrated_content`.
     UnmigratedContentFound,
 }
 

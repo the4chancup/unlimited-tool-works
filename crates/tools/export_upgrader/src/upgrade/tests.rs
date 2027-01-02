@@ -216,21 +216,13 @@ fn worst_tracks_the_worst_severity_reported() {
 
 #[test]
 fn a_warning_finding_that_drops_something_is_not_clean() {
-    // The verdict's "nothing dropped" half sees the tool's own findings
-    // too: a finding below Error that drops a folder still refuses
-    // `migration_clean`, since the compile would lose the folder.
+    // Below Error, a finding still refuses `migration_clean` when [`drops_content`] holds
+    // for it, as it does for the output check's Warning on a player folder that the
+    // roster does not list.
     let (ctx, _events_rx) = test_ctx();
     let mut events = RunEvents::new(&ctx, FIRST_RUN);
     assert!(!events.dropped());
-    events.message(tool_message(
-        Code::RosterSlotEmpty,
-        Scope::Folder {
-            export_id: INPUT,
-            path: ScopePath::new("Faces/XXX15 - A").unwrap(),
-        },
-        Disposition::DropFolder,
-        vec![],
-    ));
+    events.message(issue_message(&player_unlisted("warning_drop"), OUTPUT));
     assert_eq!(events.worst(), Some(Severity::Warning));
     assert!(events.dropped());
     assert_eq!(
@@ -533,23 +525,26 @@ fn an_output_that_cannot_be_listed_reports_export_extract_failed() {
     assert_output_extract_failed(&events_rx);
 }
 
+/// The output check's `player_unlisted` issue on an output made in the scratch folder
+/// `name`, whose `players.txt` does not list its empty player folder `Players/12 - B`.
+fn player_unlisted(name: &str) -> ValidationIssue {
+    let output = scratch(name);
+    fs::create_dir_all(output.join("Players/12 - B")).unwrap();
+    fs::write(output.join("players.txt"), b"03 Snuffy\n").unwrap();
+    let (ctx, _events_rx) = test_ctx();
+    let mut events = RunEvents::new(&ctx, FIRST_RUN);
+    output_issues(&output, "co Midcup", PesVersion::Pes21, &mut events)
+        .into_iter()
+        .find(|issue| issue.code == "player_unlisted")
+        .expect("player_unlisted expected")
+}
+
 #[test]
 fn an_empty_player_folder_the_roster_does_not_list_is_reported() {
     // A folder holding nothing reaches the validation only through the
     // listing's folder entries: `Players/12 - B` is a player folder the
     // roster does not name, so it is `player_unlisted`.
-    let output = scratch("output_issues_empty_folder");
-    fs::create_dir_all(output.join("Players/12 - B")).unwrap();
-    fs::write(output.join("players.txt"), b"03 Snuffy\n").unwrap();
-    let (ctx, _events_rx) = test_ctx();
-    let mut events = RunEvents::new(&ctx, FIRST_RUN);
-
-    let issues = output_issues(&output, "co Midcup", PesVersion::Pes21, &mut events);
-
-    let issue = issues
-        .iter()
-        .find(|issue| issue.code == "player_unlisted")
-        .expect("player_unlisted expected: {issues:?}");
+    let issue = player_unlisted("output_issues_empty_folder");
     assert_eq!(
         issue.scope,
         aesthetics_export::IssueScope::Folder(ScopePath::new("Players/12 - B").unwrap())

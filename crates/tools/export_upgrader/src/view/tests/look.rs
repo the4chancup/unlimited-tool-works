@@ -177,8 +177,17 @@ fn a_box_opens_its_cell_s_window_and_a_click_pins_it() {
 // EU-GUI-19
 #[test]
 fn a_referee_folder_is_one_box_on_each_side_naming_its_slots() {
-    let mut w = full_window("look_referees", &[]);
+    let mut w = full_window(
+        "look_referees",
+        &[
+            ("Players/offside/boots.fmdl", b"boots"),
+            ("Players/whistle/boots.fmdl", b"boots"),
+        ],
+    );
     w.tool.look = None;
+    // Tall enough for every box: boxes out of view are not drawn, and the left-out ones
+    // come last.
+    w.window.screen.y = 1600.0;
     let nodes = draw_empty(&mut w);
     let nodes = click(&mut w, button(&nodes, "Files"));
     for folder in ["Players/arbiter", "Players/referee 6"] {
@@ -187,6 +196,26 @@ fn a_referee_folder_is_one_box_on_each_side_naming_its_slots() {
         assert!(centre(boxes[0]).x < centre(boxes[1]).x, "{folder}");
     }
     assert!(painted(&w).iter().any(|text| text == "slots 07, 12"));
+
+    // A folder that the list does not name has one box, on the old side, and its line
+    // goes to the one `Not carried`.
+    let not_carried = all(&nodes, "Not carried");
+    assert_eq!(not_carried.len(), 1);
+    let map = w.tool.reads.maps()[0].clone();
+    let out = map.upgraded.iter().position(|at| at.text == "Not carried");
+    for folder in ["Players/offside", "Players/whistle"] {
+        let boxes = all(&nodes, folder);
+        assert_eq!(boxes.len(), 1, "{folder}");
+        assert!(centre(boxes[0]).x < centre(not_carried[0]).x, "{folder}");
+        let old = map.old.iter().position(|at| at.text == folder);
+        let led_to: Vec<usize> = map
+            .lines
+            .iter()
+            .filter(|line| Some(line.from) == old)
+            .map(|line| line.to)
+            .collect();
+        assert_eq!(led_to, [out.expect("a `Not carried` box")], "{folder}");
+    }
 }
 
 // EU-GUI-06

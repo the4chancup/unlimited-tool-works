@@ -303,7 +303,7 @@ fn fixture_model(name: &str) -> fmdl::Model {
 /// The `konami_highneck` FMDL with every vertex moved `dx` units on x:
 /// `6000.0` makes the model far in every vertex, as
 /// `fmdl_vertex_far_from_origin` measures it.
-fn shifted_fmdl(dx: f32) -> Vec<u8> {
+pub(crate) fn shifted_fmdl(dx: f32) -> Vec<u8> {
     let mut model = fixture_model("konami_highneck.fmdl");
     for mesh in &mut model.meshes {
         for position in &mut mesh.vertices.positions {
