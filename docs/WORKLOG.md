@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`), custom collars among them (`gltfcollars`, the first part of `gltfrest`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
-  the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on writing a stadium's files (`stadiumpack`, `stadiumbytes`).
-- Release 0.0.5 (`cut005`), which waits for the maintainer's word on its changelog once it is prepared. What is left for 0.1.0 waits on the maintainer or on the paid reviewer.
+  the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on writing a stadium's files (`stadiumpack`, `stadiumpathsfix`).
+- Release 0.0.5 (`cut005`), whose changelog the maintainer has approved. What is left for 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
@@ -8944,7 +8944,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17). Asked on the questions page, 2026-12-23
     (`universal-export-when`): now, after the patch, or both after 0.1.0
-- [x] **tedimport** 2026-12-31, for Release 0.1.0 (the maintainer, 2026-12-29, for a cup's tactics): `import-texports`, a Save editor command that imports a whole folder of Texports into a save, each onto the team with
+- [x] **tedimport** 2026-12-31, ships with 0.0.5 (asked for by the maintainer on 2026-12-29, for a cup's tactics): `import-texports`, a Save editor command that imports a whole folder of Texports into a save, each onto the team with
   its ID, or their tactics alone with `--gameplan` (`spec/save_editor/README.md` "CLI", SE-TED-01 to 10). It is not the tactical patch above, which reads the exports' Team TOMLs in a compile.
   Merged in `ccca8ea9d`, with its reviews' fixes in `560a5dedf`, `6d74edaa6` and `2041edf50` (the last one's error seen in the built window). Tier 1: its loops ended with `S1tedpaid` (free) and `A2tedcmd` (paid), whose ten
   accepted concerns change no real file or save. The rulings are in `.tmp/lead/`: `rulings_a1tedcmd.md`, `rulings_a2tedcmd.md`, and `S1tedcmd_a`, `S1tedcmd_b` and `s1tedpaid` in `lowswe_rulings/`
@@ -12955,8 +12955,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. The draft
     that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
     bundle was not run. The published files are the ones that were checked, by their sums. The organizers of Tag Team Cup 7 and of the VTL12 Friendlies hear of it from the maintainer (`tasks.html`, `organizers-take-004`)
-  - [~] **cut005** release 0.0.5, which the maintainer asked for on 2027-01-02: 0.0.4 and the fix of `freecards`, nothing else of the program. On the branch `release/0.0.5`, cut from the tag `v0.0.4`, since main holds what 0.1.0
-    brings. To do: its gates on Windows and Linux, a trial bundle, the maintainer's word on its changelog section, then the version, the date and the tag. The tag is pushed alone, on the maintainer's yes, and the branch is then merged into main
+  - [~] **cut005** release 0.0.5, which the maintainer asked for on 2027-01-02: 0.0.4 with the fix of `freecards`, the command of `tedimport` and the help's commands of `helpshell`, nothing else of the program. The maintainer added the last two the same day and approved the changelog, which
+    they had edited. On the branch `release/0.0.5`, cut from the tag `v0.0.4`, since main holds what 0.1.0 brings. To do: the gates on Windows and Linux over the commit that sets the version, a trial bundle, then the tag. The tag is pushed alone, on the maintainer's yes, and the branch is then merged into main
   - [x] **rulesetprep** 2026-12-30 (merge `eb05c9375`), how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Its tests pass on Windows and Linux, twelve wrong versions red. Tried on Tag Team Cup 7's page,
     saved again on 2026-12-30: it shows the one line that the organizer has corrected since
@@ -13604,9 +13604,9 @@ Opened 2027-01-01 on the branch `phase9`. Its steps after the first are itemized
   - [x] **stadiumpaths** where each file goes in the CPK, the archives that an export lacks written empty, and which two files of an export can't ship together, in `phase9` since 2027-01-02 (`7b9b74b2a`, merge `b9544e108`), landed the first time, its tests run on Windows alone. The plan got the cases that it had left open (`3ab87071b`)
   - [x] **S1stadiumpaths** the free review (tier 1, what the game reads) of `stadiumfox2` and `stadiumpaths` together, in two parts, ended and ruled on 2027-01-02 (`.tmp/lead/lowswe_rulings/S1stadiumpaths_duck_rulings.md`). Fourteen causes were accepted. Two are met by real files: an export with a weather's own effect files was refused when one of them was a `.model`, as real cups' are,
     and a pack list written by GzsTool gave an empty archive with only Warnings. A second round follows
-  - [ ] **stadiumpathsfix** what that review asks for, once `stadiumbytes` has landed. What `Other/` may not take (the recovery files, and what gets filled in) is for `stadiumfill`
+  - [~] **stadiumpathsfix** what that review asks for, with a sidekick since 2027-01-02 (`sk/stadiumpathsfix`, brief `.tmp/lead/brief_stadiumpathsfix.md`). The plan now refuses pack lists that GzsTool wrote (`c16312b44` on `phase9`). What `Other/` may not take (the recovery files, and what gets filled in) is for `stadiumfill`
   - [ ] **S2stadiumpaths** the second free round (tier 1), over those fixes and `stadiumbytes`, which no round has read
-  - [~] **stadiumbytes** the files' contents: the ID rewritten inside them, and the archives written, with a sidekick since 2027-01-02 (`sk/stadiumbytes`, brief `.tmp/lead/brief_stadiumbytes.md`). The plan got the cases that it had left open, such as premade archives that can't be read (`54115d427` on `phase9`)
+  - [x] **stadiumbytes** the files' contents: the ID rewritten inside them, and the archives written, in `phase9` since 2027-01-02 (`19d270eb1`, merge `983b7cfef`), landed the first time, its tests run on Windows alone. Of a real cup's 524 archives none is refused, and each comes back the same but for the IDs of other stadiums that 45 of them held. The plan got the cases that it had left open (`54115d427`)
   - [ ] **stadiumfill** the rest of what is missing: the lights and their pictures from the installed game, the blank pitch picture, the draw parameters and the screens' files
 - [ ] **stadiumcompile** then the Compiler's module for stadium exports, over `stadiumpack` and `pesdb`. Its two open cases were settled in the plan on 2027-01-01: real cups do ship the game's own table, in `4cc_01_db`, so an installed table counts only when its CPK brings stadiums too (`SC-BIN-07`, `.tmp/lead/stadium_tables8_0101.txt`), and a menu of more than 127 stadiums is an Error (`SC-BIN-08`)
 
@@ -14255,6 +14255,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged26** 2027-01-02, by the lead: aesthetics_export, cpk, dds_convert, ftex and model_convert, whose runs ended that day between 00:32 and 01:47. Three left nothing. aesthetics_export left five time limits and model_convert four, all of them in the run before too,
+    and all nine are right: the loops in `tagged_name`, in `legacy_kit_tokens` and around the free name that `fmdl_to_ir` looks for never end under the wrong version. All five runs are recorded
   - [x] **untriaged25** 2027-01-02, by the lead: the Save editor and studio, whose runs ended on 2027-01-01 at 23:48 and on 2027-01-02 at 00:26. The first left nothing. The second left the two time limits of its run before,
     both right, since the loop in `give` (`session_link.rs`) never ends under either wrong version. Both runs are recorded
   - [x] **untriaged24** 2027-01-01, by the lead: `color_tools` and `teams_list`, whose runs ended that day at 03:15 and 03:17. The second left nothing. The first left the two time limits of its run before,
