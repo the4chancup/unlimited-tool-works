@@ -273,8 +273,7 @@ fn a_panel_titles_mark_stands_after_its_header() {
     let revision = view.session.as_ref().expect("the save opened").revision();
     let badge_key = BadgeKey {
         revision,
-        team: 734,
-        slot: 0,
+        players: vec![(734, 0)],
         ruleset: "autumn26".to_owned(),
     };
     // The badge's run held in flight: a real run can reply between a
@@ -418,7 +417,8 @@ fn held_alone(
 /// cards not all held stands beside the header of the panel that draws the
 /// card. The free cards have one mark for them all: it goes where the skills
 /// among them are drawn, to Skills when they are drawn on two panels, and to
-/// the COM playing styles when all are COM styles. No built-in ruleset has
+/// the COM playing styles when all are COM styles. 73401 is no captain, so
+/// the free cards are those with no condition. No built-in ruleset has
 /// the last two, nor free cards that are all tricks, so files are made for
 /// them.
 #[test]
@@ -437,13 +437,10 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
             ((*stem).to_owned(), rules)
         })
         .collect();
-    // The official ruleset's free cards (Malicia, and the captain's
-    // Captaincy) replaced by two others.
+    // The official ruleset's free card, Malicia, replaced by two others.
     let with_free = |first: &str, second: &str| {
         let file = aatf::official_file();
-        let changed = file
-            .replacen("[\"malicia\"]", &format!("[\"{first}\"]"), 1)
-            .replacen("[\"captaincy\"]", &format!("[\"{second}\"]"), 1);
+        let changed = file.replacen("[\"malicia\"]", &format!("[\"{first}\", \"{second}\"]"), 1);
         assert_ne!(changed, file, "premise: the free cards changed");
         changed
     };
@@ -458,7 +455,7 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
         (
             "skill.4ccrules",
             with_free("malicia", "heading").replace(
-                "free_cards: [\"malicia\"]",
+                "free_cards: [\"malicia\", \"heading\"]",
                 "require_cards: [\"super_sub\"]",
             ),
         ),
@@ -484,9 +481,12 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
             assert_eq!(marked, panel_drawing(&nodes, *card), "{what}");
             seen.insert(("required", marked));
         }
-        let free: Vec<aatf::Card> = effects
+        let free: Vec<aatf::Card> = rules
+            .ruleset()
+            .specials
             .iter()
-            .flat_map(|effects| effects.free_cards.iter().copied())
+            .filter(|special| special.when == aatf::Condition::default())
+            .flat_map(|special| special.then.free_cards.iter().copied())
             .collect();
         let is_skill = |card: &aatf::Card| matches!(card, aatf::Card::Skill(_));
         let marked_for: Vec<aatf::Card> = if free.iter().any(is_skill) {

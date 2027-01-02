@@ -13,7 +13,7 @@ pub(super) use team_widgets::violations::MARK_GAP;
 use team_widgets::violations::{CROSS, Wording, severity_order, violation_line};
 
 use crate::view::aatf_check::{self, TeamsCheck};
-use crate::view::abilities::{aside_cards, free_cards, skill_index};
+use crate::view::abilities::{aside_cards, skill_index};
 
 /// The passing glyph (`✔`, U+2714), the `✖`'s pair (`violations::CROSS`):
 /// the suite's symbols font holds both. The icon font's subset holds
@@ -196,12 +196,13 @@ pub(super) struct CardPanels {
 }
 
 impl CardPanels {
-    /// `ruleset`'s panels. The free cards' mark goes to the ruleset's own
+    /// `ruleset`'s panels for a player whose free cards are `free`. Their
+    /// mark goes to the ruleset's own
     /// panel when that draws every skill among them, else to Skills; to the
     /// COM playing styles when no skill is among them.
-    pub(super) fn of(ruleset: &aatf::Ruleset) -> CardPanels {
-        let aside = aside_cards(ruleset);
-        let free_skills: Vec<u8> = free_cards(ruleset).filter_map(skill_index).collect();
+    pub(super) fn of(ruleset: &aatf::Ruleset, free: &[aatf::Card]) -> CardPanels {
+        let aside = aside_cards(ruleset, free);
+        let free_skills: Vec<u8> = free.iter().filter_map(skill_index).collect();
         let in_aside = |index: &u8| aside.as_ref().is_some_and(|(_, own)| own.contains(index));
         let free_cards = if free_skills.is_empty() {
             MarkedField::ComStyles

@@ -38,8 +38,9 @@ pub(super) enum Group {
     Abilities,
     /// The player skills the ruleset sets no cards apart for.
     Skills,
-    /// The ruleset's cards set apart, under the title
-    /// `abilities::aside_cards` names its group (`Tricks` or
+    /// The ruleset's cards set apart for every player alike, since the
+    /// rows share the columns, under the title
+    /// `abilities::shared_aside_cards` names its group (`Tricks` or
     /// `Free cards`).
     Aside(&'static str),
     /// The COM playing styles.
@@ -615,7 +616,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     // ruleset naming none leaves every skill under Skills.
     let aside = shown
         .rules
-        .and_then(|active| abilities::aside_cards(active.rules.ruleset()));
+        .and_then(|active| abilities::shared_aside_cards(active.rules.ruleset()));
     let apart: &[u8] = aside.as_ref().map_or(&[], |(_, cards)| cards.as_slice());
     for (index, skill) in SKILLS.iter().enumerate() {
         if apart.contains(&(index as u8)) {

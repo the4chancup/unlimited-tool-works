@@ -24,7 +24,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
     let aside = view
         .rules
         .as_ref()
-        .and_then(|active| abilities::aside_cards(active.rules.ruleset()));
+        .and_then(|active| abilities::shared_aside_cards(active.rules.ruleset()));
     let mut groups = vec![
         Group::General,
         Group::Main,

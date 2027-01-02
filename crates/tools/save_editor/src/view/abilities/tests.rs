@@ -4,7 +4,7 @@ use pes_savefile::schema::fields::PlayerText;
 use pes_savefile::schema::{RecordSchema, schema_for};
 use pes_version::PesVersion;
 
-use super::{SMALL_STATS, aside_cards, stat_name};
+use super::{SMALL_STATS, aside_cards, shared_aside_cards, stat_name};
 
 /// The `2^bit_width - 1` bound `info_strip.rs`'s `max` reads, over the
 /// appearance record too (a field may live there on PES 15/16); `None`
@@ -67,24 +67,54 @@ fn ruleset(body: &str) -> aatf::Ruleset {
     aatf::Ruleset::from_data_block(&block).expect("the block loads")
 }
 
+/// The cards `names` spell.
+fn cards(names: &[&str]) -> Vec<aatf::Card> {
+    names
+        .iter()
+        .map(|name| aatf::Card::try_from((*name).to_owned()).expect("a card"))
+        .collect()
+}
+
 // The aside panel's set: a `tricks` group names it, else the skills
-// the `free_cards` effects name — a free card inside a `choice`
-// option counts — in `SKILLS` order with none twice.
+// among the cards free for the players shown, in `SKILLS` order with none
+// twice.
 #[test]
 fn the_aside_holds_the_tricks_else_the_free_skills() {
     // A `tricks` group: its skills in SKILLS order however the file
-    // lists them (its `free_cards` specials are not read then).
+    // lists them (the free cards are not read then).
     let rs = ruleset(
         "card_groups: #{ tricks: [\"malicia\", \"scissors_feint\"] },
              specials: [#{ label: \"s\", then: #{ free_cards: [\"heading\"] } }],",
     );
-    let (title, indices) = aside_cards(&rs).expect("the group names cards");
+    let (title, indices) = aside_cards(&rs, &cards(&["heading"])).expect("the group names cards");
     assert_eq!(title, "Tricks");
     assert_eq!(indices, [skill("scissors_feint"), skill("malicia")]);
 
-    // No `tricks` group: every skill a `free_cards` effect names,
-    // a conditional special's and a choice option's included, the
-    // COM styles left out.
+    let rs = ruleset("card_groups: #{ tricks: [\"malicia\", \"malicia\"] },");
+    assert_eq!(
+        aside_cards(&rs, &[]),
+        Some(("Tricks", vec![skill("malicia")]))
+    );
+
+    // No `tricks` group: the free skills given, the COM styles left out.
+    let rs = ruleset("");
+    assert_eq!(
+        aside_cards(
+            &rs,
+            &cards(&["captaincy", "long_ranger", "heading", "captaincy"])
+        ),
+        Some(("Free cards", vec![skill("heading"), skill("captaincy")]))
+    );
+
+    // No free skill: no aside panel.
+    assert_eq!(aside_cards(&rs, &cards(&["long_ranger"])), None);
+    assert_eq!(aside_cards(&rs, &[]), None);
+}
+
+// What the Squad table's shared columns set apart: the skills free for
+// every player, so neither a conditional special's nor a choice option's.
+#[test]
+fn the_shared_aside_holds_the_skills_free_for_everyone() {
     let rs = ruleset(
         "specials: [
                 #{ label: \"free\", then: #{ free_cards: [\"malicia\", \"long_ranger\"] } },
@@ -94,29 +124,13 @@ fn the_aside_holds_the_tricks_else_the_free_skills() {
                    then: #{ choice: [#{ free_cards: [\"heading\"] }, #{ cards: 1 }] } },
             ],",
     );
-    let (title, indices) = aside_cards(&rs).expect("the free cards name skills");
-    assert_eq!(title, "Free cards");
     assert_eq!(
-        indices,
-        [skill("heading"), skill("malicia"), skill("captaincy")],
-        "the choice's, the conditional's and the plain effect's skills, in SKILLS order"
+        shared_aside_cards(&rs),
+        Some(("Free cards", vec![skill("malicia")]))
     );
 
-    // A ruleset whose only free cards sit in a choice's options:
-    // they count too.
-    let rs = ruleset(
-        "specials: [#{ label: \"pick\",
-                then: #{ choice: [#{ free_cards: [\"heading\"] }, #{ cards: 1 }] } }],",
-    );
-    assert_eq!(
-        aside_cards(&rs),
-        Some(("Free cards", vec![skill("heading")]))
-    );
-
-    // A skill named twice lists once: twice in the `tricks` group,
-    // or once under each of two specials.
-    let rs = ruleset("card_groups: #{ tricks: [\"malicia\", \"malicia\"] },");
-    assert_eq!(aside_cards(&rs), Some(("Tricks", vec![skill("malicia")])));
+    // A skill that one special frees for everyone and another for the
+    // captain is free for everyone.
     let rs = ruleset(
         "specials: [
                 #{ label: \"a\", then: #{ free_cards: [\"malicia\"] } },
@@ -125,12 +139,16 @@ fn the_aside_holds_the_tricks_else_the_free_skills() {
             ],",
     );
     assert_eq!(
-        aside_cards(&rs),
+        shared_aside_cards(&rs),
         Some(("Free cards", vec![skill("malicia")]))
     );
 
-    // Neither: no aside panel.
-    assert_eq!(aside_cards(&ruleset("")), None);
+    // None free for everyone: no group of its own.
+    let rs = ruleset(
+        "specials: [#{ label: \"captain\", when: #{ captain: true },
+                then: #{ free_cards: [\"captaincy\"] } }],",
+    );
+    assert_eq!(shared_aside_cards(&rs), None);
 }
 
 // Every range's top fits the field's bit width on every version
@@ -199,7 +217,7 @@ fn an_empty_slot_is_named_as_the_list_numbers_it() {
         .find(|&slot| team.player(slot).is_none())
         .expect("an empty slot");
     assert_eq!(slot, 23, "premise: the first slot past a full roster");
-    let badge = super::own_badge(&aatf::Rules::official(), &team, slot);
+    let badge = super::read_badge(&aatf::Rules::official(), &[(701, team)], &[(701, slot)]);
     let super::OwnBadge::Failed(error) = badge else {
         panic!("an empty slot fails the check");
     };

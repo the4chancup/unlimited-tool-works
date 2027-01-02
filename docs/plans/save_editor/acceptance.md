@@ -1213,6 +1213,19 @@ SE-GUI-127 GIVEN Squad on /gd/ in a window high enough for all 23 rows
            THEN the columns scroll to the left under the frozen ones and no row moves; GIVEN a
                 lower window, in which some rows are out of view THEN the rows scroll and no
                 column moves
+SE-GUI-128 GIVEN the vtl12f ruleset, which frees One Touch Pass and Pinpoint Crossing for non-medals
+                alone and Captaincy for the captain, and a non-medal holding One Touch Pass, his
+                one card, on the Stats screen
+           WHEN the cards are drawn
+           THEN the two passes stand under Free cards, Captaincy under Skills, and the badge reads
+                `Buffed: 0 of 8`; WHEN his height and Curl become a silver's THEN all three stand
+                under Skills and the badge reads `Silver: 1 of 8`; WHEN he is made the captain
+                THEN Captaincy stands under Free cards; GIVEN a player no tier matches THEN all
+                three stand under Skills; GIVEN several players selected THEN Free cards holds
+                only the skills free for every one of them; GIVEN the vtl11 ruleset and a
+                non-medal who is the captain THEN Free cards holds all of its seventeen; WHEN
+                Squad is drawn under vtl12f THEN the three are columns of Skills and Free cards
+                has the fourteen free for everyone
 SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
            WHEN the Speed heading is clicked
            THEN 72210's row is first and 72204's last, the 21 others between them in roster

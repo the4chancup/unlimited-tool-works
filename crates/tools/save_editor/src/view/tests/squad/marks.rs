@@ -267,7 +267,7 @@ fn only_a_and_b_ratings_carry_a_positions_rule() {
 fn card_rules_mark_the_cards_they_name() {
     use aatf::ViolationKind as K;
     let path = gd_named("squad_marks_cards");
-    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+    let aside = crate::view::abilities::shared_aside_cards(aatf::Rules::official().ruleset())
         .map(|(_, cards)| cards)
         .unwrap_or_default();
     let scissors = SKILLS
@@ -693,7 +693,7 @@ fn the_tooltip_lists_the_cells_rules_alone() {
 #[test]
 fn cards_held_marks_the_held_cards_chip() {
     let path = gd_named("squad_marks_held");
-    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+    let aside = crate::view::abilities::shared_aside_cards(aatf::Rules::official().ruleset())
         .map(|(_, cards)| cards)
         .unwrap_or_default();
     let scissors = SKILLS

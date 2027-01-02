@@ -24040,3 +24040,17 @@ unfinished tools out of 0.1.0, and `main` can be released on any day. glTF, the 
 music tools start first: glTF is the next phase in the plan's order, the Ruleset editor's first fixes are
 already ruled, and the music tools depend on no other phase.
 Plan: `docs/plans/core/development_plan.md` "Development Plan".
+
+## 2027-01-02 — save_editor — Free cards holds only the cards that are free for the player shown (maintainer)
+Decision: under rulesets without tricks (VTL's, Tag Team Cup 7), the Free cards panel lists the skills that are free
+for the selected player, the ones that the Cards used badge leaves out. Skills free only for a tier, a position or
+the captain stand under Skills on everyone else, and move when his tier or the captain changes. With several players
+selected, the panel lists what is free for all of them. On the Squad screen, whose players share their columns, the
+Free cards group holds what the rules make free for everyone, and the other skills are columns of Skills. This replaces
+the choice of 2026-10-28, a panel that listed every skill free for anybody.
+Why: the organizer of the VTL12 Friendlies read a right `Silver: 9 of 8` as a wrong count. The ninth card was One Touch
+Pass, which stood under Free cards although it is free for non-medals alone. The reason for the earlier choice was that
+cards would jump between the panels while stats are typed. They move only when the tier or the captain changes, which
+is rare.
+Not chosen: a mark on the cards that aren't free for the player, left where they stood. The maintainer preferred the move.
+Plan: `save_editor/editing_ui.md` "The player view" and "The Squad screen"; scenario SE-GUI-128.

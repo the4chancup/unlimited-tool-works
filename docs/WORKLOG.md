@@ -12890,6 +12890,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/lowswe_rulings/S1cpkheld_duck_rulings.md`)
     - [x] **cpkheld2** 2026-12-28: its fixes: a test of a CPK replaced by one of the same size, a CPK listed before it in that test (with `pitchkeys2`),
       and the comments
+  - [x] **freecards** 2027-01-02, reported by the VTL12 Friendlies' organizer on 0.0.4: a right `Silver: 9 of 8` read as a wrong count. The ninth
+    card was One Touch Pass, free for non-medals alone, which stood under Free cards on everyone. The maintainer chose that Free cards holds only
+    what is free for the player shown, and on the Squad screen what is free for everyone (DECISIONS 2027-01-02; SE-GUI-128). The ruleset was right:
+    the league's rules page, read again that day, says the same, and the published 0.0.4 judges the organizer's cards as the page does
+    (`.tmp/lead/vtl12f_silver_cards_0102.py`). The crate's tests pass, and twelve wrong versions all fail (`.tmp/lead/perturb_freecards_0102.log`).
+    Tier 2, a change to a window, so no free round: the paid round of its area reads it
+    - [x] **look** 2027-01-02, in the built window with the organizer's own cards: a non-medal, the silver, the captain and two groups are right, and the
+      cards have moved within 44 ms of a click (`.tmp/lead/freecards/sheet.png`). Squad's card columns were out of the picture, so its test alone shows them
+  - [ ] **MONSCALE** 2027-01-02, the look for `freecards` changed the scaling of the maintainer's real screen from 200% to 150%: `tend look monitor on` puts back
+    the other screens' sizes and places, not their scaling, and Windows had none stored for the monitor as it was then connected. Asked of Bonsai's lead
+    the same day. Until it is fixed, `tend look monitor on` is not run, and nothing is looked at in the built window
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [x] **foot21** 2026-12-28, a look in PES 2021 at two things that the overall took on trust (`.tmp/lead/ingame_foot21/run/findings.md`). The weak foot

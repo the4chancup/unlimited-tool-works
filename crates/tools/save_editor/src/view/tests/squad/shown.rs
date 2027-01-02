@@ -587,6 +587,42 @@ fn the_held_list_follows_the_groups() {
     );
 }
 
+// The rows share the columns, so the Free cards group holds the cards free
+// for everyone: under VTL 12 Friendlies One Touch Pass and Pinpoint Crossing,
+// free for non-medals alone, and Captaincy, free for the captain, are columns
+// of Skills, before the group's fourteen.
+// SE-GUI-128
+#[test]
+fn the_free_cards_columns_are_free_for_everyone() {
+    let path = gd_named("squad_free_for_everyone");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.aatf_ruleset = "vtl12f".to_owned();
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert!(label_value(&nodes, "Free cards"), "the group stands");
+    let headings = column_headings(&nodes);
+    let at = |card: &str| {
+        headings
+            .iter()
+            .rposition(|(heading, _)| heading == card)
+            .unwrap_or_else(|| panic!("{card} has a column"))
+    };
+    let (first, end) = (at("Scissors Feint"), at("Trickster"));
+    assert_eq!(end - first, 14, "the cards free for everyone");
+    for card in ["Heading", "Malicia", "No Look Pass"] {
+        assert!((first..end).contains(&at(card)), "{card} is one of them");
+    }
+    for card in ["One Touch Pass", "Pinpoint Crossing", "Captaincy"] {
+        assert!(
+            (at("Cut Behind & Turn")..first).contains(&at(card)),
+            "{card} is a column of Skills"
+        );
+    }
+}
+
 // A ruleset that sets no cards apart gets no box for them: dbc7 has no
 // Tricks or Free cards checkbox.
 // SE-GUI-96
