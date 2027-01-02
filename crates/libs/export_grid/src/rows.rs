@@ -60,7 +60,8 @@ pub enum IdCell {
 /// What stands right of a row's first vertical line.
 #[derive(Debug, Clone, PartialEq)]
 pub enum RowBody {
-    /// One line of cells or more, one under the other; none leaves the row its label alone.
+    /// One line of cells or more, one under the other; none leaves the row its label, its ID
+    /// and its last column.
     Lines(Vec<Line>),
     /// Messages in place of the lines, left to right on the row's line, each in a colour
     /// of its own with its buttons after its text.

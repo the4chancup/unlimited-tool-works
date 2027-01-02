@@ -2084,7 +2084,7 @@ const BUILD_HELP = {
           "code": "coverage_tag_chosen",
           "effect": "Check the tag is what the export should be. If it is not, pick the other Export type in the export's row (`--coverage` on the command line) and upgrade again. When the tag came from the name (`name`), change the name's second word instead.",
           "severity": "Info",
-          "when": "The coverage tag the output's name took, and what decided it: `flag` for a picked Export type or `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."
+          "when": "The coverage tag the output's name took, and what decided it: `flag` for an Export type picked in place of the guess or for `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."
         },
         {
           "code": "staging_folder_removed",
@@ -2376,7 +2376,7 @@ const BUILD_HELP = {
         },
         {
           "code": "logo_missing",
-          "effect": "The run is not clean, so nothing is written. Put the logo in the old export's `Logo/` folder as `emblem_0XXX_r_ll.png`, or upgrade it as Midcup (`--coverage midcup`) if it only adds to what is installed.",
+          "effect": "The run is not clean, so nothing is written. Put the logo in the old export's `Logo/` folder as `emblem_0XXX_r_ll.png`. If the export only adds to what is installed, it needs no logo: upgrade it as Midcup (`--coverage midcup`), or, when its name already says `Full`, change that word to `Midcup`.",
           "severity": "Error",
           "when": "An export upgraded as `Full` has no logo: the old export has no `Logo/` folder, or nothing in it can be taken as the logo."
         },

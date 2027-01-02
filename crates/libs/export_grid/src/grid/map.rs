@@ -15,8 +15,8 @@ use studio_core::theme::palette;
 use studio_core::widgets::{combo_width, dashed_rect};
 
 use super::{
-    Grid, LABEL_WIDTH, Layout, MESSAGE_GAP, SPACING, SQUARE, TITLE_ABOVE, cut, draw_window,
-    message_room, scroll_to, title_cover, title_row_height, tone_colour,
+    Grid, LABEL_WIDTH, Layout, MESSAGE_GAP, SPACING, SQUARE, TITLE_ABOVE, cover_rows, cut,
+    draw_window, message_room, scroll_to, title_row_height, title_strip, tone_colour,
 };
 use crate::cells::{CellState, Colouring, Outline, Painting, RADIUS, look, paint, shown};
 use crate::detail::{
@@ -187,6 +187,8 @@ pub fn show_maps(
             let empty = ui.interact(view, id.with("empty"), Sense::click());
             let mut found = Found::default();
             let mut target = None;
+            let strip = title_strip(view, area, rows_top);
+            let in_sight = Rangef::new(strip.bottom(), view.bottom());
             let mut top = area.top() + rows_top;
             for block in &blocks {
                 let row = block.row;
@@ -200,11 +202,9 @@ pub fn show_maps(
                         }
                     };
                 }
-                // An export out of view is skipped, as the grid skips a row.
-                if view
-                    .y_range()
-                    .intersects(Rangef::new(top, top + block.height))
-                {
+                // An export out of view, or behind the title row, is skipped, as the grid skips a
+                // row.
+                if in_sight.intersects(Rangef::new(top, top + block.height)) {
                     let mut grid = Grid::of_row(ui, &layout, area.left(), id, painting, &row.key);
                     let label = grid.label(&row.label, block.label_rect(top));
                     let menu_open = (sources.label_menu)(row, &label);
@@ -231,15 +231,15 @@ pub fn show_maps(
             if let Some(cell) = target {
                 scroll_to(ui, cell, rows_top);
             }
-            let cover = title_cover(ui, id, area, rows_top);
+            cover_rows(ui, id, strip);
             let font = TextStyle::Body.resolve(ui.style());
             let titles = Grid::of_titles(ui, &layout, 0.0, id, painting);
             for (title, side) in maps.titles.iter().zip(sides) {
-                let title_top = cover.top() + SPACING + TITLE_ABOVE;
+                let title_top = strip.top() + SPACING + TITLE_ABOVE;
                 titles.title(title, side.min, None, title_top, &font);
             }
-            detail.paint_outline(ui, &found, cover.bottom());
-            detail.paint_pin(ui, &found, cover.bottom());
+            detail.paint_outline(ui, &found, strip.bottom());
+            detail.paint_pin(ui, &found, strip.bottom());
             double_clicked
         });
     let contents = Contents {

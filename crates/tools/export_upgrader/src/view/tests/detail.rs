@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use egui::accesskit;
-use export_grid::{Cell, Open, Position, RowBody};
+use export_grid::{Cell, Open, Position, RowBody, cell_places};
 use pes_version::PesVersion;
 use studio_core::{HelpTarget, ShellRequest};
 
@@ -488,17 +488,7 @@ fn a_cell_opens_its_path_where_the_export_s_folders_hold_it() {
 
     let row = grid_row(&w, "co Spring");
     assert_eq!(row.label.open, Some(Open::Folder(export)));
-    let RowBody::Lines(lines) = &row.body else {
-        panic!("a read export is lines: {:?}", row.body)
-    };
-    let cells: Vec<&Cell> = lines
-        .iter()
-        .flat_map(|line| line.groups.iter().flatten())
-        .filter_map(|position| match position {
-            Position::Cell(cell) => Some(cell.as_ref()),
-            Position::Empty | Position::EmptyWide => None,
-        })
-        .collect();
+    let cells: Vec<&Cell> = cell_places(row).map(|(_, cell)| cell).collect();
     let folder = |path: &str| Open::Folder(root.join(path));
     let file = |path: &str| Open::Select(root.join(path));
     for (title, expected) in [

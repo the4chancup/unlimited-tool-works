@@ -7,13 +7,12 @@ fn a_pinned_cell_scrolled_under_the_title_row_shows_no_badge() {
     let mut scene = scrolling_scene();
     let at = spots(&scene.idle());
     scene.click(at.three);
-    let first_row = scene.idle().one("03").top();
-    // The rows scrolled up by 10 more than the title row's height: 03 stands whole under
-    // it, its row still in view and drawn.
-    let drawn = scrolled_by(&mut scene, &at, -first_row - 10.0);
+    let first_row = scene.idle().one("03");
+    // The last points of 03 show under the title row, which covers its top, where the badge is.
+    let drawn = scrolled_by(&mut scene, &at, SLIVER - first_row.height());
     let three = drawn.one("03");
     assert!(
-        three.bottom() > 0.0 && three.bottom() <= first_row,
+        three.bottom() > first_row.top() && three.top() < first_row.top() - BADGE_SCROLL,
         "premise: 03 under the title row, at {three:?}"
     );
     assert!(shows(&drawn, "/co/ 03"), "premise: still pinned");
@@ -53,6 +52,10 @@ fn the_title_row_takes_the_pointer_for_a_cell_scrolled_under_it() {
         "below the title row"
     );
 }
+
+/// How many points of a cell the tests leave in sight under the title row: with none, its row
+/// is not drawn.
+const SLIVER: f32 = 4.0;
 
 /// The title row's cover: the panel-fill rectangle the grid paints over the rows
 /// scrolled under it, as wide as the rows' view and as tall as the title row.
@@ -122,14 +125,13 @@ fn scrolled_by(scene: &mut Scene, at: &Spots, delta: f32) -> Drawn {
 // rows' top — never painted over the title row.
 #[test]
 fn an_outline_under_the_title_row_is_cut_at_the_rows_top() {
-    let (mut scene, at, first_row) = scrolled();
-    // The rows scrolled up by 10 more than the title row's height: 03 stands whole
-    // under it, its row still in view and drawn.
-    let drawn = scrolled_by(&mut scene, &at, -first_row - 10.0);
+    let (mut scene, at, _) = scrolled();
+    let height = scene.idle().one("03").height();
+    let drawn = scrolled_by(&mut scene, &at, SLIVER - height);
     let three = drawn.one("03");
     let cover = cover(&drawn);
     assert!(
-        three.bottom() > 0.0 && three.bottom() <= cover.bottom(),
+        three.bottom() > cover.bottom() && three.top() < cover.bottom() - OUTLINE_WIDTH,
         "premise: 03 under the title row, at {three:?}"
     );
     let outlines = outlines(&drawn);

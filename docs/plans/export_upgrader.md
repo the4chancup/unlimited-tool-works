@@ -19,7 +19,8 @@ folder. Most are from 2016 to 2020, and at least one holds only faces, likely a 
 export named neither way, which the Error now stops before a compile resets its team. The
 text names the two
 ways out: put the logo in the old export's `Logo/` folder, or upgrade it with
-`--coverage midcup` when it only adds to what is installed.
+`--coverage midcup` when it only adds to what is installed. In names that already say `Full`, that word is
+changed to `Midcup` instead, since the option is refused for them.
 
 The shared validation's `portrait_missing`, a Warning for a player with no portrait on PES
 2017 to 2021, reaches the upgrader the same way. Being a Warning that drops nothing, it
@@ -337,7 +338,8 @@ the bundle's folders already say where old and new exports live.
   - A label's window also offers **Copy messages**, the export's log lines.
   - A double-click opens the old path the cell is read from first: a folder, or a file's
     folder with the file selected. A label opens the old export's folder, and an archive
-    export opens the archive's folder with the archive selected. The left-out count's cell
+    export opens the archive's folder with the archive selected. On Linux nothing is selected, as
+    with the Compiler's Open folder (`plans/team_compiler/gui.md`). The left-out count's cell
     stands for no one path, so a double-click on it does nothing.
   - A box of the Files look stands for its cells as a cell does. A pinned cell's pin shows on
     every box that acts for it, on the left and on the right, since a click on one of them

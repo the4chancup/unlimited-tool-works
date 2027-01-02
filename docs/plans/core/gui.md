@@ -1097,7 +1097,8 @@ spreads over a quarter of a second, scrolls nothing.
 **The rest rule.** A wheel that began by scrolling a pane keeps scrolling it while the pointer
 sweeps over such controls, until the wheel has rested 500 ms: a control sees the wheel only by
 being hovered, so without the rest rule scrolling the player view would edit every box that
-passed under the pointer.
+passed under the pointer. A turn with Shift held, which scrolls sideways, counts as scrolling the
+pane. A touchpad's sideways scroll doesn't, because its turns up or down often start with one.
 
 One function in `studio_core`'s widgets applies these rules to a control's response, and every
 combo box and drag value of the suite calls it, the shared libs' included (`team_widgets` and
@@ -2311,7 +2312,8 @@ ST-WHEEL-02 GIVEN ST-WHEEL-01's scroll area
                  the pointer over the drag value
             THEN the value is unchanged and the area's offset moved by both turns; WHEN the
                  wheel then rests 500 ms and turns one notch up over the drag value THEN the value
-                 is 181
+                 is 181; GIVEN the first turn made over the drag value with Shift held THEN the
+                 second one, without it, scrolls the area down and the value is unchanged
 ST-WHEEL-03 GIVEN a disabled drag value at 180, and a combo box with its list open
             WHEN the wheel turns one notch over each
             THEN the drag value is 180 and the combo's selection is unchanged

@@ -191,24 +191,27 @@ fn an_archive_s_pick_reaches_its_read_and_its_run() {
 // EU-GUI-06
 #[test]
 fn picks_made_while_a_read_runs_are_read_after_it() {
-    let names = ["co Autumn", "co Spring", "co Winter"];
+    let names = ["co Autumn", "co Spring", "co Winter Additions"];
     let mut w = read_window("coverage_queued", &names);
+    // The first pick's read runs, and the two picks that wait for it are made from the bottom up.
     pick(&mut w, 0, "Midcup");
-    pick(&mut w, 1, "Midcup");
-    let nodes = pick(&mut w, 2, "Midcup");
-    assert_eq!(shown(&nodes), [("Midcup", true); 3]);
+    pick(&mut w, 2, "Full");
+    let nodes = pick(&mut w, 1, "Midcup");
+    let picked = ["Midcup", "Midcup", "Full"];
+    assert_eq!(shown(&nodes), picked.map(|choice| (choice, true)));
 
     read_to_end(&mut w);
     let to = names.map(|name| goes_to(&w, name).expect("read"));
     let expected = [
         "exports/co Midcup Autumn",
         "exports/co Midcup Spring",
-        "exports/co Midcup Winter",
+        "exports/co Full Winter Additions",
     ];
     assert_eq!(to, expected);
-    assert_eq!(tag_lines(&w, false), [FLAGGED; 3]);
+    let tags = [FLAGGED, FLAGGED, "tag=Full, source=flag)"];
+    assert_eq!(tag_lines(&w, false), tags);
     let nodes = draw_empty(&mut w);
-    assert_eq!(shown(&nodes), [("Midcup", false); 3]);
+    assert_eq!(shown(&nodes), picked.map(|choice| (choice, false)));
 }
 
 // EU-GUI-06

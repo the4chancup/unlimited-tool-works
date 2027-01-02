@@ -13,6 +13,8 @@
 ### Minor fixes
 
 - **Save editor and Ruleset editor**: the help's commands on CLI now also work in PowerShell.
+- **Ruleset editor**: scrolling down right after scrolling sideways with Shift no longer changes
+  the number under the pointer.
 
 
 ## [0.0.4] - 2026-12-30

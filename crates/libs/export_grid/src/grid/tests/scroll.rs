@@ -109,17 +109,24 @@ fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
 
 #[test]
 fn a_row_scrolled_half_above_the_view_is_still_drawn() {
-    // A 300 scroll leaves the topmost line in view cut by its top: its span still
-    // intersects the view, so exactly one drawn label's top is above it.
-    let rows = repeated(&team_row(), 40);
+    // Of three lines each, so that a row can begin above the view and end below the title row.
+    let mut three_lines = team_row();
+    let RowBody::Lines(lines) = &mut three_lines.body else {
+        unreachable!("team_row has lines")
+    };
+    lines.extend([lines[0].clone(), lines[0].clone()]);
+    let rows = repeated(&three_lines, 40);
     let mut window = scrolling();
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
     grid(Vec::new());
-    grid(wheel(pos2(600.0, 300.0), vec2(0.0, -300.0)));
+    // 49 points, where the first label's top is at 36.7. egui scrolls by a delta this small at
+    // once, and spreads a larger one over the next frames.
+    let small = wheel(pos2(600.0, 300.0), vec2(0.0, -7.0));
+    grid(vec![small; 7].concat());
     let drawn = grid(Vec::new());
     let labels = drawn.all("/a/");
     let above: Vec<_> = labels.iter().filter(|rect| rect.top() < 0.0).collect();
-    assert_eq!(above.len(), 1, "the partly visible top row");
+    assert_eq!(above.len(), 1, "the partly visible top row: {labels:?}");
     assert!(
         labels.iter().all(|rect| rect.top() < 600.0),
         "no row drawn below the view"

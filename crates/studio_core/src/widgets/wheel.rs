@@ -29,11 +29,12 @@ pub const RUN_PAUSE: f64 = 1.0;
 /// The turn ends where the pointer leaves the control: the notches not
 /// stepped yet are dropped, and what egui's smoothing has left scrolls
 /// nothing. With Shift held egui scrolls sideways, so such a turn steps
-/// nothing. A wheel that began by scrolling a pane keeps scrolling it while
-/// the pointer passes over such controls, until it has rested 500 ms, so
-/// scrolling a pane never edits the boxes it sweeps past. One step at most
-/// a frame, the rest of a fast turn coming on the next frames: an editor
-/// seals its undo entry between frames, so each notch is an edit of its own.
+/// nothing. A wheel that began by scrolling a pane, sideways with Shift
+/// too, keeps scrolling it while the pointer passes over such controls,
+/// until it has rested 500 ms, so scrolling a pane never edits the boxes it
+/// sweeps past. One step at most a frame, the rest of a fast turn coming on
+/// the next frames: an editor seals its undo entry between frames, so each
+/// notch is an edit of its own.
 /// A notch first takes the keyboard from whatever widget holds it, the
 /// control itself included, and steps two frames later: an editor seals
 /// only once no widget holds the keyboard, so a step while a field kept it
@@ -131,7 +132,7 @@ struct Gesture {
     /// pass: the controls drawn after the first would read a slanted scroll
     /// another way, since `taker` is cleared by then.
     turn: f32,
-    /// When the wheel last turned up or down.
+    /// When the wheel last turned up or down, or sideways with Shift.
     input_at: f64,
     /// The control that took that input; `None` while it scrolls a pane.
     taker: Option<egui::Id>,
@@ -183,9 +184,9 @@ impl Gesture {
             let sideways_key =
                 ctx.options(|options| options.input_options.horizontal_scroll_modifier);
             let taking = self.taker.is_some() && now - self.input_at < REST;
-            let (turn, sideways) = ui.input(|input| wheel_turn(input, sideways_key, taking));
-            self.turn = turn;
-            if turn != 0.0 {
+            let turn = ui.input(|input| wheel_turn(input, sideways_key, taking));
+            self.turn = turn.up;
+            if turn.up != 0.0 {
                 // The first control drawn in a frame with wheel input files the
                 // last input: one no control took scrolled a pane. Every control
                 // drawn calls this, so a frame of pane scrolling is filed as long
@@ -197,10 +198,14 @@ impl Gesture {
                 self.input_at = now;
                 self.taker = None;
                 self.taken = false;
-            } else if sideways {
-                // Not filed as the pane's: a touchpad's turn up or down often
-                // starts with a step sideways, and is the control's all the same.
+            } else if turn.sideways {
                 self.taker = None;
+                // A touchpad's is not filed as the pane's: its turn up or down
+                // often starts with a step sideways, and is the control's all
+                // the same.
+                if turn.keyed {
+                    self.input_at = now;
+                }
             }
         }
         // egui never reports a disabled widget hovered, so a disabled
@@ -257,20 +262,25 @@ impl Gesture {
     }
 }
 
-/// This frame's wheel turn, in points, up positive, and whether the wheel
-/// also turned sideways, which is left out of the points: with `sideways_key`
+/// One frame's wheel input.
+#[derive(Default)]
+struct WheelTurn {
+    /// The turn up or down, in points, up positive.
+    up: f32,
+    /// Whether the wheel also turned sideways, which `up` leaves out.
+    sideways: bool,
+    /// Whether it did so with egui's key for it held (Shift).
+    keyed: bool,
+}
+
+/// This frame's wheel input. A turn is sideways with `sideways_key`
 /// held, as egui scrolls sideways then, or in a touchpad's scroll that goes
 /// more sideways than up or down. While a control is `taking` the wheel, such
 /// a scroll is only the drift of its own turn. A mouse wheel's line or page
 /// counts as one notch: egui's line is 40 points on the desktop, so in points
 /// a notch would not step until the second.
-fn wheel_turn(
-    input: &egui::InputState,
-    sideways_key: egui::Modifiers,
-    taking: bool,
-) -> (f32, bool) {
-    let mut turn = 0.0;
-    let mut sideways = false;
+fn wheel_turn(input: &egui::InputState, sideways_key: egui::Modifiers, taking: bool) -> WheelTurn {
+    let mut turn = WheelTurn::default();
     for event in &input.raw.events {
         let egui::Event::MouseWheel {
             unit,
@@ -283,16 +293,18 @@ fn wheel_turn(
             continue;
         };
         let swiped = !taking && delta.x.abs() > delta.y.abs();
-        if swiped || modifiers.matches_any(sideways_key) {
-            sideways = true;
+        let keyed = modifiers.matches_any(sideways_key);
+        if swiped || keyed {
+            turn.sideways = true;
+            turn.keyed |= keyed;
             continue;
         }
-        turn += match unit {
+        turn.up += match unit {
             egui::MouseWheelUnit::Point => delta.y,
             egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => delta.y * NOTCH,
         };
     }
-    (turn, sideways)
+    turn
 }
 
 /// The value `steps` places from `current` among `values`, a combo box's
@@ -886,6 +898,30 @@ mod tests {
             window.settle();
             assert_eq!((window.value, window.selected), after, "50 points at {at}");
         }
+    }
+
+    // ST-WHEEL-02
+    #[test]
+    fn a_turn_that_shift_sent_sideways_keeps_scrolling_until_the_wheel_rests() {
+        let mut window = Window::new();
+        // Short lines, so the drag value stays in the pane.
+        window
+            .ctx
+            .options_mut(|options| options.input_options.line_scroll_speed = 10.0);
+        window.rest(2.0 * REST);
+        window.notch(window.drag_rect.center(), true);
+        assert_eq!(window.value, 181, "premise: a wheel at rest steps it");
+        window.rest(REST);
+        window.frame(vec![shift_notch()]);
+        window.settle();
+        assert!(window.sideways > 0.0, "premise: the pane went sideways");
+        // 0.3 s after it, under the 500 ms.
+        window.notch(window.drag_rect.center(), false);
+        assert_eq!(window.value, 181, "the pane's wheel left the drag value");
+        assert!(window.offset > 0.0, "the pane scrolled down");
+        window.rest(REST);
+        window.notch(window.drag_rect.center(), true);
+        assert_eq!(window.value, 182, "after a 500 ms rest the wheel steps it");
     }
 
     // ST-WHEEL-02

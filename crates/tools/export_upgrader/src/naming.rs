@@ -44,7 +44,7 @@ impl TagSource {
 /// `coverage_tag_chosen`'s `tag` and `source`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TagChoice {
-    /// `Full` or `Midcup`, as the name spells it.
+    /// `Full` or `Midcup`.
     pub(crate) tag: &'static str,
     /// What decided the tag.
     pub(crate) source: TagSource,
@@ -265,7 +265,10 @@ mod tests {
                 "co Day 8 additions midcup",
                 ("Midcup", TagSource::Additions),
             ),
+            // Inside another word, in any letter case.
+            ("co SpringAdDiTiOnS", ("Midcup", TagSource::Additions)),
             ("co Full Spring", ("Full", TagSource::Name)),
+            ("co Full Additions", ("Full", TagSource::Name)),
         ] {
             let choice = named(export_name, None)
                 .tag
@@ -275,7 +278,8 @@ mod tests {
         // The text that decided it, as the name spells it.
         for (export_name, expected) in [
             ("co Day 8 Additions", Some("Additions")),
-            ("co Día 8 ADDITIONS midcup", Some("ADDITIONS")),
+            // `İ` takes more bytes in lower case.
+            ("co Dİa 8 ADDITIONS midcup", Some("ADDITIONS")),
             ("co Day 5 MidCup", Some("MidCup")),
             ("co midcup Day 5", None),
             ("co - Spring", None),

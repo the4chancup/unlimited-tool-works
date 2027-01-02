@@ -685,6 +685,10 @@ fn exports_taller_than_the_room_overflow_it_and_those_out_of_view_are_not_drawn(
     assert!(drawn.all("Faces/XXX08 - Player 08").is_empty(), "its box");
     let lines = |shape: &&Shape| matches!(shape, Shape::CubicBezier(_));
     assert_eq!(drawn.shapes.iter().filter(lines).count(), 7, "the lines");
+    // 63 points: the first export, 57 tall, is behind the title row, and the second below it.
+    let drawn = view.scroll(9);
+    assert!(!drawn.all("Faces/XXX02 - Player 02").is_empty(), "premise");
+    assert!(drawn.all("Faces/XXX01 - Player 01").is_empty(), "hidden");
 
     let mut view = View::new(exports(2));
     view.window.screen.y = title_bottom(&View::co(|_| {}).idle()) + 2.0 * 77.0;

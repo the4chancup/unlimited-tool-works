@@ -138,12 +138,14 @@ pub fn show(
             let empty = ui.interact(view, id.with("empty"), Sense::click());
             let mut found = Found::default();
             let mut top = area.top() + rows_top;
+            let strip = title_strip(view, area, rows_top);
+            let in_sight = egui::Rangef::new(strip.bottom(), view.bottom());
             for row in rows {
                 let height = row_height(row);
                 let span = egui::Rangef::new(top, top + height);
-                // A row out of view is skipped: a cup's hundred rows would otherwise give
-                // every frame thousands of nodes nobody sees.
-                if view.y_range().intersects(span) {
+                // A row out of view, or behind the title row, is skipped: a cup's hundred rows
+                // would otherwise give every frame thousands of nodes nobody sees.
+                if in_sight.intersects(span) {
                     let mut grid = Grid {
                         off: row.off,
                         ..Grid::of_row(ui, &layout, left, id, painting, &row.key)
@@ -186,17 +188,17 @@ pub fn show(
             {
                 scroll_to(ui, cell, rows_top);
             }
-            let cover = title_cover(ui, id, area, rows_top);
+            cover_rows(ui, id, strip);
             let titles = Grid::of_titles(ui, &layout, left, id, painting);
-            titles.titles(columns, cover.top() + SPACING, &body_font);
+            titles.titles(columns, strip.top() + SPACING, &body_font);
             let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
             let bottom = area.bottom().max(view.bottom());
             for rule in layout.rules {
                 let x = left + rule + RULE_AT + 0.5;
-                ui.painter().vline(x, cover.top()..=bottom, stroke);
+                ui.painter().vline(x, strip.top()..=bottom, stroke);
             }
-            detail.paint_outline(ui, &found, cover.bottom());
-            detail.paint_pin(ui, &found, cover.bottom());
+            detail.paint_outline(ui, &found, strip.bottom());
+            detail.paint_pin(ui, &found, strip.bottom());
             double_clicked
         });
     // A cell in flight asks for the next frame at once, so its sweep bar keeps moving;
@@ -233,17 +235,19 @@ fn scroll_to(ui: &egui::Ui, cell: Rect, title: f32) {
     ui.scroll_to_rect(target.with_min_y(target.top() - title), None);
 }
 
-/// The strip the title row stands on, `height` high at the top of the view of the rows' `area`.
-/// It is called once the rows are drawn, so the strip covers those scrolled under it and takes
-/// the pointer over them: a later widget wins the hit test.
-fn title_cover(ui: &egui::Ui, id: egui::Id, area: Rect, height: f32) -> Rect {
-    let view = ui.clip_rect();
+/// The strip the title row stands on, `height` high at the top of `view`, the part of the rows'
+/// `area` in sight.
+fn title_strip(view: Rect, area: Rect, height: f32) -> Rect {
     let top = view.top().max(area.top());
-    let cover = Rect::from_x_y_ranges(view.x_range(), top..=top + height);
+    Rect::from_x_y_ranges(view.x_range(), top..=top + height)
+}
+
+/// Fills `strip`, the title row's, once the rows are drawn, so that it covers those scrolled
+/// under it and takes the pointer over them: a later widget wins the hit test.
+fn cover_rows(ui: &egui::Ui, id: egui::Id, strip: Rect) {
     ui.painter()
-        .rect_filled(cover, 0.0, ui.visuals().panel_fill);
-    ui.interact(cover, id.with("cover"), Sense::click());
-    cover
+        .rect_filled(strip, 0.0, ui.visuals().panel_fill);
+    ui.interact(strip, id.with("cover"), Sense::click());
 }
 
 /// Draws the detail window over the rows that `scroll` holds, which returned the cell a

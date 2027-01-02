@@ -306,3 +306,27 @@ fn an_open_list_stays_its_row_s_while_the_grid_scrolls() {
     let picked = click(&mut window, &rows, at).picked;
     assert_eq!(picked, Some(RowPick { row, option: 1 }));
 }
+
+#[test]
+fn a_list_whose_row_goes_behind_the_title_row_closes() {
+    let rows: Vec<Row> = (1..=40)
+        .map(|number| choosing(&format!("/{number}/"), 0, team_row()))
+        .collect();
+    let mut window = Headless::new();
+    let list = open_list(&mut window, &rows, 0, idle());
+    assert!(item(&list, "Midcup").is_some(), "premise: open");
+    let row = list.one("/1/");
+    let title = list.one("Actions").bottom() + SPACING;
+    let behind = row.bottom() + 1.0 - title;
+    let mut frame = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
+    // egui scrolls by a delta this small at once, and spreads a larger one over the next frames.
+    let turns = behind.ceil() as usize;
+    let small = wheel(pos2(300.0, 500.0), vec2(0.0, -1.0));
+    frame(vec![small; turns].concat());
+    let drawn = frame(Vec::new());
+    let second = drawn.one("/2/");
+    assert!(second.top() < row.bottom(), "premise: scrolled, {second:?}");
+    assert!(second.top() > title, "premise: the next row is in sight");
+    assert!(drawn.all("/1/").is_empty(), "the hidden row is not drawn");
+    assert!(item(&drawn, "Midcup").is_none(), "its list is closed");
+}
