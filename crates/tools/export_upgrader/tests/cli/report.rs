@@ -1,7 +1,7 @@
-//! The report's own rules (the `spec/export_upgrader.md` "Report" scenarios): every
-//! entry no step migrates is named as unmigrated content and the output
-//! written without it, and a migration needing no manual attention ends
-//! clean.
+//! The report's own rules (the `spec/export_upgrader.md` "Report" scenarios): each
+//! leftover is named in a Warning and the output is written without it, a leftover
+//! `.model` does not decide the engine, and a migration needing no manual attention
+//! ends clean.
 
 use std::fs;
 

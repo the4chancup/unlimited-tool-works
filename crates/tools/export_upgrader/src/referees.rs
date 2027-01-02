@@ -561,12 +561,14 @@ mod tests {
     fn slot_folders_takes_a_slot_s_first_line_with_a_name() {
         // Slot 2's first line stands although it names no folder. A file in
         // `Players/` itself and the root's `Common/` are no referee's folder.
+        // Slot 6's line and its folder differ in the case of an accented letter.
         let list = "00 arbiter\n01 ARBITER\n02 offside\n02 arbiter\n03\nx arbiter\n\
-                    04 readme.txt\n05 common\n35 arbiter\n36 arbiter\n263 arbiter\n";
+                    04 readme.txt\n05 common\n06 MÜLLER\n35 arbiter\n36 arbiter\n263 arbiter\n";
         let files = [
             "Common/a.dds",
             "players/Arbiter/b.fmdl",
             "players/Arbiter/face/a.fmdl",
+            "players/Müller/b.fmdl",
             "players/readme.txt",
         ];
         let arbiter = || Some("players/Arbiter".to_owned());
@@ -577,6 +579,7 @@ mod tests {
                 (2, None),
                 (4, None),
                 (5, None),
+                (6, Some("players/Müller".to_owned())),
                 (35, arbiter())
             ]
         );
@@ -585,14 +588,16 @@ mod tests {
     #[test]
     fn unlisted_files_are_those_of_the_folders_no_line_with_a_slot_names() {
         // Slot 40 is no referee's and slot 1 is taken, but both lines name their
-        // folder; `x offside` has no slot. A file in `Players/` itself and the
-        // root's `Common/` are in no referee folder, nor is another folder at the
-        // root beside `Players/`.
-        let list = "01 ARBITER\n40 eiki\n01 komachi\nx offside\n";
+        // folder; `x offside` has no slot. Slot 5's line and its folder differ in the
+        // case of an accented letter. A file in `Players/` itself and the root's
+        // `Common/` are in no referee folder, nor is another folder at the root
+        // beside `Players/`.
+        let list = "01 ARBITER\n40 eiki\n01 komachi\n05 MÜLLER\nx offside\n";
         let files = [
             "Backup/a.dds",
             "Common/a.dds",
             "Players/Arbiter/b.fmdl",
+            "Players/Müller/b.fmdl",
             "Players/eiki/b.fmdl",
             "Players/komachi/b.fmdl",
             "Players/offside/b.fmdl",

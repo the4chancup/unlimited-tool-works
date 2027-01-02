@@ -7,7 +7,7 @@
 
 use std::fs;
 
-use crate::carried::{mtl, mtl_text};
+use crate::carried::{mtl, mtl_text, shifted_fmdl};
 use crate::common::Sandbox;
 use crate::players::face;
 
@@ -159,23 +159,45 @@ fn referee_export(sandbox: &Sandbox) {
 #[test]
 fn a_referee_folder_the_list_does_not_name_is_left_out() {
     // `eiki` holds what would stop the upgrade or change it if anything read his
-    // folder: a refused `face/face/`, and a `.model`, a pre-Fox export's.
+    // folder: a refused `face/face/`, and a `.model`, a pre-Fox export's. `offside`
+    // holds a model too far from the origin to draw, which the far check would report.
     for (name, players) in [("ref_unlisted", "Players/"), ("ref_unlisted_root", "")] {
         let sandbox = Sandbox::new(name);
         let folder = |path: &str| format!("refs Spring/{players}{path}");
+        let far = shifted_fmdl(6000.0);
+        // Premise: in a folder that the list names, that model is reported.
+        sandbox.write("refs Autumn/refs.txt", b"01 offside\n");
+        sandbox.write(
+            &format!("refs Autumn/{players}offside/face_high.fmdl"),
+            &far,
+        );
+        let listed = upgrade(&sandbox, "refs Autumn");
+        assert!(
+            listed.stdout().contains(&format!(
+                "- refs Autumn: Warning model_far_dropped at {players}offside/face_high.fmdl "
+            )),
+            "{}",
+            listed.stdout()
+        );
         sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
         sandbox.write(&folder("arbiter/boots.fmdl"), b"boots");
         sandbox.write(&folder("arbiter/hair.xml"), b"<config/>");
         sandbox.write(&folder("eiki/boots/boots.fmdl"), b"boots");
         sandbox.write(&folder("eiki/face/face/face.fmdl"), b"face");
         sandbox.write(&folder("eiki/old.model"), b"model");
+        sandbox.write(&folder("offside/face_high.fmdl"), &far);
 
         let run = upgrade(&sandbox, "refs Spring");
         let stdout = run.stdout();
         assert_eq!(run.exit_code(), 0, "{stdout}");
-        let left_out = format!("Warning leftover_dropped at {players}eiki: folder left out\n");
-        assert_eq!(stdout.matches(&left_out).count(), 1, "{stdout}");
-        assert_eq!(stdout.matches("eiki").count(), 1, "{stdout}");
+        assert!(!stdout.contains("model_far_dropped"), "{stdout}");
+        for referee in ["eiki", "offside"] {
+            let left_out = format!(
+                "- refs Spring: Warning leftover_dropped at {players}{referee}: folder left out\n"
+            );
+            assert_eq!(stdout.matches(&left_out).count(), 1, "{stdout}");
+            assert_eq!(stdout.matches(referee).count(), 1, "{stdout}");
+        }
         assert!(stdout.contains("migration_clean"), "{stdout}");
         assert_eq!(
             sandbox.listing("refs Spring upgraded/Players"),

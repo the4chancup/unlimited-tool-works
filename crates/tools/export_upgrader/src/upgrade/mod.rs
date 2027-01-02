@@ -77,8 +77,7 @@ pub(crate) fn resolve_input(path: &Path) -> Result<PathBuf, CliError> {
 
 /// The run's verdict: `migration_clean` and
 /// exit 0 when no finding is an Error or Fatal and none dropped what a clean
-/// upgrade keeps ([`drops_content`]); `migration_not_clean` and exit 1 otherwise,
-/// a Warning that drops a folder included, since the compile would lose it.
+/// upgrade keeps ([`drops_content`]); `migration_not_clean` and exit 1 otherwise.
 pub(crate) fn verdict(worst: Option<Severity>, dropped: bool) -> (Code, u8) {
     if worst.is_none_or(|worst| worst < Severity::Error) && !dropped {
         (Code::MigrationClean, CLEAN)
@@ -107,8 +106,7 @@ pub(crate) fn as_reported(mut message: Message) -> Message {
     message
 }
 
-/// Whether `message` keeps an upgrade from being clean, by [`verdict`]'s rule: a Warning that
-/// drops a folder does, as an Error does.
+/// Whether `message` keeps an upgrade from being clean, by [`verdict`]'s rule.
 pub(crate) fn stops_export(message: &Message) -> bool {
     drops_content(message) || message.severity >= Severity::Error
 }
@@ -128,8 +126,8 @@ pub(crate) enum Identity {
 }
 
 /// A run's event stream: the findings it reports to the console (one line
-/// each) or the shell, and the worst severity among them and whether any
-/// drops something, which decide the exit code.
+/// each) or the shell, and the worst severity among them and whether
+/// [`drops_content`] holds for any, which decide the exit code.
 pub(crate) struct RunEvents {
     ctx: ToolContext,
     run_id: RunId,
@@ -267,9 +265,7 @@ impl RunEvents {
         self.worst
     }
 
-    /// Whether a finding reported so far drops something (a file, a folder,
-    /// the export): the verdict's "nothing dropped" half for the tool's own
-    /// findings, beside the output validation's issues.
+    /// Whether [`drops_content`] holds for any finding reported so far.
     fn dropped(&self) -> bool {
         self.dropped
     }
@@ -645,9 +641,8 @@ fn write_export(mut read: ExportRead, events: &mut RunEvents) -> Result<u8, CliE
     // The export ends once its output is validated.
     events.processed(INPUT);
 
-    // "CLI": the verdict line and the exit code: not clean when a finding
-    // was an Error or dropped anything, the tool's own and the output
-    // validation's alike.
+    // "CLI": the verdict line and the exit code, which count the tool's own findings and
+    // the output validation's alike.
     publish(events, &staging, &read.output)
 }
 

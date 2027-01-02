@@ -232,17 +232,37 @@ mod tests {
         let program = "open";
         #[cfg(not(any(windows, target_os = "macos")))]
         let program = "xdg-open";
+        // The third, on Windows, is the command as Windows gets it (its `Debug` text):
+        // `get_args` gives the same text for an argument that Windows gets as it stands
+        // and for one that it gets quoted and escaped again.
         #[cfg(windows)]
         let cases = [
-            ("C:/Data/UTW/formations", r#""C:\Data\UTW\formations""#),
-            ("C:/Data/UTW/exports,old", r#""C:\Data\UTW\exports,old""#),
-            ("C:/Data/UTW/exports,old/", r#""C:\Data\UTW\exports,old""#),
-            // In quotes, the root's own `\` would escape the closing one.
-            ("C:/", r"C:\"),
+            (
+                "C:/Data/UTW/formations",
+                r#""C:\Data\UTW\formations""#,
+                Some(r#""explorer" "C:\Data\UTW\formations""#),
+            ),
+            (
+                "C:/Data/UTW/exports,old",
+                r#""C:\Data\UTW\exports,old""#,
+                Some(r#""explorer" "C:\Data\UTW\exports,old""#),
+            ),
+            (
+                "C:/Data/UTW/exports,old/",
+                r#""C:\Data\UTW\exports,old""#,
+                Some(r#""explorer" "C:\Data\UTW\exports,old""#),
+            ),
+            // In our own quotes, the root's `\` would escape the closing one, so the
+            // standard quoting takes it, which doubles the `\`.
+            ("C:/", r"C:\", Some(r#""explorer" "C:\\""#)),
         ];
         #[cfg(not(windows))]
-        let cases = [("C:/Data/UTW/formations", "C:/Data/UTW/formations")];
-        for (folder, argument) in cases {
+        let cases = [(
+            "C:/Data/UTW/formations",
+            "C:/Data/UTW/formations",
+            None::<&str>,
+        )];
+        for (folder, argument, as_run) in cases {
             let command = folder_command(Path::new(folder));
             assert_eq!(command.get_program(), program, "{folder}");
             assert_eq!(
@@ -250,6 +270,9 @@ mod tests {
                 [argument],
                 "{folder}"
             );
+            if let Some(as_run) = as_run {
+                assert_eq!(format!("{command:?}"), as_run, "{folder}");
+            }
         }
     }
 
@@ -283,6 +306,11 @@ mod tests {
         {
             assert_eq!(command.get_program(), "explorer");
             assert_eq!(args, [r#"/select,"C:\Data\UTW\exports\co Midcup Map.zip""#]);
+            // As Windows gets it: the text as it stands, not quoted and escaped again.
+            assert_eq!(
+                format!("{command:?}"),
+                r#""explorer" /select,"C:\Data\UTW\exports\co Midcup Map.zip""#
+            );
         }
         #[cfg(target_os = "macos")]
         {

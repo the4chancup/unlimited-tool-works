@@ -275,18 +275,15 @@ fn a_folder_the_list_does_not_name_counts_once_as_left_out() {
             ("Players/arbiter/boots.fmdl", b"boots"),
             ("Players/offside/boots.fmdl", b"boots"),
             ("Players/offside/portrait.dds", b"portrait"),
+            ("Players/whistle/boots.fmdl", b"boots"),
         ],
     );
     let text = |text: &str| texts(&w).iter().flatten().flatten().any(|at| at == text);
-    assert!(text("01") && text("1 out"), "{:?}", texts(&w));
-    let path = "Players/offside";
-    assert_eq!(
-        holders(&w, |message| dropped_at(
-            std::slice::from_ref(message),
-            path
-        )),
-        ["1 out"]
-    );
+    assert!(text("01") && text("2 out"), "{:?}", texts(&w));
+    for path in ["Players/offside", "Players/whistle"] {
+        let dropped = |message: &Message| dropped_at(std::slice::from_ref(message), path);
+        assert_eq!(holders(&w, dropped), ["2 out"], "{path}");
+    }
 }
 
 // EU-GUI-17
