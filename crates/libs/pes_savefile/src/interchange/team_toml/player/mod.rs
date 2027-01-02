@@ -65,8 +65,14 @@ pub(super) fn players_from(
             .iter()
             .find(|player| player.id == slot.player_id)
             .ok_or(TeamTomlError::PlayerMissing { id: slot.player_id })?;
-        let key = u8::try_from(i + 1).expect("a roster slot index fits u8");
-        out.insert(key, player_from(version, slot.number, player, &fields)?);
+        let index = u8::try_from(i).expect("a roster slot index fits u8");
+        let mut section = player_from(version, slot.number, player, &fields)?;
+        // A look of his own is spelled by his slot, as `apply` reads it: in a roster out of
+        // order, his id is the one that `apply` would take for a teammate's.
+        if section.base_copy_id == Some(player.id) {
+            section.base_copy_id = Some(roster_order_player_id(team.id, index));
+        }
+        out.insert(index + 1, section);
     }
     Ok(out)
 }

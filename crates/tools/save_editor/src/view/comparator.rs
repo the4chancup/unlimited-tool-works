@@ -27,16 +27,16 @@ use team_widgets::violations::{
 };
 
 use crate::diff::{self, DiffReport, PlayerReport};
-use crate::session::Session;
 use crate::session::cup::is_cup_team;
 use crate::session::journal;
 use crate::session::selection::TeamChoice;
+use crate::session::{Session, same_file};
 use crate::settings::RecentSave;
 use crate::view::file_menu::{Discover, folder_and_file};
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
     Panel, Refusal, SaveView, aatf_check, edit_settled, interchange, player_list,
-    refuse_save_being_read, same_file, surrender_focus, terms,
+    refuse_save_being_read, surrender_focus, terms,
 };
 
 /// The panels' first width in points, their whole frame included (the

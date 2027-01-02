@@ -1,9 +1,15 @@
-//! The import's section choice: which parts of a Team TOML document an import writes.
+//! A team file's import: which parts of its Team TOML document it writes, and those parts
+//! applied to copies of the team and its players.
 
+use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::{
-    EditFlagsSection, PlayerSection, TeamEditFlagsSection, TeamSection, TeamToml,
+    EditFlagsSection, ImportNote, PlayerSection, TeamEditFlagsSection, TeamSection, TeamToml,
+    TeamTomlError,
 };
+use pes_savefile::model::{PlayerEntry, TeamEntry};
 use pes_savefile::settings_toml::AppearanceSettings;
+
+use crate::session::tactics_ops::keep_unread_targets;
 
 /// The import's three section choices: which parts of a team file it writes.
 /// Stats is the team's name, short name, manager and stadium, with their edit
@@ -16,6 +22,52 @@ pub(crate) struct Sections {
     pub(crate) stats: bool,
     pub(crate) aesthetics: bool,
     pub(crate) gameplan: bool,
+}
+
+/// A document applied to copies of a team and its players: what an import writes
+/// (`Session::import_entries`).
+pub(crate) struct ImportedCopies {
+    /// The team as the import leaves it.
+    pub(crate) team: TeamEntry,
+    /// The team's rostered players as the import leaves them.
+    pub(crate) players: Vec<PlayerEntry>,
+    /// Whether the team or one of its players differs from the save's.
+    pub(crate) changes: bool,
+    /// What the import did not write as the document has it.
+    pub(crate) notes: Vec<ImportNote>,
+}
+
+/// `document` reduced to `chosen` and applied to copies of `team` and its rostered players,
+/// so the save stays as it is until they are written. `opened` is `team` as the file held it
+/// when opened or last saved, whose unread target bytes the import keeps
+/// (`keep_unread_targets`).
+pub(crate) fn import_onto_copies(
+    file: &EditFile,
+    team: &TeamEntry,
+    opened: &TeamEntry,
+    document: &TeamToml,
+    chosen: Sections,
+) -> Result<ImportedCopies, TeamTomlError> {
+    let mut kept = document.clone();
+    keep_sections(&mut kept, chosen);
+    let rostered: Vec<PlayerEntry> = file
+        .players()
+        .iter()
+        .filter(|player| {
+            player.id != 0 && team.roster.iter().any(|slot| slot.player_id == player.id)
+        })
+        .cloned()
+        .collect();
+    let mut imported = team.clone();
+    let mut players = rostered.clone();
+    let notes = kept.apply(file.version(), &mut imported, &mut players)?;
+    keep_unread_targets(file.version(), opened, &mut imported);
+    Ok(ImportedCopies {
+        changes: imported != *team || players != rostered,
+        team: imported,
+        players,
+        notes,
+    })
 }
 
 /// `document` reduced to the chosen sections' keys: every key of an unchosen section set
@@ -196,9 +248,7 @@ fn kept_player(player: PlayerSection, sections: Sections) -> PlayerSection {
 mod tests {
     use std::fmt::Debug;
 
-    use pes_savefile::EditFile;
     use pes_savefile::interchange::team_toml::TacticsSection;
-    use pes_savefile::model::PlayerEntry;
     use pes_version::PesVersion;
 
     use super::*;

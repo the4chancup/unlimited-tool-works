@@ -3,7 +3,7 @@ format the Compiler reads. Its command runs from a terminal opened in the
 folder that holds `UTW.exe`.
 
 ```text
-UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --loose]
+.\UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --loose]
     [--coverage full|midcup] [-o <dir>]
 ```
 

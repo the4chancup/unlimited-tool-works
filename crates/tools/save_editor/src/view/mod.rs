@@ -61,10 +61,10 @@ use studio_core::widgets::{
 };
 use studio_core::{ExeCheck, Notice, NoticeKind, Recorder, RunningPes};
 
-use crate::session::Session;
 use crate::session::journal;
 use crate::session::rules::{self, Imported};
 use crate::session::selection::{self, TeamCategory, TeamChoice};
+use crate::session::{Session, same_file};
 use crate::settings::RecentSave;
 
 pub(crate) use abilities::PositionsLayout;
@@ -1862,16 +1862,6 @@ fn write_settled(
             false
         }
     }
-}
-
-/// Whether `a` and `b` name one file: compared canonicalized, so one file
-/// under two names still matches, and a path that does not exist matches
-/// none. It asks the file system, so no frame calls it.
-pub(super) fn same_file(a: &Path, b: &Path) -> bool {
-    matches!(
-        (std::fs::canonicalize(a), std::fs::canonicalize(b)),
-        (Ok(a), Ok(b)) if a == b
-    )
 }
 
 /// Refuses an export's `destination` when it is `save` (`same_file`), a save

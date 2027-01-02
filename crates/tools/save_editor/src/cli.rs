@@ -23,8 +23,9 @@ use crate::messages::{
     Code, TOOL_ID, aatf_check_failed, aatf_ruleset_gone, aatf_violation, import_note, message,
     patch_skip,
 };
-use crate::session::{self, Session};
-use crate::{diff, replay, settings, teams_list};
+use crate::session::import_sections::Sections;
+use crate::session::{self, Session, same_file};
+use crate::{diff, replay, settings, teams_list, texports};
 
 // The exit codes are the command line's contract with scripts, the Compiler's meanings.
 /// Exit code of a command that did its work with no Error finding.
@@ -46,6 +47,9 @@ enum SaveEditorCommand {
     ImportToml(ApplyArgs),
     /// Apply the Compiler's aesthetics patch (its players' looks and names) to a save.
     ApplyPatch(ApplyArgs),
+    /// Import a folder of Texports (the team files that the game exports) into a save, each
+    /// onto the team with the same ID.
+    ImportTexports(ImportTexportsArgs),
     /// List what differs between two saves of the same PES version, for the players of the
     /// cup teams.
     Diff(DiffArgs),
@@ -105,19 +109,39 @@ struct DiffArgs {
     json: bool,
 }
 
-/// `<file> --base <save> --out <save> [--edit-mode-closed]`: the file to apply, the save it
-/// is applied to, and where the result goes (`--out` may be `--base`; an existing file there
-/// is first copied to `<out>.bak`).
+/// `<file> --base <save> --out <save> [--edit-mode-closed]`.
 #[derive(Debug, Args)]
 struct ApplyArgs {
     /// The Team TOML or aesthetics patch to apply.
     file: PathBuf,
+    #[command(flatten)]
+    saves: SaveArgs,
+}
+
+/// `import-texports <folder> --base <save> --out <save> [--gameplan] [--edit-mode-closed]`.
+#[derive(Debug, Args)]
+struct ImportTexportsArgs {
+    /// The folder of Texports, read with its subfolders. The files can have any name. Unpack
+    /// zips first.
+    folder: PathBuf,
+    /// Import only the tactics: the players, names and looks stay as the save has them.
+    #[arg(long)]
+    gameplan: bool,
+    #[command(flatten)]
+    saves: SaveArgs,
+}
+
+/// `--base <save> --out <save> [--edit-mode-closed]`, the arguments of every command that
+/// writes a save: the save it changes, and where the result goes (`--out` may be `--base`; an
+/// existing file there is first copied to `<out>.bak`).
+#[derive(Debug, Args)]
+struct SaveArgs {
     /// The save to read (EDIT00000000, EDIT.bin on PES 2015), which is never written unless it
     /// is also --out.
     #[arg(long, value_name = "SAVE")]
     base: PathBuf,
-    /// Where the patched save goes. An existing file there is kept as <out>.bak when it is
-    /// written; apply-patch leaves --out as it was when it is --base and no player applied.
+    /// Where the changed save goes. An existing file there is kept as <out>.bak when it is
+    /// written.
     #[arg(long, value_name = "SAVE")]
     out: PathBuf,
     /// The game's Edit mode is closed: write the game's own save even while its PES runs.
@@ -175,6 +199,7 @@ pub(crate) fn run(
         SaveEditorCommand::ExportToml(args) => export_toml(&args, &mut report)?,
         SaveEditorCommand::ImportToml(args) => import_toml(&args, running, &mut report)?,
         SaveEditorCommand::ApplyPatch(args) => apply_patch(&args, running, &mut report)?,
+        SaveEditorCommand::ImportTexports(args) => import_texports(&args, running, &mut report)?,
         SaveEditorCommand::Diff(args) => diff_saves(&args, &mut report)?,
         SaveEditorCommand::CheckAatf(args) => check_aatf(&args, ctx, &mut report)?,
         SaveEditorCommand::ExportTeamsList(args) => {
@@ -221,6 +246,28 @@ fn open(path: &Path) -> Result<Session, CliError> {
     Session::open(path, Recorder::default()).map_err(invalid)
 }
 
+/// Opens the save that a command changes and writes to `--out`, refused when it is the backup
+/// that the write would replace, and while its own game runs (`refuse_while_running`).
+fn open_to_write(saves: &SaveArgs, running: fn() -> Vec<RunningPes>) -> Result<Session, CliError> {
+    let mut backup = saves.out.clone().into_os_string();
+    backup.push(".bak");
+    if saves.out.exists() && same_file(&saves.base, Path::new(&backup)) {
+        return Err(invalid(anyhow!(
+            "--base {}: writing --out would replace this backup, so copy it to another name and \
+             use the copy as --base",
+            saves.base.display()
+        )));
+    }
+    let session = open(&saves.base)?;
+    refuse_while_running(
+        &running(),
+        session.version(),
+        &saves.out,
+        saves.edit_mode_closed,
+    )?;
+    Ok(session)
+}
+
 /// Reads the text file a command applies; an unreadable one is a refusal naming it.
 fn read_text(path: &Path) -> Result<String, CliError> {
     fs::read_to_string(path).map_err(|error| {
@@ -254,6 +301,16 @@ fn write_save(session: &Session, out: &Path) -> Result<(), CliError> {
     })
 }
 
+/// `write_save` to `--out`, skipped when the command `applied` nothing and `--out` is
+/// `--base`: that write would change nothing but turn the save's `.bak` over, losing the
+/// previous backup.
+fn write_applied(session: &Session, saves: &SaveArgs, applied: bool) -> Result<(), CliError> {
+    if !applied && same_file(&saves.base, &saves.out) {
+        return Ok(());
+    }
+    write_save(session, &saves.out)
+}
+
 /// `import-toml`: the document is parsed and applied in memory first, so a document the lib
 /// refuses (a team's name, short name or banner too long, a key it does not know) refuses
 /// the command with `--out` unwritten; each note is one line, emitted once `--out` is
@@ -263,19 +320,13 @@ fn import_toml(
     running: fn() -> Vec<RunningPes>,
     report: &mut Report,
 ) -> Result<(), CliError> {
-    let mut session = open(&args.base)?;
-    refuse_while_running(
-        &running(),
-        session.version(),
-        &args.out,
-        args.edit_mode_closed,
-    )?;
+    let mut session = open_to_write(&args.saves, running)?;
     let text = read_text(&args.file)?;
     let document = TeamToml::parse(&text)
         .map_err(|error| invalid(anyhow!("{}: {error}", args.file.display())))?;
     let notes = session.import_team(&document).map_err(invalid)?;
     let lines: Vec<_> = notes.iter().map(import_note).collect();
-    write_save(&session, &args.out)?;
+    write_save(&session, &args.saves.out)?;
     for line in lines {
         report.message(line);
     }
@@ -293,13 +344,7 @@ fn apply_patch(
     running: fn() -> Vec<RunningPes>,
     report: &mut Report,
 ) -> Result<(), CliError> {
-    let mut session = open(&args.base)?;
-    refuse_while_running(
-        &running(),
-        session.version(),
-        &args.out,
-        args.edit_mode_closed,
-    )?;
+    let mut session = open_to_write(&args.saves, running)?;
     let text = read_text(&args.file)?;
     let patch = AestheticsPatch::parse(&text)
         .map_err(|error| invalid(anyhow!("{}: {error}", args.file.display())))?;
@@ -325,17 +370,33 @@ fn apply_patch(
     for skip in &summary.skipped {
         lines.push(patch_skip(*skip));
     }
-    // SE-PAT-12: a save holding none of the patch's players, written back over itself, is
-    // left as it was: the write would change nothing but turn its `.bak` over, losing the
-    // previous backup (as the compile's save step does). A missing --out is never --base.
-    let in_place = matches!(
-        (fs::canonicalize(&args.base), fs::canonicalize(&args.out)),
-        (Ok(base), Ok(out)) if base == out
-    );
-    if !(summary.applied_players.is_empty() && in_place) {
-        write_save(&session, &args.out)?;
-    }
+    // SE-PAT-12: the save may hold none of the patch's players.
+    write_applied(&session, &args.saves, !summary.applied_players.is_empty())?;
     for line in lines {
+        report.message(line);
+    }
+    Ok(())
+}
+
+/// `import-texports`: a folder with no Texport is refused before anything is touched; a file
+/// that cannot be imported is an Error finding, and the other teams are written. The lines
+/// are emitted once `--out` is written, or once the write is skipped (`write_applied`), so a
+/// failed write reports none of them.
+fn import_texports(
+    args: &ImportTexportsArgs,
+    running: fn() -> Vec<RunningPes>,
+    report: &mut Report,
+) -> Result<(), CliError> {
+    let mut session = open_to_write(&args.saves, running)?;
+    let files = texports::read_folder(&args.folder).map_err(invalid)?;
+    let chosen = Sections {
+        stats: !args.gameplan,
+        aesthetics: !args.gameplan,
+        gameplan: true,
+    };
+    let outcome = texports::import(&mut session, &files, chosen);
+    write_applied(&session, &args.saves, outcome.any_imported)?;
+    for line in outcome.lines {
         report.message(line);
     }
     Ok(())
@@ -349,11 +410,8 @@ fn export_toml(args: &ExportTomlArgs, report: &mut Report) -> Result<(), CliErro
         (Some(id), Some(out), _) => {
             // An --out naming the save itself is refused before anything is written: the
             // no-backup rule is for a Team TOML, and replacing the save with one would
-            // lose it. The two are compared canonicalized, so one file under two names
-            // still matches; a missing --out canonicalizes to nothing and is no match.
-            if let (Ok(out_file), Ok(save)) = (fs::canonicalize(out), fs::canonicalize(&args.save))
-                && out_file == save
-            {
+            // lose it.
+            if same_file(out, &args.save) {
                 return Err(invalid(anyhow!(
                     "--out {}: that is the save being read, and a Team TOML written over it would lose it",
                     out.display()
