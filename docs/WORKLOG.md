@@ -43,11 +43,11 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`, `gltfrest`), now what the review of the last two slices asked for (`gltfkitfix`), with the branch's full checks (`gates7`);
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`, `gltfrest`), now what the review of the last two slices asked for (`gltfkitfix`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
   the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on the Compiler's own part (`stadiumcompile`). That part tells what is wrong with a stadium's files. Writing them into a CPK is being built (`stadiumcpk`).
 
-What is left for 0.1.0 waits on the maintainer or on the paid reviewer, but for a look at the built window, which waits for Bonsai 0.9.17 (under `coveragepickfix`).
+What is left for 0.1.0 waits on the maintainer or on the paid reviewer, but for a look at the built window (under `coveragepickfix`).
 
 **Started, paused**
 
@@ -12259,7 +12259,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/rulings_n1coveragepick.md`); fixed in `n1upgrader`
         - [x] **A1coveragepick** its paid round, ended and ruled on 2027-01-02 (`.tmp/lead/rulings_a1coveragepick.md`): eight of sixteen concerns accepted, and no export is upgraded with another choice than its combo shows. The paid loop ends, unless the maintainer asks for a second round (card `coveragepick-second-paid-round`)
         - [x] **coveragepickfix** 2027-01-02, what that round asked for, the lead's own small slice, its tests run on Windows alone. It gets no free round of its own (`FEWREV`). A number box or a combo anywhere in the suite no longer takes a wheel notch that comes right after a sideways scroll with Shift. A combo's open list closes once its row is hidden behind the title row. The message on a missing logo no longer gives a command that is refused when the old name says Full. Besides these, two sentences of the plan, two comments and four tests
-          - [ ] **look** the built window, once Bonsai 0.9.17 allows looks again: an open list whose row goes behind the title row, in the Export upgrader, and a wheel notch right after a sideways one with Shift, over a number of the Ruleset editor
+          - [ ] **look** the built window, which needs one of the maintainer's monitors on: an open list whose row goes behind the title row, in the Export upgrader, and a wheel notch right after a sideways one with Shift, over a number of the Ruleset editor
       - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
         lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
@@ -12907,13 +12907,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **S1freecards** the free round over it, before 0.0.5's tag is pushed, ended and ruled on 2027-01-02 (`.tmp/lead/lowswe_rulings/S1freecards_duck_rulings.md`): nothing to change in the program. A wrong figure in the plan was mended, and one sentence of the help, which 0.0.5 still has as it was. No second round
     - [x] **look** 2027-01-02, in the built window with the organizer's own cards: a non-medal, the silver, the captain and two groups are right, and the
       cards have moved within 44 ms of a click (`.tmp/lead/freecards/sheet.png`). Squad's card columns were out of the picture, so its test alone shows them
-  - [ ] **MONSCALE** 2027-01-02, the look for `freecards` changed the scaling of the maintainer's real screen from 200% to 150%: `tend look monitor on` puts back
-    the other screens' sizes and places, not their scaling, and Windows had none stored for the monitor as it was then connected. Asked of Bonsai's lead
-    the same day. Until it is fixed, `tend look monitor on` is not run, and nothing is looked at in the built window.
-    Bonsai 0.9.15 will need no virtual monitor: it runs the program at 100% on the real screen. Tried that day on the look copy, where the captures are as sharp
-    as before and a click arrives (`.tmp/lead/unaware/`). That version is passed over, though: while no real monitor is on, it takes wrong pictures
-    without a word (found by Bonsai's lead the same day). 0.9.16 repairs it, but its run on GitHub failed (a window that was maximized can end up at the monitor's corner), so the move is to 0.9.17, and until then there is no look in the built window.
-    With the move, `tend look monitor` leaves `scripts/ingame/README.md`
+  - [x] **MONSCALE** 2027-01-02, the look for `freecards` changed the scaling of the maintainer's real screen from 200% to 150%: turning the virtual monitor on put back
+    the other screens' sizes and places, not their scaling, and Windows had none stored for the monitor as it was then connected. Closed by the move to Bonsai 0.9.17 (`BONSAI0917`),
+    whose looks need no virtual monitor: the program is drawn at 100% on the real screen. Tried that day on the look copy, where the captures are as sharp as before and a click arrives (`.tmp/lead/unaware/`)
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [x] **foot21** 2026-12-28, a look in PES 2021 at two things that the overall took on trust (`.tmp/lead/ingame_foot21/run/findings.md`). The weak foot
@@ -13552,7 +13548,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **S1gltfaccept** their free review, before any code (tier 3, one round), ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfaccept_duck_rulings.md`); what it asked for is in `7ac524ed7` on `phase7`, and no code of ours was wrong
 - [x] **gltftoml** 7.1, reading `materials.toml`, choosing the files that apply to a glTF and merging them, in `phase7` since 2027-01-01 (`542ca1f0f`, merge `8e3e2ad4e`). Its free review is `S1gltf`
 - [x] **gltfgeom** 7.2a, reading a glTF's meshes, skeleton, weights and the two `PES_` extensions, in `phase7` since 2027-01-01 (`5c41be88a`, merge `c36ea2a82`), tested on a model that a stock Blender exported from a real FMDL. Its free review is `S1gltf`
-- [~] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `7951433d1` on 2027-01-01 (`.tmp/lead/gates7_0101b.log`). Again on `b32390319`, which has thirteen slices more, started by a script as soon as `gates9` ends (`.tmp/lead/gates7_0102.log`), then after every two or three slices, whatever sidekicks build in worktrees of their own, and before its merge into main.
+- [/] **gates7** the branch `phase7` through its full checks (`just gates-changed 8c793cbfc`): passed at `b32390319` on 2027-01-02, which has thirteen slices more than the last time (`.tmp/lead/gates7_0102.log`). Again after every two or three slices, whatever sidekicks build in worktrees of their own, and before its merge into main.
   These checks run on Windows alone, so the branch's tests are also run on Linux before that merge: none of glTF's has been yet
 - [x] **gltftoir** 7.2b, the materials of a glTF, filled from 7.1's settings, the pictures beside the model and the families' defaults, in `phase7` since 2027-01-01 (`6ed5100eb`, merge `883b22971`)
 - [x] **S1gltf** the free review of 7.1, 7.2a and 7.2b, the whole glTF import (tier 2, a new public interface, one round in two parts), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltf_duck_rulings.md`)
@@ -13974,6 +13970,8 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [x] **BONSAI0917** 2027-01-02, the move from version 0.9.14 of the cycle to 0.9.17: looks at the built window no longer turn on a virtual monitor (`MONSCALE`), and the mutation runs on this PC got a light mode, which stays off until
+  the maintainer switches it on. Both lanes of the mutation driver were restarted on it the same day
 - [x] **BONSAI0914** 2026-12-30, the move to version 0.9.14 of the cycle: holds typed during a pipeline's gates are no longer lost, and each hold and release says who asked for it. Both lanes of the mutation driver
   were restarted on it the same day
 - [x] **BONSAI0913** 2026-12-29, the move to version 0.9.13 of the cycle: `tend checkpoint --mutants-only` runs the mutants of what changed since the last run, without the gates. Both lanes of the mutation driver
