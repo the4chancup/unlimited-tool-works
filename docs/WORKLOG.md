@@ -43,11 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`), whose code and tests are done, and whose paid review comes before the branch's merge;
+- What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`), whose code and tests are done, and whose paid review has begun (`N1gltf`) and comes before the branch's merge;
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
   the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on the Compiler's own part (`stadiumcompile`). That part tells what is wrong with a stadium's files. Writing them into a CPK is built, the game's list of stadiums included, and its free review is ruled. Files that two stadiums share (`stadiumshared`) are being built, then comes what the review asks for, and the branch's full checks (`gates9`) run again once both are in.
 - Tests of the Save editor that fail now and then (`SEFLAKE`): the cause is known, and a sidekick mends them.
-- The tests that the paid review of two small fixes asks for (`a1lookfix`), in the Export upgrader and for the folders that Explorer opens.
 
 What is left for 0.1.0 waits on the maintainer or on the paid reviewer, but for a look at the built window (under `coveragepickfix`).
 
@@ -59,7 +58,7 @@ What is left for 0.1.0 waits on the maintainer or on the paid reviewer, but for 
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
 - A collar converted for PES 2019 (`collar19`), merged and reviewed: a thin line around it waits for an export that has a collar.
 - What release 0.0.3 left behind (`REL003`), published on 2026-12-30: the converge, carried on toward 0.1.0.
-- The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Neon's are all ruled until 0.1.0 nears its cut (`areas`).
+- The paid review rounds, one at a time: Astra's, in the order of `.tmp/lead/astra_queue.md`, and what they ask for (`neonfixes`). Those that Neon still owes 0.1.0 wait until it nears its cut (`areas`).
 - The mutant that ends a loop after its first item (`FIRSTKIND`): in use, to be judged after some weeks.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
@@ -12155,7 +12154,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/rulings_n1lookfixes.md`); fixed in `n1shell`
         - [x] **A1lookfixes** 2027-01-02, its paid round (at `e03188982`): 10 of 19 concerns accepted, none of which changes what a real export gives, so its loop ends
           (`.tmp/lead/rulings_a1lookfixes.md`). The sentences of the specification and the plan that it found wrong are corrected
-        - [~] **a1lookfix** the tests and the doc comments that it asks for, a sidekick's since 2027-01-02 (`sk/a1lookfix`, brief `.tmp/lead/brief_a1lookfix.md`). Tests and comments alone, so no review
+        - [x] **a1lookfix** 2027-01-02 `6a16321c8`, merge `5bd0a67fe`: the tests and the doc comments that it asks for, a sidekick's. Its 14 wrong versions are red (`.tmp/lead/verify_a1lookfix.log`). Tests and comments alone, so no review
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
@@ -13588,7 +13587,8 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
   - [x] **gltfcompilefix** what `S1gltfcompile` asks for, in `phase7` since 2027-01-01 (`8c7c1a14c`, merge `c0439a20a`), its tests run on Windows alone. One accepted concern turned out false when the sidekick ran its case: metals do get their plain maps on PES 2018 to 2021
   - [x] **S2gltfcompile** the second free round (tier 1), over `gltfcompilefix` and `gltfshared`, which no round had read, in two parts, ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S2gltfcompile_duck_rulings.md`): two of 23 concerns accepted, so the free loop ends and `A1gltf` is next. A test came of one (`74a54224b`), and a catalog row's words of the other, in `gltfcommonpre`
-  - [ ] **A1gltf** the paid review of the Compiler's glTF code (tier 1), Neon's round and then Astra's: `gltfown`, `gltfmetal`, `gltfmaterials`, `gltfshared`, `gltfcompilefix`, `gltfcommon` and `gltfrest`, and with them the Export upgrader's option (`upgradegltf`), in three parts (`.tmp/lead/astra_queue.md`, point 24). Ready since 2027-01-02, when its free rounds had ended and `gates7` passed: its briefs come next, and it runs after `A1dpflold`, before Phase 7's merge into main
+  - [ ] **A1gltf** the paid review of the Compiler's glTF code (tier 1), Neon's round and then Astra's: `gltfown`, `gltfmetal`, `gltfmaterials`, `gltfshared`, `gltfcompilefix`, `gltfcommon` and `gltfrest`, and with them the Export upgrader's option (`upgradegltf`), in three parts (`.tmp/lead/astra_queue.md`, point 24). Ready since 2027-01-02, when its free rounds had ended and `gates7` passed. Astra's rounds run after `A1dpflold` and once Neon's are ruled, before Phase 7's merge into main
+    - [~] **N1gltf** Neon's round, one part at a time since 2027-01-02, at `3844bb727`: part a, the format library and the Export upgrader's option; part b, what the Compiler reads and checks; part c, what it plans and writes (`.tmp/lead/brief_n1gltf_{a,b,c}.md`)
   - [x] **gltfhelp** a help topic on what a material file can say, "Material files" in the Compiler's chapter: the kinds of material, the pictures, metal, and each game's own tables. The lead's, in `phase7` since 2027-01-02, and read by `S1gltfhands`. Seen in the drafts' help window alone, which showed that the drafts cut a code block at its first blank line: mended there. The built window keeps such blocks whole by its test
   - [ ] **look** a look in PES 2021 for the three defaults and `TC-GLB-16`, a glass material with no reflection pictures among them
 - [~] **irtogltf** 7.4, the canonical model into a glTF and its `materials.toml` (`ir_to_gltf`), each bone with its `bindMatrix`, in three slices:
@@ -14305,6 +14305,8 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
+  - [x] **untriaged29** 2027-01-02, by the lead: export_grid and the Export upgrader, whose runs ended that day at 09:57 and 09:21. No test was missing. Each left one time limit of its run before, both right: the loops in `name_lines` and `pair_wearers` never end under the wrong version. The Export
+    upgrader's one slow catch, the `!` taken out of `pair_wearers`, is right for the same reason. Both runs are recorded
   - [x] **untriaged28** 2027-01-02, by the lead: pes_savefile and the Ruleset editor, whose runs ended that day at 05:23 and 05:59. No test was missing. pes_savefile left the four endless loops in `text_spans` that `untriaged13` answered. The Ruleset editor left one time limit:
     with `History::step` (`document.rs`) always true, one test fails at once, and another undoes for ever. Both runs are recorded
     - [x] **undobound** in `phase9` since 2027-01-02 (`7ac75f225`): a limit on the loop of `a_run_of_notches_is_one_undo_entry` (`crates/tools/ruleset_editor/src/document.rs`), which undoes until nothing is left: a test has to fail, never hang (`CONTRIBUTING.md` "Testing and verification")
