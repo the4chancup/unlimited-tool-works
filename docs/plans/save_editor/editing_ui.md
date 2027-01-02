@@ -907,11 +907,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     has.
 
     The badge is computed on a worker thread, as the pitch's medal letters are, once per edit,
-    player or ruleset, a new run starting only when none is in flight. Its two script calls
-    each read the whole team under every candidate height system (a team no quota system
-    takes runs every candidate's checks), and take 50 to 70 ms apiece on the maintainer's
-    PES 2017 save in a release build. On the UI thread they made each wheel notch over a stat
-    box cost over 100 ms, three times that under CPU load. Until the new badge lands the same
+    player or ruleset, a new run starting only when none is in flight. A run reads each team
+    once, then asks the ruleset for the tier and the cards of each player shown: a few
+    milliseconds for one player, but about 0.1 s for a whole team selected as a group, and
+    about 2 s for twenty teams. On the UI thread, each wheel notch over a stat box would wait
+    that long, and longer under CPU load. Until the new badge lands the same
     player's kept one stays drawn, and another player's or ruleset's draws nothing.
   - **Appearance** (the draft's `appearanceTab`), top to bottom, each group framed and
     titled, 6 points under a title as on the Stats screen and 4 between groups. On both

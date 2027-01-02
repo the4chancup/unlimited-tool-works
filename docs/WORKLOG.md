@@ -12903,7 +12903,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       cards have moved within 44 ms of a click (`.tmp/lead/freecards/sheet.png`). Squad's card columns were out of the picture, so its test alone shows them
   - [ ] **MONSCALE** 2027-01-02, the look for `freecards` changed the scaling of the maintainer's real screen from 200% to 150%: `tend look monitor on` puts back
     the other screens' sizes and places, not their scaling, and Windows had none stored for the monitor as it was then connected. Asked of Bonsai's lead
-    the same day. Until it is fixed, `tend look monitor on` is not run, and nothing is looked at in the built window
+    the same day. Until it is fixed, `tend look monitor on` is not run, and nothing is looked at in the built window.
+    Bonsai 0.9.15 will need no virtual monitor: it runs the program at 100% on the real screen. Tried that day on the look copy, where the captures are as sharp
+    as before and a click arrives (`.tmp/lead/unaware/`). With that version, `tend look monitor` leaves the runbook
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [x] **foot21** 2026-12-28, a look in PES 2021 at two things that the overall took on trust (`.tmp/lead/ingame_foot21/run/findings.md`). The weak foot
@@ -12957,7 +12959,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
     bundle was not run. The published files are the ones that were checked, by their sums. The organizers of Tag Team Cup 7 and of the VTL12 Friendlies hear of it from the maintainer (`tasks.html`, `organizers-take-004`)
   - [~] **cut005** release 0.0.5, which the maintainer asked for on 2027-01-02: 0.0.4 with the fix of `freecards`, the command of `tedimport` and the help's commands of `helpshell`, nothing else of the program. The maintainer added the last two the same day and approved the changelog, which
-    they had edited. On the branch `release/0.0.5`, cut from the tag `v0.0.4`, since main holds what 0.1.0 brings. The commit that sets the version, `9e71162ad`, passed the gates on Windows and Linux. To do: `S1freecards`, a trial bundle, then the tag. The tag is pushed alone, on the maintainer's yes, and the branch is then merged into main
+    they had edited. On the branch `release/0.0.5`, cut from the tag `v0.0.4`, since main holds what 0.1.0 brings. The commit that sets the version, `9e71162ad`, passed the gates on Windows and Linux. The trial bundle of that commit works: on a copy of a PES 2021 save, its `import-texports` changed only
+    the teams of the Texports it was given, and with `--gameplan` their tactics alone. To do: the rest of `S1freecards`, then the tag. The tag is pushed alone, on the maintainer's yes, and the branch is then merged into main
   - [x] **rulesetprep** 2026-12-30 (merge `eb05c9375`), how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Its tests pass on Windows and Linux, twelve wrong versions red. Tried on Tag Team Cup 7's page,
     saved again on 2026-12-30: it shows the one line that the organizer has corrected since
