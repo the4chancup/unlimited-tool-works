@@ -4,7 +4,7 @@
 //! formation copy or swap moves the whole `Formation` within the shown
 //! preset. The starting eleven is never touched. Each is one sealed undo entry: a
 //! clone of the team, edited and passed to `edit_entries`, as `team_ops`
-//! does for players. A paste and the import panel go through
+//! does for players. A paste and a team file's import go through
 //! `keep_unread_targets` too. egui-free, so the operations are testable
 //! without a frame.
 

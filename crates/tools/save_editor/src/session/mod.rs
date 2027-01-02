@@ -1478,6 +1478,16 @@ fn baselines(file: &EditFile) -> (HashMap<u32, PlayerEntry>, HashMap<u32, TeamEn
     )
 }
 
+/// Whether `a` and `b` name one file: compared canonicalized, so one file
+/// under two names still matches, and a path that does not exist matches
+/// none. It asks the file system, so no frame calls it.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    matches!(
+        (std::fs::canonicalize(a), std::fs::canonicalize(b)),
+        (Ok(a), Ok(b)) if a == b
+    )
+}
+
 /// Whether a write of `written` while `version`'s PES runs is checked: a PES
 /// of `version` runs and `written` is that version's own save, the file the
 /// game can write back over when the member leaves Edit mode

@@ -1,10 +1,10 @@
 The Compiler runs from a terminal opened in the folder that holds `UTW.exe`:
 
 ```text
-UTW compiler check [exports-root] [--export <path>]...
-UTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]...
+.\UTW compiler check [exports-root] [--export <path>]...
+.\UTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]...
     [--no-deploy] [--edit-mode-closed]
-UTW compiler upgrade-dpfl [--yes]
+.\UTW compiler upgrade-dpfl [--yes]
 ```
 
 `check` reports what is wrong in your exports and writes nothing. `compile` also builds them into
@@ -50,7 +50,7 @@ file named `write_names` at an export's root adds the players' names.
 
 After an install, or with `--mode sideload`, the patch is applied to your save, and the save you
 had is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES
-2015). To apply it to another save, use `UTW save-editor apply-patch`. When no save is found, the
+2015). To apply it to another save, use `.\UTW save-editor apply-patch`. When no save is found, the
 window's log says so in a line that ends in **Apply in Save editor**. Click it, open your save in
 the Save editor if none is open, click **Apply**, then click **Save** in the File menu.
 

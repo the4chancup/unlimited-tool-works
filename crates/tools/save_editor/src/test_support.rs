@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use pes_savefile::EditFile;
 
 pub(crate) mod cup_save;
+pub(crate) mod sent_texport;
 
 /// A fresh, empty scratch folder for `test` under the test binary's build folder
 /// (`target/<profile>/save_editor_tests/<test>`): per checkout, so a mutation run's copy
@@ -184,8 +185,7 @@ pub(crate) fn zip_entry(path: &Path, name: &str) -> Vec<u8> {
     bytes
 }
 
-/// The salt the written saves encrypt with (the CLI tests' own).
-pub(crate) const TEST_SALT: [u8; 320] = [7; 320];
+pub(crate) use sent_texport::TEST_SALT;
 
 /// `save-editor <args>` parsed and run in-process over `dir` with the tool's default settings:
 /// the command's exit code or its refusal, and the run's events. The context is

@@ -42,9 +42,10 @@ use team_widgets::tactics::{
 
 use crate::messages::{TOOL_ID, import_note, when_and_effect};
 use crate::session::Session;
-use crate::session::import_sections::{Sections, keep_sections};
+use crate::session::import_sections::{
+    ImportedCopies, Sections, import_onto_copies, keep_sections,
+};
 use crate::session::journal;
-use crate::session::tactics_ops::keep_unread_targets;
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::comparator;
 use crate::view::{
@@ -603,11 +604,10 @@ fn pairing(file: &EditFile, team: &TeamEntry, document: &TeamToml) -> Vec<Pairin
 }
 
 /// `document` reduced to `chosen` and applied onto `team` and its rostered
-/// players. The import runs on copies, never on the save: the panel shows
-/// its notes and refusal before anything is written, and Apply then writes
-/// the copies as one undoable edit. `opened` is `team` as the file held it
-/// when opened or last saved, whose unread target bytes the import keeps
-/// (`keep_unread_targets`), here so that `changes` is what Apply writes.
+/// players (`import_onto_copies`), its notes grouped for the panel. The
+/// import runs on copies, never on the save: the panel shows its notes and
+/// refusal before anything is written, and Apply then writes the copies as
+/// one undoable edit.
 pub(super) fn stage(
     file: &EditFile,
     team: &TeamEntry,
@@ -615,20 +615,12 @@ pub(super) fn stage(
     document: &TeamToml,
     chosen: Sections,
 ) -> Result<Import, TeamTomlError> {
-    let mut kept = document.clone();
-    keep_sections(&mut kept, chosen);
-    let rostered: Vec<PlayerEntry> = file
-        .players()
-        .iter()
-        .filter(|player| {
-            player.id != 0 && team.roster.iter().any(|slot| slot.player_id == player.id)
-        })
-        .cloned()
-        .collect();
-    let mut imported = team.clone();
-    let mut players = rostered.clone();
-    let notes = kept.apply(file.version(), &mut imported, &mut players)?;
-    keep_unread_targets(file.version(), opened, &mut imported);
+    let ImportedCopies {
+        team: imported,
+        players,
+        changes,
+        notes,
+    } = import_onto_copies(file, team, opened, document, chosen)?;
     let mut groups: Vec<NoteGroup> = Vec::new();
     for note in &notes {
         let message = import_note(note);
@@ -649,7 +641,7 @@ pub(super) fn stage(
         }
     }
     Ok(Import {
-        changes: imported != *team || players != rostered,
+        changes,
         team: imported,
         players,
         notes: groups,

@@ -2,10 +2,17 @@
 
 ## [Unreleased]
 
-### Fixes
+### Useful
 
-- **Save editor**: **Free cards** now lists only skills that are free for the selected player.
+- **Save editor**: added a command on CLI, `import-texports`, that imports a folder of Texports
+  into a save, each onto the team with the same ID. It can also import their tactics alone.
+- **Save editor**: the **Free cards** section now adjusts dynamically to show only skills that
+  are free for the selected player, considering special rules like "card free for non-medals".
   The others stand under **Skills**, where they count.
+
+### Minor fixes
+
+- **Save editor and Ruleset editor**: the help's commands on CLI now also work in PowerShell.
 
 
 ## [0.0.4] - 2026-12-30

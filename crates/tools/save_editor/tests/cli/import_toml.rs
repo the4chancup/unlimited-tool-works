@@ -83,6 +83,45 @@ fn a_write_keeps_the_file_it_replaces_as_bak_also_when_out_is_base() {
     );
 }
 
+// SE-CLI-04
+#[test]
+fn a_base_that_is_the_backup_the_write_would_replace_is_refused() {
+    let sandbox = Sandbox::new("import_from_bak");
+    let read = |file| fs::read(sandbox.path(file)).unwrap();
+    sandbox.fixture(PesVersion::Pes21, "cup.save.bak");
+    sandbox.export("cup.save.bak", CO, "co.toml");
+    fs::write(sandbox.path("cup.save"), b"the first result").unwrap();
+    let backup = read("cup.save.bak");
+
+    fs::create_dir(sandbox.path("sub")).unwrap();
+    for base in ["cup.save.bak", "sub/../cup.save.bak"] {
+        let run = sandbox.import("co.toml", base, "cup.save");
+        run.assert_refused(2, &["cup.save.bak"]);
+        assert_eq!(read("cup.save"), b"the first result");
+        assert!(read("cup.save.bak") == backup, "{base}");
+    }
+
+    // Another file than the backup, under another name or in another folder.
+    let copies = ["copy.bak", "sub/cup.save.bak"];
+    for copy in copies {
+        fs::write(sandbox.path(copy), &backup).unwrap();
+    }
+    fs::remove_file(sandbox.path("cup.save")).unwrap();
+    let run = sandbox.import("co.toml", "cup.save.bak", "cup.save");
+    assert_eq!(run.exit_code(), 0, "no save there, so no backup is made");
+    assert!(read("cup.save.bak") == backup);
+
+    for copy in copies {
+        let replaced = read("cup.save");
+        assert!(replaced != backup, "premise: the next backup is another");
+        let run = sandbox.import("co.toml", copy, "cup.save");
+        assert_eq!(run.exit_code(), 0, "{copy} is a base like any save");
+        assert!(read("cup.save.bak") == replaced, "{copy}");
+        assert!(read("cup.save") != replaced, "{copy}: the save is written");
+        assert!(read(copy) == backup, "{copy} is only read");
+    }
+}
+
 // SE-TOML-01
 #[test]
 fn a_team_exported_and_imported_back_leaves_the_payload_equal() {

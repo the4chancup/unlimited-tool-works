@@ -749,7 +749,10 @@ Rules of `apply`:
   save's values.
 - An import never sets a player's appearance id.
 - `base_copy_id` equal to the file's own player id (the file's team id × 100 + slot) becomes the
-  target player's id.
+  target player's id. An export writes that number for every player whose `base_copy_id` is his own
+  id, even when the roster is out of order and his id is another number: an import would take that
+  id for a teammate's, and give him the teammate's look. A 0, which also means that he copies
+  nobody, stays 0.
 - A `stats` key the target version lacks is `NotInThisVersion` when the versions differ and
   `TeamTomlError::NotInThisVersion` when they are equal (a same-version file with a foreign key
   is a mistake, a converted one is expected to shed keys).
