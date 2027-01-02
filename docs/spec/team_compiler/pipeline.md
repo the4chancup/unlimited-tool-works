@@ -1256,7 +1256,7 @@ not a serial scheduling requirement.
     be, PES 19 showed plain black, even for one of its own once they were taken out. PES 19's own
     collars also use them to darken the folds, but nothing in PES 17's says where the folds are. PES
     18's own have no vertex colours, and PES 21 draws a converted collar in the kit's colours without
-    them, so we add none for the other games.
+    them, so the other games get none, and those that a `.model` collar has are left out.
   - **The normal map** (`NormalMap_Tex_NRM`), the one place where the game's own collars have another
     picture. Theirs is `shirts_nrm.tga`, a picture of the creases that a collar's second UV map points
     into, and PES 18 and 19 lay it out otherwise than PES 17. With it, a converted collar showed the

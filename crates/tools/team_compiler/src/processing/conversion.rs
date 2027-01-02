@@ -536,8 +536,8 @@ fn stock_fox_collars(version: PesVersion) -> StockFoxCollars {
 /// material of its name that the game's own collars have (`stock_fox_collars`): `uni_collar`
 /// shader `pes_3ddf_collar`, `uni_shirts` `pes_3ddf_shirt_nb`, both with that version's
 /// technique, textures and parameters. Every mesh is drawn as those collars' are, with shadow
-/// flags 0, and for PES 19 gets white vertex colours. A material of any other name is an error
-/// naming it: a collar uses those two names alone.
+/// flags 0. Its vertex colours are white for PES 19, and it has none for the other games. A
+/// material of any other name is an error naming it: a collar uses those two names alone.
 fn stock_collar_fox_materials(model: &mut fmdl::Model, version: PesVersion) -> anyhow::Result<()> {
     let stock = stock_fox_collars(version);
     // The converter takes a mesh's draw flags from its `.mtl` material, and `uniform.mtl` has a
@@ -582,17 +582,15 @@ fn stock_collar_fox_materials(model: &mut fmdl::Model, version: PesVersion) -> a
     }
     // PES 17's collars have no vertex colours, and PES 19 shows black where a collar without them
     // should be. PES 18's own have none either, and PES 21 draws a collar without them in the kit's
-    // colours, so none are added for the other games.
-    if version == PesVersion::Pes19 {
-        for mesh in &mut model.meshes {
-            // The game's own have 0 on `uni_shirts`, and either 255 or 0 on `uni_collar`.
-            let alpha = match model.materials[mesh.material].name.as_str() {
-                "uni_collar" => 255,
-                _ => 0,
-            };
-            mesh.vertices.colors =
-                Some(vec![[255, 255, 255, alpha]; mesh.vertices.positions.len()]);
-        }
+    // colours, so the other games get none, whatever the `.model` has.
+    for mesh in &mut model.meshes {
+        // The game's own have 0 on `uni_shirts`, and either 255 or 0 on `uni_collar`.
+        let alpha = match model.materials[mesh.material].name.as_str() {
+            "uni_collar" => 255,
+            _ => 0,
+        };
+        mesh.vertices.colors = (version == PesVersion::Pes19)
+            .then(|| vec![[255, 255, 255, alpha]; mesh.vertices.positions.len()]);
     }
     Ok(())
 }
@@ -1298,6 +1296,33 @@ mod tests {
             colors_by_material(&model),
             [("uni_shirts", Some(vec![[255, 255, 255, 0]]))]
         );
+    }
+
+    #[test]
+    fn a_model_collar_s_own_vertex_colours_reach_no_fox_game() {
+        let source = stock_collar(|collar| {
+            for mesh in &mut collar.meshes {
+                let vertices = &mut mesh.vertices;
+                vertices.colors = Some(vec![[10, 20, 30, 40]; vertices.positions.len()]);
+            }
+        });
+        for version in [
+            PesVersion::Pes18,
+            PesVersion::Pes19,
+            PesVersion::Pes20,
+            PesVersion::Pes21,
+        ] {
+            let Ok(model) = collar_for_fox(&source, version) else {
+                panic!("the collar converts for {version}");
+            };
+            let white =
+                |alpha| (version == PesVersion::Pes19).then(|| vec![[255, 255, 255, alpha]]);
+            assert_eq!(
+                colors_by_material(&model),
+                [("uni_shirts", white(0)), ("uni_collar", white(255))],
+                "{version}"
+            );
+        }
     }
 
     #[test]
