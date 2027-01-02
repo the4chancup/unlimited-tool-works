@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.5] - 2027-01-02
 
 ### Useful
 
