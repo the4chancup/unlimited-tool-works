@@ -16,7 +16,7 @@ between Skills and COM playing styles. **Tricks** holds the ruleset's tricks, wh
 its free trick allowance usually covers. Rulesets without tricks show **Free
 cards** instead, the skills that are free for this player.
 
-Some skills are free for certain players only, such as Captaincy for the captain.
+Some of these are free for certain players only, such as Captaincy for the captain.
 On everyone else they stand under Skills, where they count toward the limit.
 
 With several players selected, Free cards holds the skills that are free for all

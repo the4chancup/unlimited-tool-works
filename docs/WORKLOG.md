@@ -46,10 +46,12 @@ below, and only there: a copy kept here fell behind.
 - What ships after 0.1.0, each phase on a branch of its own: glTF (Phase 7), now on models written as glTF (`irtogltf`, and `upgradegltf` in the Export upgrader) and on the glTF models that the Compiler takes (`gltfcompile`, `gltfcommon`, `gltfrest`), now those of players without a face folder (`gltfingame`) and the review of the two parts before it (`S1gltfcollars`);
   the Music export editor (Phase 10) and the Refs arranger (Phase 13), whose commands are done and whose windows wait for the word on their drafts;
   the Balls arranger (Phase 14), whose import of the old library is done and whose window waits for the word on its draft; and stadium and billboards exports (Phase 9), now on the second review (`S2stadiumpaths`) of what writes a stadium's files (`stadiumpack`), on the pictures that its models lack (`stadiumpictures`), and on the Compiler's own part (`stadiumcompile`, `stadiumkinds`).
-- Release 0.0.5 (`cut005`), whose changelog the maintainer has approved, and the review of its Free cards change (`S1freecards`). What is left for 0.1.0 waits on the maintainer or on the paid reviewer.
+
+What is left for 0.1.0 waits on the maintainer or on the paid reviewer.
 
 **Started, paused**
 
+- Release 0.0.5 (`cut005`), ready and reviewed: its tag waits for the maintainer's yes.
 - The Music player (`musicplayer`, Phase 10), which has all but its window.
 - The Music export editor's window (`medraft`, Phase 10) and the Refs arranger's (`refsdraft`, Phase 13), which wait for the maintainer's word on their drafts.
 - The first fixes to the Ruleset editor (`ru3fixes`, Phase 20): one slice of three is merged into the phase's branch.
@@ -12898,7 +12900,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     the league's rules page, read again that day, says the same, and the published 0.0.4 judges the organizer's cards as the page does
     (`.tmp/lead/vtl12f_silver_cards_0102.py`). The crate's tests pass, and twelve wrong versions all fail (`.tmp/lead/perturb_freecards_0102.log`).
     Tier 2, a change to a window. It was first left without a free round, since the paid round of its area would read it before the release, but that round now waits for 0.1.0 and 0.0.5 ships the change before it
-    - [~] **S1freecards** the free round over it, since 2027-01-02, before 0.0.5's tag is pushed
+    - [x] **S1freecards** the free round over it, before 0.0.5's tag is pushed, ended and ruled on 2027-01-02 (`.tmp/lead/lowswe_rulings/S1freecards_duck_rulings.md`): nothing to change in the program. A wrong figure in the plan was mended, and one sentence of the help, which 0.0.5 still has as it was. No second round
     - [x] **look** 2027-01-02, in the built window with the organizer's own cards: a non-medal, the silver, the captain and two groups are right, and the
       cards have moved within 44 ms of a click (`.tmp/lead/freecards/sheet.png`). Squad's card columns were out of the picture, so its test alone shows them
   - [ ] **MONSCALE** 2027-01-02, the look for `freecards` changed the scaling of the maintainer's real screen from 200% to 150%: `tend look monitor on` puts back
@@ -12958,9 +12960,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     passed the gates on Windows and on Linux (`.tmp/process/pipeline_1230_004.log`), and pushed with the tag `v0.0.4` at 02:35. Main's version is `0.1.0-dev` again. The draft
     that GitHub built is checked: its sums, files and notes are right (`.tmp/lead/draft004.txt`), and its Windows program judges the 535 page cases of Tag Team Cup 7 and the 448 of the VTL12 Friendlies as the pages say. The Linux
     bundle was not run. The published files are the ones that were checked, by their sums. The organizers of Tag Team Cup 7 and of the VTL12 Friendlies hear of it from the maintainer (`tasks.html`, `organizers-take-004`)
-  - [~] **cut005** release 0.0.5, which the maintainer asked for on 2027-01-02: 0.0.4 with the fix of `freecards`, the command of `tedimport` and the help's commands of `helpshell`, nothing else of the program. The maintainer added the last two the same day and approved the changelog, which
+  - [/] **cut005** release 0.0.5, which the maintainer asked for on 2027-01-02: 0.0.4 with the fix of `freecards`, the command of `tedimport` and the help's commands of `helpshell`, nothing else of the program. The maintainer added the last two the same day and approved the changelog, which
     they had edited. On the branch `release/0.0.5`, cut from the tag `v0.0.4`, since main holds what 0.1.0 brings. The commit that sets the version, `9e71162ad`, passed the gates on Windows and Linux. The trial bundle of that commit works: on a copy of a PES 2021 save, its `import-texports` changed only
-    the teams of the Texports it was given, and with `--gameplan` their tactics alone. To do: the rest of `S1freecards`, then the tag. The tag is pushed alone, on the maintainer's yes, and the branch is then merged into main
+    the teams of the Texports it was given, and with `--gameplan` their tactics alone. To do: the tag. It is pushed alone, on the maintainer's yes, and the branch is then merged into main
   - [x] **rulesetprep** 2026-12-30 (merge `eb05c9375`), how a cup's ruleset is prepared: four steps in the runbook ("Preparing a cup's ruleset") that `ttc7com` lacked, and `scripts/rulesets/page_diff.py`, which compares the cup's page with the
     one it was copied from (the maintainer asked on 2026-12-30 how such a mistake is kept from coming back). Its tests pass on Windows and Linux, twelve wrong versions red. Tried on Tag Team Cup 7's page,
     saved again on 2026-12-30: it shows the one line that the organizer has corrected since
@@ -13567,7 +13569,7 @@ Opened 2027-01-01 on the branch `phase7` (`plans/core/development_plan.md` "Deve
     - [x] **gltfxml** glTF models beside a member's own `face.xml` on PES 2015 to 2017, in `phase7` since 2027-01-02 (`e2756635b`, merge `06b3ad2b0`), landed the first time, its tests run on Windows alone. The player compiles without them and a Warning names them, where he used to be left out (`TC-GLB-21`)
     - [~] **S1gltfcollars** the free review (tier 1) of `gltfcollars` and `gltfxml` together, since 2027-01-02: the citation audit first, then the two models
     - [~] **gltfingame** the glTF models of players without a face folder (an `ingame_face.toml`, a `.copy` link), with a sidekick since 2027-01-02 (`sk/gltfingame`, brief `.tmp/lead/brief_gltfingame.md`): they join these players' boots and gloves, as their other models do (`TC-GLB-35`, `36`, `152359391` on `phase7`)
-    - [ ] **gltfkit** then the models made for one kit (`TC-GLB-22`), which removes the refusal of glTF models whole, with the links to those of `Common/`. It comes after `gltfingame`, because nearly every test of the refusal uses such a name
+    - [ ] **gltfkit** then the models made for one kit (`TC-GLB-22`, `37`, `38`, `39`, planned in `476e9696c` on `phase7`), which removes the refusal of glTF models whole, with the links to those of `Common/`. Its brief is written (`.tmp/lead/brief_gltfkit.md`). It also takes what `S1gltfcollars` has asked for so far: glTF collars ship their own vertex colours on PES 2018, 2020 and 2021, where the game's own have none. It comes after `gltfingame`, because nearly every test of the refusal uses such a name
   - [x] **S1gltfcompile** the free review of `gltfown`, `gltfmetal` and `gltfmaterials` in one round of four parts (tier 1, since they write CPKs), ended and ruled on 2027-01-01 (`.tmp/lead/lowswe_rulings/S1gltfcompile_duck_rulings.md`). Its fixes are `gltfcompilefix`.
     A second round follows them, since more than five concerns were accepted, and four of their causes are met by real exports: a material called `Material.001`, a picture's name typed with its extension, and two more.
     The citation audit before it flagged one test, whose scenario `TC-GLB-01` is widened (`7951433d1`)
