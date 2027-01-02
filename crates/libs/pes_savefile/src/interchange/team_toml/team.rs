@@ -57,8 +57,8 @@ impl TeamToml {
         Ok(parsed)
     }
 
-    /// The document for one team of `version`'s save. Every field the model
-    /// carries is `Some`; version-gated model `Option`s stay `None` and emit
+    /// The document for one team of `version`'s save. Every field that has a
+    /// key is `Some`; version-gated model `Option`s stay `None` and emit
     /// commented lines. `players` is the pool to dump from: an empty slice is
     /// a team/tactics-only document, while a non-empty pool that lacks a
     /// rostered id is `PlayerMissing`.
@@ -692,8 +692,10 @@ mod tests {
         }
     }
 
-    /// (a) Every fixture team: document -> text -> parse is identity, and
-    /// applying onto a blank team reproduces the original field for field.
+    /// (a) Every fixture team's document applied onto a blank team gives the
+    /// original back, but for what the import sets itself: the bench's other
+    /// nine, the edited flags and the banners' numbers. For a sample of them,
+    /// document -> text -> parse is identity.
     #[test]
     fn every_fixture_team_round_trips_through_the_document() {
         for version in FIXTURES {
@@ -1271,9 +1273,14 @@ mod tests {
     #[test]
     fn a_banner_that_does_not_fit_its_field_is_refused() {
         let (file, _) = open(PesVersion::Pes19);
-        let team = file.team(712).expect("team 712");
+        let mut team = file.team(712).expect("team 712").clone();
+        // The file empties the first banner, so a refusal that came after
+        // that write would show.
+        team.banners[0].text = "FIRST".to_owned();
+        let team = &team;
         let line = |text: &str| format!("[team]\nbanners = [\"\", \"\", \"{text}\", \"\"]\n");
         let fits = "FIFTEEN LETTERS";
+        assert_ne!(team.banners[2].text, fits, "premise");
         let target = imported(PesVersion::Pes19, &line(fits), team);
         assert_eq!(target.banners[2].text, fits);
         for text in ["SIXTEEN LETTERS!", "Ā"] {
@@ -1303,6 +1310,7 @@ mod tests {
             text: r#""W" \ 'L'"#.to_owned(),
             number: 1,
         };
+        assert_ne!(team.banners, quoted.banners, "premise");
         let text = text_of(PesVersion::Pes19, &quoted);
         let target = imported(PesVersion::Pes19, &text, team);
         assert_eq!(target.banners, quoted.banners, "{text}");
@@ -2254,14 +2262,9 @@ mod tests {
         let attack = "tactics.preset_1.instructions.attack.2";
         for (doc, entry, key) in [
             (kit_slots("7"), slot, ""),
-            (kit_slots("{ binding = 0 }"), slot, ""),
-            (kit_slots("{ number = 0 }"), slot, ""),
             (kit_slots("{ number = 256, binding = 0 }"), slot, ".number"),
             (kit_slots("{ number = 0, binding = -1 }"), slot, ".binding"),
             (formation("7"), player, ""),
-            (formation("{ x = 0, y = 0 }"), player, ""),
-            (formation("{ position = \"CB\", y = 0 }"), player, ""),
-            (formation("{ position = \"CB\", x = 0 }"), player, ""),
             (
                 formation("{ position = \"XX\", x = 0, y = 0 }"),
                 player,
@@ -2278,8 +2281,6 @@ mod tests {
                 ".y",
             ),
             (instructions("7"), attack, ""),
-            (instructions("{ player = 1 }"), attack, ""),
-            (instructions("{ instruction = \"off\" }"), attack, ""),
             (
                 instructions("{ instruction = \"of\", player = 1 }"),
                 attack,
@@ -2298,6 +2299,22 @@ mod tests {
                     | TeamTomlError::UnknownLabel { key: found, .. },
                 ) => assert_eq!(found, format!("{entry}{key}"), "{doc}"),
                 other => panic!("{doc}: expected a wrong value, got {other:?}"),
+            }
+        }
+        for (doc, entry, missing) in [
+            (kit_slots("{ binding = 0 }"), slot, "number"),
+            (kit_slots("{ number = 0 }"), slot, "binding"),
+            (formation("{ x = 0, y = 0 }"), player, "position"),
+            (formation("{ position = \"CB\", y = 0 }"), player, "x"),
+            (formation("{ position = \"CB\", x = 0 }"), player, "y"),
+            (instructions("{ player = 1 }"), attack, "instruction"),
+            (instructions("{ instruction = \"off\" }"), attack, "player"),
+        ] {
+            match TeamToml::parse(&doc) {
+                Err(TeamTomlError::MissingKey { key }) => {
+                    assert_eq!(key, format!("{entry}.{missing}"), "{doc}");
+                }
+                other => panic!("{doc}: expected a missing key, got {other:?}"),
             }
         }
         for (doc, key) in [

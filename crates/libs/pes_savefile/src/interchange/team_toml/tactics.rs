@@ -587,22 +587,20 @@ fn formation_players(item: &Item, key: &str) -> Result<[FormationSlot; 11], Team
     let mut players = [FormationSlot::default(); 11];
     for (i, (slot, value)) in (1..).zip(players.iter_mut().zip(array.iter())) {
         let path = format!("{key}.{i}");
-        let wrong = || TeamTomlError::WrongType {
-            key: path.clone(),
-            expected: "a { position, x, y } table",
-        };
-        let entry = value.as_inline_table().ok_or_else(wrong)?;
+        let entry = value
+            .as_inline_table()
+            .ok_or_else(|| TeamTomlError::WrongType {
+                key: path.clone(),
+                expected: "a { position, x, y } table",
+            })?;
         reject(entry, &path, &["position", "x", "y"])?;
-        let position = entry.get("position").ok_or_else(wrong)?;
-        let position_key = format!("{path}.position");
-        let position = text(&Item::Value(position.clone()), &position_key)?;
-        let position = label_position(&position, &position_key, &labels::POSITIONS)?;
-        let x = entry.get("x").ok_or_else(wrong)?;
-        let y = entry.get("y").ok_or_else(wrong)?;
+        let position = required(entry, &path, "position", |item, key| {
+            label_position(&text(item, key)?, key, &labels::POSITIONS)
+        })?;
         *slot = FormationSlot {
             position: u8::try_from(position).expect("13 positions fit u8"),
-            x: ranged(&Item::Value(x.clone()), &format!("{path}.x"), 0, 255)?,
-            y: ranged(&Item::Value(y.clone()), &format!("{path}.y"), 0, 255)?,
+            x: required(entry, &path, "x", u8_val)?,
+            y: required(entry, &path, "y", u8_val)?,
         };
     }
     Ok(players)
@@ -618,20 +616,19 @@ fn instruction_entries(item: &Item, key: &str) -> Result<[InstructionEntry; 2], 
     let mut entries = [InstructionEntry::default(); 2];
     for (i, (entry, value)) in (1..).zip(entries.iter_mut().zip(array.iter())) {
         let path = format!("{key}.{i}");
-        let wrong = || TeamTomlError::WrongType {
-            key: path.clone(),
-            expected: "an { instruction, player } table",
-        };
-        let table = value.as_inline_table().ok_or_else(wrong)?;
+        let table = value
+            .as_inline_table()
+            .ok_or_else(|| TeamTomlError::WrongType {
+                key: path.clone(),
+                expected: "an { instruction, player } table",
+            })?;
         reject(table, &path, &["instruction", "player"])?;
-        let name = table.get("instruction").ok_or_else(wrong)?;
-        let name_key = format!("{path}.instruction");
-        let name = text(&Item::Value(name.clone()), &name_key)?;
-        let index = label_position(&name, &name_key, &labels::INSTRUCTIONS)?;
-        let player = table.get("player").ok_or_else(wrong)?;
+        let index = required(table, &path, "instruction", |item, key| {
+            label_position(&text(item, key)?, key, &labels::INSTRUCTIONS)
+        })?;
         *entry = InstructionEntry {
             instruction: Instruction::ALL[index],
-            player: slot(&Item::Value(player.clone()), &format!("{path}.player"))?,
+            player: required(table, &path, "player", slot)?,
         };
     }
     Ok(entries)

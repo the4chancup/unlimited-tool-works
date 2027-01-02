@@ -643,7 +643,8 @@ In the live saves:
 ### The team record
 
 The tables cover 28 to 43% of the team record's bits. The uncovered bytes by version, with the
-wiki's names (what a Save editor's team page would model):
+wiki's names (what a Save editor's team page would model). Some of these bytes are covered in part:
+they hold the edited flags of the rivals and the banners, whose bits are in the table below.
 
 - **15/16** (456 B):
   - 4 and 5, and 8 to 17, emblem, nationality, callname, coach nationality and image, turf,
@@ -667,9 +668,9 @@ wiki's names (what a Save editor's team page would model):
   - 8 and 9, and 12 to 22;
   - 25 to 31 the wiki's "Unknown B to E" (by 21's layout the goal-net colours, media backdrop,
     stadium settings, the 10-bit edited-settings mask and partner images). The census ran them
-    to 51 and started the kit slots at 52, but the measured block starts at 32 and the rivals
-    follow it at 72 as on every other Fox version, so the byte counts between 25 and 51 are
-    not to be trusted;
+    to 51 and started the kit slots at 52, but the measured block starts at 32 and ends at 71,
+    where the rivals follow it at once, as on every other Fox version. So the byte counts between 25
+    and 51 are not to be trusted;
   - 32 to 71 the kit slots;
   - 162 to 178 the stadium name.
 - **20/21** (528/588 B):
@@ -753,7 +754,8 @@ The tables cover most of the record. On 15 and 16 no bit they leave out is set i
 - The 4cc wiki's page on the PES 2017 save gives two more choices, which the game offers before a match
   only: 3 for "No Preference" and 4 for "By Form".
 - The field is that bit alone, as the preset switch is. So a 3 reads as on, and a 4, which no save
-  read holds, would read as off.
+  read holds, would read as off. Turning the setting off over a 3 leaves a 1, which no save read
+  holds either.
 
 On 17 to 21 the uncovered bits that real saves set are these:
 

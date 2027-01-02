@@ -1641,8 +1641,8 @@ fn tactics_entry(rec: &[u8], schema: &TacticsSchema) -> TeamEntry {
     team
 }
 
-/// A setting of the tactics record that is one bit of a byte whose other bits
-/// have no known meaning.
+/// A setting of the tactics record that is one bit of a byte, whose other bits
+/// are no part of it.
 struct TacticsSwitch {
     name: &'static str,
     /// Its byte and its bit in `version`'s record, `None` where the version

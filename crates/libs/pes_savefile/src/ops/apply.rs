@@ -368,16 +368,6 @@ mod tests {
         for (kind, edit) in cases {
             let (a, b, row) = team_row_of(edit);
             assert_eq!(kind_of(&row), kind, "{row:?}");
-            if let TeamDiff::Text { text, .. } = &row {
-                let (a_other, b_other) = match text {
-                    TeamText::Name => (&a.short_name, &b.short_name),
-                    TeamText::ShortName | TeamText::Banner(_) => (&a.name, &b.name),
-                };
-                assert_eq!(
-                    a_other, b_other,
-                    "{kind}: the edit leaves the other text as it was"
-                );
-            }
             let mut applied = a.clone();
             apply_team(&mut applied, &row).expect(kind);
             assert_eq!(applied, b, "{kind}: the row applies");

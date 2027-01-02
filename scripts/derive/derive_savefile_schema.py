@@ -515,8 +515,9 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # "team_extras": where the team record keeps the three rivals (32 bits each), the four
 # banner texts (16 bytes apart, of which the tables take the first fifteen) and the
 # banners' numbers (a byte each), as byte offsets, and the edited flags of the two, as
-# bit offsets. PES 21's own team record keeps them where PES 20's does. PES 15's has no
-# such flag: 16's two bits are clear in every team of the 12 saves read.
+# bit offsets. Which were measured in the game and which were read from saves is in
+# `spec/pes_savefile/model.md` "The team record". PES 15's has no such flag: 16's two bits
+# are clear in every team of the 12 saves read.
 MEASURED_FIELDS = {
     "man_marking": {15: 0x73, 16: 0x73, 17: 0x95, 18: 0x95, 19: 0x95, 20: 0x95},
     "tactics": {

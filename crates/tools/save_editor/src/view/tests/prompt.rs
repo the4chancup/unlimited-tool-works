@@ -868,22 +868,26 @@ fn unlisted_players_run_in_id_order() {
     );
 }
 
-// A changed rival's row names the club as the open save holds it, its name's
-// colour codes left out, or by its number where the save has no such team.
+// A changed rival's row names both clubs as the save holds them now, their names'
+// colour codes left out, or by their number where the save has no such team.
 // SE-GUI-05
 #[test]
 fn a_rivals_row_names_the_club_in_the_save() {
     let path = fixture(PesVersion::Pes21, "prompt_rivals");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     file.team_mut(702).unwrap().name = "\x11cff0000ff/a/".to_owned();
+    file.team_mut(701).unwrap().rivals[2] = 703;
     assert!(file.team(9999).is_none(), "premise");
     file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
+    let mut renamed = team_entry(&view, 703);
+    renamed.name = "\x11c00ff00ff/now/".to_owned();
+    view.session.as_mut().unwrap().edit_team(1, renamed);
     let mut team = team_entry(&view, 701);
-    assert_eq!(team.rivals, [RIVAL_OFF; 3], "premise");
-    team.rivals = [702, 9999, RIVAL_OFF];
-    view.session.as_mut().unwrap().edit_team(1, team);
+    assert_eq!(team.rivals, [RIVAL_OFF, RIVAL_OFF, 703], "premise");
+    team.rivals = [702, 9999, 702];
+    view.session.as_mut().unwrap().edit_team(2, team);
 
     let rows = prompt::rows(view.session.as_ref().unwrap()).expect("the rows compute");
     let terms: Vec<[&str; 3]> = rows
@@ -892,10 +896,15 @@ fn a_rivals_row_names_the_club_in_the_save() {
             let term = &row.cells.term;
             [term.label.as_str(), term.old.as_str(), term.new.as_str()]
         })
+        .filter(|[label, ..]| label.starts_with("Rival"))
         .collect();
     assert_eq!(
         terms,
-        [["Rival 1", "Off", "/a/"], ["Rival 2", "Off", "9999"]]
+        [
+            ["Rival 1", "Off", "/a/"],
+            ["Rival 2", "Off", "9999"],
+            ["Rival 3", "/now/", "/a/"]
+        ]
     );
 }
 

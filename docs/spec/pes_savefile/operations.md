@@ -410,11 +410,11 @@ ingame-face parameters (which the legacy formats omit)). Goals:
 - **Absent = untouched on import**, at every level (key, player, team section): the rule the
   aesthetics patch follows for players and teams.
 
-  An export writes every field, so a round trip is full-fidelity, the bench's last nine
-  excepted: the document carries the twelve and an import refills the rest as the game writes
-  them. A file written by hand or by the Team creator carries only what its author decided, and
-  the save's values stand in for the rest. A partial file is therefore a patch, not a template
-  with holes.
+  An export writes every field that has a key, so a round trip keeps them all. Two things without one
+  follow from the others: after the document's twelve an import refills the bench's last nine as the
+  game writes them, and it sets the flags and numbers of the rivals and banners it changes (below). A
+  file written by hand or by the Team creator carries only what its author decided, and the save's
+  values stand in for the rest. A partial file is therefore a patch, not a template with holes.
 - `shirt_name_from(name, version)` lives here: the shirt name derived from a player name under
   the version's field length and character set. Used by the Team creator's defaults and offered
   by the Save editor as a one-click fill; the lib owns the limits, so no tool carries a copy.
@@ -715,8 +715,8 @@ pub enum ImportNote {
 }
 
 impl TeamToml {
-    /// Every field of the team and its roster's players, `Some`. `version` is the save's. An
-    /// empty `players` gives a team/tactics-only document; a non-empty one missing a rostered
+    /// Every field of the team and its roster's players that has a key, `Some`. `version` is the
+    /// save's. An empty `players` gives a team/tactics-only document; a non-empty one missing a rostered
     /// id is `PlayerMissing` (a partial pool is a caller bug, a silent drop is data loss).
     pub fn from_team(version: PesVersion, team: &TeamEntry, players: &[&PlayerEntry]) -> Result<Self, TeamTomlError>;
     pub fn parse(text: &str) -> Result<Self, TeamTomlError>;
@@ -761,8 +761,9 @@ Rules of `apply`:
   same way, since writing it would mean the member's skill silently never lands. A converted
   file keeps the pair-wide rule instead: a skill the *source* version lacks is not written (the
   target's stands, no note) and a skill the target lacks is dropped with a note.
-- The team's texts must fit the target version's text fields or `apply` is `TextTooLong` before
-  any write, while a player's `name`/`shirt_name` longer than the target's field is cropped to
+- The team's texts must fit the target version's text fields, or `apply` refuses them before any
+  write: `TextTooLong` for the length, `WrongType` for a character past U+00FF in a banner or the
+  short name. A player's `name`/`shirt_name` longer than the target's field is cropped to
   it with a `TextCropped` note ("Portable text limits", below).
 - The playing style goes through `schema::playstyle::encode` for the target (2.17f's lists);
   instructions through `schema::instruction::encode`.

@@ -63,8 +63,9 @@ the editor exposes them as:
   A refusal that comes from a chosen section's keys (a team name too long, with gameplay) is
   drawn under the section choices
   with Apply disabled, the choices still drawn, since unticking that section is how the member
-  imports the rest. Only a `.4ccs` with more records than the target's roster is refused
-  whatever the choices, drawn alone. An import that would change nothing (the team's own file,
+  imports the rest. Two kinds of file are refused whatever the choices, the refusal drawn alone: one
+  that cannot be read, such as a Team TOML with a rival past the highest team ID, and a `.4ccs` with
+  more records than the target's roster. An import that would change nothing (the team's own file,
   or one applied already) draws Apply disabled and `The team already holds every value of the
   chosen sections.`, as the patch panel's empty list says so, rather than recording an edit
   that changes nothing. When such an import has notes, the file holds values that the team does

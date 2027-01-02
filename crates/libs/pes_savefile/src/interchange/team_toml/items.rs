@@ -236,17 +236,16 @@ pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTom
     let mut slots = [KitSlot::default(); 10];
     for (i, (slot, value)) in (1..).zip(slots.iter_mut().zip(array.iter())) {
         let path = format!("{key}.{i}");
-        let wrong = || TeamTomlError::WrongType {
-            key: path.clone(),
-            expected: "a { number, binding } table",
-        };
-        let entry = value.as_inline_table().ok_or_else(wrong)?;
+        let entry = value
+            .as_inline_table()
+            .ok_or_else(|| TeamTomlError::WrongType {
+                key: path.clone(),
+                expected: "a { number, binding } table",
+            })?;
         reject(entry, &path, &["number", "binding"])?;
-        let number = entry.get("number").ok_or_else(wrong)?;
-        let binding = entry.get("binding").ok_or_else(wrong)?;
         *slot = KitSlot {
-            number: u8_val(&Item::Value(number.clone()), &format!("{path}.number"))?,
-            binding: u32_val(&Item::Value(binding.clone()), &format!("{path}.binding"))?,
+            number: required(entry, &path, "number", u8_val)?,
+            binding: required(entry, &path, "binding", u32_val)?,
         };
     }
     Ok(slots)
