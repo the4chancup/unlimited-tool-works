@@ -436,8 +436,8 @@ the bundle's folders already say where old and new exports live.
     `Marker` (`ref_marker.dds`) and `Common`, and on the second line the count of what is left out.
   - Slots that share a folder have a cell each, and the window of each names them all. A slot the list
     leaves out is an empty square, as a team's missing player is.
-  - In the Files look it has one box per referee folder, the upgraded one naming its slots, then the same
-    team files.
+  - In the Files look it has one box per referee folder that the list names, the upgraded one naming its slots, then the same
+    team files. The other folders stand with what is left out.
 - No settings section: the tool has no settings (step 6: it reads no teams list).
 
 ## Dependencies
@@ -641,7 +641,8 @@ EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder
                 THEN a cell's window selects the archive
 EU-GUI-19  GIVEN EU-GUI-17's export
            WHEN Files is picked
-           THEN each referee folder is one box on each side, the two slots named in one
+           THEN each referee folder that refs.txt lists is one box on each side, the two slots named in one; GIVEN
+                two folders that it does not list THEN each is a box that leads to Not carried
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes

@@ -1056,8 +1056,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    matched so too, as real exports spell them `Refs.txt`, `Face/`.
 
    A `refs` export without a `refs.txt` or `Refs list.txt` holds no roster to migrate and is
-   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export. One that holds a
-   `players.txt` is already upgraded, and step 1 stops it before this.
+   reported, nothing written, exit 1: `refs_txt_missing`, E, on the export. Step 1 stops two
+   kinds before this: one that holds a `players.txt`, which is already upgraded, and one that
+   holds its referees' folders at the root and nothing else that step 1 knows, which without its
+   list is no old export.
 
    The roster file's older spelling `Refs list.txt`, the refs compiler's, is read when there is
    no `refs.txt`, and that layout's referee folders stand directly at the export root instead of
@@ -1081,7 +1083,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    - The `refs.txt` is removed.
    - A root `ref_marker.dds` is carried as it is (the format admits it,
      `spec/aesthetics_export/object_model.md`).
-   - Each referee's subfolders are **flattened** into the player folder root (step 12).
+   - The subfolders of each referee that the list names are **flattened** into the player folder
+     root (step 12). The other referees' folders are left out (step 10).
 
    Either old `ingame_face` spelling becomes `ingame_face.toml` exactly as for team player
    folders: empty, a referee export having no record to fill it from. No savefile needed:
@@ -1089,9 +1092,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    step 6 reads a team's colors, which referees have none of, so nothing compiled it, and the
    Warning names it for the author.
 10. **Reports** anything that couldn't be migrated automatically (e.g. contents of the Other folder,
-    unassigned model folders) for manual attention: the `UnmigratedContentFound` pipeline event;
-    the tool defines its own message catalog on the shared `Message` structure (see the
-    Compiler spec's "Message catalog").
+    unassigned model folders). The tool defines its own message catalog on the shared `Message`
+    structure (see the Compiler spec's "Message catalog"). What reached the game also sends the
+    `UnmigratedContentFound` pipeline event, once for the run.
 
     Content is reported entry by entry. Where Red discarded a whole folder for one bad entry
     (every `Kit Configs/` config when one name breaks the grammar, as the real `CIV4XG` VGL26
@@ -1416,7 +1419,7 @@ validation's findings on what was written.
 | `no_old_export` | E | step 1: the input holds nothing an old export holds; nothing is written | - |
 | `already_upgraded` | E | step 1, before the check above: the root is a team export's in the UTW format (a `Players` or `Kits` folder, and none of `Faces`, `Kit Configs`, `Kit Textures`, `Logo`, `Other`) or a referee export's (a `players.txt`, and no `refs.txt` or `refs list.txt`); a Note is no sign either way; nothing is written | - |
 | `export_extract_failed` | E | the archive does not open, or the listing of the archive, of the input's folder or of the output is refused (the compiler's code); nothing is written | `path`, `error` |
-| `source_read_failed` | E | a file of the input does not read after its listing did (the compiler's code); it is not migrated and the run reports on and ends not clean, so nothing is written; an unreadable Note (it decides the team) or a referee export's `refs.txt` (it decides the roster) stops the run at once | `path`, `error` |
+| `source_read_failed` | E | a file of the input does not read after its listing did (the compiler's code); it is not migrated and the run reports on and ends not clean, so nothing is written; an unreadable Note (it decides the team) or a referee export's list, `refs.txt` or `Refs list.txt` (it decides the roster), stops the run at once | `path`, `error` |
 | `team_name_unknown` | E | the Note's `Team:` value, or the export name's first word, is no team name (empty, or holding a space or an inner `/`; the compiler's code, step 6), the `Team:` line's file or the export named; nothing is written | `name` |
 | `save_team_name_repeated` | W | step 6: a later team of the save folds to the export's team name; the first in record order is the export's, the later left out | `team` (the later team's ID), `kept` (the first's) |
 | `unmigrated_content` | E | an entry inside the old format's folders that reached the game and that no step migrates, or that step 10's boundary keeps an Error (two candidates for one place, a misnamed whole folder), entry by entry; a Note entry whose colors do not read is one, its line in the context, and so is a kit config that does not decode (step 5), its error in the context | `reason` (the cause), `other` (the other candidate's input path, where two claim one place), then `line` (a Note entry) or `error` (a kit config, a texture, an `.mtl`) |
@@ -2270,6 +2273,9 @@ EU-SET-18  GIVEN a pre-Fox export and its PES 17 save, whose records copy anothe
 
 **Referee exports**
 
+The referee folders of these scenarios are ones that the export's list names. Any other is left
+out, whatever it holds (EU-REP-06).
+
 ```
 EU-REF-01  GIVEN an old referee export whose root holds only refs.txt, Players/, ref_marker.dds
                 and a Note txt, its refs.txt mapping 35 slots, one folder backing two
@@ -2317,10 +2323,10 @@ EU-REF-14  GIVEN a referee folder whose face/face.mtl references
            WHEN the export is upgraded
            THEN it is reported naming the reference, the .mtl keeps it as
                 team_common_folder/refkit/texture.dds, and the exit code is 0
-EU-REF-07  GIVEN the old export folder "refs Summer" holding Players/ and no refs.txt
+EU-REF-07  GIVEN the old export folder "refs Summer" holding Players/ and neither refs.txt nor
+                Refs list.txt
            WHEN it is upgraded
-           THEN it is reported as holding no refs.txt, nothing is written, and the exit code
-                is 1
+           THEN it is reported as holding no list, nothing is written, and the exit code is 1
 EU-REF-08  GIVEN a referee folder whose face/ holds kit/kit.dds
            WHEN the export is upgraded
            THEN the referee folder holds kit/kit.dds and no face/ subfolder, and the exit code
